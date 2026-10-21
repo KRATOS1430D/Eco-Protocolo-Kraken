@@ -432,7 +432,7 @@
       desc: 'La incursion de siempre: la amenaza marca el ritmo y eliges ruta entre Nodos.',
     },
     descarga: {
-      key: 'descarga', label: 'DESCARGA CONTINUA',
+      key: 'descarga', label: 'CONTINUA',
       desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
     },
   };
