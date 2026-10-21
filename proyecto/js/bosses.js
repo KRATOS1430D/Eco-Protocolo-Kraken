@@ -142,6 +142,13 @@
     boss.flash = 0.3;
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 16);
     burstBoss(boss, 34, 280);
@@ -420,6 +427,12 @@
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
+    else if (spec.type === 'cysts') fireCysts(spec);
+    else if (spec.type === 'slag') fireSlag(spec);
+    else if (spec.type === 'reverse_spiral') fireReverseSpiral(spec);
+    else if (spec.type === 'scent_mark') fireScentMark(spec);
+    else if (spec.type === 'plate_wall') firePlateWall(spec);
+    else if (spec.type === 'tentacle_close') fireTentacleClose(spec);
     else if (spec.type === 'minions') spawnMinions(spec);
     else if (spec.type === 'drain') startDrain(spec);
     else if (spec.type === 'signature') fireSignature(boss);
@@ -452,6 +465,109 @@
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
+  }
+
+  function fireCysts(spec) {
+    const boss = state.boss;
+    const count = spec.count || 4;
+    const radius = spec.radius || 56;
+    const arenaW = state.W - 60;
+    const arenaH = state.H - 120;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const r = radius * (0.7 + Math.random() * 0.6);
+      state.bossCysts.push({
+        x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
+        y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
+        r: 14 + Math.random() * 6,
+        hatch: 2.4,
+        alive: true,
+      });
+    }
+    if (NK.ui) NK.ui.showBanner('COLMENA - PANESL DE ESPERA');
+  }
+
+  function fireSlag(spec) {
+    const boss = state.boss;
+    const count = spec.count || 7;
+    const arenaW = state.W - 40;
+    for (let i = 0; i < count; i++) {
+      const x = 40 + (i / Math.max(count - 1, 1)) * (arenaW - 80);
+      state.bossRocks.push({
+        x,
+        y: -20,
+        vx: (Math.random() - 0.5) * 60,
+        vy: 90 + Math.random() * 40,
+        r: 10 + Math.random() * 6,
+        splitTimer: 1.1,
+        split: false,
+        color: '#ad7150',
+      });
+    }
+    if (NK.ui) NK.ui.showBanner('TALADRO - ESCORIA');
+  }
+
+  function fireReverseSpiral(spec) {
+    const boss = state.boss;
+    const arms = spec.arms || 2;
+    const speed = 175;
+    const angle = boss.t * 1.6;
+    for (let i = 0; i < arms; i++) {
+      const a = angle + (i / arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
+    }
+    state.bossReverseSpiral = {
+      t: 0,
+      duration: 2.5,
+      arms,
+      baseAngle: angle,
+      active: true,
+    };
+    if (NK.ui) NK.ui.showBanner('ESPIRAL - NUDO INVERSO');
+  }
+
+  function fireScentMark(spec) {
+    const boss = state.boss;
+    state.bossHooks.push({
+      x: boss.x,
+      y: boss.y + 30 * boss.scale,
+      tx: state.player.x,
+      ty: state.player.y,
+      vx: 0,
+      vy: 0,
+      life: 2.2,
+      charge: 0.9,
+      active: false,
+      hit: false,
+      r: 8,
+    });
+    if (NK.ui) NK.ui.showBanner('CARROÑERO - MARCA DE OLOR');
+  }
+
+  function firePlateWall(spec) {
+    const boss = state.boss;
+    const laneWidth = state.W / 3;
+    const lane = Math.floor(Math.random() * 3);
+    state.bossWalls.push({
+      x: (lane + 0.5) * laneWidth,
+      width: laneWidth + 2,
+      life: 5.0,
+      hatch: 1.5,
+      active: false,
+      gapX: lane * laneWidth + laneWidth / 2,
+    });
+    if (NK.ui) NK.ui.showBanner('FORJA - VERTIDO DE PLACAS');
+  }
+
+  function fireTentacleClose(spec) {
+    const boss = state.boss;
+    state.bossTentacles.push({
+      life: 2.5,
+      t: 0,
+      side: state.bossTentacleSide || -1,
+    });
+    state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
+    if (NK.ui) NK.ui.showBanner('LEVIATÁN - CIERRE DE TENTÁCULOS');
   }
 
   function fireSignature(boss) {

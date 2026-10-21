@@ -1001,6 +1001,82 @@
       c.stroke();
       c.restore();
     }
+    for (const c of st.bossCysts) {
+      if (!c.alive) continue;
+      const pulse = Math.abs(Math.sin(st.time * 4)) * 0.3;
+      c.save();
+      c.translate(c.x, c.y);
+      c.globalAlpha = 0.85;
+      c.fillStyle = '#c66c68';
+      c.beginPath();
+      c.arc(0, 0, c.r + pulse, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#ad7150';
+      c.lineWidth = 2;
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, c.r * 0.45, 0, Math.PI * 2);
+      c.fillStyle = '#e8e2d2';
+      c.fill();
+      c.restore();
+    }
+    for (const r of st.bossRocks) {
+      c.save();
+      c.translate(r.x, r.y);
+      c.globalAlpha = 0.9;
+      c.fillStyle = r.split ? '#c66c68' : '#ad7150';
+      c.beginPath();
+      c.arc(0, 0, r.r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#e8e2d2';
+      c.lineWidth = 1;
+      c.stroke();
+      c.restore();
+    }
+    for (const h of st.bossHooks) {
+      c.save();
+      c.globalAlpha = h.active ? 0.9 : 0.45;
+      c.strokeStyle = h.active ? '#d19a62' : '#a99a68';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(h.x, h.y);
+      c.lineTo(h.active ? h.tx : h.x, h.active ? h.ty : h.y);
+      c.stroke();
+      c.beginPath();
+      c.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      c.fillStyle = h.active ? '#d19a62' : '#a99a68';
+      c.fill();
+      c.restore();
+    }
+    for (const w of st.bossWalls) {
+      const active = w.active;
+      c.save();
+      c.globalAlpha = active ? 0.7 : 0.3;
+      c.fillStyle = active ? '#d19a62' : '#a99a68';
+      c.fillRect(w.x - w.width / 2, 0, w.width, st.H);
+      // escotilla segura
+      c.globalAlpha = active ? 0.35 : 0.15;
+      c.fillStyle = '#78d8c2';
+      c.fillRect(w.gapX - w.width / 8, 0, w.width / 4, st.H);
+      c.restore();
+    }
+    for (const t of st.bossTentacles) {
+      const progress = Math.min(1, t.t / 2.5);
+      const side = t.side;
+      const x = side < 0 ? 40 : st.W - 40;
+      const y = st.H * 0.3 + Math.sin(progress * Math.PI) * 60;
+      const radius = 110 * (1 - progress * 0.4);
+      c.save();
+      c.translate(x, y);
+      c.rotate(st.time * 2);
+      c.globalAlpha = 0.6;
+      c.strokeStyle = '#c66c68';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.ellipse(0, 0, radius, radius * 0.5, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
     for (const wave of st.shockwaves) {
       const alpha = Math.max(0, wave.life / wave.maxLife);
       c.save(); c.globalAlpha = alpha; c.strokeStyle = wave.color || '#78d8c2'; c.lineWidth = 3 * alpha + 1;

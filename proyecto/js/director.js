@@ -56,6 +56,13 @@
     state.runBrokenParts = [];
     state.leviathanMemory = null;
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -483,6 +490,13 @@
     state.dodgeCooldown = 0;
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.beams = [];
     state.shockwaves = [];
     state.bossActive = !!(state.boss || state.miniboss);

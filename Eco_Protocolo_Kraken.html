@@ -787,10 +787,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
           { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 205, tone: 1 },
+          { type: 'cysts', delay: 3.0, interval: 9.0, count: 4, radius: 56 },
         ],
         [
           { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 180, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
+          { type: 'cysts', delay: 2.5, interval: 8.0, count: 5, radius: 50 },
         ],
       ],
     },
@@ -807,10 +809,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.5, width: 46, atPlayer: true },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 2 },
+          { type: 'slag', delay: 3.5, interval: 10.0, count: 7 },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.7, active: 0.55, width: 58, atPlayer: true },
           { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 190, tone: 2 },
+          { type: 'slag', delay: 3.0, interval: 9.0, count: 8 },
         ],
       ],
     },
@@ -827,10 +831,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'spiral', delay: 1.4, interval: 0.24, speed: 170, arms: 2, step: 0.32, tone: 2 },
           { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
+          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2 },
         ],
         [
           { type: 'spiral', delay: 1.0, interval: 0.18, speed: 185, arms: 2, step: 0.38, tone: 2 },
           { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
+          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2 },
         ],
       ],
     },
@@ -847,10 +853,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
           { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 175, tone: 1 },
+          { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'homing', delay: 1.4, interval: 4.2, count: 2, speed: 150, homing: 2.4, tone: 3 },
           { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 220, tone: 1 },
+          { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
     },
@@ -889,10 +897,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 180, tone: 1 },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 1 },
+          { type: 'plate_wall', delay: 4.0, interval: 11.0 },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.55, width: 64, atPlayer: true },
           { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
+          { type: 'plate_wall', delay: 3.5, interval: 10.0 },
         ],
       ],
     },
@@ -909,10 +919,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'homing', delay: 1.4, interval: 3.8, count: 2, speed: 160, homing: 2.6, tone: 3 },
           { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 225, tone: 1 },
+          { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
           { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 185, tone: 2 },
+          { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
     },
@@ -961,6 +973,7 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.75, active: 0.6, width: 70, atPlayer: true },
           { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 195, tone: 2 },
           { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
+          { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
         ],
       ],
     },
@@ -1608,6 +1621,11 @@ html,body{background:#080d1a;color:var(--text)}
     beams: [],
     bossBeams: [],
     calibrationLines: [],
+    bossCysts: [],
+    bossRocks: [],
+    bossHooks: [],
+    bossWalls: [],
+    bossTentacles: [],
     shockwaves: [],
     singularities: [],
     arcs: [],
@@ -3425,6 +3443,144 @@ html,body{background:#080d1a;color:var(--text)}
     }
   }
 
+  function updateBossCysts(dt) {
+    for (let i = state.bossCysts.length - 1; i >= 0; i--) {
+      const c = state.bossCysts[i];
+      if (!c.alive) { state.bossCysts.splice(i, 1); continue; }
+      c.hatch -= dt;
+      // Colision con disparos del jugador: destruye el panal antes de que eclosione
+      for (let b = state.bullets.length - 1; b >= 0; b--) {
+        const bullet = state.bullets[b];
+        if (U.dist2(bullet.x, bullet.y, c.x, c.y) < (c.r + bullet.r) * (c.r + bullet.r)) {
+          c.alive = false;
+          state.bullets.splice(b, 1);
+          NK.entities.burst(c.x, c.y, 8, '#c66c68', 140, 2, 0.4);
+          break;
+        }
+      }
+      if (c.hatch <= 0) {
+        c.alive = false;
+        NK.entities.spawnEnemy('grunt', { x: c.x, y: c.y });
+        NK.entities.spawnEnemy('weaver', { x: c.x + 12, y: c.y });
+        NK.entities.burst(c.x, c.y, 10, '#c66c68', 160, 2, 0.5);
+      }
+    }
+  }
+
+  function updateBossRocks(dt) {
+    for (let i = state.bossRocks.length - 1; i >= 0; i--) {
+      const r = state.bossRocks[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.splitTimer -= dt;
+      if (r.splitTimer <= 0 && !r.split) {
+        r.split = true;
+        for (let s = 0; s < 3; s++) {
+          const a = (s / 3) * Math.PI * 2 + r.vx * 0.1;
+          addBullet(r.x, r.y, Math.cos(a) * 150, Math.sin(a) * 150, 1, 4);
+        }
+        NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
+      }
+      if (r.y > state.H + 40) state.bossRocks.splice(i, 1);
+    }
+  }
+
+  function updateBossHooks(dt) {
+    for (let i = state.bossHooks.length - 1; i >= 0; i--) {
+      const h = state.bossHooks[i];
+      h.life -= dt;
+      if (!h.active) {
+        h.charge -= dt;
+        if (h.charge <= 0) {
+          h.active = true;
+          const dx = h.tx - h.x;
+          const dy = h.ty - h.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          h.vx = (dx / dist) * 110;
+          h.vy = (dy / dist) * 110;
+        }
+      } else {
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        const pr = state.player.r;
+        if (state.invuln <= 0 && U.dist2(h.x, h.y, state.player.x, state.player.y) < (h.r + pr) * (h.r + pr)) {
+          h.hit = true;
+          state.invuln = Math.max(state.invuln, 0.85);
+          state.player.vx = h.vx * 0.5;
+          state.player.vy = h.vy * 0.5;
+          state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
+          NK.entities.burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
+          // suelta chatarra
+          for (let k = 0; k < 3; k++) NK.entities.spawnPowerup('scrap', h.x, h.y);
+        }
+      }
+      if (h.life <= 0) state.bossHooks.splice(i, 1);
+    }
+  }
+
+  function updateBossWalls(dt) {
+    for (let i = state.bossWalls.length - 1; i >= 0; i--) {
+      const w = state.bossWalls[i];
+      if (!w.active) {
+        w.hatch -= dt;
+        if (w.hatch <= 0) w.active = true;
+      } else {
+        w.life -= dt;
+        // El muro bloquea disparos enemigos y del jugador en su franja, salvo en la escotilla
+        for (let b = state.bullets.length - 1; b >= 0; b--) {
+          const bullet = state.bullets[b];
+          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
+            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
+            if (!inGap) state.bullets.splice(b, 1);
+          }
+        }
+        for (let b = state.enemyBullets.length - 1; b >= 0; b--) {
+          const bullet = state.enemyBullets[b];
+          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
+            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
+            if (!inGap) state.enemyBullets.splice(b, 1);
+          }
+        }
+        if (w.life <= 0) state.bossWalls.splice(i, 1);
+      }
+    }
+  }
+
+  function updateBossTentacles(dt) {
+    const boss = state.boss;
+    if (!boss) return;
+    for (let i = state.bossTentacles.length - 1; i >= 0; i--) {
+      const t = state.bossTentacles[i];
+      t.t += dt;
+      t.life -= dt;
+      const progress = Math.min(1, t.t / 2.5);
+      const side = t.side;
+      const x = side < 0 ? 40 : state.W - 40;
+      const radius = 120 * (1 - progress * 0.5);
+      const y = boss.y + Math.sin(progress * Math.PI) * 60;
+      // DaÃ±o si el jugador esta dentro del tentaculo
+      if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
+        damagePlayer();
+      }
+      if (t.life <= 0) state.bossTentacles.splice(i, 1);
+    }
+  }
+
+  function updateReverseSpiral(dt) {
+    const rs = state.bossReverseSpiral;
+    if (!rs || !rs.active) return;
+    rs.t += dt;
+    if (rs.t > rs.duration) { rs.active = false; return; }
+    const boss = state.boss;
+    const speed = 175;
+    const invert = rs.t > 1.2 ? -1 : 1;
+    const angle = rs.baseAngle + rs.t * 2.1 * invert;
+    for (let i = 0; i < rs.arms; i++) {
+      const a = angle + (i / rs.arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
+    }
+  }
+
   function updateBeams(dt) {
     for (let i = state.beams.length - 1; i >= 0; i--) {
       const beam = state.beams[i];
@@ -3433,6 +3589,12 @@ html,body{background:#080d1a;color:var(--text)}
     }
     updateBossBeams(dt);
     updateCalibrationLines(dt);
+    updateBossCysts(dt);
+    updateBossRocks(dt);
+    updateBossHooks(dt);
+    updateBossWalls(dt);
+    updateBossTentacles(dt);
+    updateReverseSpiral(dt);
   }
 
   function spawnShockwave(x, y, max, color) {
@@ -3734,6 +3896,13 @@ html,body{background:#080d1a;color:var(--text)}
     boss.flash = 0.3;
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 16);
     burstBoss(boss, 34, 280);
@@ -4012,6 +4181,12 @@ html,body{background:#080d1a;color:var(--text)}
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
+    else if (spec.type === 'cysts') fireCysts(spec);
+    else if (spec.type === 'slag') fireSlag(spec);
+    else if (spec.type === 'reverse_spiral') fireReverseSpiral(spec);
+    else if (spec.type === 'scent_mark') fireScentMark(spec);
+    else if (spec.type === 'plate_wall') firePlateWall(spec);
+    else if (spec.type === 'tentacle_close') fireTentacleClose(spec);
     else if (spec.type === 'minions') spawnMinions(spec);
     else if (spec.type === 'drain') startDrain(spec);
     else if (spec.type === 'signature') fireSignature(boss);
@@ -4044,6 +4219,109 @@ html,body{background:#080d1a;color:var(--text)}
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÃ“N - LEE LAS LÃNEAS');
+  }
+
+  function fireCysts(spec) {
+    const boss = state.boss;
+    const count = spec.count || 4;
+    const radius = spec.radius || 56;
+    const arenaW = state.W - 60;
+    const arenaH = state.H - 120;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const r = radius * (0.7 + Math.random() * 0.6);
+      state.bossCysts.push({
+        x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
+        y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
+        r: 14 + Math.random() * 6,
+        hatch: 2.4,
+        alive: true,
+      });
+    }
+    if (NK.ui) NK.ui.showBanner('COLMENA - PANESL DE ESPERA');
+  }
+
+  function fireSlag(spec) {
+    const boss = state.boss;
+    const count = spec.count || 7;
+    const arenaW = state.W - 40;
+    for (let i = 0; i < count; i++) {
+      const x = 40 + (i / Math.max(count - 1, 1)) * (arenaW - 80);
+      state.bossRocks.push({
+        x,
+        y: -20,
+        vx: (Math.random() - 0.5) * 60,
+        vy: 90 + Math.random() * 40,
+        r: 10 + Math.random() * 6,
+        splitTimer: 1.1,
+        split: false,
+        color: '#ad7150',
+      });
+    }
+    if (NK.ui) NK.ui.showBanner('TALADRO - ESCORIA');
+  }
+
+  function fireReverseSpiral(spec) {
+    const boss = state.boss;
+    const arms = spec.arms || 2;
+    const speed = 175;
+    const angle = boss.t * 1.6;
+    for (let i = 0; i < arms; i++) {
+      const a = angle + (i / arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
+    }
+    state.bossReverseSpiral = {
+      t: 0,
+      duration: 2.5,
+      arms,
+      baseAngle: angle,
+      active: true,
+    };
+    if (NK.ui) NK.ui.showBanner('ESPIRAL - NUDO INVERSO');
+  }
+
+  function fireScentMark(spec) {
+    const boss = state.boss;
+    state.bossHooks.push({
+      x: boss.x,
+      y: boss.y + 30 * boss.scale,
+      tx: state.player.x,
+      ty: state.player.y,
+      vx: 0,
+      vy: 0,
+      life: 2.2,
+      charge: 0.9,
+      active: false,
+      hit: false,
+      r: 8,
+    });
+    if (NK.ui) NK.ui.showBanner('CARROÃ‘ERO - MARCA DE OLOR');
+  }
+
+  function firePlateWall(spec) {
+    const boss = state.boss;
+    const laneWidth = state.W / 3;
+    const lane = Math.floor(Math.random() * 3);
+    state.bossWalls.push({
+      x: (lane + 0.5) * laneWidth,
+      width: laneWidth + 2,
+      life: 5.0,
+      hatch: 1.5,
+      active: false,
+      gapX: lane * laneWidth + laneWidth / 2,
+    });
+    if (NK.ui) NK.ui.showBanner('FORJA - VERTIDO DE PLACAS');
+  }
+
+  function fireTentacleClose(spec) {
+    const boss = state.boss;
+    state.bossTentacles.push({
+      life: 2.5,
+      t: 0,
+      side: state.bossTentacleSide || -1,
+    });
+    state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
+    if (NK.ui) NK.ui.showBanner('LEVIATÃN - CIERRE DE TENTÃCULOS');
   }
 
   function fireSignature(boss) {
@@ -4348,6 +4626,13 @@ html,body{background:#080d1a;color:var(--text)}
     state.runBrokenParts = [];
     state.leviathanMemory = null;
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -4775,6 +5060,13 @@ html,body{background:#080d1a;color:var(--text)}
     state.dodgeCooldown = 0;
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    state.bossRocks = [];
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
     state.beams = [];
     state.shockwaves = [];
     state.bossActive = !!(state.boss || state.miniboss);
@@ -5869,6 +6161,82 @@ html,body{background:#080d1a;color:var(--text)}
         c.strokeStyle = '#a99a68';
         c.lineWidth = 2;
       }
+      c.stroke();
+      c.restore();
+    }
+    for (const c of st.bossCysts) {
+      if (!c.alive) continue;
+      const pulse = Math.abs(Math.sin(st.time * 4)) * 0.3;
+      c.save();
+      c.translate(c.x, c.y);
+      c.globalAlpha = 0.85;
+      c.fillStyle = '#c66c68';
+      c.beginPath();
+      c.arc(0, 0, c.r + pulse, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#ad7150';
+      c.lineWidth = 2;
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, c.r * 0.45, 0, Math.PI * 2);
+      c.fillStyle = '#e8e2d2';
+      c.fill();
+      c.restore();
+    }
+    for (const r of st.bossRocks) {
+      c.save();
+      c.translate(r.x, r.y);
+      c.globalAlpha = 0.9;
+      c.fillStyle = r.split ? '#c66c68' : '#ad7150';
+      c.beginPath();
+      c.arc(0, 0, r.r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#e8e2d2';
+      c.lineWidth = 1;
+      c.stroke();
+      c.restore();
+    }
+    for (const h of st.bossHooks) {
+      c.save();
+      c.globalAlpha = h.active ? 0.9 : 0.45;
+      c.strokeStyle = h.active ? '#d19a62' : '#a99a68';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(h.x, h.y);
+      c.lineTo(h.active ? h.tx : h.x, h.active ? h.ty : h.y);
+      c.stroke();
+      c.beginPath();
+      c.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      c.fillStyle = h.active ? '#d19a62' : '#a99a68';
+      c.fill();
+      c.restore();
+    }
+    for (const w of st.bossWalls) {
+      const active = w.active;
+      c.save();
+      c.globalAlpha = active ? 0.7 : 0.3;
+      c.fillStyle = active ? '#d19a62' : '#a99a68';
+      c.fillRect(w.x - w.width / 2, 0, w.width, st.H);
+      // escotilla segura
+      c.globalAlpha = active ? 0.35 : 0.15;
+      c.fillStyle = '#78d8c2';
+      c.fillRect(w.gapX - w.width / 8, 0, w.width / 4, st.H);
+      c.restore();
+    }
+    for (const t of st.bossTentacles) {
+      const progress = Math.min(1, t.t / 2.5);
+      const side = t.side;
+      const x = side < 0 ? 40 : st.W - 40;
+      const y = st.H * 0.3 + Math.sin(progress * Math.PI) * 60;
+      const radius = 110 * (1 - progress * 0.4);
+      c.save();
+      c.translate(x, y);
+      c.rotate(st.time * 2);
+      c.globalAlpha = 0.6;
+      c.strokeStyle = '#c66c68';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.ellipse(0, 0, radius, radius * 0.5, 0, 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }

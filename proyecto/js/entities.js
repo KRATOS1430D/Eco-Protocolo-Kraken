@@ -1678,6 +1678,144 @@
     }
   }
 
+  function updateBossCysts(dt) {
+    for (let i = state.bossCysts.length - 1; i >= 0; i--) {
+      const c = state.bossCysts[i];
+      if (!c.alive) { state.bossCysts.splice(i, 1); continue; }
+      c.hatch -= dt;
+      // Colision con disparos del jugador: destruye el panal antes de que eclosione
+      for (let b = state.bullets.length - 1; b >= 0; b--) {
+        const bullet = state.bullets[b];
+        if (U.dist2(bullet.x, bullet.y, c.x, c.y) < (c.r + bullet.r) * (c.r + bullet.r)) {
+          c.alive = false;
+          state.bullets.splice(b, 1);
+          NK.entities.burst(c.x, c.y, 8, '#c66c68', 140, 2, 0.4);
+          break;
+        }
+      }
+      if (c.hatch <= 0) {
+        c.alive = false;
+        NK.entities.spawnEnemy('grunt', { x: c.x, y: c.y });
+        NK.entities.spawnEnemy('weaver', { x: c.x + 12, y: c.y });
+        NK.entities.burst(c.x, c.y, 10, '#c66c68', 160, 2, 0.5);
+      }
+    }
+  }
+
+  function updateBossRocks(dt) {
+    for (let i = state.bossRocks.length - 1; i >= 0; i--) {
+      const r = state.bossRocks[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.splitTimer -= dt;
+      if (r.splitTimer <= 0 && !r.split) {
+        r.split = true;
+        for (let s = 0; s < 3; s++) {
+          const a = (s / 3) * Math.PI * 2 + r.vx * 0.1;
+          addBullet(r.x, r.y, Math.cos(a) * 150, Math.sin(a) * 150, 1, 4);
+        }
+        NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
+      }
+      if (r.y > state.H + 40) state.bossRocks.splice(i, 1);
+    }
+  }
+
+  function updateBossHooks(dt) {
+    for (let i = state.bossHooks.length - 1; i >= 0; i--) {
+      const h = state.bossHooks[i];
+      h.life -= dt;
+      if (!h.active) {
+        h.charge -= dt;
+        if (h.charge <= 0) {
+          h.active = true;
+          const dx = h.tx - h.x;
+          const dy = h.ty - h.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          h.vx = (dx / dist) * 110;
+          h.vy = (dy / dist) * 110;
+        }
+      } else {
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        const pr = state.player.r;
+        if (state.invuln <= 0 && U.dist2(h.x, h.y, state.player.x, state.player.y) < (h.r + pr) * (h.r + pr)) {
+          h.hit = true;
+          state.invuln = Math.max(state.invuln, 0.85);
+          state.player.vx = h.vx * 0.5;
+          state.player.vy = h.vy * 0.5;
+          state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
+          NK.entities.burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
+          // suelta chatarra
+          for (let k = 0; k < 3; k++) NK.entities.spawnPowerup('scrap', h.x, h.y);
+        }
+      }
+      if (h.life <= 0) state.bossHooks.splice(i, 1);
+    }
+  }
+
+  function updateBossWalls(dt) {
+    for (let i = state.bossWalls.length - 1; i >= 0; i--) {
+      const w = state.bossWalls[i];
+      if (!w.active) {
+        w.hatch -= dt;
+        if (w.hatch <= 0) w.active = true;
+      } else {
+        w.life -= dt;
+        // El muro bloquea disparos enemigos y del jugador en su franja, salvo en la escotilla
+        for (let b = state.bullets.length - 1; b >= 0; b--) {
+          const bullet = state.bullets[b];
+          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
+            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
+            if (!inGap) state.bullets.splice(b, 1);
+          }
+        }
+        for (let b = state.enemyBullets.length - 1; b >= 0; b--) {
+          const bullet = state.enemyBullets[b];
+          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
+            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
+            if (!inGap) state.enemyBullets.splice(b, 1);
+          }
+        }
+        if (w.life <= 0) state.bossWalls.splice(i, 1);
+      }
+    }
+  }
+
+  function updateBossTentacles(dt) {
+    const boss = state.boss;
+    if (!boss) return;
+    for (let i = state.bossTentacles.length - 1; i >= 0; i--) {
+      const t = state.bossTentacles[i];
+      t.t += dt;
+      t.life -= dt;
+      const progress = Math.min(1, t.t / 2.5);
+      const side = t.side;
+      const x = side < 0 ? 40 : state.W - 40;
+      const radius = 120 * (1 - progress * 0.5);
+      const y = boss.y + Math.sin(progress * Math.PI) * 60;
+      // Daño si el jugador esta dentro del tentaculo
+      if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
+        damagePlayer();
+      }
+      if (t.life <= 0) state.bossTentacles.splice(i, 1);
+    }
+  }
+
+  function updateReverseSpiral(dt) {
+    const rs = state.bossReverseSpiral;
+    if (!rs || !rs.active) return;
+    rs.t += dt;
+    if (rs.t > rs.duration) { rs.active = false; return; }
+    const boss = state.boss;
+    const speed = 175;
+    const invert = rs.t > 1.2 ? -1 : 1;
+    const angle = rs.baseAngle + rs.t * 2.1 * invert;
+    for (let i = 0; i < rs.arms; i++) {
+      const a = angle + (i / rs.arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
+    }
+  }
+
   function updateBeams(dt) {
     for (let i = state.beams.length - 1; i >= 0; i--) {
       const beam = state.beams[i];
@@ -1686,6 +1824,12 @@
     }
     updateBossBeams(dt);
     updateCalibrationLines(dt);
+    updateBossCysts(dt);
+    updateBossRocks(dt);
+    updateBossHooks(dt);
+    updateBossWalls(dt);
+    updateBossTentacles(dt);
+    updateReverseSpiral(dt);
   }
 
   function spawnShockwave(x, y, max, color) {

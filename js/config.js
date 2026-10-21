@@ -524,10 +524,12 @@
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
           { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 205, tone: 1 },
+          { type: 'cysts', delay: 3.0, interval: 9.0, count: 4, radius: 56 },
         ],
         [
           { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 180, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
+          { type: 'cysts', delay: 2.5, interval: 8.0, count: 5, radius: 50 },
         ],
       ],
     },
@@ -544,10 +546,12 @@
         [
           { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.5, width: 46, atPlayer: true },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 2 },
+          { type: 'slag', delay: 3.5, interval: 10.0, count: 7 },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.7, active: 0.55, width: 58, atPlayer: true },
           { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 190, tone: 2 },
+          { type: 'slag', delay: 3.0, interval: 9.0, count: 8 },
         ],
       ],
     },
@@ -564,10 +568,12 @@
         [
           { type: 'spiral', delay: 1.4, interval: 0.24, speed: 170, arms: 2, step: 0.32, tone: 2 },
           { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
+          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2 },
         ],
         [
           { type: 'spiral', delay: 1.0, interval: 0.18, speed: 185, arms: 2, step: 0.38, tone: 2 },
           { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
+          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2 },
         ],
       ],
     },
@@ -584,10 +590,12 @@
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
           { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 175, tone: 1 },
+          { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'homing', delay: 1.4, interval: 4.2, count: 2, speed: 150, homing: 2.4, tone: 3 },
           { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 220, tone: 1 },
+          { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
     },
@@ -626,10 +634,12 @@
         [
           { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 180, tone: 1 },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 1 },
+          { type: 'plate_wall', delay: 4.0, interval: 11.0 },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.55, width: 64, atPlayer: true },
           { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
+          { type: 'plate_wall', delay: 3.5, interval: 10.0 },
         ],
       ],
     },
@@ -646,10 +656,12 @@
         [
           { type: 'homing', delay: 1.4, interval: 3.8, count: 2, speed: 160, homing: 2.6, tone: 3 },
           { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 225, tone: 1 },
+          { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
           { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 185, tone: 2 },
+          { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
     },
@@ -698,6 +710,7 @@
           { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.75, active: 0.6, width: 70, atPlayer: true },
           { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 195, tone: 2 },
           { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
+          { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
         ],
       ],
     },
