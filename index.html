@@ -11,11 +11,15 @@
   <canvas id="game" aria-label="Juego de naves. Muevete con las flechas o WASD, dispara con espacio o Z y evade tocando dos veces espacio."></canvas>
 
   <header class="hud" id="hud" hidden>
-    <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span id="hud-cycle" class="hud-caption">CICLO 01</span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
+    <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
     <div class="hud-card hud-campaign"><div class="hud-campaign-top"><span id="hud-node">SECTOR 5 - NODO 01</span><span id="hud-difficulty">NORMAL</span></div><div class="threat-track"><i id="threat-fill"></i></div><div class="hud-campaign-bottom"><span>AMENAZA</span><span id="threat-label">0 / 50</span></div></div>
     <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div></div>
-    <button class="icon-button hud-sound" id="sound-button" type="button" aria-label="Silenciar sonido">AUDIO</button>
   </header>
+
+  <div class="hud-corner">
+    <button class="icon-button hud-sound" id="sound-button" type="button" aria-label="Silenciar sonido">AUDIO</button>
+    <button class="pause-button" id="pause-button" type="button" aria-label="Pausar partida" hidden>II</button>
+  </div>
 
   <section class="boss-hud" id="boss-hud" hidden aria-live="polite">
     <div class="boss-title"><span id="boss-name">NODO</span><span id="boss-phase">FASE 1</span></div>
@@ -49,7 +53,6 @@
     </div>
   </section>
 
-  <button class="pause-button" id="pause-button" type="button" aria-label="Pausar partida" hidden>II</button>
   <button class="dodge-button" id="dodge-button" type="button" aria-label="Descarga de presion disponible" hidden><span>EVADIR</span><small>ESPACIO x2</small></button>
   <div class="touch-hint" id="touch-hint" hidden>Arrastra para moverte - toca para disparar</div>
   <div class="onboarding-hint" id="onboarding-hint" hidden aria-live="polite"><b id="onboarding-hint-key"></b><span id="onboarding-hint-text"></span></div>

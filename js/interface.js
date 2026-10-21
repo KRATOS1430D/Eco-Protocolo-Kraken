@@ -1181,6 +1181,20 @@
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
       const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
+      // Estela: un proyectil rapido se lee como una linea, no como un punto.
+      const speed = Math.hypot(b.vx || 0, b.vy || 0);
+      if (speed > 300) {
+        const k = Math.min(.05, 18 / speed);
+        c.save();
+        c.globalAlpha = .3;
+        c.strokeStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
+        c.lineWidth = Math.max(1.5, size * .65);
+        c.beginPath();
+        c.moveTo(b.x, b.y);
+        c.lineTo(b.x - (b.vx || 0) * k, b.y - (b.vy || 0) * k);
+        c.stroke();
+        c.restore();
+      }
       if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.translate(b.x, b.y);
         if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
@@ -1371,6 +1385,13 @@
       const st = state;
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+    const timer = byId('hud-timer');
+    if (timer) {
+      const total = Math.max(0, Math.floor(st.elapsed || 0));
+      const mm = Math.floor(total / 60);
+      const ss = total % 60;
+      timer.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+    }
       byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const lives = byId('hud-lives');

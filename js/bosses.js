@@ -412,9 +412,9 @@
   }
 
   function bulletSpeed(base) {
-    // La camara trabaja a mayor presion en los Nodos tardios: un unico factor
-    // para todos los Nodos, igual en las tres dificultades.
-    const nodePressure = 1.12;
+    // La camara trabaja a alta presion: los proyectiles de los organos cruzan
+    // la arena en menos de un segundo. La dificultad se nota en la reaccion.
+    const nodePressure = 1.55;
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.bulletMultiplier : 1;
     return base * state.diff.bullet * (1 + (state.cycle - 1) * 0.08) * nodePressure * routePressure;
   }
@@ -926,6 +926,25 @@
       if (boss.hp <= nextThreshold) {
         advancePhase(boss);
         return;
+      }
+    }
+
+    // KRAKEN RELEE: en Protocolo Cero, al entrar en el ultimo tramo de vida el
+    // organo recupera el patron que mato al piloto y lo anade a su repertoire.
+    // No es mas vida: es mas informacion.
+    if (state.diff && state.diff.readsPlayer && !boss.relecturaDone
+      && boss.phase === boss.phases && boss.hp <= boss.maxHp * .34) {
+      boss.relecturaDone = true;
+      const key = 'nodo-' + boss.def.id;
+      const record = NK.save.deathRecord(key);
+      const lethal = replaySpecFor((record && record.attack) || 'proyectil', record);
+      lethal.delay = 1.1;
+      lethal.interval = 4.2;
+      boss.attacks.push(lethal);
+      boss.timers.push(lethal.delay);
+      if (NK.ui) {
+        NK.ui.showBanner('KRAKEN RELEE - ' + ((record && record.attack) || 'proyectil').toUpperCase());
+        NK.ui.showToast('EL ORGANO APRENDE - ' + (record ? 'PATRON QUE YA TE MATO' : 'LECTURA DE TU RUTA'), 'memory');
       }
     }
 
