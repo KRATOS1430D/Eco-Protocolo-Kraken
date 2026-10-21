@@ -1009,21 +1009,21 @@
       c.stroke();
       c.restore();
     }
-    for (const c of st.bossCysts) {
-      if (!c.alive) continue;
+    for (const cyst of st.bossCysts) {
+      if (!cyst.alive) continue;
       const pulse = Math.abs(Math.sin(st.time * 4)) * 0.3;
       c.save();
-      c.translate(c.x, c.y);
+      c.translate(cyst.x, cyst.y);
       c.globalAlpha = 0.85;
       c.fillStyle = '#c66c68';
       c.beginPath();
-      c.arc(0, 0, c.r + pulse, 0, Math.PI * 2);
+      c.arc(0, 0, cyst.r + pulse, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#ad7150';
       c.lineWidth = 2;
       c.stroke();
       c.beginPath();
-      c.arc(0, 0, c.r * 0.45, 0, Math.PI * 2);
+      c.arc(0, 0, cyst.r * 0.45, 0, Math.PI * 2);
       c.fillStyle = '#e8e2d2';
       c.fill();
       c.restore();
