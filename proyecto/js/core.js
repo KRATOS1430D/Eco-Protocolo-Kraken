@@ -589,6 +589,7 @@
     texts: [],
     beams: [],
     bossBeams: [],
+    calibrationLines: [],
     shockwaves: [],
     singularities: [],
     arcs: [],

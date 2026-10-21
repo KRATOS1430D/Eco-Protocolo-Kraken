@@ -1619,6 +1619,29 @@
     A.sfxBeam();
   }
 
+  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire) {
+    state.calibrationLines.push({
+      x, y, angle, length, width,
+      endX: x + Math.cos(angle) * length,
+      endY: y + Math.sin(angle) * length,
+      charge, active,
+      time: 0,
+      life: charge + active + 0.15,
+      willFire,
+      fired: false,
+    });
+    A.sfxBeam();
+  }
+
+  function pointSegmentDistance(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    if (len2 === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
   function updateBossBeams(dt) {
     for (let i = state.bossBeams.length - 1; i >= 0; i--) {
       const beam = state.bossBeams[i];
@@ -1633,6 +1656,28 @@
     }
   }
 
+  function updateCalibrationLines(dt) {
+    for (let i = state.calibrationLines.length - 1; i >= 0; i--) {
+      const line = state.calibrationLines[i];
+      line.time += dt;
+      const charging = line.time < line.charge;
+      const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
+
+      if (firing && state.mode === 'playing' && state.invuln <= 0) {
+        const d = pointSegmentDistance(
+          state.player.x, state.player.y,
+          line.x, line.y, line.endX, line.endY
+        );
+        if (d < line.width / 2 + state.player.r * 0.6) {
+          damagePlayer();
+          line.fired = true;
+        }
+      }
+
+      if (line.time >= line.life) state.calibrationLines.splice(i, 1);
+    }
+  }
+
   function updateBeams(dt) {
     for (let i = state.beams.length - 1; i >= 0; i--) {
       const beam = state.beams[i];
@@ -1640,6 +1685,7 @@
       if (beam.life <= 0) state.beams.splice(i, 1);
     }
     updateBossBeams(dt);
+    updateCalibrationLines(dt);
   }
 
   function spawnShockwave(x, y, max, color) {

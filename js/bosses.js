@@ -419,9 +419,39 @@
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'beam') fireBeam(spec);
+    else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'minions') spawnMinions(spec);
     else if (spec.type === 'drain') startDrain(spec);
     else if (spec.type === 'signature') fireSignature(boss);
+  }
+
+  function fireCalibration(spec) {
+    const boss = state.boss;
+    const count = spec.lines || 3;
+    const shots = spec.shots || 1;
+    const width = spec.width || 24;
+    const charge = spec.charge || 1.1;
+    const active = spec.active || 0.5;
+    const spread = spec.spread || 0.6;
+    const length = Math.max(state.W, state.H) * 1.2;
+
+    const baseAngle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    const angles = [];
+    for (let i = 0; i < count; i++) {
+      const t = i / Math.max(count - 1, 1);
+      angles.push(baseAngle + (t - 0.5) * spread);
+    }
+
+    const fireIndices = new Set();
+    while (fireIndices.size < Math.min(shots, count)) {
+      fireIndices.add(Math.floor(Math.random() * count));
+    }
+
+    for (let i = 0; i < count; i++) {
+      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i));
+    }
+
+    if (NK.ui) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
   }
 
   function fireSignature(boss) {

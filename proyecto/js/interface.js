@@ -970,6 +970,37 @@
       c.save(); c.globalAlpha = ready ? .72 : .25; c.fillStyle = ready ? '#bc6758' : '#a99a68';
       c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
     }
+    for (const line of st.calibrationLines) {
+      const charging = line.time < line.charge;
+      const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
+      const progress = line.time / line.life;
+      c.save();
+      c.beginPath();
+      c.moveTo(line.x, line.y);
+      c.lineTo(line.endX, line.endY);
+      if (firing) {
+        c.globalAlpha = 0.75;
+        c.strokeStyle = '#c66c68';
+        c.lineWidth = line.width;
+      } else if (charging) {
+        c.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(line.time * 12));
+        c.strokeStyle = '#e8e2d2';
+        c.lineWidth = 3;
+        const t = (line.time % line.charge) / line.charge;
+        const px = line.x + Math.cos(line.angle) * line.length * t;
+        const py = line.y + Math.sin(line.angle) * line.length * t;
+        c.fillStyle = '#ad7150';
+        c.beginPath();
+        c.arc(px, py, 4, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        c.globalAlpha = Math.max(0, 1 - progress) * 0.25;
+        c.strokeStyle = '#a99a68';
+        c.lineWidth = 2;
+      }
+      c.stroke();
+      c.restore();
+    }
     for (const wave of st.shockwaves) {
       const alpha = Math.max(0, wave.life / wave.maxLife);
       c.save(); c.globalAlpha = alpha; c.strokeStyle = wave.color || '#78d8c2'; c.lineWidth = 3 * alpha + 1;

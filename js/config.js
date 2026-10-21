@@ -507,6 +507,7 @@
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
+          { type: 'beam_calibration', delay: 4.0, interval: 11.0, lines: 3, shots: 1, width: 24, charge: 1.1, active: 0.5, spread: 0.6 },
         ],
       ],
     },
@@ -603,10 +604,12 @@
         [
           { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 225, tone: 1 },
           { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 175, tone: 2 },
+          { type: 'beam_calibration', delay: 4.5, interval: 12.0, lines: 4, shots: 2, width: 22, charge: 1.2, active: 0.5, spread: 0.9 },
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
           { type: 'spiral', delay: 1.8, interval: 0.26, speed: 175, arms: 2, step: 0.34, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 10.0, lines: 4, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.0 },
         ],
       ],
     },
@@ -663,11 +666,13 @@
         [
           { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 235, lead: 0.55, tone: 2 },
           { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 185, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 10.5, lines: 5, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.1 },
         ],
         [
           { type: 'spiral', delay: 1.4, interval: 0.22, speed: 180, arms: 2, step: 0.36, tone: 2 },
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
+          { type: 'beam_calibration', delay: 3.0, interval: 9.5, lines: 5, shots: 2, width: 18, charge: 0.9, active: 0.5, spread: 1.2 },
         ],
       ],
     },
