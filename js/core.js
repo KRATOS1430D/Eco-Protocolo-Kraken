@@ -607,6 +607,7 @@
     sentryTimer: 0,
     broodKills: 0,
     synapseKills: 0,
+    bossCadenceTimer: 0,
 
     buffs: {
       rapid: 0, triple: 0, prism: 0, pierce: 0,
