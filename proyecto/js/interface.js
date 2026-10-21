@@ -120,19 +120,69 @@
     c.closePath();
   }
 
+  const shipPaintCache = new Map();
+  function parseShipColor(value) {
+    let hex = String(value || '').replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map((part) => part + part).join('');
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return { r: 120, g: 134, b: 154 };
+    const n = parseInt(hex, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function paintedShipFrame(frameIndex, color, color2) {
+    const cacheKey = frameIndex + '|' + color + '|' + color2;
+    if (shipPaintCache.has(cacheKey)) return shipPaintCache.get(cacheKey);
+    const atlas = SPRITE_ATLASES.ships;
+    if (!atlas || !atlas.complete || !atlas.naturalWidth) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 160;
+    const paint = canvas.getContext('2d');
+    paint.imageSmoothingEnabled = false;
+    paint.drawImage(atlas, (frameIndex % 3) * 160, Math.floor(frameIndex / 3) * 160, 160, 160, 0, 0, 160, 160);
+    let image;
+    try {
+      image = paint.getImageData(0, 0, 160, 160);
+    } catch (error) {
+      // Si el navegador considera opaca la imagen local, se conserva el atlas sin pintar.
+      shipPaintCache.set(cacheKey, null);
+      return null;
+    }
+    const data = image.data;
+    const low = parseShipColor(color2);
+    const high = parseShipColor(color);
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i + 3]) continue;
+      const lum = (data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114) / 255;
+      const ramp = lum < .5 ? .55 * (lum / .5) : .55 + .45 * ((lum - .5) / .5);
+      data[i] = Math.round(low.r + (high.r - low.r) * ramp);
+      data[i + 1] = Math.round(low.g + (high.g - low.g) * ramp);
+      data[i + 2] = Math.round(low.b + (high.b - low.b) * ramp);
+    }
+    paint.putImageData(image, 0, 0);
+    shipPaintCache.set(cacheKey, canvas);
+    return canvas;
+  }
+
   function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
     const c = targetContext || ctx;
     const shipFrame = SHIP_ATLAS_INDEX[model];
     const shipAtlas = SPRITE_ATLASES.ships;
     if (shipAtlas && shipAtlas.complete && shipAtlas.naturalWidth && shipFrame !== undefined) {
       const size = r * 3 * (scale || 1);
+      // El casco de servicio conserva la librea original del sprite; las pinturas
+      // compradas si repintan la nave con su rampa de color.
+      const standardLivery = String(color).toLowerCase() === '#78869a' && String(color2).toLowerCase() === '#394355';
+      const painted = standardLivery ? null : paintedShipFrame(shipFrame, color, color2);
+      const source = painted || shipAtlas;
+      const sx = painted ? 0 : (shipFrame % 3) * 160;
+      const sy = painted ? 0 : Math.floor(shipFrame / 3) * 160;
       c.save();
       c.translate(x, y);
       c.rotate(rotation || 0);
       c.imageSmoothingEnabled = false;
       c.shadowColor = color;
       c.shadowBlur = 7;
-      c.drawImage(shipAtlas, (shipFrame % 3) * 160, Math.floor(shipFrame / 3) * 160, 160, 160, -size / 2, -size / 2, size, size);
+      c.drawImage(source, sx, sy, 160, 160, -size / 2, -size / 2, size, size);
       c.restore();
       return;
     }

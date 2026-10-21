@@ -51,7 +51,8 @@
       def,
       x: state.W / 2,
       y: -150 * scale,
-      baseY: U.clamp(state.H * 0.26, 150, 220),
+      // El manto del LEVIATAN necesita aire bajo la barra de jefe en pantallas bajas.
+      baseY: U.clamp(state.H * 0.26, 150, 220) + (def.id === 10 ? 40 : 0),
       scale,
       r: 70 * scale,
       maxHp: hp,

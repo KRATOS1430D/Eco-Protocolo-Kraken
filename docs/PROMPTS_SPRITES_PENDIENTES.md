@@ -3,6 +3,14 @@
 Documento de trabajo para regenerar los sprites que no cumplen el canon o que faltan.
 No sustituye a `docs/DIRECCION_VISUAL_Y_BESTIARIO.md`; lo aplica.
 
+## Estado (2026-10-21)
+
+- Resuelto e integrado: hoja `resistant`, ecos, GÉMINIS, FORJA y TALADRO.
+- Descartado por decisión: ESPECTRO conserva su arte actual con verde neón.
+- Pendiente de arte: ninguno.
+
+Los prompts quedan como referencia para futuras regeneraciones.
+
 ---
 
 ## 1. Hallazgo importante sobre los ecos
