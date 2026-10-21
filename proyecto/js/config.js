@@ -1,0 +1,747 @@
+/* ============================================================
+   Eco - Protocolo Kraken
+   Configuracion y datos del juego.
+   Este archivo no toca el DOM: solo define constantes, naves,
+   mejoras, jefes, lore y curvas de progresion.
+   ============================================================ */
+(function (NK) {
+  'use strict';
+
+  NK.VERSION = '3.0.0';
+  NK.MAX_LIVES = 5;
+  NK.MAX_CYCLE = 99;
+
+  /* ---------- campana / amenaza ---------- */
+  /* Puntos de Amenaza (no puntos de score) necesarios para cada Nodo. */
+  NK.THRESHOLDS = [30, 80, 145, 225, 325, 445, 585, 745, 925, 1125];
+  NK.THRESHOLD_CYCLE_MULT = 1.40;
+  NK.BOSS_DEFEAT_DELAY = 3.4;
+
+  NK.DIFFICULTIES = {
+    facil: {
+      key: 'facil',
+      label: 'FACIL',
+      short: 'FACIL',
+      lives: 4,
+      spawn: 1.30,
+      speed: 0.88,
+      hp: 0.85,
+      bullet: 0.85,
+      bossHp: 0.80,
+      drop: 1.30,
+      score: 0.80,
+      maxShield: 2,
+      oneLife: false,
+      noLifeDrops: false,
+      threatMult: 1,
+      desc: 'Mas vidas y enemigos mas lentos. Ideal para aprender el sector.',
+    },
+    normal: {
+      key: 'normal',
+      label: 'NORMAL',
+      short: 'NORMAL',
+      lives: 3,
+      spawn: 1.00,
+      speed: 1.00,
+      hp: 1.00,
+      bullet: 1.00,
+      bossHp: 1.00,
+      drop: 1.00,
+      score: 1.00,
+      maxShield: 2,
+      oneLife: false,
+      noLifeDrops: false,
+      threatMult: 1,
+      desc: 'La experiencia pensada para una campana de 10 Nodos.',
+    },
+    dificil: {
+      key: 'dificil',
+      label: 'DIFICIL',
+      short: 'DIFICIL',
+      lives: 2,
+      spawn: 0.78,
+      speed: 1.14,
+      hp: 1.20,
+      bullet: 1.10,
+      bossHp: 1.20,
+      drop: 0.90,
+      score: 1.30,
+      maxShield: 2,
+      oneLife: false,
+      noLifeDrops: false,
+      threatMult: 1,
+      desc: 'Menos vidas, mas presion y jefes reforzados.',
+    },
+    cero: {
+      key: 'cero',
+      label: 'PROTOCOLO CERO',
+      short: 'CERO',
+      lives: 1,
+      spawn: 0.95,
+      speed: 1.08,
+      hp: 1.10,
+      bullet: 1.05,
+      bossHp: 1.10,
+      drop: 0.95,
+      score: 2.50,
+      maxShield: 1,
+      oneLife: true,
+      noLifeDrops: true,
+      threatMult: 1,
+      desc: 'Una vida y una carga maxima de escudo. Sin reimpresion ni vidas extra. Score x2,5 y record propio.',
+    },
+  };
+  NK.DIFF_ORDER = ['facil', 'normal', 'dificil', 'cero'];
+
+  /* ---------- taller de reciclaje / expansion de ECO ---------- */
+  NK.SCRAP_UPGRADES = {
+    cadence: { name: 'SINCRONIA DE DISPARO', desc: 'Reduce un poco el intervalo entre salvas. No se aplica en Protocolo Cero.', costs: [160, 320, 560], effect: '-2,5% por nivel' },
+    navigation: { name: 'TIMON DE INERCIA', desc: 'Mejora la respuesta de movimiento de la nave. No se aplica en Protocolo Cero.', costs: [140, 300, 520], effect: '+3% de velocidad por nivel' },
+    salvage: { name: 'RECUPERADOR DE ALEACION', desc: 'Aumenta la chatarra recuperada durante una incursion. No se aplica en Protocolo Cero.', costs: [180, 360, 600], effect: '+6% de chatarra por nivel' },
+  };
+  NK.SCRAP_KITS = {
+    volley: { name: 'BOBINA DE SALIDA', desc: 'Empieza la incursion con RAFAGA durante 9 segundos.', cost: 110, buff: 'rapid', duration: 9 },
+    prism: { name: 'PRISMA PREIMPRESO', desc: 'Empieza la incursion con PRISMA durante 7 segundos.', cost: 130, buff: 'prism', duration: 7 },
+  };
+  NK.SCRAP_PAINTS = {
+    standard: { name: 'CASCO DE SERVICIO', desc: 'Pintura original de la Navecitas.', cost: 0, color: '#78869a', color2: '#394355' },
+    copper: { name: 'COBRE DE SALVAMENTO', desc: 'Patina cobriza de la flota invasora.', cost: 220, color: '#d19a62', color2: '#62432e' },
+    spore: { name: 'ESPORA DE ECO', desc: 'Bioluminiscencia tenue recuperada de la camara.', cost: 260, color: '#78d8c2', color2: '#315a59' },
+    bone: { name: 'MARFIL DE OOTECA', desc: 'Hueso calido y placas palidas de la Colmena.', cost: 300, color: '#e8e2d2', color2: '#8e8492' },
+    echoTrace: { name: 'TRAZA DE ECO', desc: 'ECO imprime una ruta luminosa con los datos de vuelo mejor archivados.', cost: 0, scoreGate: 8000, color: '#b9e5d3', color2: '#426f68' },
+    leviathan: { name: 'MANTO TERMINAL', desc: 'Una patina de KRAKEN recuperada al registrar la defensa del Leviatan.', cost: 0, scoreGate: 30000, requiresBoss: 10, color: '#c66c68', color2: '#382a3a' },
+  };
+  NK.ECO_LOGS = [
+    { key: 'chamber', name: 'CAMARA CINCO', cost: 90, text: 'Registro de destino: quinta camara de terraformacion. El mapa exterior no describe lo que hay dentro de KRAKEN.' },
+    { key: 'directive', name: 'ORDEN INCOMPLETA', cost: 150, text: 'Fragmento de directiva: conservar el ecosistema. Contener cualquier senal que altere el ciclo. La orden no distingue entre intrusion y rescate.' },
+    { key: 'echo', name: 'PATRON REPETIDO', cost: 210, text: 'ECO encuentra trazas de una trayectoria parecida en impresiones danadas. No puede confirmar quien dejo esos registros.' },
+    { key: 'quiet', name: 'CUANDO CALLE EL LEVIATAN', cost: 280, requiresBoss: 10, text: 'Si la defensa terminal cae, la camara no sabe si debe sanar, cerrarse o esperar. La senal de terraformacion continua, debil, bajo el silencio.' },
+  ];
+
+  /* ---------- naves ---------- */
+  NK.SHIPS = {
+    vega: {
+      key: 'vega',
+      name: 'VEGA',
+      role: 'Equilibrada',
+      unlockNode: 0,
+      color: '#78869a',
+      color2: '#394355',
+      glow: 'rgba(120,216,194,.6)',
+      engine: 'rgba(198,220,216,.7)',
+      engine2: 'rgba(74,111,114,.3)',
+      speed: 430,
+      fire: 0.15,
+      damage: 1,
+      radius: 15,
+      lifeMod: 0,
+      power: 1.25,
+      wing: 7,
+      scale: 1,
+      passive: 'Las mejoras duran un 25% mas.',
+      desc: 'La nave insignia del Protocolo Navecitas. Equilibrada, fiable y con mejoras mas duraderas.',
+      stats: [3, 3, 3],
+    },
+    titan: {
+      key: 'titan',
+      name: 'TITAN',
+      role: 'Fortaleza',
+      unlockNode: 2,
+      color: '#d19a62',
+      color2: '#62432e',
+      glow: 'rgba(209,154,98,.65)',
+      engine: 'rgba(234,208,167,.7)',
+      engine2: 'rgba(133,84,54,.35)',
+      speed: 350,
+      fire: 0.23,
+      damage: 2,
+      radius: 19,
+      lifeMod: 1,
+      power: 0.90,
+      wing: 9,
+      scale: 1.18,
+      passive: '+1 vida y canones de 2 danos. Mas lenta y facil de alcanzar.',
+      desc: 'Blindaje recuperado del Nodo Colmena. Un martillo lento, pesado y dificil de tumbar.',
+      stats: [2, 2, 5],
+    },
+    specter: {
+      key: 'specter',
+      name: 'ESPECTRO',
+      role: 'Cazador',
+      unlockNode: 4,
+      color: '#beb5ba',
+      color2: '#6e626c',
+      glow: 'rgba(184,187,170,.55)',
+      engine: 'rgba(219,220,201,.7)',
+      engine2: 'rgba(110,116,101,.35)',
+      speed: 500,
+      fire: 0.105,
+      damage: 1,
+      radius: 12,
+      lifeMod: -1,
+      power: 1.00,
+      wing: 6,
+      scale: 0.88,
+      passive: 'Velocidad y cadencia extremas. Una vida menos y un perfil muy dificil de tocar.',
+      desc: 'Tecnologia de sigilo del Nodo Espiral. Una sombra que dispara antes de que puedas verla.',
+      stats: [5, 5, 1],
+    },
+    aurora: {
+      key: 'aurora',
+      name: 'AURORA',
+      role: 'Soporte',
+      unlockNode: 3,
+      color: '#78d8c2',
+      color2: '#62556b',
+      glow: 'rgba(120,216,194,.62)',
+      engine: 'rgba(198,220,216,.7)',
+      engine2: 'rgba(74,111,114,.35)',
+      speed: 410,
+      fire: 0.17,
+      damage: 1,
+      radius: 15,
+      lifeMod: 0,
+      power: 1.40,
+      wing: 7,
+      scale: 1.02,
+      passive: 'Entra en combate con un dron aliado durante 8 s. Sus mejoras duran un 40% mas.',
+      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. Su dron compra tiempo.',
+      stats: [4, 3, 3],
+    },
+    quasar: {
+      key: 'quasar',
+      name: 'QUASAR',
+      role: 'Artilleria',
+      unlockNode: 6,
+      color: '#ad7150',
+      color2: '#684938',
+      glow: 'rgba(191,129,87,.65)',
+      engine: 'rgba(234,208,167,.7)',
+      engine2: 'rgba(104,73,56,.35)',
+      speed: 330,
+      fire: 0.27,
+      damage: 3,
+      radius: 18,
+      lifeMod: 0,
+      power: 1.00,
+      wing: 10,
+      scale: 1.12,
+      passive: 'Sus disparos perforan a un enemigo adicional. Muy lenta, pero devastadora.',
+      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. Un disparo, una linea de escombros.',
+      stats: [1, 1, 4],
+    },
+    nova: {
+      key: 'nova',
+      name: 'NOVA',
+      role: 'Asalto',
+      unlockNode: 9,
+      color: '#e8e2d2',
+      color2: '#6a606c',
+      glow: 'rgba(183,199,183,.6)',
+      engine: 'rgba(221,225,200,.7)',
+      engine2: 'rgba(102,118,109,.35)',
+      speed: 460,
+      fire: 0.14,
+      damage: 1,
+      radius: 13,
+      lifeMod: -1,
+      power: 1.10,
+      wing: 7,
+      scale: 0.92,
+      passive: 'Lanza un misil teledirigido cada 3.5 s. Fragil y explosiva.',
+      desc: 'Prototipo de asalto del Nodo Oraculo. Predice el futuro a base de misiles.',
+      stats: [4, 4, 2],
+    },
+  };
+  NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+
+  /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
+  /* Las llaves son el ID del Nodo derrotado. AURORA, QUASAR y NOVA son
+     las tres naves nuevas acordadas para los Nodos 3, 6 y 9. */
+  NK.SHIP_UNLOCK_NODE = { 2: 'titan', 3: 'aurora', 4: 'specter', 6: 'quasar', 9: 'nova' };
+
+  /* ---------- mejoras ---------- */
+  /*
+     base: disponible desde el inicio.
+     node: Nodo que entrega el plano; despues se fabrica en el Taller.
+     kind: timed | instant | charge
+  */
+  NK.POWERUPS = {
+    rapid: {
+      key: 'rapid', name: 'RAFAGA', glyph: 'R', color: '#d19a62',
+      kind: 'timed', duration: 10, base: true, weight: 18,
+      desc: 'Reduce el tiempo entre disparos durante 10 s.',
+    },
+    triple: {
+      key: 'triple', name: 'TRIPLE', glyph: '3', color: '#a84e58',
+      kind: 'timed', duration: 12, base: true, weight: 16,
+      desc: 'Disparo triple durante 12 s.',
+    },
+    shield: {
+      key: 'shield', name: 'ESCUDO', glyph: 'S', color: '#78d8c2',
+      kind: 'charge', base: true, weight: 12,
+      desc: 'Anade una carga de escudo (maximo segun dificultad).',
+    },
+    life: {
+      key: 'life', name: 'VIDA', glyph: '+', color: '#d4e68a',
+      kind: 'instant', base: true, weight: 6,
+      desc: 'Recupera una vida. En Protocolo Cero se convierte en puntos.',
+    },
+    emp: {
+      key: 'emp', name: 'EMP', glyph: 'E', color: '#e8e2d2',
+      kind: 'instant', base: true, weight: 6,
+      desc: 'Pulso electromagnetico: limpia proyectiles y dana a todo el enjambre.',
+    },
+    repair: {
+      key: 'repair', name: 'REPARACION', glyph: 'H', color: '#78d8c2',
+      kind: 'instant', base: true, weight: 8,
+      desc: 'Repara una vida o un escudo. En Cero solo puede rellenar el escudo.',
+    },
+    prism: {
+      key: 'prism', name: 'PRISMA', glyph: 'P', color: '#e8e2d2',
+      kind: 'timed', duration: 8, base: true, weight: 9,
+      desc: 'Aura de 8 s que destruye proyectiles cercanos y dana enemigos.',
+    },
+    pierce: {
+      key: 'pierce', name: 'PERFORANTE', glyph: 'T', color: '#c66c68',
+      kind: 'timed', duration: 10, base: true, weight: 10,
+      desc: 'Los disparos atraviesan hasta 3 enemigos durante 10 s.',
+    },
+
+    aim: {
+      key: 'aim', name: 'PUNTERIA', glyph: 'A', color: '#d19a62',
+      kind: 'timed', duration: 12, node: 1, weight: 9, cost: 120,
+      desc: 'Los disparos corrigen su trayectoria hacia el objetivo durante 12 s.',
+    },
+    drone: {
+      key: 'drone', name: 'DRON', glyph: 'D', color: '#78d8c2',
+      kind: 'timed', duration: 14, node: 2, weight: 9, cost: 150,
+      desc: 'Un dron aliado dispara automaticamente durante 14 s.',
+    },
+    laser: {
+      key: 'laser', name: 'LASER ORBITAL', glyph: 'L', color: '#c66c68',
+      kind: 'timed', duration: 8, node: 3, weight: 8, cost: 180,
+      desc: 'Columnas orbitales caen sobre el enemigo mas cercano durante 8 s.',
+    },
+    chain: {
+      key: 'chain', name: 'CADENA VOLTAICA', glyph: 'C', color: '#78869a',
+      kind: 'timed', duration: 10, node: 4, weight: 8, cost: 200,
+      desc: 'Cada impacto salta a enemigos cercanos durante 10 s.',
+    },
+    magnet: {
+      key: 'magnet', name: 'IMAN', glyph: 'M', color: '#78d8c2',
+      kind: 'timed', duration: 12, node: 5, weight: 8, cost: 220,
+      desc: 'Atrae las mejoras cercanas durante 12 s.',
+    },
+    mirror: {
+      key: 'mirror', name: 'ESPEJO', glyph: 'Y', color: '#beb5ba',
+      kind: 'timed', duration: 10, node: 6, weight: 8, cost: 240,
+      desc: 'Anade disparos hacia atras durante 10 s. Un duplicado abre una salva de cuatro puntas y suma 3 s.',
+    },
+    overdrive: {
+      key: 'overdrive', name: 'SOBRECARGA', glyph: 'O', color: '#d19a62',
+      kind: 'timed', duration: 8, node: 7, weight: 7, cost: 260,
+      desc: 'Aumenta dano y cadencia durante 8 s. El duplicado libera una salva de placas de FORJA y suma 2,5 s.',
+    },
+    homing: {
+      key: 'homing', name: 'MISILES', glyph: 'X', color: '#78869a',
+      kind: 'timed', duration: 10, node: 8, weight: 8, cost: 280,
+      desc: 'Lanza misiles teledirigidos durante 10 s.',
+    },
+    slow: {
+      key: 'slow', name: 'CAMARA LENTA', glyph: 'Z', color: '#78869a',
+      kind: 'timed', duration: 6, node: 9, weight: 7, cost: 300,
+      desc: 'Ralentiza enemigos y proyectiles durante 6 s.',
+    },
+    singularity: {
+      key: 'singularity', name: 'SINGULARIDAD', glyph: 'G', color: '#78d8c2',
+      kind: 'instant', node: 10, weight: 6, cost: 350,
+      desc: 'Un pozo gravitatorio atrae y tritura a los enemigos cercanos.',
+    },
+    echo: {
+      key: 'echo', name: 'ECO RETARDADO', glyph: 'E', color: '#d19a62',
+      kind: 'timed', duration: 8, base: true, weight: 5,
+      desc: 'ECO reimprime cada tercera salva con menos fuerza y retraso durante 8 s. El duplicado la repite cada dos.',
+    },
+    mycelium: {
+      key: 'mycelium', name: 'MICELIO', glyph: 'M', color: '#78d8c2',
+      kind: 'timed', duration: 9, base: true, weight: 5,
+      desc: 'Una colonia dispara cinco esporas durante 9 s. El duplicado abre siete angulos y suma 3 s.',
+    },
+    /* Injertos recuperados de organos menores. No se fabrican: cada firma
+       defensiva puede imprimir su adaptacion durante la incursion. */
+    knot: { key: 'knot', name: 'NUDO DE CONTENCION', glyph: 'N', color: '#d5c9ad', kind: 'instant', dropOnly: true, affinity: 'valve', unlockNode: 6, weight: 7, desc: 'ECO abre un corredor de tejido y limpia una franja de proyectiles.' },
+    mucus: { key: 'mucus', name: 'VELO MUCOSO', glyph: 'V', color: '#83b9a5', kind: 'timed', duration: 9, dropOnly: true, affinity: 'mantle', unlockNode: 4, weight: 6, desc: 'Una membrana absorbe un impacto cada cierto tiempo. Repetirla endurece la capa.' },
+    decoy: { key: 'decoy', name: 'SENUELO DE ECO', glyph: 'E', color: '#b8a58a', kind: 'timed', duration: 7, dropOnly: true, affinity: 'mimic', unlockNode: 5, weight: 6, desc: 'Una impresion falsa atrae las salvas dirigidas durante unos segundos.' },
+    branchia: { key: 'branchia', name: 'IMPULSO BRANQUIAL', glyph: 'B', color: '#78c8bb', kind: 'timed', duration: 9, dropOnly: true, affinity: 'valve', unlockNode: 6, weight: 6, desc: 'Las branquias impulsan la nave y recuperan antes la evasion.' },
+    thread: { key: 'thread', name: 'HILO DE TEJEDOR', glyph: 'H', color: '#c8bda9', kind: 'timed', duration: 9, dropOnly: true, affinity: 'weaver', unlockNode: 2, weight: 6, desc: 'Cada pulso enlaza y dana enemigos proximos con un hilo vivo.' },
+    nacre: { key: 'nacre', name: 'NUBE DE NACAR', glyph: 'N', color: '#d4d1c4', kind: 'timed', duration: 8, dropOnly: true, affinity: 'mantle', unlockNode: 6, weight: 5, desc: 'Placas orbitantes interceptan y devuelven varios proyectiles.' },
+    sentry: { key: 'sentry', name: 'SONDA DE VIGIA', glyph: 'S', color: '#d1b878', kind: 'timed', duration: 10, dropOnly: true, affinity: 'lens', unlockNode: 8, weight: 5, desc: 'Una sonda marca amenazas y dispara al objetivo mas peligroso.' },
+    brood: { key: 'brood', name: 'ECLOSION DE COLMENA', glyph: 'C', color: '#a9b887', kind: 'timed', duration: 10, dropOnly: true, affinity: 'ootheca', unlockNode: 4, weight: 5, desc: 'Las bajas alimentan larvas aliadas que saltan sobre el enjambre.' },
+    oracleStep: { key: 'oracleStep', name: 'PASO DE ORACULO', glyph: 'P', color: '#a9bcc1', kind: 'instant', dropOnly: true, affinity: 'mimic', unlockNode: 8, weight: 5, desc: 'ECO elige una ruta menos poblada, desplaza la nave y despeja el aterrizaje.' },
+    synapse: { key: 'synapse', name: 'CHATARRA SINAPTICA', glyph: 'X', color: '#c49b72', kind: 'timed', duration: 12, dropOnly: true, affinity: 'recycler', unlockNode: 10, weight: 5, desc: 'Cada cuatro bajas recicladas libera un pulso que limpia el perimetro.' },
+  };
+  const POWERUP_INKS = {
+    rapid: '#d19a62', triple: '#e8e2d2', shield: '#78d8c2', life: '#e8e2d2',
+    emp: '#d19a62', repair: '#78d8c2', prism: '#beb5ba', pierce: '#c66c68',
+    aim: '#d19a62', drone: '#78d8c2', laser: '#c66c68', chain: '#beb5ba',
+    magnet: '#78869a', mirror: '#beb5ba', overdrive: '#d19a62', homing: '#d19a62',
+    slow: '#78869a', singularity: '#e8e2d2', echo: '#d19a62', mycelium: '#78d8c2',
+    knot: '#d5c9ad', mucus: '#83b9a5', decoy: '#b8a58a', branchia: '#78c8bb',
+    thread: '#c8bda9', nacre: '#d4d1c4', sentry: '#d1b878', brood: '#a9b887',
+    oracleStep: '#a9bcc1', synapse: '#c49b72',
+  };
+  Object.keys(POWERUP_INKS).forEach((key) => { NK.POWERUPS[key].color = POWERUP_INKS[key]; });
+  NK.BASE_POWERUPS = Object.keys(NK.POWERUPS).filter((k) => NK.POWERUPS[k].base);
+  NK.BOSS_MODULES = Object.keys(NK.POWERUPS).filter((k) => !NK.POWERUPS[k].base && !NK.POWERUPS[k].dropOnly);
+  NK.MODULE_BY_NODE = {};
+  for (const key of NK.BOSS_MODULES) {
+    NK.MODULE_BY_NODE[NK.POWERUPS[key].node] = key;
+  }
+  NK.POWERUP_ORDER = Object.keys(NK.POWERUPS);
+
+  /* Sinergias: ECO reconoce dos injertos compatibles y reimprime su rango II
+     una sola vez por incursion. No anaden multiplicadores ocultos de dano. */
+  NK.POWER_SYNERGIES = [
+    { key: 'containment', name: 'SALVA DE CONTENCION', pair: ['rapid', 'triple'], ranks: ['triple'], text: 'La rafaga alimenta los canales del disparo triple: evoluciona a QUINTUPLE y prolonga ambos injertos.' },
+    { key: 'fracture', name: 'PRISMA FRACTAL', pair: ['prism', 'mirror'], ranks: ['prism', 'mirror'], text: 'El espejo devuelve la luz del prisma: el aura crece y la salva abre cuatro puntas.' },
+    { key: 'arc', name: 'ARCO PERFORANTE', pair: ['pierce', 'chain'], ranks: ['pierce', 'chain'], text: 'El impacto atraviesa la linea y la cadena salta mas lejos entre defensas.' },
+    { key: 'spore-memory', name: 'MICELIO DE ECO', pair: ['echo', 'mycelium'], ranks: ['echo', 'mycelium'], text: 'La colonia aprende el ritmo de la reimpresion y abre mas angulos de ataque.' },
+    { key: 'brood-wing', name: 'ALA DE OOTECA', pair: ['drone', 'brood'], ranks: ['drone', 'brood'], text: 'El dron transporta las larvas aliadas: la escolta y la eclosion alcanzan su forma avanzada.' },
+  ];
+
+  /* Hitos persistentes: cada paquete combina herramienta, archivo, pintura y
+     un cambio ambiental acumulativo que representa el desgaste de la camara. */
+  NK.MILESTONES = [
+    { key: 'first-seam', node: 3, name: 'PRIMERA COSTURA', tool: 'volley', log: 'chamber', paint: 'spore', text: 'La membrana de cultivo se abre. ECO recupera una bobina, un registro y la tinta bioluminiscente de la camara.' },
+    { key: 'pressure-memory', node: 6, name: 'PRESION APRENDIDA', tool: 'prism', log: 'directive', paint: 'copper', text: 'La red de presion queda expuesta. ECO conserva una placa de prisma, una directiva y cobre de la carcasa.' },
+    { key: 'blind-sight', node: 9, name: 'LA CAMARA MIRA HACIA DENTRO', tool: 'volley', log: 'echo', paint: 'bone', text: 'El foco del Oraculo se quiebra. Una bobina, una memoria y una pintura de nacar llegan al Archivo.' },
+  ];
+
+  NK.LEVIATHAN_MEMORIES = [
+    { key: 'shelter', name: 'MEMORIA DE REFUGIO', title: 'La salida que evitaste', lanes: [0, 2, 1], lore: 'El LEVIATAN conserva la ruta de mantenimiento. En la ultima camara desplaza las salidas hacia los corredores que evitaste; ECO marca cada apertura antes del cierre.' },
+    { key: 'pressure', name: 'MEMORIA DE PRESION', title: 'La ruta que atravesaste', lanes: [2, 0, 1], lore: 'El LEVIATAN recuerda los conductos de alta presion. Su secuencia de cierre comienza por el carril opuesto al nervio que atravesaste; el aviso senala siempre el hueco seguro.' },
+    { key: 'fracture', name: 'MEMORIA DE FRACTURA', title: 'Los organos que abriste', lanes: [1, 0, 2], lore: 'Las piezas rotas de otros Nodos dejaron una senal anatomica. El LEVIATAN alterna la salida para proteger el manto abierto, pero anuncia cada carril libre.' },
+  ];
+
+  NK.RESCUE_COST = 1000;
+  NK.ENDINGS = {
+    repair: { key: 'repair', name: 'LA CAMARA VUELVE A RESPIRAR', title: 'Ruta de restauracion', lore: 'ECO usa las rutas de mantenimiento para separar tu senal de la defensa. KRAKEN no se apaga: por primera vez, deja de perseguirte y dirige sus recursos a sanar la Quinta Camara.' },
+    breach: { key: 'breach', name: 'UNA SENAL ATRAVIESA EL MANTO', title: 'Ruta de ruptura', lore: 'El cruce por los nervios activos abre una salida hacia el exterior. ECO transmite la senal de KRAKEN junto con la tuya; no sabe si alguien podra distinguir una llamada de auxilio de una alarma.' },
+    echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
+  };
+
+  /* ---------- enemigos ---------- */
+  NK.ENEMY_TYPES = {
+    grunt: {
+      key: 'grunt', name: 'ZANGANO', color: '#78869a',
+      hp: 1, score: 100, threat: 1, scrap: 0.18, drop: 0.10,
+      radius: 15, vy: [82, 120], unlockNode: 0,
+    },
+    shooter: {
+      key: 'shooter', name: 'POLIPO', color: '#c66c68',
+      hp: 2, score: 250, threat: 2, scrap: 0.24, drop: 0.22,
+      radius: 17, vy: [85, 115], unlockNode: 0,
+    },
+    weaver: {
+      key: 'weaver', name: 'TEJEDOR', color: '#c8bda9',
+      hp: 1, score: 150, threat: 2, scrap: 0.20, drop: 0.12,
+      radius: 13, vy: [110, 150], unlockNode: 1, powerAffinity: 'weaver',
+    },
+    kamikaze: {
+      key: 'kamikaze', name: 'LINFOCITO', color: '#c66c68',
+      hp: 1, score: 200, threat: 2, scrap: 0.22, drop: 0.12,
+      radius: 14, vy: [70, 100], unlockNode: 2,
+    },
+    tank: {
+      key: 'tank', name: 'BLINDADO', color: '#68616e',
+      hp: 5, score: 400, threat: 4, scrap: 0.35, drop: 0.48,
+      radius: 22, vy: [40, 62], unlockNode: 3,
+    },
+    cyst: {
+      key: 'cyst', name: 'QUISTE', color: '#a84e58',
+      hp: 3, score: 360, threat: 3, scrap: 0.30, drop: 0.34,
+      radius: 19, vy: [46, 68], unlockNode: 4,
+    },
+    needle: {
+      key: 'needle', name: 'AGUJA', color: '#78d8c2',
+      hp: 2, score: 320, threat: 3, scrap: 0.28, drop: 0.26,
+      radius: 16, vy: [90, 125], unlockNode: 6,
+    },
+    mantle: { key: 'mantle', name: 'MANTO NACARADO', color: '#83b9a5', hp: 4, score: 440, threat: 3, scrap: 0.32, drop: 0.48, radius: 20, vy: [42, 60], unlockNode: 3, powerAffinity: 'mantle' },
+    mimic: { key: 'mimic', name: 'MIMICA', color: '#b8a58a', hp: 2, score: 380, threat: 3, scrap: 0.28, drop: 0.42, radius: 16, vy: [58, 78], unlockNode: 4, powerAffinity: 'mimic' },
+    valve: { key: 'valve', name: 'VALVULA BRANQUIAL', color: '#78c8bb', hp: 3, score: 420, threat: 3, scrap: 0.3, drop: 0.46, radius: 18, vy: [48, 66], unlockNode: 5, powerAffinity: 'valve' },
+    lens: { key: 'lens', name: 'LENTE VIGIA', color: '#d1b878', hp: 2, score: 460, threat: 4, scrap: 0.3, drop: 0.42, radius: 15, vy: [38, 56], unlockNode: 7, powerAffinity: 'lens' },
+    ootheca: { key: 'ootheca', name: 'OOTECA', color: '#a9b887', hp: 4, score: 500, threat: 4, scrap: 0.36, drop: 0.48, radius: 21, vy: [36, 52], unlockNode: 3, powerAffinity: 'ootheca' },
+    recycler: { key: 'recycler', name: 'RECICLADOR', color: '#c49b72', hp: 5, score: 560, threat: 4, scrap: 0.5, drop: 0.5, radius: 22, vy: [34, 48], unlockNode: 9, powerAffinity: 'recycler' },
+  };
+
+  /* ---------- guardianes menores de camara ---------- */
+  NK.MINIBOSSES = [
+    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 28, radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
+    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 32, radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 35, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El lobulo claro dispara primero; el oscuro repite la linea un instante despues.' },
+    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
+    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
+  ];
+
+  NK.ECHO_RECORDS = [
+    { key: 'drift', name: 'Deriva de la primera senal', title: 'Una ruta sin piloto', lore: 'ECO reimprime una secuencia de maniobras de una incursion anterior. La nave no vuelve: solo queda el movimiento, desfasado de la camara presente.', memory: 'La senal dejo de moverse antes de llegar a esta pared.', node: 3, pose: 'deriva' },
+    { key: 'volley', name: 'Salva que llego tarde', title: 'El disparo posterior', lore: 'Los destellos son una salva que el registro de ECO guardo con retraso. No hiere ni atrae defensas: permite ver el ultimo ritmo de fuego que cruzo la camara.', memory: 'El arma siguio disparando unos instantes despues del silencio.', node: 6, pose: 'salva' },
+    { key: 'last-signal', name: 'Ultima senal', title: 'El borde de la memoria', lore: 'En la ultima reimpresion, la trayectoria se fragmenta antes de desaparecer. El LEVIATAN reconoce esos vacios como recuerdos propios de KRAKEN.', memory: 'No es una copia. Es lo que el organismo logro conservar.', node: 9, pose: 'disolucion' },
+  ];
+
+  /* ---------- jefes ---------- */
+  /* phases: 1, 2 o 3. attacks[phaseIndex] = patrones de esa fase. */
+  NK.BOSSES = [
+    {
+      id: 1, name: 'VIGIA', sigil: 'I', shape: 'eye', size: 0.95,
+      title: 'El ojo que abre el sector',
+      lore: 'El primer anillo no tiene ejercito: tiene un ojo. VIGIA decide si una senal merece ser contenida o borrada. Su veredicto siempre es el mismo.',
+      memory: 'La senal insiste en llamarse rescate. KRAKEN la clasifica como contaminacion.',
+      intro: 'VIGIA ha fijado su mirada en ti.',
+      hp: 80, phases: 1, module: 'aim',
+      palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
+      move: { pattern: 'sweep', amp: 0.24, speed: 0.55, vertical: 8 },
+      attacks: [
+        [
+          { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
+          { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
+        ],
+      ],
+    },
+    {
+      id: 2, name: 'COLMENA', sigil: 'II', shape: 'hive', size: 1.0,
+      title: 'La nodriza de los zanganos',
+      lore: 'COLMENA no dispara: pare crias. Cada zangano que destruyes vuelve a nacer de sus panales. Si la dejas abrirse, el sector se llena de alas.',
+      memory: 'Reposicion aprobada. Cada unidad perdida sera reconstruida.',
+      intro: 'Los panales de COLMENA se estan abriendo.',
+      hp: 140, phases: 2, module: 'drone',
+      palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#c66c68', core: '#e8e2d2', core2: '#a84e58' },
+      move: { pattern: 'drift', amp: 0.2, speed: 0.72, vertical: 13 },
+      attacks: [
+        [
+          { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
+          { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 205, tone: 1 },
+        ],
+        [
+          { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 180, tone: 1 },
+          { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
+        ],
+      ],
+    },
+    {
+      id: 3, name: 'TALADRO', sigil: 'III', shape: 'drill', size: 1.0,
+      title: 'La perforadora del anillo',
+      lore: 'TALADRO abrio el sector para que KRAKEN pudiera respirar. Ahora perfora todo lo que se mueve. Sus laseres no persiguen: anuncian el lugar exacto donde vas a morir.',
+      memory: 'Conducto de terraformacion abierto. Mantener la presion del anillo.',
+      intro: 'TALADRO esta cargando el haz de perforacion.',
+      hp: 170, phases: 2, module: 'laser',
+      palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
+      move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
+      attacks: [
+        [
+          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.5, width: 46, atPlayer: true },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 2 },
+        ],
+        [
+          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.7, active: 0.55, width: 58, atPlayer: true },
+          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 190, tone: 2 },
+        ],
+      ],
+    },
+    {
+      id: 4, name: 'ESPIRAL', sigil: 'IV', shape: 'spiral', size: 1.0,
+      title: 'La geometria que no termina',
+      lore: 'ESPIRAL no ataca en lineas: ataca en curvas. Sus patrones parecen hermosos hasta que te das cuenta de que ya estas dentro de ellos. El vacio tambien gira.',
+      memory: 'Redistribuir energia entre anillos. No detener el pulso.',
+      intro: 'ESPIRAL esta dibujando una trampa a tu alrededor.',
+      hp: 200, phases: 2, module: 'chain',
+      palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2' },
+      move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
+      attacks: [
+        [
+          { type: 'spiral', delay: 1.4, interval: 0.24, speed: 170, arms: 2, step: 0.32, tone: 2 },
+          { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
+        ],
+        [
+          { type: 'spiral', delay: 1.0, interval: 0.18, speed: 185, arms: 2, step: 0.38, tone: 2 },
+          { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
+        ],
+      ],
+    },
+    {
+      id: 5, name: 'CARRONERO', sigil: 'V', shape: 'scavenger', size: 1.0,
+      title: 'El que recoge lo que dejas',
+      lore: 'CARRONERO recicla naves, pilotos y esperanzas. Su campo tractor arranca las mejoras de tu casco y las devuelve al enjambre. Cuanto mas brillas, mas te quiere cerca.',
+      memory: 'Los restos de la flota aun conservan calor. Reutilizarlos para sostener el sector.',
+      intro: 'CARRONERO ha activado el campo tractor.',
+      hp: 230, phases: 2, module: 'magnet',
+      palette: { hull: '#e8e2d2', hull2: '#7a634b', hull3: '#302733', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d4e68a', core2: '#78d8c2' },
+      move: { pattern: 'hunt', amp: 0.28, speed: 0.65, vertical: 8 },
+      attacks: [
+        [
+          { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 175, tone: 1 },
+        ],
+        [
+          { type: 'homing', delay: 1.4, interval: 4.2, count: 2, speed: 150, homing: 2.4, tone: 3 },
+          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 220, tone: 1 },
+        ],
+      ],
+    },
+    {
+      id: 6, name: 'GEMINIS', sigil: 'VI', shape: 'twin', size: 1.0, twin: true,
+      title: 'Dos nucleos, una sola voluntad',
+      lore: 'GEMINIS fue disenado para no tener un punto debil. Dos nucleos, dos campos de tiro, una sola voluntad. La unica forma de vencerlo es aceptar que nunca estaras a salvo en el centro.',
+      memory: 'Dos nucleos activos. Una sola respuesta: contener.',
+      intro: 'GEMINIS ha sincronizado sus dos nucleos.',
+      hp: 260, phases: 2, module: 'mirror',
+      palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#705a4d', dark: '#111728', wing: '#352c38', accent: '#e8e2d2', core: '#ffffff', core2: '#a84e58' },
+      move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
+      attacks: [
+        [
+          { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 225, tone: 1 },
+          { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 175, tone: 2 },
+        ],
+        [
+          { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
+          { type: 'spiral', delay: 1.8, interval: 0.26, speed: 175, arms: 2, step: 0.34, tone: 2 },
+        ],
+      ],
+    },
+    {
+      id: 7, name: 'FORJA', sigil: 'VII', shape: 'forge', size: 1.1,
+      title: 'El yunque de los anillos',
+      lore: 'FORJA construye las armas de KRAKEN y repara lo que tu rompes. Su casco esta hecho de naves anteriores. Cada placa que destruyes es una tripulacion que no llego a escapar.',
+      memory: 'Las placas nuevas llevan marcas de naves que ya no responden.',
+      intro: 'FORJA esta templando su blindaje.',
+      hp: 300, phases: 2, module: 'overdrive', armor: 0.12,
+      palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#e8e2d2', core2: '#a84e58' },
+      move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
+      attacks: [
+        [
+          { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 180, tone: 1 },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 1 },
+        ],
+        [
+          { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.55, width: 64, atPlayer: true },
+          { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
+        ],
+      ],
+    },
+    {
+      id: 8, name: 'CANCERBERO', sigil: 'VIII', shape: 'hound', size: 1.0,
+      title: 'El perro que caza senales',
+      lore: 'CANCERBERO no defiende un anillo: caza lo que intenta escapar. Sus misiles recuerdan el olor de un motor humano. No dispara para matar; dispara para que no puedas esconderte.',
+      memory: 'La senal intenta escapar. Interceptar antes de que alcance la superficie.',
+      intro: 'CANCERBERO ha detectado tu firma termica.',
+      hp: 330, phases: 2, module: 'homing',
+      palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
+      move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
+      attacks: [
+        [
+          { type: 'homing', delay: 1.4, interval: 3.8, count: 2, speed: 160, homing: 2.6, tone: 3 },
+          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 225, tone: 1 },
+        ],
+        [
+          { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
+          { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 185, tone: 2 },
+        ],
+      ],
+    },
+    {
+      id: 9, name: 'ORACULO', sigil: 'IX', shape: 'oracle', size: 1.0,
+      title: 'El que ya sabe donde estaras',
+      lore: 'ORACULO calcula tu siguiente movimiento antes de que lo hagas. Sus disparos no apuntan a ti: apuntan a la persona en la que te vas a convertir. La unica forma de ganarle es ser impredecible.',
+      memory: 'Prediccion revisada: la intrusion volvera despues de cada perdida.',
+      intro: 'ORACULO ya ha visto el final de esta pelea.',
+      hp: 370, phases: 2, module: 'slow',
+      palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78869a', core: '#ffffff', core2: '#78d8c2' },
+      move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
+      attacks: [
+        [
+          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 235, lead: 0.55, tone: 2 },
+          { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 185, tone: 2 },
+        ],
+        [
+          { type: 'spiral', delay: 1.4, interval: 0.22, speed: 180, arms: 2, step: 0.36, tone: 2 },
+          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
+          { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
+        ],
+      ],
+    },
+    {
+      id: 10, name: 'KRAKEN - LEVIATAN', sigil: 'X', shape: 'leviathan', size: 1.2,
+      title: 'La forma que guarda la camara',
+      lore: 'En la quinta camara, KRAKEN reune placas de contencion y raices de terraformacion en una forma colosal. El Leviatan no es el corazon del sistema: es su ultima defensa, una silueta cefalopoda que cierra sus tentaculos alrededor del mundo que intenta devolver a la vida.',
+      memory: 'La camara queda en silencio. ECO registra una forma de defensa que no estaba en los planos.',
+      intro: 'La defensa terminal de KRAKEN emerge de la camara.',
+      hp: 480, phases: 3, module: 'singularity',
+      palette: { hull: '#524550', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#a84e58' },
+      move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
+      attacks: [
+        [
+          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 225, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 180, tone: 1 },
+        ],
+        [
+          { type: 'spiral', delay: 1.2, interval: 0.20, speed: 190, arms: 2, step: 0.34, tone: 2 },
+          { type: 'homing', delay: 1.8, interval: 4.0, count: 3, speed: 160, homing: 2.8, tone: 3 },
+        ],
+        [
+          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.75, active: 0.6, width: 70, atPlayer: true },
+          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 195, tone: 2 },
+          { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
+        ],
+      ],
+    },
+  ];
+  const KRAKEN_INK = {
+    hull: '#524550', hull2: '#c66c68', hull3: '#34242d', dark: '#111728',
+    wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2',
+  };
+  NK.BOSSES.forEach((boss) => { boss.palette = Object.assign({}, KRAKEN_INK, boss.palette || {}); });
+
+  /* ---------- progresion meta ---------- */
+  NK.MODULE_COST = {};
+  NK.BOSS_SCRAP = {};
+  NK.BOSSES.forEach((boss) => {
+    NK.MODULE_COST[boss.module] = NK.POWERUPS[boss.module].cost;
+    NK.BOSS_SCRAP[boss.id] = 70 + boss.id * 15;
+  });
+  NK.VICTORY_SCRAP_BONUS = 100;
+  NK.SCRAP_PER_KILL_CHANCE = 0.22;
+
+  /* ---------- textos de lore / interfaz ---------- */
+  NK.LORE = {
+    tagline: 'Sector 5 no termina. KRAKEN se reconstruye. Tu eres la amenaza que no puede dejar de volver.',
+    intro: 'La nave colonia Navecitas irrumpe en la quinta camara de terraformacion del interior de KRAKEN. La inteligencia interpreta tu flota como una infeccion. ECO, el nucleo de impresion, reconstruye tu nave cada vez que caes. Desciende por los diez Nodos y atraviesa la defensa terminal de la camara.',
+    codex: 'ARCHIVO ECO // Registros recuperados de los diez Nodos de contencion. Cada entrada contiene la firma del organo, su tecnologia y una advertencia.',
+    lab: 'TALLER DE ASIMILACION // Los planos recuperados de los Nodos permiten fabricar modulos de combate. La chatarra se obtiene destruyendo enemigos y Nodos.',
+    hangar: 'HANGAR // ECO solo puede imprimir una nave a la vez. Los planos de las demas estan bloqueados detras de los Nodos.',
+    cero: 'PROTOCOLO CERO // ECO apaga el nucleo de reimpresion para alimentar un unico escudo de emergencia. Una vida. Sin rescate.',
+    victory: 'Has vencido al Leviatan. La quinta camara queda en silencio, pero una senal de terraformacion continua bajo el manto. ECO la guarda para otra incursion.',
+    defeat: 'ECO ha perdido la senal de tu patron. La Navecitas conserva tus datos... y KRAKEN conserva los restos.',
+    cycles: 'Cada ciclo es una capa mas profunda del mismo organismo. KRAKEN aprende de tus patrones de vuelo.',
+  };
+
+  NK.COLORS = {
+    cyan: '#78d8c2',
+    magenta: '#c66c68',
+    amber: '#d19a62',
+    green: '#78869a',
+    violet: '#beb5ba',
+    ink: '#080d1a',
+  };
+
+  /* ---------- records por dificultad ---------- */
+  NK.defaultRecord = function () {
+    return { bestScore: 0, bestNode: 0, bestCycle: 1 };
+  };
+})(window.NK = window.NK || {});
+
+
+
+
+

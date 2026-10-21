@@ -1,0 +1,22 @@
+PROYECTO NAVECITAS — Eco · Protocolo Kraken
+Estado actualizado: 2026-10-19
+
+FUENTES
+- js/config.js, js/core.js, js/entities.js, js/bosses.js, js/director.js
+- js/interface.js y css/game.css
+- index.html (edición modular)
+- Eco_Protocolo_Kraken.html (edición autónoma)
+
+HECHO
+- Campaña de 10 Nodos con fases escalonadas, lore y datos de jefes.
+- Amenaza separada del score, cuatro dificultades y guardado local con meta-progresión.
+- Interfaz conectada a los módulos: menú, hangar, controles, pausa, HUD, taller, códice y récords.
+- Archivo único generado sin librerías ni solicitudes externas.
+- Plan de ruta y dirección visual del bestiario en docs/.
+
+EN CURSO / SIGUIENTE
+1. Probar el recorrido completo en navegador antes de ajustar balance fino.
+2. Revisar oleadas, umbrales de Amenaza, jefes y costes a partir de partidas observadas.
+3. Mantener la copia de proyecto/ y el HTML autónomo sincronizados con las fuentes.
+
+Ver docs/PLAN_RUTA.md para criterios de salida y docs/DIRECCION_VISUAL_Y_BESTIARIO.md para propuesta de diseño.

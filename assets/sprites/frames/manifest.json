@@ -1,0 +1,75 @@
+{
+  "frameSize": 128,
+  "sets": {
+    "common": {
+      "file": "assets/sprites/atlases/common.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 128,
+      "frames": 16
+    },
+    "resistant": {
+      "file": "assets/sprites/atlases/resistant.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 128,
+      "frames": 16
+    },
+    "special": {
+      "file": "assets/sprites/atlases/special.png",
+      "columns": 4,
+      "rows": 5,
+      "frameSize": 128,
+      "frames": 20
+    },
+    "combat": {
+      "file": "assets/sprites/atlases/combat.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "boss-colmena": {
+      "file": "assets/sprites/atlases/boss-colmena.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-taladro": {
+      "file": "assets/sprites/atlases/boss-taladro.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-espiral": {
+      "file": "assets/sprites/atlases/boss-espiral.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-carronero": {
+      "file": "assets/sprites/atlases/boss-carronero.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-leviatan": {
+      "file": "assets/sprites/atlases/boss-leviatan.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-vigia": {
+      "file": "assets/sprites/atlases/boss-vigia.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    }
+  }
+}

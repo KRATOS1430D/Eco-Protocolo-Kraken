@@ -1,0 +1,1792 @@
+/* ============================================================
+   Navecitas - Protocolo Kraken
+   Entidades y reglas de combate: nave, enemigos, proyectiles,
+   mejoras, particulas, laseres, singularidades y dano.
+   ============================================================ */
+(function (NK) {
+  'use strict';
+
+  const U = NK.utils;
+  const A = NK.audio;
+  const state = NK.state;
+
+  function nearestTarget(x, y) {
+    let best = null;
+    let bestDist = Infinity;
+    if (NK.bosses && NK.bosses.isHittable && NK.bosses.isHittable()) {
+      const boss = state.boss;
+      const d = U.dist2(x, y, boss.x, boss.y);
+      if (d < bestDist) { bestDist = d; best = { x: boss.x, y: boss.y, kind: 'boss' }; }
+    }
+    if (state.miniboss) {
+      const d = U.dist2(x, y, state.miniboss.x, state.miniboss.y);
+      if (d < bestDist) { bestDist = d; best = { x: state.miniboss.x, y: state.miniboss.y, kind: 'miniboss', ref: state.miniboss }; }
+    }
+    for (const e of state.enemies) {
+      const d = U.dist2(x, y, e.x, e.y);
+      if (d < bestDist) { bestDist = d; best = { x: e.x, y: e.y, kind: 'enemy', ref: e }; }
+    }
+    return best;
+  }
+
+  function aimedPlayerTarget() {
+    const targets = [];
+    if (state.decoy && state.decoy.life > 0) targets.push(state.decoy);
+    if (state.decoyTwin && state.decoyTwin.life > 0) targets.push(state.decoyTwin);
+    if (!targets.length) return state.player;
+    const target = targets[state.decoyAimStep % targets.length];
+    state.decoyAimStep += 1;
+    return target;
+  }
+
+  /* ---------------- particulas ---------------- */
+  function addParticle(x, y, vx, vy, life, size, color, drag, grav) {
+    if (state.particles.length > 520) state.particles.shift();
+    state.particles.push({
+      x, y, vx, vy, life, max: life, size, color,
+      drag: drag === undefined ? 0.92 : drag,
+      grav: grav || 0,
+    });
+  }
+
+  function addImpactSprite(x, y, spriteCell, size, life) {
+    if (state.particles.length > 520) state.particles.shift();
+    state.particles.push({ x, y, vx: 0, vy: 0, life, max: life, size, color: '#ffffff', drag: 1, grav: 0, spriteCell });
+  }
+
+  function burst(x, y, count, color, speed, size, life) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * U.rand(0.25, 1.15);
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * U.rand(0.6, 1.4), size * U.rand(0.5, 1.4), color, 0.9, 26);
+    }
+  }
+
+  function popText(x, y, text, color, kind) {
+    if (kind === 'score') {
+      const active = state.texts.filter((entry) => entry.kind === 'score');
+      if (active.length >= 12) state.texts.splice(state.texts.indexOf(active[0]), 1);
+    }
+    state.texts.push({ x, y, text, vy: kind === 'score' ? -52 : -46, life: kind === 'score' ? .96 : 1.0, max: kind === 'score' ? .96 : 1.0, age: 0, kind: kind || 'plain', color: color || '#e8e2d2' });
+  }
+
+  function addArc(x1, y1, x2, y2, color) {
+    state.arcs.push({ x1, y1, x2, y2, life: 0.18, maxLife: 0.18, color: color || '#c66c68' });
+  }
+
+  /* ---------------- jugador ---------------- */
+  function startPlayer() {
+    const ship = state.ship;
+    const diff = state.diff;
+    const startLives = diff.oneLife ? 1 : U.clamp(diff.lives + ship.lifeMod, 1, NK.MAX_LIVES);
+    state.lives = startLives;
+    state.lifeSlots = startLives;
+    state.maxShield = diff.maxShield;
+    state.player = {
+      x: state.W / 2,
+      y: state.H - U.clamp(state.H * 0.18, 120, 180),
+      vx: 0,
+      vy: 0,
+      r: ship.radius,
+      shield: 0,
+      thruster: 0,
+      dodgeTime: 0,
+      dodgeX: 0,
+      dodgeY: -1,
+    };
+    state.fireTimer = 0;
+    state.missileTimer = 0;
+    state.droneFire = 0;
+    state.laserTimer = 0;
+    state.prismTimer = 0;
+    state.novaTimer = 3.5;
+    state.invuln = 0.85;
+    state.dodgeCooldown = 0;
+    state.dodgeTap = false;
+    state.echoFireCounter = 0;
+    state.decoy = null;
+    state.decoyTwin = null;
+    state.decoyAimStep = 0;
+    state.mucusCooldown = 0;
+    state.nacreCharges = 0;
+    state.threadTimer = 0;
+    state.sentryTimer = 0;
+    state.broodKills = 0;
+    state.synapseKills = 0;
+    NK.resetBuffs();
+    if (ship.key === 'aurora') state.buffs.drone = 8;
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+  }
+
+  function updatePlayer(dt) {
+    const player = state.player;
+    if (!player) return;
+    const ship = state.ship;
+
+    const move = NK.input.movement();
+    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
+    if (state.dodgeTap) {
+      state.dodgeTap = false;
+      if (state.dodgeCooldown <= 0) {
+        const length = Math.hypot(move.x, move.y);
+        player.dodgeX = length > 0.08 ? move.x / length : (Math.abs(player.vx) > 25 ? Math.sign(player.vx) : 0);
+        player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
+        if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
+        player.dodgeTime = .20;
+        state.dodgeCooldown = 2.7;
+        state.invuln = Math.max(state.invuln, .34);
+        const radius = 116;
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          const b = state.enemyBullets[i];
+          if (U.dist2(player.x, player.y, b.x, b.y) <= (radius + (b.r || 0)) ** 2) state.enemyBullets.splice(i, 1);
+        }
+        state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: radius, life: .32, maxLife: .32, color: '#78d8c2' });
+        burst(player.x, player.y, 12, '#7fcd9f', 150, 1.8, .28);
+        A.sfxShield();
+      }
+    }
+    const smooth = Math.min(1, dt * 11);
+    if (player.dodgeTime > 0) {
+      player.dodgeTime = Math.max(0, player.dodgeTime - dt);
+      player.vx = player.dodgeX * 760;
+      player.vy = player.dodgeY * 760;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+    } else {
+      const swimBoost = state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1;
+      const navigation = 1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03;
+      player.vx += (move.x * ship.speed * swimBoost * navigation - player.vx) * smooth;
+      player.vy += (move.y * ship.speed * swimBoost * navigation - player.vy) * smooth;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+    }
+
+    const margin = 22;
+    const top = 68;
+    const bottom = state.H - 26;
+    if (player.x < margin) { player.x = margin; player.vx = 0; }
+    if (player.x > state.W - margin) { player.x = state.W - margin; player.vx = 0; }
+    if (player.y < top) { player.y = top; player.vy = 0; }
+    if (player.y > bottom) { player.y = bottom; player.vy = 0; }
+
+    const engineScale = player.r / 15;
+    player.thruster -= dt;
+    let guard = 0;
+    while (player.thruster <= 0 && guard < 6) {
+      player.thruster += 0.018;
+      guard++;
+      addParticle(
+        player.x + U.rand(-5, 5),
+        player.y + 16 * engineScale,
+        -player.vx * 0.05 + U.rand(-22, 22),
+        U.rand(130, 250),
+        U.rand(0.2, 0.42),
+        U.rand(1.2, 3),
+        Math.random() < 0.55 ? ship.color : ship.color2,
+        0.9,
+        0
+      );
+    }
+
+    state.fireTimer -= dt;
+    if (state.fireTimer < -0.3) state.fireTimer = -0.3;
+    if (NK.input.isFiring() && state.fireTimer <= 0) {
+      const rapid = state.buffs.rapid > 0 ? 0.63 : 1;
+      const over = state.buffs.overdrive > 0 ? (state.buffRanks.overdrive >= 2 ? 0.82 : 0.70) : 1;
+      const cadence = 1 - ((state.metaUpgrades && state.metaUpgrades.cadence) || 0) * .025;
+      state.fireTimer = ship.fire * rapid * over * cadence;
+      fire();
+    }
+
+    if (ship.key === 'nova') {
+      state.novaTimer -= dt;
+      if (state.novaTimer <= 0) {
+        state.novaTimer = 3.5;
+        launchMissiles(1, 1.5);
+      }
+    }
+  }
+
+  function fire() {
+    const player = state.player;
+    const ship = state.ship;
+    const s = player.r / 15;
+    const color = ship.color;
+    const overdrive = state.buffs.overdrive > 0;
+    const overdriveRank = state.buffRanks.overdrive || 0;
+    const damage = ship.damage + (overdrive ? (overdriveRank >= 2 ? 2 : 1) : 0);
+    const pierce = (ship.key === 'quasar' ? 1 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
+    const wide = ship.key === 'titan' || ship.key === 'quasar';
+    const y = player.y - 14 * s;
+    const firstShot = state.bullets.length;
+    const shot = (x, vx, vy, extra) => {
+      state.bullets.push({
+        x, y,
+        vx, vy,
+        r: wide ? 4 : 3.2,
+        damage,
+        color,
+        wide,
+        aim: state.buffs.aim > 0,
+        pierce,
+        hitTargets: pierce > 1 ? new Set() : null,
+        ...(extra || {}),
+      });
+    };
+
+    if (state.buffs.triple > 0) {
+      if (state.buffRanks.triple >= 2) {
+        shot(player.x, 0, -930);
+        shot(player.x - 10 * s, -145, -880);
+        shot(player.x + 10 * s, 145, -880);
+        shot(player.x - 19 * s, -270, -800);
+        shot(player.x + 19 * s, 270, -800);
+      } else {
+        shot(player.x, 0, -930);
+        shot(player.x - 8 * s, -150, -850);
+        shot(player.x + 8 * s, 150, -850);
+      }
+    } else {
+      for (const offset of [-ship.wing, ship.wing]) {
+        shot(player.x + offset, 0, -880);
+      }
+    }
+
+    if (state.buffs.mirror > 0) {
+      if (state.buffRanks.mirror >= 2) {
+        shot(player.x - 9, -190, 620);
+        shot(player.x - 4, -65, 700);
+        shot(player.x + 4, 65, 700);
+        shot(player.x + 9, 190, 620);
+      } else {
+        shot(player.x - 6, -70, 680);
+        shot(player.x + 6, 70, 680);
+      }
+    }
+
+    if (overdrive) {
+      state.overdriveFireCounter += 1;
+      if (overdriveRank >= 2 && state.overdriveFireCounter % 4 === 0) {
+        shot(player.x - 14 * s, -220, -820, { damage: Math.max(1, damage - 1), r: 5, color: '#d19a62' });
+        shot(player.x + 14 * s, 220, -820, { damage: Math.max(1, damage - 1), r: 5, color: '#d19a62' });
+      }
+    }
+
+    if (state.buffs.echo > 0) state.echoFireCounter += 1;
+    const echoEvery = state.buffRanks.echo >= 2 ? 2 : 3;
+    if (state.buffs.echo > 0 && state.echoFireCounter % echoEvery === 0) {
+      const originalShots = state.bullets.slice(firstShot);
+      for (const bullet of originalShots) {
+        state.bullets.push({
+          ...bullet,
+          delay: .18,
+          damage: Math.max(1, Math.floor((bullet.damage || 1) * .55)),
+          r: Math.max(2, (bullet.r || 3) * .82),
+          color: '#c7bb8b',
+          hitTargets: null,
+          echo: true,
+        });
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      addParticle(player.x + U.rand(-10, 10), player.y - 16 * s, U.rand(-40, 40), U.rand(-190, -80), 0.18, 1.6, color, 0.9, 0);
+    }
+    A.sfxShoot();
+  }
+
+  function launchMissiles(count, damageOverride) {
+    const player = state.player;
+    const ship = state.ship;
+    const s = player.r / 15;
+    const n = count || 2;
+    for (let i = 0; i < n; i++) {
+      const side = n === 1 ? 0 : (i % 2 === 0 ? -1 : 1);
+      state.bullets.push({
+        x: player.x + side * ship.wing * s,
+        y: player.y - 8 * s,
+        vx: side * 95,
+        vy: -480,
+        r: 4.2,
+        damage: damageOverride || 2,
+        color: '#d19a62',
+        glow: 'rgba(209,154,98,.75)',
+        homing: true,
+        homingLife: 3,
+        wide: true,
+      });
+    }
+    burst(player.x, player.y - 12, 4, '#d19a62', 90, 1.7, 0.3);
+    A.sfxMissile();
+  }
+
+  function dronePosition(index) {
+    const offset = index ? Math.PI : 0;
+    return {
+      x: state.player.x + Math.cos(state.time * 1.8 + offset) * 38,
+      y: state.player.y - 6 + Math.sin(state.time * 2.3 + offset) * 14,
+    };
+  }
+
+  function updateDrone(dt) {
+    if (state.buffs.drone <= 0) {
+      state.droneFire = 0;
+      return;
+    }
+    state.droneFire -= dt;
+    if (state.droneFire > 0) return;
+    const rank = state.buffRanks.drone || 1;
+    state.droneFire = rank >= 2 ? 0.52 : 0.34;
+    const count = rank >= 2 ? 2 : 1;
+    const speed = 760;
+    for (let i = 0; i < count; i++) {
+      const pos = dronePosition(i);
+      const target = nearestTarget(pos.x, pos.y);
+      const angle = target ? Math.atan2(target.y - pos.y, target.x - pos.x) : -Math.PI / 2;
+      state.bullets.push({
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 2.6,
+        damage: 1,
+        color: '#78d8c2',
+        glow: 'rgba(120,216,194,.72)',
+        ally: true,
+      });
+      burst(pos.x, pos.y, 1, '#78d8c2', 60, 1.2, 0.2);
+    }
+    A.sfxDrone();
+  }
+
+  function laserStrike() {
+    const target = nearestTarget(state.player.x, state.player.y);
+    if (!target) return;
+    const width = 26;
+    state.beams.push({ x: target.x, width, life: 0.3, maxLife: 0.3 });
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (Math.abs(e.x - target.x) < width / 2 + e.r) {
+        damageEnemy(e, 2);
+      }
+    }
+    if (NK.bosses && NK.bosses.isHittable() && Math.abs(state.boss.x - target.x) < width / 2 + state.boss.r) {
+      NK.bosses.damage(2);
+    }
+    if (state.miniboss && Math.abs(state.miniboss.x - target.x) < width / 2 + state.miniboss.r) damageMiniBoss(2);
+    burst(target.x, target.y, 10, '#d19a62', 180, 2.4, 0.35);
+    A.sfxBeam();
+  }
+
+  function updatePrism(dt) {
+    if (state.buffs.prism <= 0) return;
+    state.prismTimer -= dt;
+    if (state.prismTimer > 0) return;
+    state.prismTimer = 0.34;
+
+    const player = state.player;
+    const radius = state.buffRanks.prism >= 2 ? 96 : 68;
+    for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+      const b = state.enemyBullets[i];
+      if (U.dist2(player.x, player.y, b.x, b.y) < radius * radius) {
+        burst(b.x, b.y, 2, '#e8e2d2', 80, 1.4, 0.2);
+        state.enemyBullets.splice(i, 1);
+      }
+    }
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (U.dist2(player.x, player.y, e.x, e.y) < (radius + 20) * (radius + 20)) {
+        damageEnemy(e, 1);
+      }
+    }
+    if (NK.bosses && NK.bosses.isHittable()) {
+      const b = state.boss;
+      if (U.dist2(player.x, player.y, b.x, b.y) < (radius + b.r) * (radius + b.r)) NK.bosses.damage(1);
+    }
+    if (state.miniboss && U.dist2(player.x, player.y, state.miniboss.x, state.miniboss.y) < (radius + state.miniboss.r) ** 2) damageMiniBoss(1);
+  }
+
+  function updateHomingBuffs(dt) {
+    if (state.buffs.homing <= 0) {
+      state.missileTimer = 0;
+      return;
+    }
+    state.missileTimer -= dt;
+    if (state.missileTimer <= 0) {
+      state.missileTimer = 0.72;
+      launchMissiles(2);
+    }
+  }
+
+  function updateBuffs(dt) {
+    const buffs = state.buffs;
+    for (const key of Object.keys(buffs)) {
+      if (buffs[key] > 0) {
+        buffs[key] = Math.max(0, buffs[key] - dt);
+        if (buffs[key] === 0 && Object.prototype.hasOwnProperty.call(state.buffRanks, key)) state.buffRanks[key] = 0;
+      }
+    }
+    state.slowFactor = buffs.slow > 0 ? 0.55 : 1;
+    state.mucusCooldown = Math.max(0, state.mucusCooldown - dt);
+    if (state.decoy) {
+      if (buffs.decoy <= 0) { state.decoy = null; state.decoyTwin = null; state.decoyAimStep = 0; }
+      else {
+        state.decoy.life = buffs.decoy;
+        if (state.decoyTwin) state.decoyTwin.life = buffs.decoy;
+      }
+    }
+
+    if (buffs.thread > 0) {
+      state.threadTimer -= dt;
+      if (state.threadTimer <= 0) {
+        state.threadTimer = state.buffRanks.thread >= 2 ? .62 : .9;
+        const count = state.buffRanks.thread >= 2 ? 3 : 2;
+        const targets = state.enemies.slice().sort((a, b) => U.dist2(state.player.x, state.player.y, a.x, a.y) - U.dist2(state.player.x, state.player.y, b.x, b.y)).slice(0, count);
+        if (NK.bosses && NK.bosses.isHittable() && targets.length < count) targets.push(state.boss);
+        if (state.miniboss && targets.length < count) targets.push(state.miniboss);
+        let x = state.player.x, y = state.player.y;
+        for (const target of targets) {
+          if (!target) continue;
+          addArc(x, y, target.x, target.y, '#c8bda9');
+          if (target === state.boss) NK.bosses.damage(1);
+          else if (target === state.miniboss) damageMiniBoss(1);
+          else damageEnemy(target, 1);
+          x = target.x; y = target.y;
+        }
+      }
+    } else state.threadTimer = 0;
+
+    if (buffs.sentry > 0) {
+      state.sentryTimer -= dt;
+      if (state.sentryTimer <= 0) {
+        state.sentryTimer = state.buffRanks.sentry >= 2 ? .62 : .95;
+        const target = nearestTarget(state.player.x, state.player.y);
+        if (target) {
+          if (target.kind === 'enemy') state.markedTargetUid = target.ref.uid;
+          state.bullets.push({ x: state.player.x, y: state.player.y - 7, vx: 0, vy: -390, r: 3.4, damage: 1, color: '#d1b878', homing: true, homingLife: 1.8 });
+        }
+      }
+    } else state.sentryTimer = 0;
+
+    updateDrone(dt);
+    updateHomingBuffs(dt);
+    updatePrism(dt);
+
+    if (buffs.mycelium > 0) {
+      state.myceliumTimer -= dt;
+      if (state.myceliumTimer <= 0) {
+          const evolved = state.buffRanks.mycelium >= 2;
+          state.myceliumTimer = evolved ? 1.05 : 0.88;
+        const player = state.player;
+          const spread = evolved ? 3 : 2;
+          for (let i = -spread; i <= spread; i++) {
+            const angle = -Math.PI / 2 + i * (evolved ? 0.14 : 0.16);
+          state.bullets.push({
+            x: player.x, y: player.y - 8,
+            vx: Math.cos(angle) * 120, vy: Math.sin(angle) * 570,
+            r: 2.8, damage: 1, color: '#78d8c2',
+          });
+        }
+      }
+    } else {
+      state.myceliumTimer = 0;
+    }
+
+    if (buffs.laser > 0) {
+      state.laserTimer -= dt;
+      if (state.laserTimer <= 0) {
+        state.laserTimer = 0.8;
+        laserStrike();
+      }
+    } else {
+      state.laserTimer = 0;
+    }
+  }
+
+  /* ---------------- dano / muerte del jugador ---------------- */
+  function damagePlayer() {
+    if (state.mode !== 'playing' || state.invuln > 0) return;
+    const player = state.player;
+    if (!player) return;
+    if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
+
+    if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
+      state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;
+      state.invuln = Math.max(state.invuln, .18);
+      burst(player.x, player.y, 12, '#83b9a5', 180, 2, .34);
+      A.sfxShield();
+      return;
+    }
+
+    if (player.shield > 0) {
+      player.shield -= 1;
+      state.invuln = 1.2;
+      state.flash = 0.65;
+      state.shake = 13;
+      burst(player.x, player.y, 24, '#78d8c2', 300, 3, 0.6);
+      burst(player.x, player.y, 8, '#ffffff', 160, 2, 0.35);
+      A.sfxShield();
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      return;
+    }
+
+    state.lives -= 1;
+    state.invuln = 2.2;
+    state.flash = 1;
+    state.shake = 20;
+    burst(player.x, player.y, 30, '#c66c68', 350, 3.2, 0.8);
+    burst(player.x, player.y, 10, '#ffffff', 190, 2, 0.5);
+    A.sfxHit();
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+
+    if (state.lives <= 0) {
+      burst(player.x, player.y, 50, state.ship.color, 430, 3.6, 1);
+      if (NK.director && NK.director.playerDied) NK.director.playerDied();
+    }
+  }
+
+  /* ---------------- enemigos ---------------- */
+  function scaleEnemyHp(base) {
+    const node = state.nodeIndex;
+    const cycle = 1 + (state.cycle - 1) * 0.18;
+    return Math.max(1, Math.round(base * state.diff.hp * (1 + node * 0.07) * cycle));
+  }
+
+  function spawnEnemy(type, options) {
+    const cfg = NK.ENEMY_TYPES[type];
+    if (!cfg) return null;
+    const opts = options || {};
+    const margin = 54;
+    const x = opts.x !== undefined ? opts.x : U.rand(margin, Math.max(margin + 1, state.W - margin));
+    const elite = !!opts.elite;
+    const baseHp = scaleEnemyHp(cfg.hp);
+    const hp = elite ? Math.ceil(baseHp * 1.6) : baseHp;
+    const speedScale = state.diff.speed * 1.18 * (1 + (state.cycle - 1) * 0.05);
+
+    const e = {
+      uid: state.uid++,
+      type,
+      elite,
+      x,
+      y: opts.y !== undefined ? opts.y : -40,
+      r: cfg.radius,
+      hp,
+      maxHp: hp,
+      score: cfg.score * (elite ? 1.6 : 1),
+      threat: cfg.threat + (elite ? 1 : 0),
+      vy: U.rand(cfg.vy[0], cfg.vy[1]) * speedScale,
+      phase: U.rand(0, Math.PI * 2),
+      t: 0,
+      rot: Math.PI,
+      flash: 0,
+    };
+
+    if (type === 'shooter') {
+      e.targetY = U.rand(90, Math.max(150, Math.min(310, state.H * 0.36)));
+      e.fire = U.rand(0.7, 1.6);
+      e.windup = 0;
+      e.hover = 0;
+      e.rot = 0;
+    } else if (type === 'weaver') {
+      const amp = U.rand(50, 90) + state.nodeIndex * 3;
+      e.amp = amp;
+      e.baseX = U.rand(amp + 34, Math.max(amp + 35, state.W - amp - 34));
+      e.x = e.baseX;
+      e.freq = U.rand(1.7, 2.6);
+      e.y = -30;
+    } else if (type === 'kamikaze') {
+      e.vy = U.rand(70, 100) * speedScale;
+      e.diveSpeed = (290 + state.nodeIndex * 10) * state.diff.speed;
+      e.lockY = U.rand(110, Math.max(150, Math.min(270, state.H * 0.4)));
+      e.locked = false;
+      e.vx = 0;
+    } else if (type === 'tank') {
+      e.fire = U.rand(1.1, 1.9);
+      e.y = -52;
+      e.r = 22;
+    } else if (type === 'cyst') {
+      e.targetY = U.rand(100, Math.max(150, Math.min(280, state.H * 0.34)));
+      e.bloom = U.rand(2.4, 3.2);
+      e.charge = 0;
+      e.linger = 0;
+    } else if (type === 'needle') {
+      e.targetY = U.rand(90, Math.max(145, Math.min(260, state.H * 0.3)));
+      e.windup = 0;
+      e.lockX = x;
+      e.diveStarted = false;
+      e.dashing = false;
+    } else if (type === 'mantle' || type === 'valve' || type === 'lens' || type === 'ootheca' || type === 'recycler') {
+      e.targetY = U.rand(95, Math.max(150, Math.min(300, state.H * 0.36)));
+      e.fire = U.rand(1.8, 3.0);
+      e.windup = 0;
+      e.charge = 0;
+      e.linger = 0;
+      e.rot = 0;
+    } else if (type === 'mimic') {
+      e.targetY = U.rand(100, Math.max(150, Math.min(290, state.H * 0.34)));
+      e.fire = U.rand(1.2, 2.0);
+      e.windup = 0;
+      e.linger = 0;
+      e.baseX = x;
+      e.amp = U.rand(42, 78);
+      e.rot = 0;
+    } else {
+      e.wob = U.rand(22, 46);
+    }
+
+    state.enemies.push(e);
+    return e;
+  }
+
+  function spawnRandomEnemy() {
+    const node = state.nodeIndex;
+    const maxEnemies = 14 + Math.min(6, node);
+    if (state.enemies.length >= maxEnemies) return;
+    const weights = [
+      ['grunt', Math.max(25, 66 - node * 3)],
+      ['shooter', 10 + node * 2],
+    ];
+    if (node >= 1) weights.push(['weaver', 6 + node * 2]);
+    if (node >= 2) weights.push(['kamikaze', 5 + node * 2]);
+    if (node >= 3) weights.push(['tank', 3 + node]);
+    if (node >= 4) weights.push(['cyst', 4 + Math.floor((node - 4) * 0.8)]);
+    if (node >= 6) weights.push(['needle', 4 + Math.floor((node - 6) * 0.9)]);
+    if (node >= 3) weights.push(['mantle', 4 + Math.floor((node - 3) * 0.4)], ['ootheca', 3 + Math.floor((node - 3) * 0.35)]);
+    if (node >= 4) weights.push(['mimic', 4 + Math.floor((node - 4) * 0.35)]);
+    if (node >= 5) weights.push(['valve', 4 + Math.floor((node - 5) * 0.4)]);
+    if (node >= 7) weights.push(['lens', 4 + Math.floor((node - 7) * 0.45)]);
+    if (node >= 9) weights.push(['recycler', 4]);
+    const type = U.pick(weights);
+    const eliteChance = node >= 3 ? 0.06 + node * 0.015 : 0;
+    spawnEnemy(type, { elite: Math.random() < eliteChance });
+  }
+
+  function spawnMiniBoss(def) {
+    if (!def || state.miniboss) return false;
+    const scale = state.diff.hp * (1 + state.nodeIndex * .035) * (1 + (state.cycle - 1) * .12);
+    state.miniboss = {
+      def, x: state.W / 2, y: -def.radius * 2, targetY: state.H * .2,
+      r: def.radius, hp: Math.max(20, Math.round(def.hp * scale)), maxHp: Math.max(20, Math.round(def.hp * scale)),
+      t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
+      tellX: state.player.x, tellY: state.player.y, rotation: 0,
+    };
+    state.bossActive = true;
+    state.enemyBullets.length = 0;
+    if (NK.ui) {
+      NK.ui.hideThreat(true);
+      NK.ui.showMiniBossBar(state.miniboss);
+      NK.ui.showBossIntro({ id: def.targetBoss, name: def.name, intro: def.title + ' - ' + def.tell });
+    }
+    A.sfxBossAlert();
+    return true;
+  }
+
+  function fireMiniBossPattern(mini) {
+    const def = mini.def;
+    const speed = (145 + state.nodeIndex * 5) * state.diff.bullet;
+    const make = (x, y, angle, velocity) => state.enemyBullets.push({
+      x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
+      r: 5, tone: 2, color: def.color,
+    });
+    if (def.pattern === 'hatch') {
+      const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI * 2 / 12 + mini.t * .08;
+        let diff = angle - gap;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .78);
+      }
+    } else if (def.pattern === 'spiral') {
+      const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
+      for (let i = 0; i < 9; i++) {
+        const angle = mini.rotation + i * Math.PI * 2 / 9;
+        let diff = angle - gap;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .72);
+      }
+      mini.rotation += .58;
+    } else if (def.pattern === 'duet') {
+      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
+      make(mini.x - 9, mini.y, angle - .12, speed * 1.05);
+      make(mini.x + 9, mini.y, angle + .12, speed * 1.05);
+      make(mini.x, mini.y, angle, speed * 1.1);
+    } else if (def.pattern === 'gate') {
+      for (let i = -4; i <= 4; i++) {
+        const x = mini.x + i * 42;
+        if (x < 24 || x > state.W - 24 || Math.abs(x - mini.tellX) < 52) continue;
+        make(x, mini.y + mini.r * .45, Math.PI / 2, speed * .92);
+      }
+    } else {
+      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
+      for (let i = -1; i <= 1; i++) make(mini.x, mini.y, angle + i * .11, speed * 1.2);
+    }
+    burst(mini.x, mini.y + mini.r * .6, 7, def.color, 110, 2, .32);
+    A.sfxEnemyShoot();
+  }
+
+  function updateMiniBoss(dt) {
+    const mini = state.miniboss;
+    if (!mini) return;
+    mini.t += dt;
+    mini.flash = Math.max(0, mini.flash - dt);
+    if (mini.entering) {
+      mini.y = Math.min(mini.targetY, mini.y + 110 * dt);
+      if (mini.y >= mini.targetY) mini.entering = false;
+    } else {
+      mini.x = state.W / 2 + Math.sin(mini.t * .68) * Math.min(state.W * .28, 150);
+      mini.y = mini.targetY + Math.sin(mini.t * 1.4) * 8;
+      if (mini.tellTimer > 0) {
+        mini.tellTimer -= dt;
+        if (mini.tellTimer <= 0) {
+          fireMiniBossPattern(mini);
+          mini.attackTimer = mini.def.pattern === 'duet' ? 2.05 : 1.8;
+        }
+      } else {
+        mini.attackTimer -= dt;
+        if (mini.attackTimer <= 0) {
+          mini.tellX = mini.def.pattern === 'gate'
+            ? (state.player.x < state.W / 2 ? state.W * .7 : state.W * .3)
+            : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
+          mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
+          mini.tellTimer = .82;
+        }
+      }
+    }
+    if (state.invuln <= 0) {
+      const rr = mini.r * .58 + state.player.r - 1;
+      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer();
+    }
+    if (NK.ui) NK.ui.updateMiniBossBar(mini);
+  }
+
+  function damageMiniBoss(amount) {
+    const mini = state.miniboss;
+    if (!mini || mini.hp <= 0) return false;
+    mini.hp -= amount;
+    mini.flash = .14;
+    burst(mini.x + U.rand(-mini.r * .45, mini.r * .45), mini.y + U.rand(-mini.r * .45, mini.r * .45), 4, '#e8e2d2', 120, 1.8, .25);
+    if (mini.hp <= 0) {
+      const def = mini.def;
+      burst(mini.x, mini.y, 28, def.color, 300, 3.2, .72);
+      state.enemyBullets.length = 0;
+      state.miniboss = null;
+      state.bossActive = false;
+      if (NK.ui) { NK.ui.hideBossBar(); NK.ui.hideBossIntro(); NK.ui.hideThreat(false); }
+      if (NK.director && NK.director.onMiniBossDefeated) NK.director.onMiniBossDefeated(def);
+    }
+    if (NK.ui && state.miniboss) NK.ui.updateMiniBossBar(state.miniboss);
+    return true;
+  }
+
+  function enemyShootAimed(source, count, spread, speed, tone, yOffset) {
+    if (state.mode !== 'playing') return;
+    const originY = source.y + (yOffset || 14);
+    const fallback = Number.isFinite(source.aimX) || Number.isFinite(source.aimY) ? state.player : aimedPlayerTarget();
+    const targetX = Number.isFinite(source.aimX) ? source.aimX : fallback.x;
+    const targetY = Number.isFinite(source.aimY) ? source.aimY : fallback.y;
+    const base = Math.atan2(targetY - originY, targetX - source.x);
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * spread;
+      state.enemyBullets.push({
+        x: source.x,
+        y: originY,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        r: tone ? 6 : 4.5,
+        tone: tone || 0,
+      });
+    }
+    burst(source.x, originY, 3, tone ? '#78d8c2' : '#d19a62', 90, 1.7, 0.3);
+    A.sfxEnemyShoot();
+  }
+
+  function enemyShootRadial(source, count, speed) {
+    const offset = source.t * 0.35;
+    const gapAngle = Math.atan2(state.player.y - source.y, state.player.x - source.x);
+    for (let i = 0; i < count; i++) {
+      const angle = offset + i / count * Math.PI * 2;
+      let gap = angle - gapAngle;
+      while (gap > Math.PI) gap -= Math.PI * 2;
+      while (gap < -Math.PI) gap += Math.PI * 2;
+      if (Math.abs(gap) < .34) continue;
+      state.enemyBullets.push({
+        x: source.x, y: source.y,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        r: 5, tone: 2, color: '#a84e58',
+      });
+    }
+    burst(source.x, source.y, 8, '#a84e58', 100, 1.7, 0.28);
+    A.sfxEnemyShoot();
+  }
+
+  function updateEnemies(dt) {
+    const sdt = dt * state.slowFactor;
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      e.t += sdt;
+      if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
+
+      if (e.type === 'grunt') {
+        e.y += e.vy * sdt;
+        e.x += Math.sin(e.t * 1.6 + e.phase) * e.wob * sdt;
+        e.rot = Math.PI + Math.sin(e.t * 1.6 + e.phase) * 0.2;
+      } else if (e.type === 'weaver') {
+        e.y += e.vy * sdt;
+        e.x = e.baseX + Math.sin(e.t * e.freq + e.phase) * e.amp;
+        e.rot = Math.PI + Math.sin(e.t * e.freq + e.phase) * 0.55;
+      } else if (e.type === 'kamikaze') {
+        if (!e.locked) {
+          e.y += e.vy * sdt;
+          e.x += Math.sin(e.t * 2 + e.phase) * 24 * sdt;
+          e.rot = Math.PI;
+          if (e.y >= e.lockY) {
+            e.locked = true;
+            const a = Math.atan2(state.player.y - e.y, state.player.x - e.x);
+            e.vx = Math.cos(a) * e.diveSpeed;
+            e.vy = Math.sin(a) * e.diveSpeed;
+            burst(e.x, e.y, 8, '#c66c68', 160, 2, 0.35);
+            A.sfxEnemyShoot();
+          }
+        } else {
+          e.x += e.vx * sdt;
+          e.y += e.vy * sdt;
+          e.rot = Math.atan2(e.vy, e.vx) + Math.PI / 2;
+          if (Math.random() < 0.35) addParticle(e.x, e.y, U.rand(-20, 20), U.rand(-20, 20), 0.25, 1.8, '#c66c68', 0.9, 0);
+        }
+      } else if (e.type === 'shooter') {
+        if (e.y < e.targetY) {
+          e.y += e.vy * sdt;
+        } else {
+          e.y = e.targetY + Math.sin(e.t * 1.5 + e.phase) * 8;
+          e.x += Math.sin(e.t * 0.9 + e.phase) * 22 * sdt;
+          e.hover += sdt;
+          if (e.windup > 0) {
+            e.windup -= sdt;
+            if (e.windup <= 0) {
+              enemyShootAimed(e, state.nodeIndex >= 5 ? 3 : 1, 0.15, (210 + state.nodeIndex * 8) * state.diff.bullet, 0, 14);
+              e.aimX = e.aimY = undefined;
+            }
+          } else {
+            e.fire -= sdt;
+            if (e.fire <= 0) {
+              e.fire = Math.max(1.25, 2.6 - state.nodeIndex * 0.08) + U.rand(0, 0.45);
+              e.windup = .42;
+              const target = aimedPlayerTarget();
+              e.aimX = U.clamp(target.x + (target.vx || 0) * .3, 24, state.W - 24);
+              e.aimY = target.y + (target.vy || 0) * .2;
+            }
+          }
+          if (e.hover > 9) e.y += 120 * sdt;
+        }
+        e.rot = Math.sin(e.t * 2 + e.phase) * 0.08;
+      } else if (e.type === 'cyst') {
+        if (e.y < e.targetY) e.y += e.vy * sdt;
+        else {
+          e.linger += sdt;
+          if (e.linger > 7) e.y += e.vy * 1.35 * sdt;
+          else e.y = e.targetY + Math.sin(e.t * 1.1 + e.phase) * 6;
+          e.x += Math.sin(e.t * .7 + e.phase) * 18 * sdt;
+          if (e.charge > 0) {
+            e.charge = Math.max(0, e.charge - sdt);
+            if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 7 ? 10 : 8, (145 + state.nodeIndex * 5) * state.diff.bullet);
+          } else {
+            e.bloom -= sdt;
+            if (e.bloom <= 0) {
+              e.charge = .58;
+              e.bloom = U.rand(3.1, 4.2);
+            }
+          }
+        }
+        e.rot = Math.sin(e.t * .8 + e.phase) * .1;
+      } else if (e.type === 'needle') {
+        if (!e.diveStarted) {
+          if (e.y < e.targetY) e.y += e.vy * sdt;
+          else {
+            e.diveStarted = true;
+            e.windup = .62;
+            e.lockX = U.clamp(state.player.x + state.player.vx * .38, 38, state.W - 38);
+            e.lockY = U.clamp(state.player.y + state.player.vy * .25, 90, state.H - 30);
+          }
+          if (e.windup > 0) {
+            e.windup -= sdt;
+            if (e.windup <= 0) {
+              const angle = Math.atan2(e.lockY - e.y, e.lockX - e.x);
+              e.vx = Math.cos(angle) * (350 + state.nodeIndex * 5) * state.diff.speed;
+              e.vy = Math.sin(angle) * (350 + state.nodeIndex * 5) * state.diff.speed;
+              e.dashing = true;
+              burst(e.x, e.y, 5, '#78d8c2', 110, 1.6, .24);
+            }
+          }
+        } else {
+          e.x += (e.vx || 0) * sdt;
+          e.y += (e.vy || 0) * sdt;
+        }
+        e.rot = e.dashing ? Math.atan2(e.vy, e.vx) + Math.PI / 2 : Math.PI;
+      } else if (e.type === 'mantle' || e.type === 'valve' || e.type === 'lens' || e.type === 'ootheca' || e.type === 'recycler') {
+        if (e.y < e.targetY) e.y += e.vy * sdt;
+        else {
+          e.linger += sdt;
+          if (e.linger <= 8) e.y = e.targetY + Math.sin(e.t * .85 + e.phase) * 7;
+          else e.y += e.vy * 1.45 * sdt;
+          e.x += Math.sin(e.t * .62 + e.phase) * (e.type === 'lens' ? 12 : 20) * sdt;
+          if (e.type === 'mantle' || e.type === 'valve') {
+            if (e.charge > 0) {
+              e.charge = Math.max(0, e.charge - sdt);
+              if (e.charge === 0) {
+                if (e.type === 'mantle') enemyShootRadial(e, state.nodeIndex >= 7 ? 9 : 7, (105 + state.nodeIndex * 4) * state.diff.bullet);
+                else enemyShootAimed(e, 5, .16, (172 + state.nodeIndex * 5) * state.diff.bullet, 0, 16);
+              }
+            } else {
+              e.fire -= sdt;
+              if (e.fire <= 0) { e.fire = e.type === 'mantle' ? U.rand(3.0, 3.8) : U.rand(2.4, 3.1); e.charge = e.type === 'mantle' ? .72 : .56; }
+            }
+          } else if (e.type === 'lens') {
+            if (e.windup > 0) {
+              e.windup -= sdt;
+              if (e.windup <= 0) {
+                enemyShootAimed(e, state.nodeIndex >= 9 ? 5 : 3, .075, (255 + state.nodeIndex * 5) * state.diff.bullet, 1, 18);
+                e.aimX = e.aimY = undefined;
+              }
+            } else {
+              e.fire -= sdt;
+              if (e.fire <= 0) {
+                e.fire = U.rand(2.8, 3.5); e.windup = .78;
+                const target = aimedPlayerTarget();
+                e.aimX = U.clamp(target.x + (target.vx || 0) * .42, 24, state.W - 24); e.aimY = target.y;
+              }
+            }
+          } else if (e.type === 'ootheca') {
+            e.fire -= sdt;
+            if (e.fire <= 0 && state.enemies.length < 14 + Math.min(6, state.nodeIndex)) {
+              e.fire = U.rand(4.4, 5.2);
+              const count = state.nodeIndex >= 7 ? 2 : 1;
+              for (let n = 0; n < count; n++) spawnEnemy('grunt', { x: U.clamp(e.x + (n ? 28 : -28), 28, state.W - 28), y: e.y + e.r * .6 });
+              burst(e.x, e.y + e.r * .4, 8, '#a9b887', 100, 2, .35);
+            }
+          } else {
+            if (e.charge > 0) {
+              e.charge = Math.max(0, e.charge - sdt);
+              if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 9 ? 10 : 8, (130 + state.nodeIndex * 4) * state.diff.bullet);
+            } else {
+              e.fire -= sdt;
+              if (e.fire <= 0) { e.fire = U.rand(3.0, 3.8); e.charge = .64; }
+            }
+          }
+        }
+        e.rot = Math.sin(e.t * .8 + e.phase) * (e.type === 'lens' ? .025 : .11);
+      } else if (e.type === 'mimic') {
+        if (e.y < e.targetY) e.y += e.vy * sdt;
+        else {
+          e.linger += sdt;
+          if (e.linger <= 7) {
+            e.y = e.targetY + Math.sin(e.t * 1.3 + e.phase) * 10;
+            e.x = U.clamp(e.baseX + Math.sin(e.t * .9 + e.phase) * e.amp, 28, state.W - 28);
+          } else e.y += e.vy * 1.4 * sdt;
+          if (e.windup > 0) {
+            e.windup -= sdt;
+            if (e.windup <= 0) { enemyShootAimed(e, 1, 0, (190 + state.nodeIndex * 5) * state.diff.bullet, 0, 12); e.aimX = e.aimY = undefined; }
+          } else {
+            e.fire -= sdt;
+            if (e.fire <= 0) {
+              e.fire = U.rand(2.2, 2.8); e.windup = .48;
+              const target = aimedPlayerTarget();
+              e.aimX = target.x; e.aimY = target.y;
+            }
+          }
+        }
+        e.rot = Math.sin(e.t * 2 + e.phase) * .14;
+      } else {
+        e.y += e.vy * sdt;
+        e.x += Math.sin(e.t * 0.8 + e.phase) * 16 * sdt;
+        e.rot = Math.PI + Math.sin(e.t * 1.2 + e.phase) * 0.08;
+        if (e.windup > 0) {
+          e.windup -= sdt;
+          if (e.windup <= 0) {
+            enemyShootAimed(e, 3, 0.18, (160 + state.nodeIndex * 4) * state.diff.bullet, 0, 24);
+            e.aimX = e.aimY = undefined;
+          }
+        } else {
+          e.fire -= sdt;
+          if (e.fire <= 0 && e.y > 50) {
+            e.fire = Math.max(1.8, 3.1 - state.nodeIndex * 0.07) + U.rand(0, 0.5);
+            e.windup = .52;
+            const target = aimedPlayerTarget();
+            e.aimX = U.clamp(target.x + (target.vx || 0) * .22, 24, state.W - 24);
+            e.aimY = target.y;
+          }
+        }
+      }
+
+      if (e.x < -120 || e.x > state.W + 120 || e.y > state.H + 70) {
+        state.enemies.splice(i, 1);
+        continue;
+      }
+
+      if (state.invuln <= 0 && state.mode === 'playing') {
+        const rr = e.r + state.player.r - 1;
+        if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
+          killEnemy(i, false);
+          damagePlayer();
+        }
+      }
+    }
+  }
+
+  function damageEnemy(enemy, amount) {
+    if (!enemy || enemy.hp <= 0) return;
+    enemy.hp -= amount;
+    enemy.flash = 0.09;
+    if (enemy.hp <= 0) {
+      const idx = state.enemies.indexOf(enemy);
+      if (idx >= 0) killEnemy(idx, true);
+    }
+  }
+
+  function killEnemy(index, award) {
+    const e = state.enemies[index];
+    if (!e) return;
+    state.enemies.splice(index, 1);
+
+    const color = e.elite ? '#d19a62' : (NK.ENEMY_TYPES[e.type] ? NK.ENEMY_TYPES[e.type].color : '#d19a62');
+    const big = e.type === 'tank';
+    addImpactSprite(e.x, e.y, 3, big ? 12 : 8, .24);
+    burst(e.x, e.y, big ? 28 : e.type === 'grunt' ? 14 : 18, color, big ? 320 : 270, big ? 3.6 : 3, big ? 0.8 : 0.6);
+    burst(e.x, e.y, big ? 12 : 6, '#ffffff', big ? 180 : 130, 2, 0.35);
+    state.shake = Math.max(state.shake, big ? 10 : e.type === 'weaver' ? 3 : 5);
+    A.sfxExplosion(big);
+
+    if (award) {
+      if (NK.director && NK.director.onEnemyKilled) NK.director.onEnemyKilled(e);
+      if (state.buffs.brood > 0) {
+        state.broodKills += 1;
+        const threshold = state.buffRanks.brood >= 2 ? 2 : 3;
+        if (state.broodKills >= threshold) {
+          state.broodKills = 0;
+          const darts = state.buffRanks.brood >= 2 ? 5 : 3;
+          for (let n = 0; n < darts; n++) {
+            const a = -Math.PI / 2 + (n - (darts - 1) / 2) * .18;
+            state.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 420, r: 3, damage: 1, color: '#a9b887', homing: true, homingLife: 1.5 });
+          }
+          burst(e.x, e.y, 7, '#a9b887', 95, 1.8, .3);
+        }
+      }
+      if (state.buffs.synapse > 0) {
+        state.synapseKills += 1;
+        const threshold = state.buffRanks.synapse >= 2 ? 3 : 4;
+        if (state.synapseKills >= threshold) {
+          state.synapseKills = 0;
+          const radius = state.buffRanks.synapse >= 2 ? 210 : 165;
+          for (let b = state.enemyBullets.length - 1; b >= 0; b--) {
+            const bullet = state.enemyBullets[b];
+            if (U.dist2(e.x, e.y, bullet.x, bullet.y) < radius * radius) state.enemyBullets.splice(b, 1);
+          }
+          state.shockwaves.push({ x: e.x, y: e.y, r: 18, max: radius, life: .36, maxLife: .36, color: '#c49b72' });
+          burst(e.x, e.y, 12, '#c49b72', 130, 2, .38);
+        }
+      }
+      maybeDropPowerup(e);
+    }
+  }
+
+  function maybeDropPowerup(e) {
+    const cfg = NK.ENEMY_TYPES[e.type];
+    if (!cfg) return;
+    const chance = Math.min(0.85, cfg.drop * state.diff.drop);
+    if (Math.random() > chance) return;
+    spawnPowerup(e.x, e.y, choosePowerupType(e));
+  }
+
+  /* ---------------- power-ups ---------------- */
+  function choosePowerupType(source) {
+    const pool = NK.save.modulePool();
+    const choices = [];
+    const organicChoices = [];
+    for (const key of pool) {
+      const def = NK.POWERUPS[key];
+      if (!def) continue;
+      if (key === 'life' && (state.diff.oneLife || state.lives >= NK.MAX_LIVES)) continue;
+      if (key === 'shield' && state.player.shield >= state.maxShield) continue;
+      choices.push([key, def.weight || 8]);
+    }
+    const affinity = source && NK.ENEMY_TYPES[source.type] && NK.ENEMY_TYPES[source.type].powerAffinity;
+    if (affinity) {
+      for (const key of NK.POWERUP_ORDER) {
+        const def = NK.POWERUPS[key];
+        if (def && def.dropOnly && def.affinity === affinity && def.unlockNode <= state.nodeIndex + 1) organicChoices.push([key, def.weight || 6]);
+      }
+    }
+    // Una criatura nueva debe ensenar su adaptacion con frecuencia suficiente
+    // para que el vinculo entre silueta y poder se entienda en partida.
+    if (organicChoices.length && Math.random() < .62) return U.pick(organicChoices);
+    if (!choices.length) return 'rapid';
+    return U.pick(choices);
+  }
+
+  function spawnPowerup(x, y, forcedType) {
+    const type = forcedType || choosePowerupType();
+    if (!NK.POWERUPS[type]) return;
+    state.powerups.push({
+      uid: state.uid++,
+      type,
+      x, y,
+      vy: U.rand(60, 90),
+      phase: U.rand(0, Math.PI * 2),
+      t: 0,
+    });
+  }
+
+  function applyPowerup(type) {
+    const def = NK.POWERUPS[type];
+    if (!def) return;
+    const player = state.player;
+    const power = state.ship.power || 1;
+    let message = '';
+
+    const addBuff = (key, base, options) => {
+      const opts = options || {};
+      const active = state.buffs[key] > 0;
+      const rank = state.buffRanks[key] || 0;
+      const gained = active ? (opts.stackSeconds || base * 0.3) : base * power;
+      state.buffs[key] = Math.min(opts.cap || 30, state.buffs[key] + gained);
+      if (Object.prototype.hasOwnProperty.call(state.buffRanks, key)) {
+        if (!active) state.buffRanks[key] = 1;
+        else if (opts.evolve && rank < (opts.maxRank || 2)) state.buffRanks[key] = rank + 1;
+      }
+      return state.buffRanks[key] || 1;
+    };
+
+    switch (type) {
+      case 'rapid':
+        addBuff('rapid', 10);
+        message = 'RAFAGA';
+        break;
+      case 'triple':
+        message = addBuff('triple', 12, { cap: 24, stackSeconds: 3.5, evolve: true }) >= 2 ? 'QUINTUPLE' : 'TRIPLE';
+        break;
+      case 'shield':
+        if (player.shield < state.maxShield) {
+          player.shield += 1;
+          message = 'ESCUDO +1';
+        } else {
+          NK.director.addScore(300, player.x, player.y - 20);
+          message = 'ESCUDO MAX.';
+        }
+        break;
+      case 'life':
+        if (state.diff.oneLife || state.lives >= NK.MAX_LIVES) {
+          NK.director.addScore(600, player.x, player.y - 20);
+          message = 'VIDA > PUNTOS';
+        } else {
+          state.lives += 1;
+          state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+          message = 'VIDA +1';
+        }
+        break;
+      case 'emp':
+        detonateEMP();
+        message = 'PULSO EMP';
+        break;
+      case 'repair':
+        if (!state.diff.oneLife && state.lives < NK.MAX_LIVES) {
+          state.lives += 1;
+          state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+          message = 'VIDA REPARADA';
+        } else if (player.shield < state.maxShield) {
+          player.shield += 1;
+          message = 'ESCUDO REPARADO';
+        } else {
+          NK.director.addScore(300, player.x, player.y - 20);
+          message = 'REPARACION > PUNTOS';
+        }
+        break;
+      case 'prism':
+        addBuff('prism', 8, { cap: 18, stackSeconds: 3, evolve: true });
+        state.prismTimer = 0;
+        message = 'PRISMA';
+        break;
+      case 'pierce':
+        message = addBuff('pierce', 10, { cap: 18, stackSeconds: 3.5, evolve: true }) >= 2 ? 'PERFORANTE II' : 'PERFORANTE';
+        break;
+      case 'aim':
+        addBuff('aim', 12);
+        message = 'PUNTERIA';
+        break;
+      case 'drone':
+        message = addBuff('drone', 14, { cap: 26, stackSeconds: 4, evolve: true }) >= 2 ? 'ENJAMBRE ALIADO' : 'DRON';
+        state.droneFire = 0;
+        break;
+      case 'laser':
+        addBuff('laser', 8);
+        state.laserTimer = 0;
+        message = 'LASER ORBITAL';
+        break;
+      case 'chain':
+        message = addBuff('chain', 10, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'CADENA AMPLIADA' : 'CADENA VOLTAICA';
+        break;
+      case 'magnet':
+        addBuff('magnet', 12);
+        message = 'IMAN';
+        break;
+      case 'mirror':
+        message = addBuff('mirror', 10, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'ESPEJO FRACTAL' : 'ESPEJO';
+        break;
+      case 'overdrive':
+        if (state.buffs.overdrive <= 0) state.overdriveFireCounter = 0;
+        message = addBuff('overdrive', 8, { cap: 14, stackSeconds: 2.5, evolve: true }) >= 2 ? 'SOBRECARGA DE FORJA' : 'SOBRECARGA';
+        break;
+      case 'homing':
+        addBuff('homing', 10);
+        state.missileTimer = 0;
+        message = 'MISILES';
+        break;
+      case 'slow':
+        addBuff('slow', 6, { cap: 12, stackSeconds: 2 });
+        message = 'CAMARA LENTA';
+        break;
+      case 'echo':
+        if (state.buffs.echo <= 0) state.echoFireCounter = 0;
+        message = addBuff('echo', 8, { cap: 16, stackSeconds: 2.5, evolve: true }) >= 2 ? 'ECO EN FASE' : 'ECO RETARDADO';
+        break;
+      case 'mycelium':
+        message = addBuff('mycelium', 9, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'RED MICELAR' : 'MICELIO';
+        state.myceliumTimer = 0;
+        break;
+      case 'knot': {
+        const half = state.W * .105;
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          if (Math.abs(state.enemyBullets[i].x - player.x) <= half) state.enemyBullets.splice(i, 1);
+        }
+        state.beams.push({ x: player.x, width: half * 2, life: .48, maxLife: .48, color: def.color });
+        state.shockwaves.push({ x: player.x, y: player.y, r: 16, max: 84, life: .3, maxLife: .3, color: def.color });
+        message = 'CORREDOR ABIERTO';
+        break;
+      }
+      case 'mucus':
+        { const active = state.buffs.mucus > 0;
+        message = addBuff('mucus', 9, { cap: 18, stackSeconds: 2.5, evolve: true }) >= 2 ? 'VELO REFORZADO' : 'VELO MUCOSO';
+        if (!active) state.mucusCooldown = 0;
+        break;
+        }
+      case 'decoy': {
+        const side = player.x < state.W * .5 ? 1 : -1;
+        const rank = addBuff('decoy', 7, { cap: 14, stackSeconds: 3, evolve: true });
+        state.decoy = { x: U.clamp(player.x + side * Math.min(190, state.W * .25), 40, state.W - 40), y: Math.max(95, player.y - 24), life: state.buffs.decoy };
+        state.decoyTwin = rank >= 2 ? { x: U.clamp(player.x - side * Math.min(150, state.W * .22), 40, state.W - 40), y: Math.max(120, player.y + 24), life: state.buffs.decoy } : null;
+        message = rank >= 2 ? 'ECO DOBLE' : 'SENUELO DE ECO';
+        break;
+      }
+      case 'branchia':
+        message = addBuff('branchia', 9, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'IMPULSO BRANQUIAL II' : 'IMPULSO BRANQUIAL';
+        break;
+      case 'thread':
+        { const active = state.buffs.thread > 0;
+        message = addBuff('thread', 9, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'TELARANA VIVA' : 'HILO DE TEJEDOR';
+        if (!active) state.threadTimer = 0;
+        break;
+        }
+      case 'nacre': {
+        const rank = addBuff('nacre', 8, { cap: 16, stackSeconds: 3, evolve: true });
+        state.nacreCharges = Math.min(rank >= 2 ? 5 : 3, state.nacreCharges + (rank >= 2 ? 3 : 2));
+        message = rank >= 2 ? 'NACAR FRACTAL' : 'NUBE DE NACAR';
+        break;
+      }
+      case 'sentry':
+        { const active = state.buffs.sentry > 0;
+        message = addBuff('sentry', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'VIGIA EN FASE' : 'SONDA DE VIGIA';
+        if (!active) state.sentryTimer = 0;
+        break;
+        }
+      case 'brood':
+        { const active = state.buffs.brood > 0;
+        message = addBuff('brood', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'ECLOSION RAPIDA' : 'ECLOSION DE COLMENA';
+        if (!active) state.broodKills = 0;
+        break;
+        }
+      case 'oracleStep': {
+        let bestX = player.x, bestScore = Infinity;
+        for (let sample = 1; sample <= 9; sample++) {
+          const x = state.W * sample / 10;
+          let score = 0;
+          for (const b of state.enemyBullets) {
+            const dx = x - b.x, dy = player.y - b.y, d2 = dx * dx + dy * dy;
+            if (d2 < 210 * 210) score += 1 / Math.max(500, d2);
+          }
+          if (score < bestScore) { bestScore = score; bestX = x; }
+        }
+        player.x = bestX;
+        state.invuln = Math.max(state.invuln, .52);
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          const b = state.enemyBullets[i];
+          if (U.dist2(bestX, player.y, b.x, b.y) < 110 * 110) state.enemyBullets.splice(i, 1);
+        }
+        state.shockwaves.push({ x: bestX, y: player.y, r: 16, max: 108, life: .32, maxLife: .32, color: def.color });
+        message = 'PASO DE ORACULO';
+        break;
+      }
+      case 'synapse':
+        { const active = state.buffs.synapse > 0;
+        message = addBuff('synapse', 12, { cap: 24, stackSeconds: 3, evolve: true }) >= 2 ? 'RECICLAJE SINAPTICO II' : 'CHATARRA SINAPTICA';
+        if (!active) state.synapseKills = 0;
+        break;
+        }
+      case 'singularity': {
+        const target = nearestTarget(player.x, player.y);
+        const sx = target ? target.x : player.x;
+        const sy = target ? target.y : player.y - 40;
+        spawnSingularity(sx, sy);
+        message = 'SINGULARIDAD';
+        break;
+      }
+      default:
+        break;
+    }
+
+    activatePowerSynergies();
+
+    burst(player.x, player.y, 12, def.color, 180, 2.4, 0.5);
+    popText(player.x, player.y - 28, message, def.color);
+    A.sfxPowerup();
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+  }
+
+  function activatePowerSynergies() {
+    if (!Array.isArray(state.activeSynergies)) state.activeSynergies = [];
+    for (const synergy of NK.POWER_SYNERGIES) {
+      if (state.activeSynergies.includes(synergy.key)) continue;
+      if (!synergy.pair.every((key) => state.buffs[key] > 0)) continue;
+      for (const key of synergy.ranks) state.buffRanks[key] = Math.max(2, state.buffRanks[key] || 0);
+      // La combinacion concentra parte de la senal en tiempo, no en dano bruto.
+      for (const key of synergy.pair) {
+        const cap = key === 'triple' ? 24 : 20;
+        state.buffs[key] = Math.min(cap, state.buffs[key] + 2);
+      }
+      state.activeSynergies.push(synergy.key);
+      burst(state.player.x, state.player.y, 20, '#78d8c2', 230, 2.2, .62);
+      state.shockwaves.push({ x: state.player.x, y: state.player.y, r: 12, max: 72, life: .3, maxLife: .3, color: '#78d8c2' });
+      if (NK.ui) NK.ui.showToast('SINERGIA ECO - ' + synergy.name, 'memory');
+    }
+  }
+
+  function updatePowerups(dt) {
+    const player = state.player;
+    const magnet = state.buffs.magnet > 0;
+    for (let i = state.powerups.length - 1; i >= 0; i--) {
+      const p = state.powerups[i];
+      p.t += dt;
+      p.y += p.vy * dt;
+      p.x += Math.sin(p.t * 2.2 + p.phase) * 18 * dt;
+
+      if (magnet) {
+        const dx = player.x - p.x;
+        const dy = player.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 320 && d > 1) {
+          const pull = 300 * dt;
+          p.x += (dx / d) * pull;
+          p.y += (dy / d) * pull;
+        }
+      }
+
+      if (p.y > state.H + 34) {
+        state.powerups.splice(i, 1);
+        continue;
+      }
+
+      const rr = 24 + player.r;
+      if (U.dist2(p.x, p.y, player.x, player.y) < rr * rr) {
+        applyPowerup(p.type);
+        state.powerups.splice(i, 1);
+      }
+    }
+  }
+
+  function pullPowerups(x, y, radius, dt) {
+    for (let i = state.powerups.length - 1; i >= 0; i--) {
+      const p = state.powerups[i];
+      const dx = x - p.x;
+      const dy = y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < radius && d > 1) {
+        p.x += (dx / d) * 190 * dt;
+        p.y += (dy / d) * 190 * dt;
+        if (d < 46) {
+          burst(p.x, p.y, 5, '#d19a62', 100, 1.6, 0.3);
+          state.powerups.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function detonateEMP() {
+    for (const b of state.enemyBullets) {
+      addParticle(b.x, b.y, U.rand(-80, 80), U.rand(-80, 80), U.rand(0.2, 0.4), 1.8, '#e8e2d2', 0.9, 0);
+    }
+    state.enemyBullets = [];
+
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      e.hp -= 3;
+      e.flash = 0.12;
+      if (e.hp <= 0) killEnemy(i, true);
+    }
+
+    if (NK.bosses && NK.bosses.isHittable()) NK.bosses.damage(10);
+    if (state.miniboss) damageMiniBoss(8);
+
+    spawnShockwave(state.player.x, state.player.y, Math.max(state.W, state.H) * 0.8);
+    state.flash = Math.max(state.flash, 0.8);
+    state.shake = Math.max(state.shake, 18);
+    popText(state.player.x, state.player.y - 34, 'PULSO EMP!', '#e8e2d2');
+    A.sfxEMP();
+  }
+
+  /* ---------------- proyectiles ---------------- */
+  function updateBullets(dt) {
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+
+      if (b.delay > 0) {
+        b.delay = Math.max(0, b.delay - dt);
+        continue;
+      }
+
+      if (b.homing) {
+        const target = nearestTarget(b.x, b.y);
+        if (target) {
+          const speed = Math.max(560, Math.hypot(b.vx, b.vy));
+          const desired = Math.atan2(target.y - b.y, target.x - b.x);
+          const current = Math.atan2(b.vy, b.vx);
+          let diff = desired - current;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const angle = current + U.clamp(diff, -5 * dt, 5 * dt);
+          b.vx = Math.cos(angle) * speed;
+          b.vy = Math.sin(angle) * speed;
+        }
+        b.homingLife -= dt;
+        if (b.homingLife <= 0) b.homing = false;
+        addParticle(b.x, b.y + 4, U.rand(-18, 18), U.rand(40, 100), 0.22, 1.8, '#d19a62', 0.9, 0);
+      } else if (b.aim) {
+        const target = nearestTarget(b.x, b.y);
+        if (target) {
+          const speed = Math.hypot(b.vx, b.vy);
+          const desired = Math.atan2(target.y - b.y, target.x - b.x);
+          const current = Math.atan2(b.vy, b.vx);
+          let diff = desired - current;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const angle = current + U.clamp(diff, -2.2 * dt, 2.2 * dt);
+          b.vx = Math.cos(angle) * speed;
+          b.vy = Math.sin(angle) * speed;
+        }
+      }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (b.y < -28 || b.y > state.H + 28 || b.x < -24 || b.x > state.W + 24) {
+        state.bullets.splice(i, 1);
+        continue;
+      }
+
+      if (NK.bosses && NK.bosses.hitTest && NK.bosses.hitTest(b)) {
+        const damage = b.damage || 1;
+        NK.bosses.damage(damage, b);
+        addImpactSprite(b.x, b.y, 1, 7, .19);
+        burst(b.x, b.y, 4, '#ffffff', 140, 1.8, 0.25);
+        burst(b.x, b.y, 3, '#d19a62', 120, 2, 0.3);
+        state.bullets.splice(i, 1);
+        continue;
+      }
+
+      if (state.miniboss && U.dist2(state.miniboss.x, state.miniboss.y, b.x, b.y) < (state.miniboss.r + (b.r || 3)) ** 2) {
+        damageMiniBoss(b.damage || 1);
+        addImpactSprite(b.x, b.y, 0, 6, .16);
+        if (b.pierce > 0) { b.pierce -= 1; b.damage = Math.max(1, Math.floor((b.damage || 1) * .8)); }
+        else state.bullets.splice(i, 1);
+        continue;
+      }
+
+      let removed = false;
+      for (let j = state.enemies.length - 1; j >= 0; j--) {
+        const e = state.enemies[j];
+        if (b.hitTargets && b.hitTargets.has(e.uid)) continue;
+        const rr = e.r + b.r;
+        if (U.dist2(e.x, e.y, b.x, b.y) < rr * rr) {
+          if (b.hitTargets) b.hitTargets.add(e.uid);
+          const damage = b.damage || 1;
+          e.hp -= damage;
+          e.flash = 0.09;
+          addImpactSprite(b.x, b.y, 0, 5, .15);
+          burst(b.x, b.y, 4, '#ffffff', 130, 1.7, 0.25);
+          burst(b.x, b.y, 3, NK.ENEMY_TYPES[e.type] ? NK.ENEMY_TYPES[e.type].color : '#d19a62', 100, 2, 0.3);
+
+          if (state.buffs.chain > 0) {
+            let chained = 0;
+            const chainLimit = state.buffRanks.chain >= 2 ? 4 : 2;
+            const chainRadius = state.buffRanks.chain >= 2 ? 210 : 160;
+            for (let k = state.enemies.length - 1; k >= 0 && chained < chainLimit; k--) {
+              const other = state.enemies[k];
+              if (other === e) continue;
+              if (U.dist2(e.x, e.y, other.x, other.y) < chainRadius * chainRadius) {
+                other.hp -= 1;
+                other.flash = 0.08;
+                addArc(e.x, e.y, other.x, other.y, '#c66c68');
+                chained++;
+                if (other.hp <= 0) killEnemy(k, true);
+              }
+            }
+          }
+
+          if (e.hp <= 0) killEnemy(j, true);
+
+          if (b.pierce > 0) {
+            b.pierce -= 1;
+            b.damage = Math.max(1, Math.floor(b.damage * 0.8));
+          } else {
+            state.bullets.splice(i, 1);
+            removed = true;
+          }
+          break;
+        }
+      }
+      if (removed) continue;
+    }
+  }
+
+  function updateEnemyBullets(dt) {
+    const sdt = dt * state.slowFactor;
+    for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+      const b = state.enemyBullets[i];
+
+      if (b.homing > 0) {
+        const speed = Math.hypot(b.vx, b.vy);
+        const desired = Math.atan2(state.player.y - b.y, state.player.x - b.x);
+        const current = Math.atan2(b.vy, b.vx);
+        let diff = desired - current;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const angle = current + U.clamp(diff, -2.2 * sdt, 2.2 * sdt);
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
+        b.homing -= sdt;
+        if (Math.random() < 0.5) addParticle(b.x, b.y, U.rand(-16, 16), U.rand(-16, 16), 0.28, 1.5, '#d19a62', 0.9, 0);
+      }
+
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+
+      if (b.x < -40 || b.x > state.W + 40 || b.y < -40 || b.y > state.H + 40) {
+        state.enemyBullets.splice(i, 1);
+        continue;
+      }
+
+      if (state.invuln <= 0 && state.mode === 'playing') {
+        if (state.buffs.nacre > 0 && state.nacreCharges > 0 && U.dist2(b.x, b.y, state.player.x, state.player.y) < (state.player.r + 28 + b.r) ** 2) {
+          state.enemyBullets.splice(i, 1);
+          state.nacreCharges -= 1;
+          const angle = -Math.PI / 2 + U.rand(-.12, .12);
+          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 1, color: '#d4d1c4', homing: true, homingLife: 1.3 });
+          burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
+          continue;
+        }
+        const rr = b.r + state.player.r - 2;
+        if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
+          state.enemyBullets.splice(i, 1);
+          damagePlayer();
+        }
+      }
+    }
+  }
+
+  /* ---------------- laseres y efectos ---------------- */
+  function spawnBossBeam(x, width, charge, active) {
+    state.bossBeams.push({
+      x,
+      width,
+      charge,
+      active,
+      time: 0,
+      life: charge + active + 0.05,
+      hit: false,
+    });
+    A.sfxBeam();
+  }
+
+  function updateBossBeams(dt) {
+    for (let i = state.bossBeams.length - 1; i >= 0; i--) {
+      const beam = state.bossBeams[i];
+      beam.time += dt;
+      const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+      if (firing && state.mode === 'playing' && state.invuln <= 0) {
+        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
+          damagePlayer();
+        }
+      }
+      if (beam.time >= beam.life) state.bossBeams.splice(i, 1);
+    }
+  }
+
+  function updateBeams(dt) {
+    for (let i = state.beams.length - 1; i >= 0; i--) {
+      const beam = state.beams[i];
+      beam.life -= dt;
+      if (beam.life <= 0) state.beams.splice(i, 1);
+    }
+    updateBossBeams(dt);
+  }
+
+  function spawnShockwave(x, y, max, color) {
+    state.shockwaves.push({
+      x, y, r: 24, max, life: 0.75, maxLife: 0.75,
+      color: color || '255,240,168',
+    });
+  }
+
+  function updateShockwaves(dt) {
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const s = state.shockwaves[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        state.shockwaves.splice(i, 1);
+        continue;
+      }
+      const progress = 1 - s.life / s.maxLife;
+      s.r = 24 + (s.max - 24) * progress;
+    }
+  }
+
+  function spawnSingularity(x, y) {
+    state.singularities.push({ x, y, life: 1.6, maxLife: 1.6, radius: 170, tick: 0 });
+    state.shake = Math.max(state.shake, 10);
+    A.sfxEMP();
+  }
+
+  function updateSingularities(dt) {
+    for (let i = state.singularities.length - 1; i >= 0; i--) {
+      const sing = state.singularities[i];
+      sing.life -= dt;
+      sing.tick -= dt;
+      if (sing.life <= 0) {
+        state.singularities.splice(i, 1);
+        continue;
+      }
+
+      for (let j = state.enemies.length - 1; j >= 0; j--) {
+        const e = state.enemies[j];
+        const dx = sing.x - e.x;
+        const dy = sing.y - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d < sing.radius && d > 1) {
+          e.x += (dx / d) * 180 * dt;
+          e.y += (dy / d) * 180 * dt;
+          if (sing.tick <= 0) {
+            e.hp -= 1;
+            e.flash = 0.08;
+            if (e.hp <= 0) killEnemy(j, true);
+          }
+        }
+      }
+
+      if (sing.tick <= 0) {
+        sing.tick = 0.28;
+        if (NK.bosses && NK.bosses.isHittable() && U.dist2(sing.x, sing.y, state.boss.x, state.boss.y) < (sing.radius + state.boss.r) ** 2) {
+          NK.bosses.damage(1);
+        }
+        if (state.miniboss && U.dist2(sing.x, sing.y, state.miniboss.x, state.miniboss.y) < (sing.radius + state.miniboss.r) ** 2) damageMiniBoss(1);
+      }
+
+      for (let k = state.enemyBullets.length - 1; k >= 0; k--) {
+        const b = state.enemyBullets[k];
+        if (U.dist2(sing.x, sing.y, b.x, b.y) < sing.radius * sing.radius) {
+          burst(b.x, b.y, 2, '#78d8c2', 80, 1.3, 0.2);
+          state.enemyBullets.splice(k, 1);
+        }
+      }
+    }
+  }
+
+  function updateEffects(dt) {
+    state.invuln = Math.max(0, state.invuln - dt);
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const drag = Math.pow(p.drag, dt * 60);
+      p.vx *= drag;
+      p.vy *= drag;
+      p.vy += p.grav * dt;
+    }
+
+    for (let i = state.texts.length - 1; i >= 0; i--) {
+      const t = state.texts[i];
+      t.life -= dt;
+      t.age = (t.age || 0) + dt;
+      if (t.life <= 0) {
+        state.texts.splice(i, 1);
+        continue;
+      }
+      t.y += t.vy * dt;
+      t.vy *= Math.pow(0.94, dt * 60);
+    }
+
+    for (let i = state.arcs.length - 1; i >= 0; i--) {
+      state.arcs[i].life -= dt;
+      if (state.arcs[i].life <= 0) state.arcs.splice(i, 1);
+    }
+
+    updateBeams(dt);
+    updateShockwaves(dt);
+    updateSingularities(dt);
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - 55 * dt);
+    if (state.flash > 0) state.flash = Math.max(0, state.flash - 4.5 * dt);
+  }
+
+  NK.entities = {
+    nearestTarget,
+    addParticle,
+    burst,
+    popText,
+    startPlayer,
+    updatePlayer,
+    fire,
+    damagePlayer,
+    spawnEnemy,
+    spawnRandomEnemy,
+    spawnMiniBoss,
+    updateMiniBoss,
+    damageMiniBoss,
+    updateEnemies,
+    enemyShootAimed,
+    damageEnemy,
+    killEnemy,
+    maybeDropPowerup,
+    spawnPowerup,
+    updatePowerups,
+    applyPowerup,
+    pullPowerups,
+    detonateEMP,
+    updateBullets,
+    updateEnemyBullets,
+    updateBuffs,
+    updateEffects,
+    spawnBossBeam,
+    spawnShockwave,
+    spawnSingularity,
+    laserStrike,
+    dronePosition,
+    launchMissiles,
+  };
+})(window.NK = window.NK || {});
+
+
+
+

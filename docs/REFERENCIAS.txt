@@ -1,0 +1,23 @@
+REFERENCIAS — Eco · Protocolo Kraken
+
+CANON
+- Nombre final: Eco · Protocolo Kraken.
+- Sector 5 es la quinta cámara de terraformación de KRAKEN; KRAKEN es defensivo, ECO reimprime y el jugador invade.
+- Diez Nodos: fases 1 / 2–9 / 10 = 1 / 2 / 3 fases.
+- Protocolo Cero: una vida, escudo máximo 1, sin vida extra, score ×2.5 y récord independiente.
+- AURORA / QUASAR / NOVA: desbloqueo tras Nodos 3 / 6 / 9.
+
+ARCHIVOS ACTUALES
+- Fuentes de juego: js/config.js, js/core.js, js/entities.js, js/bosses.js, js/director.js.
+- Interfaz: index.html, css/game.css y js/interface.js.
+- Distribución autónoma: Eco_Protocolo_Kraken.html.
+- Copia de proyecto: proyecto/js/ y proyecto/SIGUIENTE_PASO.txt.
+- Historia y rumbo creativo: docs/LORE_COMPLETO.txt, docs/PLAN_RUTA.md y docs/DIRECCION_VISUAL_Y_BESTIARIO.md.
+- Referencia antigua sin cambios: legacy/navecitas_v2_monolito.html.
+
+OPERACIÓN
+- Sin backend y sin dependencias remotas.
+- Guardado local: `navecitas.protocolo_kraken.save.v1`.
+- Esquema y migración: docs/TRANSICION_OTRO_AGENTE.txt.
+- Para actualizar el HTML único tras modificar fuentes: ejecutar `tools/build-standalone.ps1` desde PowerShell.
+- La validación de juego en navegador sigue pendiente; no afirmar balance final hasta jugar varias partidas.

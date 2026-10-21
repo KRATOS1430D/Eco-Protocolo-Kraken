@@ -1,0 +1,86 @@
+TRANSICIÓN DE PROYECTO — Eco · Protocolo Kraken
+Actualizado: 2026-10-19
+
+ESTADO
+- Módulos de juego: js/config.js, js/core.js, js/entities.js, js/bosses.js y js/director.js.
+- Interfaz modular: index.html + css/game.css + js/interface.js.
+- Archivo autónomo: Eco_Protocolo_Kraken.html (HTML, estilos y módulos incluidos; no usa red ni dependencias externas).
+- Referencia histórica: legacy/navecitas_v2_monolito.html. No es la fuente para las reglas nuevas.
+- Copia de entrega de módulos: proyecto/; mantenerla sincronizada desde js/.
+- Plan de ruta: docs/PLAN_RUTA.md. Dirección de lore/arte: docs/DIRECCION_VISUAL_Y_BESTIARIO.md.
+- Última iteración: paleta de abismo índigo, hueso, coral vascular, cobre y bioluminiscencia menta limitada; fondo sin cuadrícula, descarga de presión con doble toque de Espacio / botón táctil, patrones de anillo con corredor de salida y límite de partículas reducido.
+- La colisión del jugador ya descuenta el contador de invulnerabilidad en js/entities.js; confirma el daño por contacto y proyectiles durante una pasada real.
+- El HTML autónomo y proyecto/js se regeneraron desde las fuentes. La comprobación del código es estática; aún falta jugar y ajustar según la lectura real.
+- El bestiario incluye trece firmas de defensa; QUISTE prepara una corona de esporas y AGUJA anuncia un carril antes de embestir.
+- Algunos duplicados evolucionan el poder sin reiniciar el contador; ECO RETARDADO y MICELIO suman dos identidades nuevas de ataque.
+- Se corrigió una sobrescritura que uniformaba la paleta de los jefes; cada órgano conserva su diseño de color y un patrón de movimiento ligado a su función.
+- Cada Nodo tiene tres estados gráficos: órgano intacto, tejido abierto al bajar de media vida y desintegración pixelada al ser derrotado. La animación de derrota dura 3,4 s.
+- ESPEJO evoluciona a ESPEJO FRACTAL al recoger un duplicado: abre la salva hacia atrás y añade 3 s sin reiniciar el contador. Los proyectiles aliados también se eliminan al salir por el borde inferior.
+- El caos de los patrones se plantea en capas con ritmo; mantener rutas de salida y herramientas de recuperación de espacio (PRISMA y descarga de ECO) es clave para que el bullet hell siga siendo legible.
+- Nodos 4–10: en fase 2+, secuencia periódica que cierra dos de tres carriles con haces telegrafiados, anuncia el carril seguro, rota la salida y pausa otros ataques del jefe mientras dura el aviso. Ajustar en partida real.
+- Las memorias de ECO, registros de cámara, tutorial y señal tras el Leviatán ya están integrados. Guardianes opcionales y variantes de ciclos siguen como propuestas en docs/AVANCES_Y_EXPANSION_DEL_LORE.md.
+- El Códice de jefes muestra los diez retratos pixelados; historia y memoria quedan bloqueadas hasta derrotar cada Nodo. Cada primera victoria revela una línea de ECO.
+- Evoluciones implementadas: ESPEJO FRACTAL, SOBRECARGA DE FORJA, RED MICELAR y ECO EN FASE, además de las evoluciones anteriores. Los poderes sugeridos adicionales están documentados, pero no añadidos al inventario.
+- Economía añadida al Taller: mejoras permanentes limitadas (cadencia, navegación y recuperación de chatarra), kits tácticos de una incursión, pinturas y registros de ECO comprables. Los beneficios de estadísticas y los kits no se aplican/consumen en Protocolo Cero.
+- Archivo de Vuelo: el total de mejores puntuaciones desbloquea acabados de nave que ECO reconstruye desde sus registros. La racha ECO multiplica puntos hasta ×2 si se encadenan bajas dentro de 3,2 s; recibir un impacto rompe la lectura. Cada baja recorre una paleta neón de siete colores tanto en la recompensa como en el total del HUD; los números flotantes conservan contorno oscuro y no llevan placa.
+- Expansión de rutas: bifurcaciones jugables tras los Nodos 2, 5 y 8; el riesgo/recompensa se explica antes de elegir y modifica oleadas/proyectiles hasta derrotar el siguiente Nodo. No concede vidas y el escudo sigue respetando el máximo de Protocolo Cero.
+- Guardianes y ecos: ALVÉOLO, REVERSO, SÍNCRO, BASTIÓN y PRESAGIO aparecen antes de los Nodos 2, 4, 6, 8 y 10. La pestaña Ecos presenta sus retratos, señales y lore junto a tres ecos locales que reimprimen una trayectoria previa después de los Nodos 3, 6 y 9. Las huellas son visuales y no interfieren con colisiones.
+- Tutorial opcional de cinco viñetas con animaciones SVG/CSS locales; «Descender ya» inicia de inmediato y no se redirige a la guía. El tutorial vuelve a estar disponible desde portada y panel. Dash de teclado: doble toque de Espacio en 285 ms; Z conserva el disparo alternativo y el botón táctil sigue activo.
+- Ritmo de jefes: temporizadores de ataque ×1,20 en Nodos 1–6 y ×1,08 en Nodos 7–10; velocidad de proyectil ×1,08 / ×1,05 respectivamente. Se mantienen anuncios, carriles de salida y pausas de transición.
+- La cámara muestra desgaste incremental según los Nodos derrotados. Los fragmentos extra de memoria de ECO se compran en el Taller y se leen en el Archivo; la victoria deja una señal de terraformación como gancho opcional.
+- Sinergias nuevas: SALVA DE CONTENCIÓN (RÁFAGA + TRIPLE), PRISMA FRACTAL (PRISMA + ESPEJO), ARCO PERFORANTE (PERFORANTE + CADENA), MICELIO DE ECO (ECO + MICELIO) y ALA DE OOTECA (DRON + ECLOSIÓN). Se activan una vez por incursión, evolucionan injertos existentes y suman dos segundos sin reiniciar los contadores; la enciclopedia las describe.
+- Hitos persistentes en Nodos 3, 6 y 9: cada uno entrega un kit de Taller, un registro gratuito de ECO y una pintura. La interfaz del Archivo muestra el paquete, y el fondo del campo conserva una cicatriz orgánica acumulativa. Los kits siguen desactivados en Protocolo Cero.
+- El guardado local ahora usa esquema 8; `milestones` conserva los hitos, `leviathanMemories` las lecturas de adaptación y `endings` los desenlaces vistos. Los esquemas anteriores se completan con listas vacías al cargar y mantienen el progreso previo.
+- Memoria adaptativa: en la fase 3 del LEVIATÁN se calcula una respuesta según la ruta predominante y las partes que el jugador rompió en Nodos anteriores. Rotan las salidas seguras de la secuencia de carriles; el aviso conserva una ventana legible. Al derrotarlo se archiva una de tres memorias locales (`shelter`, `pressure`, `fracture`) y aparecen en el Archivo.
+- Rescate tras derrota: fuera de Protocolo Cero, la pantalla ofrece una única reimpresión por incursión por 160 de chatarra guardada. Restaura 1 vida y 1 escudo, despeja proyectiles y haces, y da 3,2 s de invulnerabilidad; continúa el encuentro. Cero no presenta la opción.
+- Desenlaces: Restauración con mayoría de rutas protegidas; Ruptura con al menos dos rutas de presión; ECO elige esperar si se guardaron los tres recuerdos del LEVIATÁN y se compró «Cuando calle el Leviatán». El Archivo guarda los finales vistos; el tercero exige varias incursiones, pero no bloquea la victoria normal.
+- El guardado local ahora usa esquema 8; `endings` conserva los desenlaces vistos. Los esquemas anteriores reciben una lista vacía y conservan el progreso.
+- Hojas nuevas integradas: enemigos comunes, resistentes y especiales; proyectiles, impactos y recogidas; atlas de VIGÍA, COLMENA, TALADRO, ESPIRAL, CARROÑERO y KRAKEN · LEVIATÁN. `tools/process-sprite-atlases.py` recorta y elimina fondos; `assets/sprites/frames/manifest.json` registra cada celda transparente.
+- La interfaz usa poses de atlas en combate, en el Códice de jefes y en la enciclopedia de enemigos. Los cuadros de ataque, daño y colapso se seleccionan por la señal o el estado real; el resto de jefes conserva su render actual hasta tener sus hojas.
+- `tools/build-standalone.ps1` incrusta las diez hojas de sprites en el HTML; el juego final sigue local y autónomo.
+
+DECISIONES CONFIRMADAS / INVARIANTES
+- Nombre: Eco · Protocolo Kraken.
+- Sector 5 es la quinta cámara de terraformación dentro de KRAKEN, una IA que se defiende; el jugador invade y ECO lo reconstruye.
+- El Nodo 10 es KRAKEN · LEVIATÁN: su defensa terminal, un cefalópodo colosal blindado con tentáculos; no es el corazón del sistema.
+- Jefes: 10 Nodos; 1 fase en Nodo 1, 2 fases en Nodos 2–9, 3 fases en Nodo 10.
+- Amenaza activa la llegada de los jefes y permanece separada del score.
+- Protocolo Cero: 1 vida, escudo máximo 1, sin vidas extra, TITÁN inicia con 0 cargas de escudo, ×2.5 score y récords propios.
+- Las tres naves nuevas AURORA, QUASAR y NOVA se desbloquean en Nodos 3, 6 y 9. Se conservan los desbloqueos previos de TITÁN (Nodo 2) y ESPECTRO (Nodo 4).
+- Veinte poderes de incursión (ocho iniciales, diez planos de Nodo y dos poderes de ECO); meta-progresión ligera, sin backend y en español natural de tú.
+
+GUARDADO LOCAL — NO HAY AsyncStorage
+Llave principal: `navecitas.protocolo_kraken.save.v1` (localStorage; esquema version 8).
+El objeto guardado (esquema 8) contiene: version, scrap, ships, blueprints, modules, bosses, codex, minibosses, echoes, echoTrace, milestones, leviathanMemories, endings, loreLogs, upgrades, kits, paints, records, settings y stats.
+ records conserva una entrada independiente para facil, normal, dificil y cero; cada una contiene bestScore, bestNode y bestCycle.
+settings guarda volume, ship, difficulty, tutorialSeen, kit y paint. upgrades conserva niveles máximos de 3; kits, pinturas y loreLogs registran compras locales.
+
+Migración que implementa js/core.js cuando no existe el guardado principal:
+- Lee `navecitas.volume.v1` para volumen.
+- Lee `navecitas.difficulty.v1` para dificultad.
+- Lee `navecitas.ship.v1` y conserva la nave elegida si existe en la campaña actual.
+- Lee `navecitas.records.v2` y conserva los récords por dificultad.
+- Lee `navecitas.record.v1` como récord anterior de normal si supera el registro importado.
+
+Llaves que usaba la versión monolítica legacy (no todas se migran):
+- `navecitas.records.v2`
+- `navecitas.difficulty.v1`
+- `navecitas.record.v1`
+- `navecitas.ship.v1`
+- `navecitas.volume.v1`
+
+RUTA DE TRABAJO
+1. Cerrar las reglas confirmadas y mantener los tres formatos de proyecto sincronizados.
+2. Probar en navegador una incursión completa, pausa/reanudación, derrota/victoria, sonido y controles táctiles.
+3. Ajustar el balance de Oleadas, Amenaza y jefes a partir de partidas observadas.
+4. Ajustar en partida real la frecuencia y velocidad de proyectiles de jefes; verificar que las rutas de salida sigan siendo legibles.
+5. Revisar compras de chatarra, tutorial inicial, doble toque de Espacio, migración de guardado y récord de Protocolo Cero.
+6. Regenerar el HTML autónomo tras cada cambio y confirmar que funciona sin solicitudes de red.
+
+REGLAS PARA CONTINUAR
+- js/ y css/ son las fuentes editables; sincroniza proyecto/js/ después de cambios.
+- Si cambia cualquier módulo, vuelve a generar Eco_Protocolo_Kraken.html; la copia única no se actualiza sola.
+- No uses el monolito como implementación de las mecánicas nuevas.
+- No cambies los hechos canónicos del lore sin revisar docs/LORE_COMPLETO.txt.
+- Mantén separadas Amenaza y score. Los récords de cero no deben mezclarse con normal.
+- Dirección creativa y correspondencias entre jefes, órganos y mejoras: docs/DIRECCION_VISUAL_Y_BESTIARIO.md.

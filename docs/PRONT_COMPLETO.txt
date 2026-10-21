@@ -1,0 +1,50 @@
+PROMPT COMPLETO — Eco · Protocolo Kraken (para otro agente / Codex)
+
+RUTA DEL PROYECTO:
+C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia\
+
+ARCHIVOS CLAVE:
+- docs/TRANSICION_OTRO_AGENTE.txt
+- docs/LORE_COMPLETO.txt
+- docs/REFERENCIAS.txt
+- docs/NOMBRES_PROPUESTOS.txt
+- docs/PROYECTO_RUTA.txt
+- js/config.js (constantes, jefes, naves, mejoras, lore)
+- js/bosses.js (motor de jefes)
+- js/director.js (Amenaza, oleadas, ciclos)
+- js/core.js
+- js/entities.js
+- legacy/navecitas_v2_monolito.html (versión anterior)
+- proyecto/ (copia de js, SIGUIENTE_PASO.txt, legacy.html)
+
+DECISIONES CONFIRMADAS (no modificar sin consultar):
+- Nombre: Eco · Protocolo Kraken
+- 10 Nodos (jefes): Nodo 1 (1 fase); Nodos 2-9 (2 fases); Nodo 10 (3 fases)
+- Lore: Sector 5 (quinta cámara de terraformación), KRAKEN (defensivo), ECO (reimpresión), jugador invasor
+- Protocolo Cero: 1 vida, escudo máx 1, sin vida extra, TITÁN sin escudo inicial, ×2.5 score, récords aparte
+- Amenaza separada del score
+- Naves nuevas desbloqueadas: Nodos 3/6/9
+- Mejoras ampliadas (15-20), meta-progresión ligera
+- Archivo único/HTML autónomo (pendiente)
+- Sin backend; texto en español cálido e informal (tú)
+
+LO HECHO HASTA AHORA:
+- Carpetas organizadas (assets, css, docs, js, legacy, proyecto)
+- Encabezados de js actualizados a "Eco · Protocolo Kraken"
+- Documentación completa en docs/
+- No se alteró balance ni jugabilidad (solo encabezados)
+
+PENDIENTE (siguiente paso):
+- Revisar y ajustar balance en bosses.js / director.js si se requiere
+- Unificar legacy/navecitas_v2_monolito.html con nuevos archivos
+- Completar core.js / entities.js con nuevos poderes/mejoras si se decide
+- Confirmar archivo HTML autónomo final
+
+RESTRICCIONES:
+- No romper funcionalidad existente
+- No agregar dependencias
+- No usar backend ni red
+- Mantener todo en español natural, tono cálido
+- No inventar llaves ni APIs; usar solo las que ya existen en el contexto
+
+PARA CONTINUAR: Lee docs/TRANSICION_OTRO_AGENTE.txt y docs/LORE_COMPLETO.txt primero.

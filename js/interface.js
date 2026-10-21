@@ -1,0 +1,1692 @@
+/* ============================================================
+   Eco - Protocolo Kraken
+   Interfaz, controles y representacion en canvas.
+   Solo usa el estado y los modulos de juego que ya existen.
+   ============================================================ */
+(function (NK) {
+  'use strict';
+
+  const state = NK.state;
+  const U = NK.utils;
+  const byId = (id) => document.getElementById(id);
+  const canvas = byId('game');
+  const displayCtx = canvas.getContext('2d', { alpha: false });
+  const sceneCanvas = document.createElement('canvas');
+  const ctx = sceneCanvas.getContext('2d', { alpha: false });
+  const overlay = byId('overlay');
+  const landing = byId('landing-screen');
+  const panel = byId('panel-content');
+  const vigiaAtlas = new Image();
+  vigiaAtlas.decoding = 'async';
+  const SPRITE_ATLASES = {};
+  const SPRITE_FILES = {
+    common: 'assets/sprites/atlases/common.png',
+    resistant: 'assets/sprites/atlases/resistant.png',
+    special: 'assets/sprites/atlases/special.png',
+    combat: 'assets/sprites/atlases/combat.png',
+    'boss-vigia': 'assets/sprites/atlases/boss-vigia.png',
+    'boss-colmena': 'assets/sprites/atlases/boss-colmena.png',
+    'boss-taladro': 'assets/sprites/atlases/boss-taladro.png',
+    'boss-espiral': 'assets/sprites/atlases/boss-espiral.png',
+    'boss-carronero': 'assets/sprites/atlases/boss-carronero.png',
+    'boss-leviatan': 'assets/sprites/atlases/boss-leviatan.png',
+  };
+  Object.entries(SPRITE_FILES).forEach(([key, path]) => {
+    const image = key === 'boss-vigia' ? vigiaAtlas : new Image();
+    image.decoding = 'async'; image.src = path;
+    SPRITE_ATLASES[key] = image;
+  });
+  const ENEMY_ATLAS_ROWS = {
+    grunt: ['common', 0], shooter: ['common', 1], weaver: ['common', 2], kamikaze: ['common', 3],
+    tank: ['resistant', 0], cyst: ['resistant', 1], needle: ['resistant', 2], mantle: ['resistant', 3],
+    mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
+  };
+  let activeTab = 'jugar';
+  let bannerTimer = 0;
+  let lastSpaceTap = -Infinity;
+  let scoreAnimFrame = 0;
+  let scoreShown = 0;
+
+  const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const format = (n) => NK.utils.formatNumber(n);
+
+  /* ---------------- render ---------------- */
+  function buildBackground() {
+    const st = state;
+    if (!st.bgCanvas) return;
+    const scarCount = Math.min(3, NK.save.data.milestones.length);
+    st.bgCanvas.width = Math.max(1, st.W);
+    st.bgCanvas.height = Math.max(1, st.H);
+    const g = st.bgCanvas.getContext('2d');
+    const base = g.createLinearGradient(0, 0, 0, st.H);
+    base.addColorStop(0, '#111728');
+    base.addColorStop(.52, '#080d1a');
+    base.addColorStop(1, '#09090e');
+    g.fillStyle = base;
+    g.fillRect(0, 0, st.W, st.H);
+    const glow = g.createRadialGradient(st.W * .5, st.H * .4, 0, st.W * .5, st.H * .4, Math.max(st.W, st.H) * .72);
+    glow.addColorStop(0, scarCount >= 3 ? 'rgba(198,108,104,.13)' : scarCount >= 2 ? 'rgba(209,154,98,.12)' : scarCount >= 1 ? 'rgba(120,216,194,.11)' : 'rgba(120,216,194,.085)');
+    glow.addColorStop(.55, 'rgba(55,62,89,.10)');
+    glow.addColorStop(1, 'rgba(5,4,8,.56)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, st.W, st.H);
+    g.strokeStyle = 'rgba(116,130,157,.045)';
+    g.lineWidth = Math.max(1, st.W / 1200);
+    for (let i = 0; i < 7; i++) {
+      const x = (i / 6) * st.W;
+      g.beginPath(); g.moveTo(x, 0);
+      g.bezierCurveTo(x + Math.sin(i * 2) * 80, st.H * .3, x - Math.cos(i) * 90, st.H * .7, x + Math.sin(i * 1.7) * 55, st.H);
+      g.stroke();
+    }
+    if (scarCount) {
+      // Cada hito abre una cicatriz vascular permanente en el fondo del sector.
+      g.strokeStyle = scarCount >= 3 ? 'rgba(198,108,104,.12)' : 'rgba(209,154,98,.11)';
+      g.lineWidth = Math.max(2, st.W / 560);
+      for (let i = 0; i < scarCount; i++) {
+        const y = st.H * (.22 + i * .18);
+        g.beginPath();
+        g.moveTo(st.W * .12, y);
+        g.bezierCurveTo(st.W * .34, y + 22 + i * 7, st.W * .62, y - 26 - i * 5, st.W * .9, y + 10);
+        g.stroke();
+      }
+    }
+  }
+
+  function makeStars() {
+    const count = Math.round(Math.min(92, (state.W * state.H) / 15000));
+    state.stars = Array.from({ length: count }, () => ({
+      x: Math.random() * state.W,
+      y: Math.random() * state.H,
+      z: NK.utils.rand(.2, 1),
+      phase: NK.utils.rand(0, Math.PI * 2),
+    }));
+  }
+
+  function polygonPath(c, x, y, radius, sides, rotation) {
+    c.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = rotation + i * Math.PI * 2 / sides;
+      const px = x + Math.cos(a) * radius;
+      const py = y + Math.sin(a) * radius;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+
+  function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
+    const c = targetContext || ctx;
+    const silhouettes = {
+      vega: [[0,-1.35],[.78,.56],[.35,.8],[0,.5],[-.35,.8],[-.78,.56]],
+      titan: [[-.96,-.18],[-.76,-.74],[-.22,-.62],[0,-1.18],[.22,-.62],[.76,-.74],[.96,-.18],[.74,.58],[.3,.75],[0,.48],[-.3,.75],[-.74,.58]],
+      specter: [[0,-1.48],[.27,-.38],[.7,.02],[.42,.55],[0,.82],[-.42,.55],[-.7,.02],[-.27,-.38]],
+      aurora: [[0,-1.12],[.3,-.42],[1,.14],[.8,.5],[.26,.34],[0,.78],[-.26,.34],[-.8,.5],[-1,.14],[-.3,-.42]],
+      quasar: [[-.84,-.34],[-.62,-.68],[-.35,-.68],[-.35,-1.18],[-.1,-1.18],[.1,-1.18],[.35,-1.18],[.35,-.68],[.62,-.68],[.84,-.34],[.72,.58],[.28,.76],[0,.52],[-.28,.76],[-.72,.58]],
+      nova: [[0,-1.48],[.2,-.58],[.7,-.35],[.98,.3],[.52,.12],[.3,.76],[0,.52],[-.3,.76],[-.52,.12],[-.98,.3],[-.7,-.35],[-.2,-.58]],
+    };
+    const points = silhouettes[model] || silhouettes.vega;
+    c.save();
+    c.translate(x, y);
+    c.rotate(rotation || 0);
+    c.scale(scale || 1, scale || 1);
+    c.shadowColor = color;
+    c.shadowBlur = 8;
+    c.fillStyle = color2 || color;
+    c.beginPath();
+    points.forEach((point, index) => { if (!index) c.moveTo(point[0] * r, point[1] * r); else c.lineTo(point[0] * r, point[1] * r); });
+    c.closePath();
+    c.fill();
+    c.lineWidth = Math.max(1.5, r * .07);
+    c.strokeStyle = color;
+    c.stroke();
+    c.shadowBlur = 0;
+    c.fillStyle = '#111728';
+    c.fillRect(-r * .2, -r * .52, r * .4, r * .47);
+    c.fillStyle = '#e8e2d2';
+    c.fillRect(-r * .09, -r * .43, r * .18, r * .34);
+    c.fillStyle = '#78d8c2';
+    c.fillRect(-r * .045, -r * .32, r * .09, r * .2);
+    c.fillStyle = color;
+    c.fillRect(-r * .04, -r * .88, r * .08, r * .25);
+    c.fillRect(-r * .72, r * .2, r * .22, r * .12);
+    c.fillRect(r * .5, r * .2, r * .22, r * .12);
+    if (model === 'titan' || model === 'quasar') {
+      c.fillRect(-r * .64, r * .12, r * .2, r * .36);
+      c.fillRect(r * .44, r * .12, r * .2, r * .36);
+      c.fillStyle = '#e8e2d2'; c.fillRect(-r * .55, r * .2, r * .04, r * .18); c.fillRect(r * .51, r * .2, r * .04, r * .18);
+    }
+    if (model === 'aurora') {
+      c.fillStyle = '#111728'; c.fillRect(-r * .92, r * .02, r * .24, r * .36); c.fillRect(r * .68, r * .02, r * .24, r * .36);
+      c.fillStyle = '#78d8c2'; c.fillRect(-r * .85, r * .13, r * .12, r * .2); c.fillRect(r * .73, r * .13, r * .12, r * .2);
+    }
+    if (model === 'specter') {
+      c.fillStyle = '#e8e2d2'; c.fillRect(-r * .38, -r * .08, r * .18, r * .08); c.fillRect(r * .2, -r * .08, r * .18, r * .08);
+    }
+    if (model === 'quasar') {
+      c.fillStyle = '#111728'; c.fillRect(-r * .13, -r * 1.18, r * .26, r * .42);
+      c.fillStyle = '#d19a62'; c.fillRect(-r * .07, -r * 1.13, r * .14, r * .34);
+    }
+    if (model === 'nova') {
+      c.fillStyle = '#e8e2d2'; c.fillRect(-r * .58, r * .13, r * .12, r * .2); c.fillRect(r * .46, r * .13, r * .12, r * .2);
+      c.fillStyle = '#78d8c2'; c.fillRect(-r * .08, r * .43, r * .16, r * .28);
+    }
+    c.globalAlpha = .8;
+    c.fillRect(-r * .12, r * .58, r * .24, r * .32);
+    c.restore();
+  }
+
+  const ENEMY_PIXELS = {
+    grunt: ['..1...1..', '...111...', '.1.222.1.', '11.222.11', '1.22222.1', '.1.222.1.', '..11.11..', '...1.1...', '....1....'],
+    shooter: ['...111...', '..12221..', '.1123211.', '1.12221.1', '..12221..', '..1.2.1..', '.1..2..1.', '1...2...1', '....2....'],
+    weaver: ['1.......1', '.1.....1.', '..1...1..', '...121...', '..12221..', '...121...', '..1...1..', '.1.....1.', '1.......1'],
+    kamikaze: ['....1....', '...121...', '..12221..', '.1222221.', '112222211', '..12221..', '..1.2.1..', '.1..2..1.', '....2....'],
+    tank: ['..11111..', '.1222221.', '112333321', '122333322', '123333321', '122333322', '112323321', '.1122211.', '..1...1..'],
+      cyst: ['....111....', '..11...11..', '.1.1222.1..', '11.12222.11', '1..12222..1', '1.112221.11', '11..222..11', '.1..111..1.', '..11...11..', '...11111...'],
+    needle: ['....1....', '...121...', '..12221..', '..12221..', '.1.222.1.', '.1.222.1.', '..1.2.1..', '..1.2.1..', '..1...1..'],
+    mantle: ['...111...', '..12221..', '.1222221.', '112333221', '122333322', '112323221', '.1122211.', '..1...1..', '.1.....1.'],
+    mimic: ['....1....', '..11111..', '.1222221.', '112232211', '122222221', '.1122211.', '..12221..', '..1...1..', '.1.....1.'],
+    valve: ['...1.1...', '..12121..', '.1222221.', '112232211', '122333221', '.1222221.', '..12221..', '..1.1.1..', '.1.....1.'],
+    lens: ['....1....', '..11111..', '.1222221.', '112323211', '122333221', '.1222221.', '..12221..', '...121...', '...1.1...'],
+    ootheca: ['...111...', '..12221..', '.1222221.', '112333221', '123333321', '112333221', '.1122211.', '..1...1..', '.1.1.1.1.'],
+    recycler: ['..11111..', '.1222221.', '112333321', '123323321', '123333321', '112333321', '.1122211.', '..1.2.1..', '.1.....1.'],
+  };
+
+  function drawAtlasCell(c, atlas, columns, rows, col, row, x, y, width, height, alpha) {
+    if (!atlas || !atlas.complete || !atlas.naturalWidth) return false;
+    const frameW = atlas.naturalWidth / columns, frameH = atlas.naturalHeight / rows;
+    c.save(); c.imageSmoothingEnabled = false;
+    if (alpha != null) c.globalAlpha *= alpha;
+    c.drawImage(atlas, col * frameW, row * frameH, frameW, frameH, x, y, width, height);
+    c.restore();
+    return true;
+  }
+
+  function drawPixelEnemy(c, type, r, hull, flash, phase, pose) {
+    const mapping = ENEMY_ATLAS_ROWS[type];
+    if (mapping) {
+      const image = SPRITE_ATLASES[mapping[0]];
+      let column = flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
+      const size = r * (type === 'needle' ? 2.35 : type === 'mantle' ? 2.5 : 2.25);
+      if (drawAtlasCell(c, image, 4, mapping[0] === 'special' ? 5 : 4, column, mapping[1], -size / 2, -size / 2, size, size)) return;
+    }
+    const rows = ENEMY_PIXELS[type] || ENEMY_PIXELS.grunt;
+    const cols = rows[0].length;
+    const cell = Math.max(1, Math.round(r * 2 / Math.max(rows.length, cols)));
+    const colors = flash ? ['#fff', '#fff', '#fff', '#fff'] : ['transparent', hull, '#78d8c2', '#e8e2d2'];
+    const left = -Math.floor(cols * cell / 2);
+    const top = -Math.floor(rows.length * cell / 2);
+    // El contorno oscuro separa el organo del fondo; los brillos por celda
+    // conservan la lectura pixelada incluso cuando el canvas se escala.
+    for (let row = 0; row < rows.length; row++) {
+      for (let col = 0; col < rows[row].length; col++) {
+        const ink = Number(rows[row][col]);
+        if (!ink) continue;
+        const x = left + col * cell;
+        const y = top + row * cell;
+        if (!flash) {
+          c.fillStyle = '#11111a';
+          c.fillRect(x - 1, y - 1, cell + 2, cell + 2);
+        }
+        c.fillStyle = ink === 2 && phase % 2 ? '#e8e2d2' : colors[ink];
+        c.fillRect(x, y, cell, cell);
+        if (!flash && ink === 1 && cell >= 3) {
+          c.fillStyle = '#ffffff'; c.globalAlpha = .13;
+          c.fillRect(x + 1, y + 1, cell - 2, 1);
+          c.globalAlpha = 1;
+        }
+      }
+    }
+    if (!flash) {
+      // La pulsacion identifica el tejido activo; cada organismo mantiene su propia silueta.
+      const pulse = .72 + .28 * Math.sin(phase * .8);
+      c.globalAlpha = .55 + pulse * .35;
+      c.fillStyle = type === 'cyst' || type === 'ootheca' || type === 'mimic' ? '#e8e2d2' : '#78d8c2';
+      c.fillRect(-Math.max(1, Math.floor(cell / 2)), -Math.max(1, Math.floor(cell / 2)), Math.max(2, cell), Math.max(2, cell));
+      c.globalAlpha = 1;
+      if (type === 'tank' || type === 'recycler' || type === 'mantle') {
+        c.fillStyle = '#d19a62';
+        const glint = (phase % 4) < 2 ? 1 : -1;
+        c.fillRect(glint * Math.floor(r * .48), -Math.floor(r * .18), Math.max(2, Math.floor(cell * .65)), Math.max(2, Math.floor(cell * .65)));
+      }
+    }
+  }
+
+  function drawEnemy(enemy) {
+    const c = ctx;
+    const cfg = NK.ENEMY_TYPES[enemy.type] || {};
+    const color = enemy.elite ? '#d19a62' : (cfg.color || '#78869a');
+    const r = enemy.r;
+    c.save();
+    c.translate(enemy.x, enemy.y);
+    const phase = Math.floor((enemy.t || 0) * 6);
+    c.rotate((enemy.rot || 0) + Math.sin(phase / 6) * .08);
+    const activePose = enemy.flash > 0 ? 'damaged' : (enemy.windup > 0 || enemy.charge > 0 ? 'attack' : 'move');
+    drawPixelEnemy(c, enemy.type, r, color, enemy.flash > 0, phase, activePose);
+    c.restore();
+    if (state.markedTargetUid === enemy.uid && state.buffs.sentry > 0) {
+      c.save(); c.strokeStyle = '#d1b878'; c.globalAlpha = .76; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(enemy.x, enemy.y, r + 7 + Math.sin(phase) * 2, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#d1b878'; c.fillRect(Math.round(enemy.x - 2), Math.round(enemy.y - r - 14), 4, 4); c.restore();
+    }
+    if (enemy.type === 'cyst' && enemy.charge > 0) {
+      c.save(); c.globalAlpha = .35 + .35 * Math.sin(phase * .8); c.strokeStyle = '#a84e58'; c.lineWidth = 2;
+      c.beginPath(); c.arc(enemy.x, enemy.y, r + 8 + (1 - enemy.charge / .58) * 10, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    if (enemy.type === 'needle' && enemy.windup > 0) {
+      c.save(); c.globalAlpha = .3 + .25 * Math.sin(phase); c.strokeStyle = '#78d8c2'; c.lineWidth = 2; c.setLineDash([5, 7]);
+      c.beginPath(); c.moveTo(enemy.x, enemy.y); c.lineTo(enemy.lockX, enemy.lockY || state.H * .7); c.stroke(); c.setLineDash([]);
+      c.fillRect(Math.round(enemy.lockX - 3), Math.round((enemy.lockY || state.H * .7) - 3), 6, 6); c.restore();
+    }
+    if ((enemy.type === 'shooter' || enemy.type === 'tank' || enemy.type === 'lens' || enemy.type === 'mimic') && enemy.windup > 0) {
+      c.save(); c.globalAlpha = .42; c.strokeStyle = enemy.type === 'lens' ? '#d1b878' : enemy.type === 'mimic' ? '#b8a58a' : enemy.type === 'tank' ? '#d19a62' : '#c66c68'; c.lineWidth = 1.5; c.setLineDash([3, 6]);
+      c.beginPath(); c.moveTo(enemy.x, enemy.y + enemy.r); c.lineTo(enemy.aimX, enemy.aimY); c.stroke(); c.restore();
+    }
+    if ((enemy.type === 'mantle' || enemy.type === 'valve' || enemy.type === 'recycler') && enemy.charge > 0) {
+      const chargeMax = enemy.type === 'mantle' ? .72 : enemy.type === 'valve' ? .56 : .64;
+      const color = enemy.type === 'mantle' ? '#83b9a5' : enemy.type === 'valve' ? '#78c8bb' : '#c49b72';
+      c.save(); c.globalAlpha = .3 + .48 * (1 - enemy.charge / chargeMax); c.strokeStyle = color; c.lineWidth = 2;
+      c.beginPath(); c.arc(enemy.x, enemy.y, r + 5 + (1 - enemy.charge / chargeMax) * 12, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    if (enemy.type === 'ootheca' && enemy.fire < .8) {
+      c.save(); c.globalAlpha = .28 + .35 * Math.sin(phase); c.strokeStyle = '#a9b887'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(enemy.x, enemy.y + r * .55, r * (.35 + (.8 - enemy.fire) * .35), r * .22, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    if (enemy.maxHp > 1 && enemy.hp < enemy.maxHp) {
+      c.fillStyle = '#e8e2d222'; c.fillRect(enemy.x - r, enemy.y - r - 8, r * 2, 3);
+      c.fillStyle = color; c.fillRect(enemy.x - r, enemy.y - r - 8, r * 2 * Math.max(0, enemy.hp / enemy.maxHp), 3);
+    }
+  }
+
+  function drawMiniBoss(mini) {
+    if (!mini) return;
+    const c = ctx, def = mini.def, r = mini.r;
+    c.save(); c.translate(Math.round(mini.x), Math.round(mini.y));
+    const pulse = .65 + .28 * Math.sin(mini.t * 4.2);
+    c.globalAlpha = mini.flash > 0 ? 1 : .36 + pulse * .42;
+    c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([4, 5]);
+    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / .82) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.globalAlpha = 1;
+    drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), mini.tellTimer > 0 ? 'attack' : 'move');
+    c.restore();
+    if (mini.tellTimer > 0) {
+      const progress = 1 - mini.tellTimer / .82;
+      c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
+      if (def.pattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
+      else if (def.pattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
+      else if (def.pattern === 'duet') { c.beginPath(); c.moveTo(mini.x - 8, mini.y + mini.r); c.lineTo(mini.tellX - 10, mini.tellY); c.moveTo(mini.x + 8, mini.y + mini.r); c.lineTo(mini.tellX + 10, mini.tellY); c.stroke(); }
+      else { c.setLineDash([]); c.beginPath(); c.arc(mini.x, mini.y, r + 15 + progress * 8, 0, Math.PI * 2); c.stroke(); }
+      c.restore();
+    }
+    c.fillStyle = '#111728'; c.fillRect(mini.x - r, mini.y - r - 10, r * 2, 3);
+    c.fillStyle = def.color; c.fillRect(mini.x - r, mini.y - r - 10, r * 2 * Math.max(0, mini.hp / mini.maxHp), 3);
+  }
+
+  function drawEchoProjection(actor) {
+    if (!actor) return;
+    const c = ctx, x = Math.round(actor.x), y = Math.round(actor.y);
+    c.save(); c.globalAlpha = actor.alpha || .65; c.fillStyle = actor.key === 'last-signal' ? '#d19a62' : '#78d8c2';
+    // La reimpresion conserva una ruta y el pulso de fuego, no la silueta de la nave.
+    c.fillRect(x - 2, y - 12, 4, 4); c.fillRect(x - 6, y - 7, 12, 4);
+    c.fillRect(x - 10, y - 2, 5, 4); c.fillRect(x + 5, y - 2, 5, 4);
+    c.fillRect(x - 4, y + 2, 8, 4); c.fillRect(x - 2, y + 7, 4, 3);
+    c.globalAlpha *= .56; c.strokeStyle = c.fillStyle; c.lineWidth = 1; c.setLineDash([3, 5]);
+    c.beginPath(); c.arc(x, y, 19 + Math.sin(state.time * 7) * 2, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    if (actor.firing) { c.fillRect(x - 1, y - 21, 2, 5); c.fillRect(x - 4, y - 27, 2, 4); c.fillRect(x + 3, y - 25, 2, 4); }
+    c.restore();
+  }
+
+  // Cada fila expresa un estado, no una tira que deba reproducirse completa:
+  // reposo, aviso, descarga y dano progresivo. Plantilla para futuros atlas.
+  const BOSS_ATLAS_LAYOUTS = {
+    vigia: { columns: 4, rows: { idle: 0, warning: 1, attack: 2, damaged: 3 }, idleFps: 2.1 },
+  };
+  const BOSS_ATLAS_KEYS = { 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 10: 'boss-leviatan' };
+
+  function drawBossAtlasFrame(boss, c, radius) {
+    const key = BOSS_ATLAS_KEYS[boss.def.id];
+    if (!key) return false;
+    const atlas = SPRITE_ATLASES[key];
+    if (!atlas || !atlas.complete || !atlas.naturalWidth) return false;
+    const health = boss.hp / Math.max(1, boss.maxHp);
+    let row = 0, col = Math.floor(boss.t * 2.2) % 4;
+    if (boss.dying > 0 || boss.spritePose === 'collapse') {
+      row = 3;
+      const progress = NK.utils.clamp(1 - boss.dying / NK.BOSS_DEFEAT_DELAY, 0, .999);
+      col = Math.floor(progress * 4);
+    } else if (boss.tellTimer > 0 && boss.tellSpec) {
+      row = 1;
+      const duration = Math.max(.01, boss.tellDuration || boss.tellTimer);
+      col = Math.floor(NK.utils.clamp(1 - boss.tellTimer / duration, 0, .999) * 2);
+    } else if (boss.spriteAttackTimer > 0 || boss.spritePose === 'attack') {
+      row = 1;
+      const duration = Math.max(.01, boss.spriteAttackDuration || .48);
+      col = 2 + Math.floor(NK.utils.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * 2);
+    } else if (health <= .5 || boss.partBroken || boss.spritePose === 'damaged') {
+      row = 2;
+      col = NK.utils.clamp(Math.floor((.5 - Math.min(.5, health)) * 8), 0, 3);
+    }
+    const width = radius * (boss.def.id === 10 ? 3.4 : boss.def.id === 4 ? 2.85 : 2.65);
+    const height = radius * (boss.def.id === 10 ? 3.0 : 2.55);
+    return drawAtlasCell(c, atlas, 4, 4, col, row, -width / 2, -height / 2, width, height);
+  }
+
+  function drawVigiaAtlasFrame(boss, c, radius) {
+    if (!vigiaAtlas.complete || !vigiaAtlas.naturalWidth) return null;
+    const layout = BOSS_ATLAS_LAYOUTS.vigia;
+    const pose = boss.spritePose;
+    const health = boss.hp / Math.max(1, boss.maxHp);
+    const hurt = health <= .5 || boss.partBroken;
+    let stateName = 'idle', frame = Math.floor(boss.t * layout.idleFps) % layout.columns;
+
+    // Las heridas quedan estables y cambian solo al cruzar otro tramo de vida.
+    if (pose === 'damaged' || (hurt && boss.dying <= 0)) {
+      stateName = 'damaged';
+      frame = health <= .125 ? 3 : health <= .25 ? 2 : health <= .375 ? 1 : 0;
+    }
+    // El aviso acompana el temporizador real: fija la mirada y prepara el tiro.
+    if (pose === 'warning' || (boss.tellTimer > 0 && boss.tellSpec)) {
+      stateName = 'warning';
+      const duration = Math.max(.01, boss.tellDuration || boss.tellTimer || .95);
+      frame = Math.floor(U.clamp(1 - boss.tellTimer / duration, 0, .999) * layout.columns);
+    } else if (pose === 'attack' || boss.spriteAttackTimer > 0) {
+      stateName = 'attack';
+      const duration = Math.max(.01, boss.spriteAttackDuration || .48);
+      frame = Math.floor(U.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * layout.columns);
+    }
+    // El colapso usa el desprendimiento del motor; nunca cicla cuadros de herida.
+    if (pose === 'collapse' || boss.dying > 0) stateName = hurt ? 'damaged' : 'idle';
+    const row = layout.rows[stateName];
+    const frameWidth = vigiaAtlas.naturalWidth / layout.columns;
+    const frameHeight = vigiaAtlas.naturalHeight / 4;
+    const frameIndex = U.clamp(Math.floor(Number.isFinite(frame) ? frame : 0), 0, layout.columns - 1);
+    // VIGIA es un organo ocular casi circular. Mantener una caja de dibujo
+    // rectangular dejaba asomar los bordes oscuros de la celda y lo hacia
+    // parecer un bloque; la mascara conserva el contorno redondo del sprite.
+    const width = Math.round(radius * 2.66);
+    const height = width;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.shadowBlur = 0;
+    if (boss.flash > 0) c.filter = 'brightness(1.35)';
+    c.beginPath(); c.ellipse(0, 0, width * .48, height * .48, 0, 0, Math.PI * 2); c.clip();
+    c.drawImage(vigiaAtlas, frameIndex * frameWidth, row * frameHeight, frameWidth, frameHeight,
+      Math.round(-width / 2), Math.round(-height / 2), width, height);
+    c.restore();
+    return { damagedFrame: stateName === 'damaged', hurt, stateName, frame };
+  }
+
+  // Puntos de desprendimiento exclusivos para la animacion de derrota.
+  const BOSS_SPRITE_DAMAGE = {
+    1: { chips: [[-.48,-.28],[.42,.24],[-.12,.48]] },
+    2: { chips: [[-.44,.38],[.18,-.48],[.56,-.1]] },
+    3: { chips: [[-.28,.52],[.42,-.32],[-.52,.02]] },
+    4: { chips: [[-.62,-.34],[.52,.42],[.1,-.56]] },
+    5: { chips: [[-.52,.48],[.62,-.38],[-.08,-.58]] },
+    6: { chips: [[-.66,.35],[.58,-.34],[.02,.52]] },
+    7: { chips: [[-.5,.52],[.46,.5],[.1,-.62]] },
+    8: { chips: [[-.58,-.42],[.62,.42],[-.02,.54]] },
+    9: { chips: [[-.58,.42],[.52,-.48],[.2,.55]] },
+    10: { chips: [[-.42,.48],[.48,-.4],[.02,-.6]] },
+  };
+
+  function drawBossHalfState(boss, p, r, c) {
+    // Cada umbral muestra una lesion propia del organo, legible tambien en el Codice.
+    c.save(); c.shadowBlur = 0; c.lineCap = 'square'; c.lineJoin = 'miter';
+    const flicker = .72 + .28 * Math.sin(boss.t * 12);
+    if (boss.def.shape === 'eye') {
+      c.strokeStyle = '#a84e58'; c.lineWidth = Math.max(2, r * .035);
+      for (const side of [-1, 1]) {
+        c.beginPath(); c.moveTo(side * r * .95, -r * .25); c.lineTo(side * r * .72, -r * .16); c.lineTo(side * r * .55, -r * .3); c.stroke();
+        c.beginPath(); c.moveTo(side * r * .8, r * .2); c.lineTo(side * r * .62, r * .1); c.lineTo(side * r * .48, r * .29); c.stroke();
+      }
+      c.fillStyle = '#a84e58'; c.fillRect(-r * .035, -r * .48, r * .07, r * .18);
+    } else if (boss.def.shape === 'hive') {
+      c.globalAlpha = .42; c.fillStyle = '#e8e2d2'; c.beginPath(); c.ellipse(0, 0, r * .82, r * .92, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = '#e8e2d2'; c.lineWidth = Math.max(2, r * .045);
+      for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7 - Math.PI / 2; c.beginPath(); c.arc(Math.cos(a) * r * .53, Math.sin(a) * r * .56, r * .17, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = p.core2; c.beginPath(); c.arc(0, 0, r * .24, 0, Math.PI * 2); c.fill();
+    } else if (boss.def.shape === 'drill') {
+      c.fillStyle = p.dark; c.fillRect(-r * .2, r * .58, r * .4, r * .24);
+      c.fillStyle = p.hull2; c.beginPath(); c.moveTo(-r * .64, r * .18); c.lineTo(-r * .06, r * .86); c.lineTo(-r * .46, r * .96); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(r * .64, r * .18); c.lineTo(r * .08, r * .84); c.lineTo(r * .5, r * .91); c.closePath(); c.fill();
+      c.fillStyle = '#fff2c4'; c.shadowColor = '#fff2c4'; c.shadowBlur = 10; c.fillRect(-r * .12, r * .59, r * .24, r * .17);
+    } else if (boss.def.shape === 'spiral') {
+      c.strokeStyle = p.dark; c.lineWidth = r * .2; c.beginPath(); c.moveTo(-r * .12, -r * .12); c.lineTo(-r * .68, -r * .46); c.stroke();
+      c.strokeStyle = p.hull2; c.lineWidth = r * .15; c.beginPath(); c.moveTo(r * .14, r * .05); c.bezierCurveTo(r * .52, r * .24, r * .68, r * .72, r * 1.02, r * .68); c.stroke();
+      c.fillStyle = p.hull; c.fillRect(-r * .84, -r * .62, r * .19, r * .19); c.fillRect(-r * .67, -r * .74, r * .16, r * .16);
+      c.fillStyle = p.core; c.beginPath(); c.arc(0, 0, r * .24, 0, Math.PI * 2); c.fill();
+    } else if (boss.def.shape === 'scavenger') {
+      c.strokeStyle = p.dark; c.lineWidth = r * .17; c.beginPath(); c.ellipse(0, 0, r * 1.38, r * 1.08, boss.t * .2, .16, 2.35); c.stroke();
+      c.beginPath(); c.ellipse(0, 0, r * 1.38, r * 1.08, boss.t * .2, 3.15, 5.1); c.stroke();
+      c.fillStyle = p.hull2; c.fillRect(r * .92, -r * .64, r * .26, r * .2); c.fillRect(r * 1.2, r * .34, r * .22, r * .18); c.fillRect(-r * 1.28, -r * .04, r * .2, r * .22);
+      c.fillStyle = p.core; c.fillRect(r * .98, -r * .59, r * .1, r * .1);
+    } else if (boss.def.shape === 'twin') {
+      c.fillStyle = '#171722'; c.beginPath(); c.arc(-r * .62, 0, r * .38, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.dark; c.beginPath(); c.arc(-r * .62, 0, r * .13, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff2c4'; c.shadowColor = '#fff2c4'; c.shadowBlur = 12; c.beginPath(); c.arc(r * .62, 0, r * .28 * flicker, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core2; c.beginPath(); c.arc(r * .62, 0, r * .12, 0, Math.PI * 2); c.fill();
+    } else if (boss.def.shape === 'forge') {
+      c.fillStyle = p.dark; c.fillRect(-r * .22, -r * .2, r * .44, r * .4);
+      c.fillStyle = '#fff2c4'; c.shadowColor = '#fff2c4'; c.shadowBlur = 14; c.beginPath(); c.arc(0, 0, r * .27 * flicker, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = r * .11; c.beginPath(); c.moveTo(-r * .52, -r * .64); c.lineTo(-r * .26, -r * .26); c.moveTo(r * .46, -r * .65); c.lineTo(r * .27, -r * .24); c.moveTo(-r * .62, r * .46); c.lineTo(-r * .28, r * .22); c.stroke();
+    } else if (boss.def.shape === 'hound') {
+      c.fillStyle = p.dark; c.fillRect(-r * .9, r * .12, r * .57, r * .32);
+      c.fillStyle = p.hull2; c.beginPath(); c.moveTo(-r * .34, r * .16); c.lineTo(r * .12, r * .3); c.lineTo(-r * .26, r * .53); c.closePath(); c.fill();
+      c.fillStyle = p.dark; c.beginPath(); c.arc(r * .3, -r * .08, r * .1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core; c.beginPath(); c.arc(-r * .3, -r * .08, r * .11, 0, Math.PI * 2); c.fill();
+    } else if (boss.def.shape === 'oracle') {
+      c.strokeStyle = p.dark; c.lineWidth = r * .14; c.beginPath(); c.ellipse(r * .14, -r * .08, r * 1.1, r * .78, -.16, .25, 2.2); c.stroke();
+      c.strokeStyle = p.accent; c.lineWidth = Math.max(3, r * .045); c.beginPath(); c.ellipse(-r * .12, r * .1, r * 1.28, r * .88, .2, 3.35, 5.45); c.stroke();
+      c.fillStyle = p.core; c.beginPath(); c.arc(0, 0, r * .36, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.dark; c.beginPath(); c.ellipse(r * .04, 0, r * .11, r * .26, -.18, 0, Math.PI * 2); c.fill();
+    } else if (boss.def.shape === 'leviathan') {
+      c.strokeStyle = p.dark; c.lineWidth = r * .18; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-r * .48, r * .25); c.bezierCurveTo(-r * 1.05, r * .55, -r * 1.3, r * 1.12, -r * 1.65, r * .82); c.stroke();
+      c.beginPath(); c.moveTo(r * .48, r * .25); c.bezierCurveTo(r * 1.05, r * .55, r * 1.3, r * 1.12, r * 1.65, r * .82); c.stroke();
+      c.fillStyle = p.wing; c.beginPath(); c.moveTo(-r * .42, -r * .5); c.lineTo(-r * .12, -r * .68); c.lineTo(-r * .04, -r * .34); c.lineTo(-r * .28, -r * .22); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(r * .4, -r * .52); c.lineTo(r * .12, -r * .67); c.lineTo(r * .05, -r * .34); c.lineTo(r * .28, -r * .2); c.closePath(); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = Math.max(3, r * .045); c.beginPath(); c.moveTo(-r * .06, -r * .58); c.lineTo(r * .02, -r * .35); c.lineTo(-r * .03, -r * .12); c.stroke();
+      c.fillStyle = '#fff2c4'; c.shadowColor = '#fff2c4'; c.shadowBlur = 14; c.beginPath(); c.ellipse(0, -r * .05, r * .26, r * .2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core2; c.fillRect(-r * .06, -r * .2, r * .12, r * .3);
+      c.fillStyle = p.hull2; c.fillRect(r * 1.18, r * .62, r * .2, r * .16); c.fillRect(r * 1.48, r * .48, r * .16, r * .16);
+    } else {
+      c.fillStyle = p.core; c.globalAlpha = flicker; c.fillRect(-r * .15, -r * .1, r * .3, r * .28);
+    }
+    c.restore();
+  }
+
+  function drawBossStateSprite(boss, palette, radius, deathProgress, targetContext, atlasDamageHandled) {
+    const c = targetContext || ctx;
+    if (atlasDamageHandled) return;
+    const sprite = BOSS_SPRITE_DAMAGE[boss.def.id] || BOSS_SPRITE_DAMAGE[10];
+    const damaged = deathProgress > 0 || boss.partBroken || boss.hp / boss.maxHp <= .5;
+    if (!damaged) return;
+    if (!atlasDamageHandled) drawBossHalfState(boss, palette, radius, c);
+    if (deathProgress <= 0) return;
+    const fade = Math.max(0, 1 - deathProgress);
+    c.save(); c.globalAlpha = fade;
+    for (let i = 0; i < sprite.chips.length; i++) {
+      const point = sprite.chips[i];
+      const seed = boss.def.id * 1.37 + i * 2.11;
+      const travel = radius * (.18 + deathProgress * 1.35);
+      const x = point[0] * radius + Math.cos(seed) * travel;
+      const y = point[1] * radius + Math.sin(seed) * travel - deathProgress * radius * .28;
+      const size = Math.max(4, Math.round(radius * (.11 - deathProgress * .025)));
+      c.fillStyle = i % 2 ? palette.accent : palette.hull2;
+      c.fillRect(Math.round(x), Math.round(y), size, size);
+      c.fillStyle = palette.core;
+      c.fillRect(Math.round(x + size * .25), Math.round(y + size * .25), Math.max(2, size * .35), Math.max(2, size * .35));
+    }
+    c.restore();
+  }
+
+  function drawBoss(boss, targetContext) {
+    if (!boss) return;
+    const c = targetContext || ctx;
+    const def = boss.def;
+    const p = Object.assign({
+      hull: '#524550', hull2: '#c66c68', hull3: '#30364a', dark: '#111728',
+      wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2',
+    }, def.palette || {});
+    const r = boss.r;
+    const frame = Math.floor(boss.t * 8) / 8;
+    const pulse = 1 + Math.sin(frame * 2) * .025;
+    const deathProgress = boss.dying > 0 ? NK.utils.clamp(1 - boss.dying / NK.BOSS_DEFEAT_DELAY, 0, 1) : 0;
+    c.save();
+    c.translate(boss.x, boss.y);
+    if (deathProgress > 0) {
+      c.rotate((boss.def.id % 2 ? 1 : -1) * deathProgress * .28);
+      c.scale(pulse * (1 - deathProgress * .24), pulse * (1 - deathProgress * .24));
+      c.globalAlpha = Math.max(.035, 1 - Math.max(0, deathProgress - .12) / .88);
+    } else c.scale(pulse, pulse);
+    const hitGlow = NK.utils.clamp((boss.flash || 0) / .08, 0, 1);
+    c.shadowColor = hitGlow > 0 ? '#ffffff' : (p.core || '#78d8c2');
+    c.shadowBlur = 4 + hitGlow * 10;
+    c.fillStyle = boss.flash > 0 ? '#fff' : (p.dark || '#111728');
+    let atlasDamageHandled = false;
+    const generatedAtlasDrawn = drawBossAtlasFrame(boss, c, r);
+    if (generatedAtlasDrawn) {
+      atlasDamageHandled = true;
+    } else if (def.shape === 'eye') {
+      const atlasFrame = drawVigiaAtlasFrame(boss, c, r);
+      if (atlasFrame) atlasDamageHandled = atlasFrame.damagedFrame;
+      else {
+        c.beginPath(); c.ellipse(0, 0, r * 1.32, r * .78, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = p.hull2; c.lineWidth = Math.max(5, r * .14); c.stroke();
+        c.shadowBlur = 5; c.fillStyle = p.core || '#d19a62'; c.beginPath(); c.arc(0, 0, r * .48, 0, Math.PI * 2); c.fill();
+        c.fillStyle = p.dark; c.beginPath(); c.arc(0, 0, r * .2, 0, Math.PI * 2); c.fill();
+      }
+    } else if (def.shape === 'hive') {
+      // Reina ooteca: saco organico central, placas de celdas y larvas visibles.
+      c.fillStyle = p.hull3; c.beginPath(); c.ellipse(0, 0, r * .78, r * .94, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = Math.max(4, r * .1); c.beginPath(); c.ellipse(0, 0, r * .7, r * .86, 0, .18, Math.PI * 1.84); c.stroke();
+      c.fillStyle = p.hull; c.beginPath(); c.ellipse(0, 0, r * .5, r * .67, 0, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = i * Math.PI * 2 / 7 - Math.PI / 2 + frame * .025;
+        const x = Math.cos(a) * r * .42, y = Math.sin(a) * r * .51;
+        c.fillStyle = i % 2 ? p.hull2 : p.wing; c.beginPath(); c.ellipse(x, y, r * .14, r * .19, a, 0, Math.PI * 2); c.fill();
+        c.fillStyle = p.core2; c.fillRect(x - r * .035, y - r * .035, r * .07, r * .07);
+      }
+      c.fillStyle = p.core; c.shadowColor = p.core2; c.shadowBlur = 6; c.beginPath(); c.ellipse(0, 0, r * .25, r * .34, 0, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'drill') {
+      c.rotate(frame * .22);
+      c.fillStyle = p.hull; polygonPath(c, 0, -r * .12, r * .78, 8, Math.PI / 8); c.fill();
+      c.fillStyle = p.hull2; c.beginPath(); c.moveTo(-r * .66, r * .18); c.lineTo(0, r * 1.28); c.lineTo(r * .66, r * .18); c.closePath(); c.fill();
+      c.strokeStyle = p.accent; c.lineWidth = Math.max(3, r * .09);
+      c.beginPath(); c.moveTo(-r * .56, r * .2); c.lineTo(0, r * .92); c.lineTo(r * .56, r * .2); c.stroke();
+      c.fillStyle = p.core; c.beginPath(); c.arc(0, -r * .2, r * .25, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'spiral') {
+      const half = boss.partBroken || boss.hp / boss.maxHp <= .5 || boss.dying > 0;
+      for (let arm = 0; arm < 3; arm++) {
+        if (half && arm === 1) continue;
+        c.save(); c.rotate(frame * (arm % 2 ? -.22 : .22) + arm * Math.PI * 2 / 3);
+        c.strokeStyle = arm === 1 ? p.hull2 : p.hull; c.lineWidth = r * .18; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(r * .6, -r * .15, r * .9, -r * .9, r * 1.18, -r * .35); c.stroke();
+        c.fillStyle = p.accent; c.beginPath(); c.arc(r * 1.1, -r * .36, r * .14, 0, Math.PI * 2); c.fill(); c.restore();
+      }
+      c.fillStyle = p.dark; c.beginPath(); c.arc(0, 0, r * .46, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core; c.beginPath(); c.arc(0, 0, r * .26, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'scavenger') {
+      c.fillStyle = p.hull; polygonPath(c, 0, 0, r * .82, 8, Math.PI / 8); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = r * .12;
+      for (const side of [-1, 1]) {
+        c.beginPath(); c.moveTo(side * r * .5, -r * .16); c.lineTo(side * r * 1.05, -r * .5); c.lineTo(side * r * 1.18, r * .25); c.stroke();
+        c.fillStyle = p.accent; c.beginPath(); c.arc(side * r * 1.12, r * .24, r * .12, 0, Math.PI * 2); c.fill();
+      }
+      c.strokeStyle = p.core + '99'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, r * 1.38, r * 1.08, frame * .25, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = p.core; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'twin') {
+      c.strokeStyle = p.hull2; c.lineWidth = r * .22; c.beginPath(); c.moveTo(-r * .55, 0); c.lineTo(r * .55, 0); c.stroke();
+      for (const side of [-1, 1]) {
+        const y = Math.sin(frame * 2 + side) * r * .12;
+        c.fillStyle = p.hull; c.beginPath(); c.arc(side * r * .62, y, r * .53, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = p.accent; c.lineWidth = 3; c.beginPath(); c.arc(side * r * .62, y, r * .4, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = p.core; c.beginPath(); c.arc(side * r * .62, y, r * .2, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = p.core2; c.beginPath(); c.arc(0, 0, r * .13, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'forge') {
+      c.fillStyle = p.hull; c.fillRect(-r * .78, -r * .67, r * 1.56, r * 1.34);
+      c.fillStyle = p.dark; c.fillRect(-r * .57, -r * .43, r * 1.14, r * .86);
+      c.strokeStyle = p.hull2; c.lineWidth = r * .14;
+      for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * r * .45, -r * .76); c.lineTo(i * r * .45, r * .76); c.stroke(); }
+      c.fillStyle = p.core; c.shadowColor = p.core; c.shadowBlur = 6; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.accent; c.fillRect(-r * .22, r * .82, r * .44, r * .2);
+    } else if (def.shape === 'hound') {
+      c.fillStyle = p.hull; c.beginPath(); c.moveTo(-r * .84, -r * .34); c.lineTo(-r * .45, -r * .82); c.lineTo(-r * .1, -r * .5); c.lineTo(r * .43, -r * .64); c.lineTo(r * .9, -r * .2); c.lineTo(r * .54, r * .12); c.lineTo(r * .95, r * .62); c.lineTo(r * .24, r * .46); c.lineTo(0, r * .88); c.lineTo(-r * .2, r * .46); c.lineTo(-r * .92, r * .62); c.lineTo(-r * .52, r * .06); c.closePath(); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = 4; c.stroke();
+      c.fillStyle = p.core; for (const side of [-1, 1]) { c.beginPath(); c.arc(side * r * .3, -r * .08, r * .11, 0, Math.PI * 2); c.fill(); }
+      c.strokeStyle = p.accent; c.lineWidth = 2; c.beginPath(); c.moveTo(-r * .22, r * .25); c.lineTo(0, r * .42); c.lineTo(r * .22, r * .25); c.stroke();
+    } else if (def.shape === 'oracle') {
+      c.strokeStyle = p.hull2; c.lineWidth = r * .13; c.beginPath(); c.ellipse(0, 0, r * 1.1, r * .64, 0, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = p.accent; c.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { const a = frame * .18 + i * Math.PI / 2; c.beginPath(); c.arc(0, 0, r * (1.22 + i * .08), a, a + Math.PI * .62); c.stroke(); }
+      c.fillStyle = p.dark; c.beginPath(); c.ellipse(0, 0, r * .63, r * .42, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core; c.shadowColor = p.core; c.shadowBlur = 6; c.beginPath(); c.arc(0, 0, r * .31, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.dark; c.beginPath(); c.arc(0, 0, r * .12, 0, Math.PI * 2); c.fill();
+    } else if (def.shape === 'leviathan') {
+      // Silueta cefalopoda colosal: manto blindado y tentaculos que enmarcan el nucleo.
+      c.strokeStyle = p.hull3; c.lineWidth = r * .2; c.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const side = i < 4 ? -1 : 1, row = i % 4;
+        const startX = side * r * (.34 + row * .1), startY = r * (.18 + row * .06);
+        const endX = side * r * (1.02 + (row % 2) * .28), endY = r * (.62 + row * .2);
+        c.beginPath(); c.moveTo(startX, startY); c.bezierCurveTo(side * r * .65, r * (.72 + row * .06), side * r * .9, -r * (.18 - row * .08), endX, endY); c.stroke();
+        c.strokeStyle = p.hull2; c.lineWidth = Math.max(2, r * .035);
+        for (let sucker = 0; sucker < 4; sucker++) { const t = .32 + sucker * .14; c.beginPath(); c.arc(side * r * (.42 + t * .55), r * (.3 + row * .09 + Math.sin(t * 5 + frame) * .08), r * .045, 0, Math.PI * 2); c.stroke(); }
+        c.strokeStyle = p.hull3; c.lineWidth = r * .2;
+      }
+      c.fillStyle = p.hull; c.beginPath(); c.moveTo(-r * .7, -r * .05); c.lineTo(-r * .55, -r * .67); c.lineTo(-r * .22, -r * .96); c.lineTo(r * .22, -r * .96); c.lineTo(r * .55, -r * .67); c.lineTo(r * .7, -r * .05); c.lineTo(r * .48, r * .43); c.lineTo(0, r * .63); c.lineTo(-r * .48, r * .43); c.closePath(); c.fill();
+      c.strokeStyle = p.hull2; c.lineWidth = Math.max(4, r * .09); c.stroke();
+      c.fillStyle = p.wing; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * r * .3, -r * .72); c.lineTo(i * r * .22, -r * .28); c.lineTo(i * r * .38, r * .04); c.lineTo(i * r * .5, -r * .36); c.closePath(); c.fill(); }
+      c.fillStyle = p.dark; c.beginPath(); c.ellipse(0, -r * .05, r * .4, r * .32, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core; c.shadowColor = p.core; c.shadowBlur = 9; c.beginPath(); c.ellipse(0, -r * .05, r * .24, r * .18, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core2; c.beginPath(); c.ellipse(0, -r * .05, r * .08, r * .15, 0, 0, Math.PI * 2); c.fill();
+    } else {
+      const sides = def.shape === 'serpent' ? 8 : 10;
+      polygonPath(c, 0, 0, r, sides, -Math.PI / 2 + frame * .07);
+      c.fillStyle = p.hull || '#78d8c2'; c.fill();
+      c.lineWidth = 5; c.strokeStyle = p.hull2 || '#c66c68'; c.stroke();
+      c.shadowBlur = 8; c.fillStyle = p.dark || '#080d1a';
+      polygonPath(c, 0, 0, r * .72, sides, Math.PI / sides + frame * -.1); c.fill();
+      c.fillStyle = p.core || '#e8e2d2'; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
+      c.fillStyle = p.core2 || '#fff'; c.beginPath(); c.arc(0, 0, r * .11, 0, Math.PI * 2); c.fill();
+    }
+    if (boss.weakPoint && deathProgress <= 0) {
+      const wx = boss.weakPoint.x * r, wy = boss.weakPoint.y * r;
+      const size = Math.max(4, r * .12);
+      const bright = boss.weakFlash > 0;
+      c.save(); c.globalAlpha = bright ? .95 : .72;
+      c.lineWidth = Math.max(2, r * .035);
+      if (boss.partBroken) {
+        c.strokeStyle = p.hull2 || '#c66c68';
+        c.beginPath(); c.moveTo(wx - size, wy - size); c.lineTo(wx + size, wy + size); c.moveTo(wx + size, wy - size); c.lineTo(wx - size, wy + size); c.stroke();
+        c.fillStyle = p.accent || '#78d8c2';
+        c.fillRect(Math.round(wx - size * 1.5), Math.round(wy + size * .8), Math.max(3, size * .45), Math.max(3, size * .45));
+      } else {
+        c.strokeStyle = bright ? '#fff2c4' : (p.accent || '#78d8c2');
+        c.fillStyle = bright ? '#fff2c4' : (p.core2 || '#78d8c2');
+        c.strokeRect(Math.round(wx - size), Math.round(wy - size), Math.round(size * 2), Math.round(size * 2));
+        c.fillRect(Math.round(wx - size * .25), Math.round(wy - size * .25), Math.max(3, Math.round(size * .5)), Math.max(3, Math.round(size * .5)));
+      }
+      c.restore();
+    }
+    if (boss.tellTimer > 0 && boss.tellSpec && deathProgress <= 0) {
+      const tellDuration = boss.tellDuration || .72;
+      const progress = 1 - boss.tellTimer / tellDuration;
+      const alpha = .24 + .34 * Math.sin(progress * Math.PI);
+      c.save(); c.globalAlpha = alpha; c.strokeStyle = p.accent || '#78d8c2';
+      c.fillStyle = p.accent || '#78d8c2'; c.lineWidth = Math.max(2, r * .025);
+      const tell = boss.tellType || boss.tellSpec.type;
+      if (tell === 'signature') {
+        const lane = (boss.signatureTargetX || state.player.x) - boss.x;
+        c.globalAlpha = .3 + .42 * Math.sin(progress * Math.PI);
+        c.strokeStyle = boss.signatureColor || p.accent || '#78d8c2';
+        c.fillStyle = boss.signatureColor || p.accent || '#78d8c2';
+        c.lineWidth = Math.max(3, r * .045);
+        const id = boss.def.id;
+        if (id === 1 || id === 7) {
+          const spacing = id === 1 ? 82 : 96;
+          const width = id === 1 ? 42 : 52;
+          for (const offset of [-spacing, 0, spacing]) {
+            c.globalAlpha = .22 + .48 * (offset === 0 ? 1 - progress : Math.abs(offset) === spacing ? .62 : .35);
+            c.fillRect(lane + offset - width / 2, r * .72, width, Math.max(0, state.H - boss.y));
+          }
+        } else if (id === 3 || id === 8 || id === 9) {
+          c.beginPath(); c.moveTo(0, r * .55); c.lineTo(lane, Math.max(r * 1.8, state.player.y - boss.y)); c.stroke();
+          c.beginPath(); c.arc(lane, state.player.y - boss.y, Math.max(11, r * .16), 0, Math.PI * 2); c.stroke();
+        } else if (id === 5) {
+          c.globalAlpha = .16 + .12 * Math.sin(progress * Math.PI * 2);
+          c.setLineDash([7, 8]);
+          c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * .42, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * .32, 0, Math.PI * 2); c.stroke();
+          c.setLineDash([]);
+          c.beginPath(); c.moveTo(0, r * .3); c.lineTo(lane, state.player.y - boss.y); c.stroke();
+        } else if (id === 10) {
+          const safeLane = boss.memoryPattern && boss.phase === 3
+            ? boss.memoryPattern.lanes[boss.memoryPattern.step % boss.memoryPattern.lanes.length]
+            : boss.lanePatternStep % 3;
+          for (let laneIndex = 0; laneIndex < 3; laneIndex++) {
+            const x = (laneIndex + .5) * state.W / 3 - boss.x;
+            c.globalAlpha = laneIndex === safeLane ? .12 : .48;
+            c.fillRect(x - state.W / 6, r * .65, state.W / 3, Math.max(0, state.H - boss.y));
+          }
+        } else {
+          c.beginPath(); c.arc(0, 0, r * (1.15 + progress * .35), 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.arc(0, 0, r * (1.32 + progress * .22), 0, Math.PI * 2); c.stroke();
+        }
+        c.globalAlpha = .95;
+        c.font = 'bold 11px Cascadia Mono, Consolas, monospace';
+        c.textAlign = 'center'; c.textBaseline = 'bottom';
+        c.fillText(boss.signatureName || 'ATAQUE FIRMA', 0, -r * .9);
+      } else if (tell === 'beam') {
+        c.beginPath(); c.moveTo(0, r * .78); c.lineTo(0, Math.max(r * 1.8, state.H - boss.y)); c.stroke();
+        c.fillRect(-r * .12, r * .72, r * .24, r * .12);
+      } else if (tell === 'aimed' || tell === 'predict' || tell === 'homing') {
+        const target = state.player;
+        if (target) {
+          c.beginPath(); c.moveTo(0, r * .55); c.lineTo(target.x - boss.x, target.y - boss.y); c.stroke();
+          c.beginPath(); c.arc(target.x - boss.x, target.y - boss.y, Math.max(8, r * .13), 0, Math.PI * 2); c.stroke();
+        }
+      } else if (tell === 'ring' || tell === 'spiral') {
+        c.beginPath(); c.arc(0, 0, r * (1.2 + progress * .45), 0, Math.PI * 2); c.stroke();
+      } else if (tell === 'minions') {
+        for (const side of [-1, 1]) { c.fillRect(side * r * .9 - r * .07, r * .7, r * .14, r * .14); }
+      } else {
+        c.strokeRect(-r * .92, -r * .92, r * 1.84, r * 1.84);
+      }
+      c.restore();
+    }
+    if (boss.drainTimer > 0 && deathProgress <= 0) {
+      const pulse = .5 + .5 * Math.sin(boss.t * 7);
+      c.save(); c.globalAlpha = .12 + pulse * .09; c.strokeStyle = p.accent || '#d19a62';
+      c.lineWidth = 2; c.setLineDash([8, 9]);
+      c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * (.28 + pulse * .08), 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * (.2 + pulse * .05), 0, Math.PI * 2); c.stroke();
+      c.setLineDash([]); c.restore();
+    }
+    if (boss.transition > 0 && boss.transitionMax > 0) {
+      const pulse = 1 - boss.transition / boss.transitionMax;
+      c.save(); c.globalAlpha = (1 - pulse) * .55; c.strokeStyle = p.core || '#e8e2d2';
+      c.lineWidth = Math.max(2, r * .035); c.beginPath(); c.arc(0, 0, r * (1.1 + pulse * .95), 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+    drawBossStateSprite(boss, p, r, deathProgress, c, atlasDamageHandled);
+    c.shadowBlur = 0;
+    if (hitGlow > 0) {
+      c.save();
+      c.globalAlpha = hitGlow * .58;
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = Math.max(2, Math.round(r * .035));
+      c.beginPath(); c.arc(0, 0, r * (.2 + (1 - hitGlow) * .12), 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#ffffff';
+      const pixel = Math.max(3, Math.round(r * .065));
+      c.fillRect(-pixel * 1.5, -pixel * .5, pixel, pixel);
+      c.fillRect(pixel * .5, pixel * .25, pixel, pixel);
+      c.restore();
+    }
+    c.globalAlpha = .62;
+    const marks = 12;
+    const lit = Math.ceil(marks * boss.phase / boss.phases);
+    c.fillStyle = p.core2 || '#78d8c2';
+    for (let i = 0; i < marks && deathProgress < .28; i++) {
+      if (i >= lit) continue;
+      const a = frame * .025 + i / marks * Math.PI * 2;
+      c.fillRect(Math.round(Math.cos(a) * r * 1.34 - 2), Math.round(Math.sin(a) * r * 1.02 - 2), 4, 4);
+    }
+    c.globalAlpha = 1;
+    c.restore();
+    if (!targetContext && boss.damagePopups && boss.damagePopups.length) {
+      c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = 'bold 13px Cascadia Mono, Consolas, monospace';
+      for (const popup of boss.damagePopups) {
+        const alpha = Math.max(0, popup.life / popup.maxLife);
+        const x = boss.x + popup.x;
+        const y = boss.y - r * .82 + popup.y - (1 - alpha) * 18;
+        c.globalAlpha = alpha;
+        c.lineWidth = 3; c.strokeStyle = '#111728'; c.strokeText(String(popup.value), x, y);
+        c.fillStyle = popup.weak ? '#fff2c4' : '#e8e2d2'; c.fillText(String(popup.value), x, y);
+        if (popup.weak) { c.fillStyle = '#d19a62'; c.fillRect(Math.round(x + 9), Math.round(y - 2), 3, 3); }
+      }
+      c.restore();
+    }
+  }
+
+  function drawWorld() {
+    const st = state;
+    const c = ctx;
+    if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
+    for (const star of st.stars) {
+      const a = .2 + .65 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase));
+      c.globalAlpha = a;
+      c.fillStyle = star.z > .72 ? '#e8e2d2' : '#685a6b';
+      c.fillRect(star.x, (star.y + st.time * star.z * 8) % st.H, star.z * 1.6, star.z * 1.6);
+    }
+    c.globalAlpha = 1;
+
+    // Las paredes de la quinta camara muestran el desgaste acumulado de la incursion.
+    const chamberWear = Math.max(0, Math.min(1, (st.nodeIndex || 0) / (NK.BOSSES.length - 1)));
+    if (chamberWear > 0) {
+      c.save(); c.globalAlpha = .05 + chamberWear * .15; c.strokeStyle = chamberWear > .58 ? '#a84e58' : '#49364b'; c.lineWidth = 2 + chamberWear * 2; c.lineCap = 'square';
+      for (const side of [-1, 1]) {
+        const edge = side < 0 ? 14 : st.W - 14;
+        c.beginPath(); c.moveTo(edge, st.H * .16); c.lineTo(edge + side * 22, st.H * .24); c.lineTo(edge + side * 15, st.H * .35); c.lineTo(edge + side * 38, st.H * .43); c.stroke();
+        c.beginPath(); c.moveTo(edge, st.H * .62); c.lineTo(edge + side * 18, st.H * .69); c.lineTo(edge + side * 11, st.H * .81); c.lineTo(edge + side * 31, st.H * .9); c.stroke();
+        if (chamberWear > .35) { c.fillStyle = '#78d8c2'; c.globalAlpha = .06 + chamberWear * .08; c.fillRect(edge + side * 24, Math.round(st.H * .44), 3, 3); c.fillRect(edge + side * 18, Math.round(st.H * .72), 3, 3); c.globalAlpha = .05 + chamberWear * .15; }
+      }
+      c.restore();
+    }
+
+    for (const beam of st.beams) {
+      const progress = beam.life / beam.maxLife;
+      c.save(); c.globalAlpha = .15 + progress * .45; c.fillStyle = beam.color || '#78d8c2';
+      c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
+    }
+    for (const beam of st.bossBeams) {
+      const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+      c.save(); c.globalAlpha = ready ? .72 : .25; c.fillStyle = ready ? '#bc6758' : '#a99a68';
+      c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
+    }
+    for (const wave of st.shockwaves) {
+      const alpha = Math.max(0, wave.life / wave.maxLife);
+      c.save(); c.globalAlpha = alpha; c.strokeStyle = wave.color || '#78d8c2'; c.lineWidth = 3 * alpha + 1;
+      c.beginPath(); c.arc(wave.x, wave.y, wave.r || wave.radius || 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    for (const sing of st.singularities) {
+      c.save(); c.translate(sing.x, sing.y); c.rotate(st.time * 1.3);
+      c.strokeStyle = '#bc675899'; c.lineWidth = 2; c.shadowColor = '#bc6758'; c.shadowBlur = 8;
+      c.beginPath(); c.ellipse(0, 0, sing.radius, sing.radius * .45, 0, 0, Math.PI * 2); c.stroke();
+      c.rotate(Math.PI / 2); c.beginPath(); c.ellipse(0, 0, sing.radius * .74, sing.radius * .35, 0, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#080d1a'; c.beginPath(); c.arc(0, 0, Math.max(5, sing.radius * .18), 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    for (const arc of st.arcs) {
+      c.save(); c.globalAlpha = Math.max(0, arc.life / arc.maxLife); c.strokeStyle = arc.color; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(arc.x1, arc.y1); c.lineTo(arc.x2, arc.y2); c.stroke(); c.restore();
+    }
+    const combatAtlas = SPRITE_ATLASES.combat;
+    for (const power of st.powerups) {
+      const def = NK.POWERUPS[power.type] || {};
+      const color = def.color || '#78d8c2';
+      c.save(); c.translate(Math.round(power.x), Math.round(power.y + Math.sin(power.t * 3) * 2));
+      const pickupCell = power.type === 'life' || power.type === 'repair' ? 1 : power.type === 'drone' || power.type === 'brood' ? 3 : power.type === 'scrap' ? 0 : 2;
+      if (!drawAtlasCell(c, combatAtlas, 4, 4, pickupCell, 3, -14, -14, 28, 28)) {
+        c.fillStyle = '#171e30'; c.fillRect(-9, -6, 18, 12); c.fillRect(-6, -9, 12, 18);
+        c.fillStyle = color; c.fillRect(-7, -5, 14, 10); c.fillRect(-5, -7, 10, 14);
+      }
+      if (!combatAtlas.complete || !combatAtlas.naturalWidth) if (power.type === 'echo') {
+        c.fillRect(-3, -3, 6, 6); c.fillRect(-7, -7, 3, 3); c.fillRect(4, 4, 3, 3);
+      } else if (power.type === 'mycelium') {
+        c.fillRect(-2, -7, 4, 14); c.fillRect(-7, -2, 14, 4); c.fillRect(-5, -5, 3, 3); c.fillRect(3, 3, 3, 3);
+      } else {
+        c.fillStyle = '#111728'; c.fillRect(-4, -4, 8, 8);
+        c.fillStyle = '#e8e2d2'; c.font = 'bold 8px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(String(def.glyph || '?').slice(0, 1), 0, 1);
+      }
+      c.restore();
+    }
+    for (const b of st.enemyBullets) {
+      c.save();
+      c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
+      const size = b.r || 4;
+      const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
+      if (combatAtlas.complete && combatAtlas.naturalWidth) {
+        c.translate(b.x, b.y);
+        if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
+        drawAtlasCell(c, combatAtlas, 4, 4, enemyCell, 1, -size * 2, -size * 2, size * 4, size * 4);
+      } else if (b.homing) {
+        c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
+        c.fillRect(-size * 1.5, -size * .65, size * 3, size * 1.3);
+      } else {
+        c.fillRect(Math.round(b.x - size), Math.round(b.y - size), Math.ceil(size * 2), Math.ceil(size * 2));
+      }
+      c.restore();
+    }
+    for (const b of st.bullets) {
+      const playerCell = b.homing ? 3 : b.pierce > 0 ? 2 : b.wide ? 1 : 0;
+      const size = Math.max(12, (b.r || 3) * 4.2);
+      if (combatAtlas.complete && combatAtlas.naturalWidth) {
+        c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
+        drawAtlasCell(c, combatAtlas, 4, 4, playerCell, 0, -size / 2, -size / 2, size, size); c.restore();
+      } else {
+        c.save(); c.fillStyle = b.color || (st.ship ? st.ship.color : '#78d8c2'); c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+        c.beginPath(); c.ellipse(b.x, b.y, Math.max(2, b.r || 3), Math.max(4, (b.r || 3) * 2), 0, 0, Math.PI * 2); c.fill(); c.restore();
+      }
+    }
+    for (const enemy of st.enemies) drawEnemy(enemy);
+    drawMiniBoss(st.miniboss);
+    drawEchoProjection(st.echoActor);
+    drawBoss(st.boss);
+    if (st.buffs.decoy > 0) {
+      for (const echo of [st.decoy, st.decoyTwin]) {
+        if (!echo || echo.life <= 0) continue;
+        c.save(); c.globalAlpha = .25 + .2 * Math.sin(st.time * 12); c.strokeStyle = '#b8a58a'; c.setLineDash([4, 5]); c.lineWidth = 2;
+        c.beginPath(); c.arc(echo.x, echo.y, 23, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        drawShip(echo.x, echo.y, st.player ? st.player.r : 14, '#b8a58a', '#b8a58a', 0, .7, st.ship.key); c.restore();
+      }
+    }
+    for (const part of st.particles) {
+      c.save(); c.globalAlpha = Math.max(0, part.life / part.max);
+      if (part.spriteCell != null && drawAtlasCell(c, combatAtlas, 4, 4, part.spriteCell, 2, part.x - part.size * 2, part.y - part.size * 2, part.size * 4, part.size * 4)) {
+        // Destello pixelado de impacto.
+      } else {
+        c.fillStyle = part.color; c.beginPath(); c.arc(part.x, part.y, Math.max(.6, part.size), 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    }
+    for (const text of st.texts) {
+      const alpha = Math.max(0, text.life / text.max);
+      c.save(); c.globalAlpha = alpha; c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (text.kind === 'score') {
+        const age = text.age || 0;
+        const pop = 1 + .32 * Math.max(0, 1 - age / .24);
+        c.translate(text.x, text.y); c.scale(pop, pop);
+        const value = Number(String(text.text).replace(/\D/g, ''));
+        c.font = 'bold ' + (value >= 1000 ? 25 : value >= 250 ? 22 : 20) + 'px Cascadia Mono, Consolas, monospace';
+        c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(5,8,18,.96)'; c.strokeText(text.text, 0, 1);
+        c.shadowColor = text.color || '#35f6ff'; c.shadowBlur = 18;
+        c.fillStyle = text.color || '#35f6ff'; c.fillText(text.text, 0, 1);
+        c.shadowBlur = 4; c.fillStyle = '#ffffff'; c.globalAlpha *= .74; c.fillText(text.text, 0, 0);
+      } else {
+        c.fillStyle = text.color || '#e8e2d2'; c.font = '11px Cascadia Mono, Consolas, monospace'; c.fillText(text.text, text.x, text.y);
+      }
+      c.restore();
+    }
+    if (st.player && (st.mode === 'playing' || st.mode === 'paused')) {
+      c.save();
+      if (st.invuln > 0 && Math.floor(st.time * 16) % 2 === 0) c.globalAlpha = .45;
+      if (st.player.shield > 0) {
+        c.strokeStyle = st.diff && st.diff.oneLife ? '#d19a62' : '#78d8c2'; c.lineWidth = 2;
+        c.globalAlpha *= .7; c.shadowColor = c.strokeStyle; c.shadowBlur = 13;
+        c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 10, 0, Math.PI * 2); c.stroke();
+      }
+      if (st.buffs.mucus > 0 && st.mucusCooldown <= 0) {
+        c.strokeStyle = '#83b9a5'; c.lineWidth = 2; c.globalAlpha *= .72;
+        c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 16, 0, Math.PI * 2); c.stroke();
+      }
+      if (st.buffs.nacre > 0 && st.nacreCharges > 0) {
+        c.fillStyle = '#d4d1c4';
+        for (let plate = 0; plate < st.nacreCharges; plate++) {
+          const angle = st.time * 2.2 + plate * Math.PI * 2 / Math.max(3, st.nacreCharges);
+          c.fillRect(Math.round(st.player.x + Math.cos(angle) * (st.player.r + 20) - 3), Math.round(st.player.y + Math.sin(angle) * (st.player.r + 20) - 3), 6, 6);
+        }
+      }
+      drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
+      c.restore();
+    }
+  }
+
+  function drawFrame() {
+    if (!state.ctx) return;
+    // Renderizar a resolucion completa del lienzo evita que las formas se fundan
+    // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
+    const pixelStep = 1;
+    const sceneWidth = Math.max(160, Math.ceil(state.W / pixelStep));
+    const sceneHeight = Math.max(160, Math.ceil(state.H / pixelStep));
+    if (sceneCanvas.width !== sceneWidth || sceneCanvas.height !== sceneHeight) {
+      sceneCanvas.width = sceneWidth;
+      sceneCanvas.height = sceneHeight;
+    }
+    const c = ctx;
+    c.imageSmoothingEnabled = false;
+    c.setTransform(sceneWidth / state.W, 0, 0, sceneHeight / state.H, 0, 0);
+    const shake = state.shake > 0 ? NK.utils.rand(-state.shake, state.shake) : 0;
+    c.save(); c.translate(shake, shake); drawWorld(); c.restore();
+    displayCtx.imageSmoothingEnabled = false;
+    displayCtx.setTransform(1, 0, 0, 1, 0, 0);
+    displayCtx.clearRect(0, 0, canvas.width, canvas.height);
+    displayCtx.drawImage(sceneCanvas, 0, 0, canvas.width, canvas.height);
+  }
+
+  NK.render = { buildBackground, makeStars };
+
+  /* ---------------- interfaz ---------------- */
+  function animateScoreDisplay(target) {
+    const element = byId('hud-score');
+    if (!element) return;
+    const value = Math.max(0, Math.floor(target));
+    if (element.dataset.targetScore === String(value)) return;
+    element.dataset.targetScore = String(value);
+    // Un nuevo descenso comienza en cero; evita que el HUD cuente hacia atras
+    // desde la puntuacion de la incursion anterior.
+    if (value < scoreShown) {
+      if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+      scoreAnimFrame = 0;
+      scoreShown = value;
+      element.textContent = NK.utils.formatScore(value);
+      return;
+    }
+    if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+    const from = scoreShown;
+    const started = performance.now();
+    element.classList.remove('score-pulse'); void element.offsetWidth; element.classList.add('score-pulse');
+    const frame = (now) => {
+      const p = Math.min(1, (now - started) / 330);
+      const eased = 1 - Math.pow(1 - p, 3);
+      scoreShown = Math.round(from + (value - from) * eased);
+      element.textContent = NK.utils.formatScore(scoreShown);
+      if (p < 1) scoreAnimFrame = requestAnimationFrame(frame);
+      else { scoreShown = value; scoreAnimFrame = 0; element.textContent = NK.utils.formatScore(value); }
+    };
+    scoreAnimFrame = requestAnimationFrame(frame);
+  }
+
+  const ui = {
+    onResize() {},
+    syncVolume() {
+      const input = byId('volume');
+      const readout = byId('volume-readout');
+      if (input) input.value = String(NK.save.data.settings.volume);
+      if (readout) readout.textContent = Math.round(NK.save.data.settings.volume * 100) + '%';
+    },
+    syncSoundButton() {
+      const button = byId('sound-button');
+      if (!button) return;
+      button.textContent = NK.audio.muted ? 'MUTE' : 'AUDIO';
+      button.classList.toggle('muted', NK.audio.muted);
+      button.setAttribute('aria-label', NK.audio.muted ? 'Activar sonido' : 'Silenciar sonido');
+    },
+    setOverlay(view) {
+      if (view == null) { overlay.hidden = true; return; }
+      overlay.hidden = false;
+      activeTab = 'jugar';
+      renderScreen(view);
+    },
+    showHUD(show) {
+      byId('hud').hidden = !show;
+      byId('pause-button').hidden = !show;
+      byId('dodge-button').hidden = !show;
+      byId('touch-hint').hidden = !show || !('ontouchstart' in window);
+    },
+    setScoreNeon(color) {
+      const score = byId('hud-score');
+      if (score) score.style.setProperty('--score-neon', color || '#fff45c');
+    },
+    updateScoreChain(kills, multiplier, timer) {
+      const chain = byId('hud-score-chain');
+      const label = byId('hud-score-chain-label');
+      const fill = byId('hud-score-chain-fill');
+      if (!chain || !label || !fill) return;
+      if (!kills || timer <= 0) { chain.hidden = true; return; }
+      const tier = multiplier >= 1.7 ? '#fff45c' : multiplier >= 1.4 ? '#ff49dc' : '#33f2ff';
+      chain.hidden = false;
+      chain.dataset.tier = multiplier >= 1.7 ? 'high' : multiplier >= 1.4 ? 'mid' : 'low';
+      chain.style.setProperty('--chain-color', tier);
+      label.textContent = 'ECO - RUTA ' + String(kills).padStart(2, '0') + ' - x' + multiplier.toFixed(2).replace('.', ',');
+      fill.style.width = Math.max(0, Math.min(100, timer / 3.2 * 100)) + '%';
+    },
+    updateHUD() {
+      const st = state;
+      animateScoreDisplay(st.score || 0);
+      byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+      byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
+      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'NORMAL';
+      const lives = byId('hud-lives');
+      lives.innerHTML = '';
+      for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
+        const pip = document.createElement('i');
+        pip.className = 'life-pip' + (i >= st.lives ? ' off' : '');
+        lives.appendChild(pip);
+      }
+      byId('hud-shield').textContent = 'ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
+      byId('hud-scrap').textContent = 'CHATARRA ' + format(NK.save.data.scrap);
+      this.updateDodge();
+      byId('buffs').innerHTML = Object.entries(st.buffs || {}).filter((entry) => entry[1] > 0).map((entry) => {
+        const def = NK.POWERUPS[entry[0]] || {};
+        const rank = st.buffRanks && st.buffRanks[entry[0]] || 0;
+        const name = entry[0] === 'triple' && rank >= 2 ? 'QUINTUPLE' :
+          entry[0] === 'drone' && rank >= 2 ? 'ENJAMBRE' :
+          entry[0] === 'prism' && rank >= 2 ? 'PRISMA AMPLIO' :
+          entry[0] === 'pierce' && rank >= 2 ? 'PERFORANTE II' :
+          entry[0] === 'chain' && rank >= 2 ? 'CADENA AMPLIADA' :
+          entry[0] === 'mirror' && rank >= 2 ? 'ESPEJO FRACTAL' :
+          entry[0] === 'overdrive' && rank >= 2 ? 'SOBRECARGA DE FORJA' :
+          entry[0] === 'echo' && rank >= 2 ? 'ECO EN FASE' :
+          entry[0] === 'mycelium' && rank >= 2 ? 'RED MICELAR' :
+          entry[0] === 'mucus' && rank >= 2 ? 'VELO REFORZADO' :
+          entry[0] === 'decoy' && rank >= 2 ? 'ECO DOBLE' :
+          entry[0] === 'branchia' && rank >= 2 ? 'IMPULSO BRANQUIAL II' :
+          entry[0] === 'thread' && rank >= 2 ? 'TELARANA VIVA' :
+          entry[0] === 'nacre' && rank >= 2 ? 'NACAR FRACTAL' :
+          entry[0] === 'sentry' && rank >= 2 ? 'VIGIA EN FASE' :
+          entry[0] === 'brood' && rank >= 2 ? 'ECLOSION RAPIDA' :
+          entry[0] === 'synapse' && rank >= 2 ? 'RECICLAJE SINAPTICO II' : (def.name || entry[0]);
+        return '<span class="buff-chip">' + escapeHtml(name) + ' - ' + Math.ceil(entry[1]) + 's</span>';
+      }).join('');
+    },
+    updateDodge() {
+      const dodge = byId('dodge-button');
+      const ready = Math.max(0, state.dodgeCooldown || 0);
+      dodge.classList.toggle('cooling', ready > 0);
+      dodge.style.setProperty('--cooldown', Math.min(100, ready / 2.7 * 100) + '%');
+      dodge.setAttribute('aria-label', ready > 0 ? 'Descarga de presion: ' + ready.toFixed(1) + ' segundos' : 'Descarga de presion disponible');
+    },
+    updateThreat() {
+      const index = Math.min(state.nodeIndex || 0, NK.BOSSES.length - 1);
+      const threshold = NK.director.thresholdFor(index);
+      const current = Math.max(0, state.threat || 0);
+      byId('threat-fill').style.width = Math.min(100, current / threshold * 100) + '%';
+      byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
+    },
+    hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    showBossBar(boss) { byId('boss-hud').hidden = false; this.updateBossBar(boss); },
+    showMiniBossBar(mini) { byId('boss-hud').hidden = false; this.updateMiniBossBar(mini); },
+    updateMiniBossBar(mini) {
+      if (!mini) return;
+      byId('boss-name').textContent = 'GUARDIAN - ' + mini.def.name;
+      byId('boss-phase').textContent = 'PATRON DE CAMARA';
+      byId('boss-fill').style.width = Math.max(0, mini.hp / mini.maxHp * 100) + '%';
+      byId('boss-fill').style.background = mini.def.color;
+    },
+    hideBossBar() { byId('boss-hud').hidden = true; },
+    updateBossBar(boss) {
+      if (!boss) return;
+      byId('boss-fill').style.background = '';
+      byId('boss-name').textContent = 'NODO ' + pad2(boss.def.id) + ' - ' + boss.def.name;
+      byId('boss-phase').textContent = 'FASE ' + boss.phase + '/' + boss.phases;
+      byId('boss-fill').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
+    },
+    showBossIntro(def) {
+      this.hideBossIntro();
+      const node = document.createElement('div');
+      node.className = 'boss-intro';
+      node.innerHTML = '<span>NODO ' + pad2(def.id) + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(def.intro) + '</p>';
+      document.body.appendChild(node);
+      window.setTimeout(() => node.classList.add('visible'), 20);
+      window.setTimeout(() => { if (node.isConnected) node.classList.remove('visible'); }, 2550);
+      window.setTimeout(() => node.remove(), 3000);
+    },
+    hideBossIntro() { document.querySelectorAll('.boss-intro').forEach((node) => node.remove()); },
+    showBanner(text) {
+      const el = byId('banner');
+      el.textContent = text;
+      el.classList.add('show');
+      window.clearTimeout(bannerTimer);
+      bannerTimer = window.setTimeout(() => el.classList.remove('show'), 1800);
+    },
+    showToast(text, type) {
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + (type || '');
+      toast.textContent = text;
+      byId('toasts').appendChild(toast);
+      window.setTimeout(() => toast.remove(), 3900);
+    },
+    refreshWorld() { buildBackground(); },
+    showGameOver(run) { overlay.hidden = false; renderScreen('over', run); },
+    showWin(run) { overlay.hidden = false; renderScreen('win', run); },
+    showRouteChoice(route) { overlay.hidden = false; ui.showHUD(false); renderScreen('route', route); },
+    refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
+  };
+  NK.ui = ui;
+
+  function setSetting(key, value) {
+    NK.save.saveSetting(key, value);
+    renderScreen(activeTab);
+  }
+
+  function drawHangarPreview() {
+    const preview = panel.querySelector('.ship-preview');
+    if (!preview) return;
+    const ship = NK.SHIPS[NK.save.data.settings.ship] || NK.SHIPS.vega;
+    const paint = NK.SCRAP_PAINTS[NK.save.data.settings.paint] || NK.SCRAP_PAINTS.standard;
+    const c = preview.getContext('2d');
+    if (!c) return;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, preview.width, preview.height);
+    c.fillStyle = '#0d1421'; c.fillRect(0, 0, preview.width, preview.height);
+    c.strokeStyle = '#273449'; c.lineWidth = 1;
+    for (let y = 14; y < preview.height; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(preview.width, y); c.stroke(); }
+    c.globalAlpha = .45; c.fillStyle = paint.color;
+    c.fillRect(18, 19, 3, 3); c.fillRect(205, 39, 3, 3); c.fillRect(45, 82, 2, 2); c.globalAlpha = 1;
+    c.strokeStyle = paint.color2; c.globalAlpha = .55; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(preview.width / 2, 58, 61, 25, 0, .15, Math.PI * 1.8); c.stroke(); c.globalAlpha = 1;
+    drawShip(preview.width / 2, 57, 25, paint.color, paint.color2, 0, ship.scale || 1, ship.key, c);
+    c.fillStyle = paint.color; c.globalAlpha = .7;
+    c.fillRect(preview.width / 2 - 3, 91, 2, 8); c.fillRect(preview.width / 2 + 1, 91, 2, 8);
+    c.globalAlpha = 1;
+  }
+
+  function menuMarkup() {
+    const save = NK.save.data;
+    const shipKey = save.settings.ship;
+    const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
+    const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
+    const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.normal;
+    const record = NK.save.record(diff.key);
+    const shipButtons = NK.SHIP_ORDER.map((key) => {
+      const def = NK.SHIPS[key];
+      const unlocked = NK.save.hasShip(key);
+      return '<button class="ship-pick' + (key === shipKey ? ' active' : '') + '" data-ship="' + key + '" ' + (unlocked ? '' : 'disabled title="Desbloquea esta nave en el Nodo indicado"') + '>' + (unlocked ? escapeHtml(def.name) : '---') + '</button>';
+    }).join('');
+    const stats = ship.stats || [3, 3, 3];
+    const ownedPaints = Object.keys(NK.SCRAP_PAINTS).filter((key) => save.paints.includes(key));
+    const paintButtons = ownedPaints.map((key) => {
+      const def = NK.SCRAP_PAINTS[key], selected = key === save.settings.paint;
+      return '<button class="paint-swatch' + (selected ? ' active' : '') + '" data-equip-paint="' + key + '" title="' + escapeHtml(def.name) + '" aria-label="Usar acabado ' + escapeHtml(def.name) + '" style="--paint-main:' + def.color + ';--paint-shadow:' + def.color2 + '"><i></i></button>';
+    }).join('');
+    const scoreArchive = save.stats.scoreArchive || 0;
+    const nextScorePaint = Object.keys(NK.SCRAP_PAINTS).map((key) => ({ key, ...NK.SCRAP_PAINTS[key] })).filter((entry) => entry.scoreGate && !save.paints.includes(entry.key)).sort((a, b) => a.scoreGate - b.scoreGate)[0];
+    const scoreProgress = nextScorePaint ? Math.min(100, scoreArchive / nextScorePaint.scoreGate * 100) : 100;
+    const scoreUnlockHint = !nextScorePaint
+      ? 'Todas las impresiones de ECO recuperadas'
+      : nextScorePaint.requiresBoss && !save.bosses.includes(nextScorePaint.requiresBoss) && scoreArchive >= nextScorePaint.scoreGate
+        ? 'Registro completo - estabiliza la senal al derrotar el Nodo ' + pad2(nextScorePaint.requiresBoss)
+        : 'Siguiente impresion: ' + format(nextScorePaint.scoreGate) + ' puntos';
+    return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
+      '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
+      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(paint.name) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div></div>' +
+      '<div class="settings-card"><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
+      '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(paint.name) + '</span><h3>Tu nave en el Sector 5</h3><p>El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div></div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
+      '<div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div>' +
+      '<div class="action-row"><button class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
+  }
+
+  function workshopMarkup() {
+    const save = NK.save.data;
+    const modules = NK.BOSS_MODULES.map((key) => {
+      const def = NK.POWERUPS[key];
+      const known = NK.save.hasBlueprint(key);
+      const built = NK.save.hasModule(key);
+      const canBuy = known && !built && save.scrap >= (def.cost || 999);
+      const action = built ? '<span class="status-label done">EQUIPADO</span>' : !known ? '<span class="status-label locked">PLANO SIN RECUPERAR</span>' : '<button class="secondary-button small-button" data-fabricate="' + key + '" ' + (canBuy ? '' : 'disabled') + '>Fabricar</button>';
+      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + (known && !built ? format(def.cost) + ' chatarra' : '') + '</span>' + action + '</div>';
+    }).join('');
+    const upgrades = Object.keys(NK.SCRAP_UPGRADES).map((key) => {
+      const def = NK.SCRAP_UPGRADES[key], level = save.upgrades[key] || 0, cost = def.costs[level];
+      const action = cost === undefined ? '<span class="status-label done">COMPLETO - ' + level + '/' + def.costs.length + '</span>' : '<button class="secondary-button small-button" data-scrap-upgrade="' + key + '" ' + (save.scrap >= cost ? '' : 'disabled') + '>Mejorar</button>';
+      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + ' - ' + level + '/' + def.costs.length + '</h3><p>' + escapeHtml(def.desc) + ' - ' + escapeHtml(def.effect) + '</p></div><span class="module-cost">' + (cost === undefined ? 'MAX.' : format(cost) + ' chatarra') + '</span>' + action + '</div>';
+    }).join('');
+    const kits = Object.keys(NK.SCRAP_KITS).map((key) => {
+      const def = NK.SCRAP_KITS[key], count = save.kits[key] || 0, selected = save.settings.kit === key;
+      const action = count ? '<button class="secondary-button small-button" data-equip-kit="' + key + '">' + (selected ? 'Preparado' : 'Preparar') + ' - ' + count + '</button>' : '<button class="secondary-button small-button" data-buy-kit="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Imprimir</button>';
+      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + (count ? 'STOCK ' + count : format(def.cost) + ' chatarra') + '</span>' + action + '</div>';
+    }).join('');
+    const paints = Object.keys(NK.SCRAP_PAINTS).map((key) => {
+      const def = NK.SCRAP_PAINTS[key], owned = save.paints.includes(key), selected = save.settings.paint === key;
+      const action = owned ? '<button class="secondary-button small-button" data-equip-paint="' + key + '">' + (selected ? 'En uso' : 'Equipar') + '</button>' : def.scoreGate ? '<span class="status-label locked">REGISTRO DE VUELO</span>' : '<button class="secondary-button small-button" data-buy-paint="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Recuperar</button>';
+      const costLabel = owned ? 'RECUPERADA' : def.scoreGate ? format(def.scoreGate) + ' puntos' : format(def.cost) + ' chatarra';
+      return '<div class="module-row"><div><h3><i class="paint-chip" style="--paint:' + def.color + '"></i>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + costLabel + '</span>' + action + '</div>';
+    }).join('');
+    const logs = NK.ECO_LOGS.map((log) => {
+      const owned = save.loreLogs.includes(log.key);
+      const available = !log.requiresBoss || save.bosses.includes(log.requiresBoss);
+      const note = owned ? escapeHtml(log.text) : available ? 'Fragmento de registro de ECO, recuperable desde la chatarra de la camara.' : 'La senal esta cifrada. Derrota el Nodo ' + log.requiresBoss + ' para recuperarla.';
+      return '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + note + '</p></div><span class="module-cost">' + (owned ? 'LEIDO' : available ? format(log.cost) + ' chatarra' : 'BLOQUEADO') + '</span>' + (owned ? '<span class="status-label done">ARCHIVADO</span>' : !available ? '<span class="status-label locked">SIN SENAL</span>' : '<button class="secondary-button small-button" data-buy-log="' + log.key + '" ' + (save.scrap >= log.cost ? '' : 'disabled') + '>Recuperar</button>') + '</div>';
+    }).join('');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Taller de ECO</h2><p>Planos, mejoras de hangar, preparativos y piezas de memoria recuperadas.</p></div><span class="tag">' + format(save.scrap) + ' CHATARRA</span></div><h3 class="workshop-section">PLANOS DE NODO</h3>' + (modules || '<div class="empty-state">Aun no hay modulos registrados en el Taller.</div>') + '<h3 class="workshop-section">MEJORAS PERMANENTES - EXCEPTO EN PROTOCOLO CERO</h3>' + upgrades + '<h3 class="workshop-section">PREPARATIVOS DE UNA INCURSION - NO DISPONIBLES EN CERO</h3><div class="control-note">Preparacion actual: ' + (save.settings.kit === 'none' ? 'ninguna' : escapeHtml(NK.SCRAP_KITS[save.settings.kit].name)) + '. Los kits solo se consumen al iniciar una incursion compatible.</div>' + kits + '<h3 class="workshop-section">PINTURAS DE CASCO</h3>' + paints + '<h3 class="workshop-section">REGISTROS PERDIDOS DE ECO</h3>' + logs;
+  }
+
+  function codexMarkup() {
+    const unlocked = new Set(NK.save.data.codex);
+    const rows = NK.BOSSES.map((boss) => {
+      const known = unlocked.has(boss.id);
+      const weakPoint = NK.BOSS_WEAKPOINTS[boss.id];
+      const weakCopy = weakPoint ? '<div class="control-note"><b>PUNTO DEBIL - ' + escapeHtml(weakPoint.name) + '</b><br>' + escapeHtml(weakPoint.desc) + (weakPoint.effect ? '<br>PIEZA ROTA - ' + escapeHtml(weakPoint.effect) : '') + '</div>' : '';
+      const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta esta registrada. Neutraliza este organo para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
+      const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']].map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-pose="' + pose[0] + '" aria-label="' + escapeHtml(boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>').join('');
+      return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
+    }).join('');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div><div class="boss-codex-grid">' + rows + '</div>';
+  }
+
+  let bossCodexFrame = 0;
+  function animateBossCodex() {
+    if (bossCodexFrame) cancelAnimationFrame(bossCodexFrame);
+    const canvases = panel.querySelectorAll('.boss-preview-canvas');
+    if (!canvases.length) { bossCodexFrame = 0; return; }
+    const now = performance.now() / 1000;
+    canvases.forEach((portrait) => {
+      const def = NK.BOSSES[Number(portrait.dataset.bossPreview) - 1];
+      if (!def) return;
+      const c = portrait.getContext('2d');
+      const pose = portrait.dataset.pose;
+      const t = now + def.id * .37;
+      const cycle = (t % 3.6) / 3.6;
+      const dying = pose === 'colapso' ? Math.max(.02, NK.BOSS_DEFEAT_DELAY * (1 - cycle)) : 0;
+      c.imageSmoothingEnabled = false;
+      c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
+      const radius = 27;
+      const boss = {
+        def, x: portrait.width / 2 + Math.sin(t * .8) * 1.4,
+        y: 48 + Math.sin(t * .8) * 1.1, r: radius, scale: .25,
+        t, hp: pose === 'herida' || pose === 'quiebre' || pose === 'colapso' ? def.hp * .48 : def.hp,
+        maxHp: def.hp, phase: cycle > .55 ? Math.min(def.phases, 2) : 1,
+        phases: def.phases, flash: pose === 'herida' && cycle > .54 ? .045 : 0,
+        spritePose: pose === 'latido' ? 'idle' : pose === 'herida' ? 'damaged' : pose === 'quiebre' ? (cycle < .56 ? 'warning' : 'attack') : 'collapse',
+        tellTimer: pose === 'quiebre' && cycle < .56 ? .95 * (1 - cycle / .56) : 0,
+        tellDuration: .95,
+        tellSpec: pose === 'quiebre' && cycle < .56 ? { type: 'signature' } : null,
+        spriteAttackTimer: pose === 'quiebre' && cycle >= .56 ? .48 * (1 - (cycle - .56) / .44) : 0,
+        spriteAttackDuration: .48,
+        dying, transition: 0,
+      };
+      c.save(); c.translate(0, 3); drawBoss(boss, c); c.restore();
+      if (pose === 'latido') {
+        // Un pulso lento conserva el reposo sin suplantar la senal de ataque.
+        const pulse = (t * .42) % 1;
+        const p = def.palette || {};
+        c.save(); c.globalAlpha = .4 - pulse * .22; c.strokeStyle = p.accent || '#78d8c2'; c.lineWidth = 2;
+        c.beginPath(); c.arc(portrait.width / 2, 48, radius + 5 + pulse * 7, 0, Math.PI * 2); c.stroke(); c.restore();
+      }
+    });
+    bossCodexFrame = requestAnimationFrame(animateBossCodex);
+  }
+
+  function enemySpriteSvg(type) {
+    return '<canvas class="bestiary-atlas-preview" width="72" height="72" data-enemy-sprite="' + escapeHtml(type) + '" aria-label="Sprite de ' + escapeHtml((NK.ENEMY_TYPES[type] || {}).name || type) + '"></canvas>';
+  }
+
+  function bestiaryMarkup() {
+    const roles = {
+      grunt: 'Cria de respuesta: se coordina en bandadas para empujarte hacia los organos de tiro.',
+      shooter: 'Polipo sensor: abre el nucleo, fija una ruta y dispara una salva tras un aviso breve.',
+      weaver: 'Tejedor de membranas: serpentea por el campo y corta trayectorias.',
+      kamikaze: 'Linfocito de choque: marca tu posicion y se lanza contra ese punto.',
+      tank: 'Blindado de contencion: lento y acorazado; suelta una salva cuando abre las placas.',
+      cyst: 'Quiste de esporas: se ancla, se hincha y suelta una corona radial si no lo interrumpes.',
+      needle: 'Aguja de intercepcion: dibuja el carril de una embestida y atraviesa la posicion que marco.',
+      mantle: 'Manto nacarado: se repliega para reunir una salva radial lenta. Su capa inspira el velo y las placas de nacar de ECO.',
+      mimic: 'Mimica: copia la firma de vuelo del invasor y apunta al ultimo lugar donde lo vio. Su tejido produce senuelos y pasos falsos.',
+      valve: 'Valvula branquial: carga presion antes de abrir una descarga en abanico. ECO recupera su impulso y la tecnica de abrir corredores.',
+      lens: 'Lente Vigia: fija una trayectoria visible y la corrige antes de disparar una rafaga precisa. Deja una sonda de punteria.',
+      ootheca: 'Ooteca: permanece anclada y libera crias de respuesta si no la destruyes. ECO invierte parte de esa senal con larvas aliadas.',
+      recycler: 'Reciclador: tritura restos y los expulsa en una corona lenta. Su residuo conductor carga pulsos sinapticos.',
+    };
+    const cards = Object.keys(NK.ENEMY_TYPES).map((key) => {
+      const enemy = NK.ENEMY_TYPES[key];
+      return '<article class="bestiary-card"><div class="bestiary-model">' + enemySpriteSvg(key) + '<span>NODO DE DEFENSA</span></div><div class="bestiary-copy"><span class="eyebrow">FIRMA ' + escapeHtml(enemy.key.toUpperCase()) + '</span><h3>' + escapeHtml(enemy.name) + '</h3><p>' + escapeHtml(roles[key]) + '</p><div class="bestiary-stats"><span>BLINDAJE ' + enemy.hp + '</span><span>AMENAZA +' + enemy.threat + '</span><span>DESDE NODO ' + pad2(enemy.unlockNode + 1) + '</span></div></div></article>';
+    }).join('');
+    const affinityNames = { mantle: 'MANTO NACARADO', mimic: 'MIMICA', valve: 'VALVULA BRANQUIAL', weaver: 'TEJEDOR', lens: 'LENTE VIGIA', ootheca: 'OOTECA', recycler: 'RECICLADOR' };
+    const organs = NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).map((key) => {
+      const power = NK.POWERUPS[key];
+      return '<div class="module-row organ-power-row"><div><h3>' + escapeHtml(power.name) + '</h3><p>' + escapeHtml(power.desc) + '</p></div><span class="module-cost">NODO ' + pad2(power.unlockNode) + '</span><span class="status-label done">' + escapeHtml(affinityNames[power.affinity] || 'ORGANO') + '</span></div>';
+    }).join('');
+    const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Organos de defensa y firmas que ECO puede reimprimir durante la incursion.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Los poderes especiales solo caen de la firma de KRAKEN que los origino. Los temporales evolucionan al repetirse; los pulsos instantaneos conservan su efecto unico.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos durante una misma incursion. ECO los sincroniza una vez y eleva sus evoluciones sin reiniciar sus contadores.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+  }
+
+  let bestiarySpriteFrame = 0;
+  function animateBestiarySprites() {
+    if (bestiarySpriteFrame) cancelAnimationFrame(bestiarySpriteFrame);
+    const canvases = panel.querySelectorAll('.bestiary-atlas-preview');
+    if (!canvases.length) { bestiarySpriteFrame = 0; return; }
+    const now = performance.now() / 1000;
+    canvases.forEach((preview) => {
+      const type = preview.dataset.enemySprite, mapping = ENEMY_ATLAS_ROWS[type];
+      const c = preview.getContext('2d'); c.clearRect(0, 0, preview.width, preview.height);
+      if (!mapping) return;
+      c.fillStyle = '#111728'; c.fillRect(0, 0, preview.width, preview.height);
+      const frame = Math.floor(now * 2.2) % 2;
+      drawAtlasCell(c, SPRITE_ATLASES[mapping[0]], 4, mapping[0] === 'special' ? 5 : 4, frame, mapping[1], 4, 4, 64, 64);
+    });
+    bestiarySpriteFrame = requestAnimationFrame(animateBestiarySprites);
+  }
+
+  function encounterPortraits(kind, key, labels) {
+    return '<div class="boss-codex-portraits">' + labels.map((label, index) => '<div><canvas class="encounter-preview-canvas" width="72" height="64" data-encounter-kind="' + kind + '" data-encounter-key="' + key + '" data-encounter-pose="' + index + '" aria-label="' + escapeHtml(key + ' - ' + label) + '"></canvas><small>' + label + '</small></div>').join('') + '</div>';
+  }
+
+  function encountersMarkup() {
+    const knownMinis = new Set(NK.save.data.minibosses || []);
+    const knownEchoes = new Set(NK.save.data.echoes || []);
+    const miniRows = NK.MINIBOSSES.map((def) => {
+      const known = knownMinis.has(def.key);
+      const copy = known
+        ? '<h3>' + escapeHtml(def.name + ' - ' + def.title) + '</h3><p>' + escapeHtml(def.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(def.memory) + '</p><div class="control-note">SENAL - ' + escapeHtml(def.tell) + '<br>ANTES DEL NODO ' + pad2(def.targetBoss) + ' - RECOMPENSA: 55 CHATARRA Y RAFAGA</div>'
+        : '<h3>' + escapeHtml(def.name) + ' - GUARDIAN SIN LEER</h3><p>La silueta esta en el registro de camara. Alcanza el 58% de amenaza del sector y despeja la oleada para encontrarlo antes del Nodo ' + pad2(def.targetBoss) + '.</p><div class="control-note">PATRON REGISTRADO - NEUTRALIZA EL ORGANO PARA RECUPERAR SU LORE</div>';
+      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('mini', def.key, ['LATIDO', 'AVISO', 'DESCARGA', 'COLAPSO']) + '<span>GUARDIAN - ANTES DEL NODO ' + pad2(def.targetBoss) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
+    }).join('');
+    const echoRows = NK.ECHO_RECORDS.map((record) => {
+      const known = knownEchoes.has(record.key);
+      const copy = known
+        ? '<h3>' + escapeHtml(record.name + ' - ' + record.title) + '</h3><p>' + escapeHtml(record.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(record.memory) + '</p><div class="control-note">REIMPRESION BREVE - DESPUES DEL NODO ' + pad2(record.node) + ' - SOLO CON UNA DERIVA PREVIA GUARDADA</div>'
+        : '<h3>' + escapeHtml(record.name.toUpperCase()) + ' - ECO SIN REIMPRESION</h3><p>La camara no conserva todavia una trayectoria anterior. Completa una incursion y vuelve: ECO reproducira una secuencia de movimiento guardada en este dispositivo.</p><div class="control-note">SENAL PREVISTA - DESPUES DEL NODO ' + pad2(record.node) + '</div>';
+      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('echo', record.key, ['DERIVA', 'SALVA', 'RUIDO', 'DISOLUCION']) + '<span>REIMPRESION - NODO ' + pad2(record.node) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REIMPRESO' : 'SIN SENAL') + '</span></article>';
+    }).join('');
+    const found = knownMinis.size + knownEchoes.size;
+    return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Cinco organos tutelares anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni dano, una trayectoria de una incursion anterior. Cada ficha conserva el retrato, la senal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
+  }
+
+  let encounterCodexFrame = 0;
+  function animateEncounterCodex() {
+    if (encounterCodexFrame) cancelAnimationFrame(encounterCodexFrame);
+    const canvases = panel.querySelectorAll('.encounter-preview-canvas');
+    if (!canvases.length) { encounterCodexFrame = 0; return; }
+    const now = performance.now() / 1000;
+    canvases.forEach((portrait) => {
+      const c = portrait.getContext('2d');
+      const kind = portrait.dataset.encounterKind, key = portrait.dataset.encounterKey;
+      const pose = Number(portrait.dataset.encounterPose), t = now + pose * .61 + key.length * .2;
+      c.imageSmoothingEnabled = false; c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
+      if (kind === 'mini') {
+        const def = NK.MINIBOSSES.find((entry) => entry.key === key);
+        if (!def) return;
+        const collapse = pose === 3 ? Math.max(.18, .82 - ((t % 2.8) / 2.8) * .64) : 1;
+        c.save(); c.translate(36, 29 + Math.sin(t * 2.4) * 1.5); c.globalAlpha = collapse;
+        drawPixelEnemy(c, def.sprite, 18, def.color, pose === 2 && Math.sin(t * 16) > .75, Math.floor(t * 6));
+        c.globalAlpha = .7; c.strokeStyle = def.color; c.lineWidth = 1.5;
+        if (pose === 1) { c.setLineDash([3, 4]); c.beginPath(); c.arc(0, 0, 23 + Math.sin(t * 4) * 2, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
+        else if (pose === 2) { c.beginPath(); c.arc(0, 0, 25 + (t % 1) * 8, 0, Math.PI * 2); c.stroke(); }
+        else if (pose === 3) { c.fillRect(-24, -18, 3, 3); c.fillRect(19, 10, 3, 3); c.fillRect(-8, 23, 2, 2); }
+        else { c.beginPath(); c.arc(0, 0, 21 + Math.sin(t * 3) * 2, 0, Math.PI * 2); c.stroke(); }
+        c.restore();
+      } else {
+        const record = NK.ECHO_RECORDS.find((entry) => entry.key === key);
+        if (!record) return;
+        const alpha = pose === 3 ? .2 + .42 * (1 + Math.sin(t * 6)) : .62;
+        c.save(); c.translate(36 + Math.sin(t * 1.4) * 2, 30 + Math.sin(t * 2.2) * 2); c.globalAlpha = alpha;
+        c.fillStyle = record.key === 'last-signal' ? '#d19a62' : '#78d8c2';
+        c.fillRect(-2, -13, 4, 4); c.fillRect(-6, -8, 12, 4); c.fillRect(-10, -3, 5, 4); c.fillRect(5, -3, 5, 4); c.fillRect(-4, 1, 8, 4); c.fillRect(-2, 6, 4, 3);
+        if (pose === 1) { c.fillRect(-1, -22, 2, 6); c.fillRect(-5, -27, 2, 4); c.fillRect(3, -26, 2, 4); }
+        c.globalAlpha *= .55; c.strokeStyle = c.fillStyle; c.setLineDash([2, 4]); c.beginPath(); c.arc(0, 0, 20 + Math.sin(t * 5) * 3, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        if (pose === 2 || pose === 3) { c.fillRect(-25, -18, 3, 2); c.fillRect(20, 12, 2, 2); c.fillRect(-12, 22, 2, 2); }
+        c.restore();
+      }
+    });
+    encounterCodexFrame = requestAnimationFrame(animateEncounterCodex);
+  }
+
+  function archiveMarkup() {
+    const save = NK.save.data;
+    const rows = NK.DIFF_ORDER.map((key) => {
+      const rec = NK.save.record(key);
+      return '<div class="module-row"><div><h3>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</h3><p>Mejor incursion - Nodo ' + pad2(rec.bestNode) + ' - Ciclo ' + pad2(rec.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(rec.bestScore) + '</strong></div>';
+    }).join('');
+    const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div><span class="status-label done">REGISTRO ECO</span></div>').join('');
+    const milestones = NK.MILESTONES.map((entry) => {
+      const known = save.milestones.includes(entry.key);
+      const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' - ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' - ' + NK.SCRAP_PAINTS[entry.paint].name + ' - cicatriz permanente en la camara' : 'DERROTA EL NODO ' + pad2(entry.node) + ' PARA RECUPERAR EL PAQUETE';
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'HITO SIN REGISTRO - NODO ' + pad2(entry.node)) + '</h3><p>' + (known ? escapeHtml(entry.text) : 'ECO aun no ha estabilizado esta memoria.') + '</p><span class="milestone-reward">' + escapeHtml(reward) + '</span></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'RECUPERADO' : 'PENDIENTE') + '</span></div>';
+    }).join('');
+    const leviathanMemories = NK.LEVIATHAN_MEMORIES.map((entry) => {
+      const known = save.leviathanMemories.includes(entry.key);
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'LECTURA SIN REGISTRO') + '</h3><p>' + (known ? escapeHtml(entry.lore) : 'Derrota al LEVIATAN para archivar como respondio a tus rutas y a los organos que abriste.') + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'VELADO') + '</span></div>';
+    }).join('');
+    const endings = Object.keys(NK.ENDINGS).map((key) => {
+      const ending = NK.ENDINGS[key], known = save.endings.includes(key);
+      const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
+    }).join('');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
+  }
+
+  function tutorialMarkup() {
+    const scenes = {
+      flight: '<svg viewBox="0 0 220 82" role="img" aria-label="Una nave se mueve y dispara"><path d="M12 65h196" stroke="#30364a" stroke-width="2"/><path d="M33 18h4m38 12h4m93-13h4m20 35h4" stroke="#78869a" stroke-width="3"/><g class="tutorial-shot"><path d="M110 40v-17" stroke="#e8e2d2" stroke-width="3"/><path d="M105 26l5-7 5 7" fill="#d19a62"/></g><g class="tutorial-ship"><path d="M110 47l12 20h-7l-5-5-5 5h-7z" fill="#d19a62" stroke="#e8e2d2" stroke-width="2"/><rect x="108" y="55" width="4" height="6" fill="#78d8c2"/></g><text x="14" y="76" fill="#9ca9b4" font-size="7">A / D O FLECHAS - ESPACIO / Z</text></svg>',
+      dash: '<svg viewBox="0 0 220 82" role="img" aria-label="La nave evade y despeja un corredor"><path d="M22 18l18 7m-18 6l18 7m140-25l18 7m-18 6l18 7" stroke="#c66c68" stroke-width="3"/><circle class="tutorial-pulse" cx="111" cy="45" r="25" fill="none" stroke="#78d8c2" stroke-width="2"/><g class="tutorial-afterimage"><path d="M78 40l10 18h-6l-4-4-4 4h-6z" fill="#78869a" opacity=".55"/></g><g class="tutorial-dashship"><path d="M119 35l10 18h-6l-4-4-4 4h-6z" fill="#e8e2d2" stroke="#d19a62" stroke-width="2"/></g><text x="14" y="76" fill="#9ca9b4" font-size="7">ESPACIO x2 - RECARGA BREVE</text></svg>',
+      threat: '<svg viewBox="0 0 220 82" role="img" aria-label="La Amenaza llama a un jefe y deja un carril libre"><rect x="18" y="16" width="184" height="8" fill="#283044" stroke="#384154"/><rect class="tutorial-threat-fill" x="19" y="17" width="130" height="6" fill="#78d8c2"/><text x="18" y="34" fill="#9ca9b4" font-size="7">AMENAZA - NO ES SCORE</text><path d="M73 42v26m74-26v26" stroke="#c66c68" stroke-width="8" opacity=".75"/><path d="M108 42v26" stroke="#78d8c2" stroke-width="2" stroke-dasharray="3 4"/><path class="tutorial-scan" d="M108 39v31" stroke="#e8e2d2" stroke-width="2"/><text x="84" y="78" fill="#78d8c2" font-size="7">SALIDA</text></svg>',
+      powers: '<svg viewBox="0 0 220 82" role="img" aria-label="Dos poderes se combinan y evolucionan"><g class="tutorial-pickup pickup-a"><rect x="64" y="16" width="24" height="24" fill="#d19a62" stroke="#e8e2d2"/><text x="72" y="32" fill="#111728" font-size="12">R</text></g><g class="tutorial-pickup pickup-b"><rect x="132" y="16" width="24" height="24" fill="#a84e58" stroke="#e8e2d2"/><text x="139" y="32" fill="#e8e2d2" font-size="12">3</text></g><path class="tutorial-link" d="M87 48h46" stroke="#78d8c2" stroke-width="3" stroke-dasharray="4 4"/><circle class="tutorial-core" cx="110" cy="60" r="9" fill="#78d8c2"/><text x="78" y="78" fill="#9ca9b4" font-size="7">DUPLICADOS - EVOLUCIONES - SINERGIAS</text></svg>',
+      route: '<svg viewBox="0 0 220 82" role="img" aria-label="Dos rutas se abren hacia distintos Nodos"><path d="M108 68V44L62 17m46 27l48-27" fill="none" stroke="#78869a" stroke-width="3"/><path class="tutorial-branch-safe" d="M108 68V44L62 17" fill="none" stroke="#78d8c2" stroke-width="3"/><path class="tutorial-branch-risk" d="M108 68l0-24 48-27" fill="none" stroke="#c66c68" stroke-width="3"/><circle cx="62" cy="17" r="7" fill="#78d8c2"/><circle cx="156" cy="17" r="7" fill="#c66c68"/><rect class="tutorial-memory" x="100" y="58" width="16" height="10" fill="#d19a62"/><text x="25" y="34" fill="#9ca9b4" font-size="7">PROTEGIDA</text><text x="153" y="34" fill="#9ca9b4" font-size="7">PRESION</text><text x="68" y="78" fill="#9ca9b4" font-size="7">NODOS - ARCHIVO - FINALES</text></svg>',
+    };
+    const cards = [
+      ['01', 'Pilota y dispara', 'Muevete con WASD o las flechas. Manten ESPACIO o Z para disparar. En movil, arrastra la nave y dispara tocando.', 'flight'],
+      ['02', 'Abre un corredor', 'Pulsa ESPACIO dos veces seguidas para la evasion de ECO. El pulso despeja balas cercanas; tiene una recarga corta.', 'dash'],
+      ['03', 'Lee las senales', 'La AMENAZA llama a los Nodos; el SCORE solo cuenta puntos. Antes de un ataque, el jefe marca el peligro y deja una salida.', 'threat'],
+      ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la senal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
+      ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presion: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
+    ].map(([number, title, text, scene]) => '<article class="tutorial-card"><span class="tutorial-index">' + number + '</span><div class="tutorial-visual tutorial-visual-' + scene + '">' + scenes[scene] + '</div><div class="tutorial-copy"><h3>' + title + '</h3><p>' + text + '</p></div></article>').join('');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. Puedes volver a esta guia desde el menu cuando quieras.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
+  }
+
+  function tabsMarkup() {
+    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Hangar</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
+  }
+
+  function resultMarkup(kind, run) {
+    const victory = kind === 'win';
+    const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
+    const ending = victory && NK.ENDINGS[data.ending] ? NK.ENDINGS[data.ending] : null;
+    const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed;
+    const rescueCard = rescueAvailable
+      ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
+      : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
+    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursion&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + rescueCard + actionRow;
+  }
+
+  function renderScreen(view, run) {
+    byId('panel-shell').classList.toggle('title-shell', view === 'jugar');
+    overlay.classList.toggle('title-overlay', view === 'jugar');
+    if (view === 'win' || view === 'over') {
+      panel.innerHTML = resultMarkup(view, run);
+      return;
+    }
+    if (view === 'pause') {
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      return;
+    }
+    if (view === 'route') {
+      const gate = run || state.pendingRoute;
+      if (!gate) { panel.innerHTML = ''; return; }
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
+      return;
+    }
+    if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); }
+    if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
+    if (view === 'taller') panel.innerHTML = workshopMarkup();
+    if (view === 'codice') { panel.innerHTML = codexMarkup(); animateBossCodex(); }
+    if (view === 'bestiario') { panel.innerHTML = bestiaryMarkup(); animateBestiarySprites(); }
+    if (view === 'ecos') { panel.innerHTML = encountersMarkup(); animateEncounterCodex(); }
+    if (view === 'archivo') panel.innerHTML = archiveMarkup();
+  }
+
+  function openMenu(tab) {
+    state.mode = 'menu';
+    activeTab = tab || 'jugar';
+    overlay.hidden = false;
+    ui.showHUD(false);
+    ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
+    renderScreen(activeTab);
+  }
+
+  function startRun(options) {
+    const opts = options || {};
+    if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
+    landing.hidden = true;
+    NK.audio.ensure();
+    NK.director.startRun();
+    overlay.hidden = true;
+    ui.showHUD(true);
+    ui.updateHUD(); ui.updateThreat();
+    if (opts.guided) ui.showToast('ECO: la amenaza llama a los Nodos; el score registra tus puntos.', 'memory');
+  }
+
+  function pauseRun() {
+    if (state.mode !== 'playing') return;
+    state.mode = 'paused';
+    overlay.hidden = false;
+    ui.showHUD(false);
+    renderScreen('pause');
+  }
+
+  function resumeRun() {
+    if (state.mode !== 'paused') return;
+    state.mode = 'playing';
+    overlay.hidden = true;
+    ui.showHUD(true);
+  }
+
+  panel.addEventListener('click', (event) => {
+    const route = event.target.closest('[data-route]');
+    if (route) { if (!NK.director.chooseRoute(route.dataset.route)) NK.audio.sfxError(); return; }
+    const tab = event.target.closest('[data-tab]');
+    if (tab) { activeTab = tab.dataset.tab; renderScreen(activeTab); return; }
+    const ship = event.target.closest('[data-ship]');
+    if (ship && NK.save.hasShip(ship.dataset.ship)) { setSetting('ship', ship.dataset.ship); return; }
+    const fab = event.target.closest('[data-fabricate]');
+    if (fab) {
+      if (NK.save.fabricate(fab.dataset.fabricate)) { NK.audio.sfxBuy(); renderScreen(activeTab); }
+      else NK.audio.sfxError();
+      return;
+    }
+    const upgrade = event.target.closest('[data-scrap-upgrade]');
+    if (upgrade) { if (NK.save.buyScrapUpgrade(upgrade.dataset.scrapUpgrade)) { NK.audio.sfxBuy(); renderScreen(activeTab); } else NK.audio.sfxError(); return; }
+    const buyKit = event.target.closest('[data-buy-kit]');
+    if (buyKit) { const key = buyKit.dataset.buyKit; if (NK.save.buyKit(key)) { NK.save.saveSetting('kit', key); NK.audio.sfxBuy(); renderScreen(activeTab); } else NK.audio.sfxError(); return; }
+    const equipKit = event.target.closest('[data-equip-kit]');
+    if (equipKit) { const key = equipKit.dataset.equipKit; NK.save.saveSetting('kit', NK.save.data.settings.kit === key ? 'none' : key); renderScreen(activeTab); return; }
+    const buyPaint = event.target.closest('[data-buy-paint]');
+    if (buyPaint) { const key = buyPaint.dataset.buyPaint; if (NK.save.buyPaint(key)) { NK.save.equipPaint(key); NK.audio.sfxBuy(); renderScreen(activeTab); } else NK.audio.sfxError(); return; }
+    const equipPaint = event.target.closest('[data-equip-paint]');
+    if (equipPaint) { NK.save.equipPaint(equipPaint.dataset.equipPaint); renderScreen(activeTab); return; }
+    const buyLog = event.target.closest('[data-buy-log]');
+    if (buyLog) { if (NK.save.buyLoreLog(buyLog.dataset.buyLog)) { NK.audio.sfxBuy(); renderScreen(activeTab); } else NK.audio.sfxError(); return; }
+    const action = event.target.closest('[data-action]');
+    if (!action) return;
+    switch (action.dataset.action) {
+      case 'start': startRun(); break;
+      case 'start-guided': startRun({ confirmed: true, guided: true }); break;
+      case 'skip-tutorial': startRun({ confirmed: true }); break;
+      case 'resume': resumeRun(); break;
+      case 'rescue': if (NK.director.rescueRun()) { overlay.hidden = true; ui.showHUD(true); } else NK.audio.sfxError(); break;
+      case 'menu': openMenu('jugar'); break;
+      case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
+    }
+  });
+
+  panel.addEventListener('change', (event) => {
+    if (event.target.id === 'difficulty') setSetting('difficulty', event.target.value);
+    if (event.target.id === 'volume') NK.audio.setVolume(event.target.value, true);
+  });
+  panel.addEventListener('input', (event) => {
+    if (event.target.id === 'volume') {
+      NK.audio.setVolume(event.target.value, false);
+      const readout = byId('volume-readout');
+      if (readout) readout.textContent = Math.round(Number(event.target.value) * 100) + '%';
+    }
+  });
+  byId('sound-button').addEventListener('click', () => NK.audio.toggleMute());
+  byId('pause-button').addEventListener('click', pauseRun);
+  byId('dodge-button').addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (state.mode !== 'playing') return;
+    NK.audio.ensure();
+    state.dodgeTap = true;
+  });
+  byId('landing-play').addEventListener('click', startRun);
+  byId('landing-options').addEventListener('click', () => { landing.hidden = true; openMenu('jugar'); });
+  byId('landing-tutorial').addEventListener('click', () => { landing.hidden = true; openMenu('tutorial'); });
+
+  window.addEventListener('keydown', (event) => {
+    const key = event.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
+    if (key === 'Escape' || key === 'KeyP') {
+      if (event.repeat) return;
+      if (state.mode === 'playing') pauseRun();
+      else if (state.mode === 'paused') resumeRun();
+      return;
+    }
+    state.keys[key] = true;
+    if (!event.repeat && key === 'Space' && state.mode === 'playing') {
+      const now = NK.utils.now();
+      if (now - lastSpaceTap <= 285) { state.dodgeTap = true; lastSpaceTap = -Infinity; }
+      else lastSpaceTap = now;
+    }
+    if (state.mode === 'playing' && (key === 'KeyM')) NK.audio.toggleMute();
+    if (!event.repeat && state.mode === 'menu' && key === 'Enter' && activeTab === 'jugar') startRun();
+  });
+  window.addEventListener('keyup', (event) => { state.keys[event.code] = false; });
+  window.addEventListener('blur', () => {
+    state.keys = Object.create(null);
+    state.dodgeTap = false;
+    lastSpaceTap = -Infinity;
+    if (state.mode === 'playing') pauseRun();
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (state.mode !== 'playing') return;
+    NK.audio.ensure();
+    const rect = canvas.getBoundingClientRect();
+    state.touch.active = true;
+    state.touch.x = event.clientX - rect.left;
+    state.touch.y = event.clientY - rect.top;
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!state.touch.active) return;
+    const rect = canvas.getBoundingClientRect();
+    state.touch.x = event.clientX - rect.left;
+    state.touch.y = event.clientY - rect.top;
+  });
+  const releasePointer = () => { state.touch.active = false; };
+  canvas.addEventListener('pointerup', releasePointer);
+  canvas.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('resize', () => NK.canvas.resize());
+
+  let previous = NK.utils.now();
+  let frameFault = false;
+  function frame(now) {
+    // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
+    // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
+    // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
+    window.requestAnimationFrame(frame);
+    if (frameFault) return;
+    const dt = Math.min(.04, Math.max(0, (now - previous) / 1000));
+    previous = now;
+    try {
+      if (state.mode !== 'paused') state.time += dt;
+      if (state.mode === 'playing') {
+        NK.director.update(dt);
+        ui.updateDodge();
+      }
+      drawFrame();
+    } catch (error) {
+      frameFault = true;
+      console.error('La senal de renderizado se interrumpio:', error);
+      if (state.mode === 'playing') pauseRun();
+      ui.showToast('La senal se interrumpio; la partida quedo pausada. Recarga para volver a descender.', 'memory');
+    }
+  }
+
+  NK.save.load();
+  NK.audio.setVolume(NK.save.data.settings.volume, false);
+  NK.canvas.init();
+  ui.syncSoundButton();
+  ui.updateHUD();
+  openMenu('jugar');
+  window.requestAnimationFrame(frame);
+})(window.NK);
+
+
+
+
+
+
+

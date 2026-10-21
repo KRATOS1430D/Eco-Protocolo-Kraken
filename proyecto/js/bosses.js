@@ -1,0 +1,650 @@
+/* ============================================================
+   Eco - Protocolo Kraken
+   Motor de jefes: 10 Nodos, fases, patrones y transiciones.
+   ============================================================ */
+(function (NK) {
+  'use strict';
+
+  const U = NK.utils;
+  const A = NK.audio;
+  const state = NK.state;
+  const BOSS_WEAKPOINTS = {
+    1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
+    2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
+    3: { x: 0, y: -.2, radius: .17, name: 'CAMARA DE PRESION', desc: 'El nucleo caliente queda expuesto entre las placas del taladro.', breakHits: 0 },
+    4: { x: 0, y: 0, radius: .19, name: 'EJE CENTRAL', desc: 'El nucleo queda expuesto cuando las espirales se cruzan.', effect: 'Pierde un brazo de su patron espiral.', breakHits: 4 },
+    5: { x: 0, y: 0, radius: .18, name: 'ANILLO MAGNETICO', desc: 'El campo tractor pulsa alrededor del nucleo.', effect: 'Succion mas corta y un misil menos.', breakHits: 4 },
+    6: { x: -.62, y: 0, radius: .2, name: 'GEMELO IZQUIERDO', desc: 'El nucleo izquierdo alterna su brillo antes del fuego cruzado.', effect: 'El gemelo izquierdo deja de disparar.', breakHits: 4 },
+    7: { x: 0, y: 0, radius: .18, name: 'VENTILA DE FORJA', desc: 'El calor blanco se ve entre las placas frontales.', effect: 'Los anillos pierden tres proyectiles.', breakHits: 5 },
+    8: { x: 0, y: .34, radius: .18, name: 'MANDIBULA', desc: 'La mandibula se abre antes del lanzamiento de misiles.', effect: 'La descarga de persecucion pierde un misil.', breakHits: 5 },
+    9: { x: 0, y: 0, radius: .17, name: 'PUPILA PREDICTIVA', desc: 'La pupila queda expuesta en el centro de los aros.', effect: 'Sus abanicos predictivos pierden dos proyectiles.', breakHits: 5 },
+    10: { x: 0, y: -.05, radius: .18, name: 'NUCLEO DEL MANTO', desc: 'El nucleo aparece debajo de las placas cefalicas.', effect: 'Espirales y anillos pierden una linea de fuego.', breakHits: 6 },
+  };
+  const BOSS_SIGNATURES = {
+    1: { name: 'JUICIO DEL OJO', color: '#c66c68' },
+    2: { name: 'ECLOSION DE LA OOTECA', color: '#d19a62' },
+    3: { name: 'EMBESTIDA DE PERFORACION', color: '#fff2c4' },
+    4: { name: 'BRAZOS EN BARRIDO', color: '#78d8c2' },
+    5: { name: 'SUCCION Y DESCARGA', color: '#d19a62' },
+    6: { name: 'FUEGO CRUZADO', color: '#e8e2d2' },
+    7: { name: 'MARTILLAZO DE FORJA', color: '#fff2c4' },
+    8: { name: 'CARRERA DE CAZA', color: '#c66c68' },
+    9: { name: 'DISPARO AL FUTURO', color: '#78d8c2' },
+    10: { name: 'CIERRE ABISAL', color: '#a84e58' },
+  };
+  NK.BOSS_WEAKPOINTS = BOSS_WEAKPOINTS;
+
+  function currentDef() {
+    return NK.BOSSES[state.nodeIndex] || NK.BOSSES[NK.BOSSES.length - 1];
+  }
+
+  function isHittable() {
+    const b = state.boss;
+    return !!b && !b.entering && !b.dying && b.transition <= 0;
+  }
+
+  function spawnBoss() {
+    const def = currentDef();
+    const scale = U.clamp(Math.min(state.W, state.H) / 800, 0.7, 1.1) * (def.size || 1);
+    const hp = Math.max(30, Math.round(def.hp * 1.4 * state.diff.bossHp * (1 + (state.cycle - 1) * 0.18)));
+    const boss = {
+      def,
+      x: state.W / 2,
+      y: -150 * scale,
+      baseY: U.clamp(state.H * 0.26, 150, 220),
+      scale,
+      r: 70 * scale,
+      maxHp: hp,
+      hp,
+      phase: 1,
+      phases: def.phases,
+      lanePatternTimer: 0,
+      lanePatternLock: 0,
+      lanePatternStep: 0,
+      entering: true,
+      transition: 0,
+      dying: 0,
+      deathTick: 0,
+      flash: 0,
+      t: 0,
+      attacks: [],
+      timers: [],
+      drainTimer: 0,
+      tellTimer: 0,
+      tellSpec: null,
+      spriteAttackTimer: 0,
+      spriteAttackDuration: 0.48,
+      weakPoint: BOSS_WEAKPOINTS[def.id] ? Object.assign({}, BOSS_WEAKPOINTS[def.id]) : null,
+      weakPointHits: 0,
+      partBroken: false,
+      weakFlash: 0,
+      weakToastTimer: 0,
+      signatureTimer: 3.2,
+      signatureTell: 0,
+      signatureTargetX: state.player.x,
+      signatureName: BOSS_SIGNATURES[def.id].name,
+      signatureColor: BOSS_SIGNATURES[def.id].color,
+      damagePopups: [],
+    };
+
+    state.boss = boss;
+    state.bossActive = true;
+    state.enemyBullets = [];
+    state.bossBeams = [];
+    setupPhase(boss, 1);
+
+    A.ensure();
+    A.sfxBossAlert();
+    if (NK.ui) {
+      NK.ui.showBossBar(boss);
+      NK.ui.showBossIntro(def);
+    }
+    state.flash = Math.max(state.flash, 0.55);
+    state.shake = Math.max(state.shake, 14);
+  }
+
+  function setupPhase(boss, phase) {
+    boss.phase = phase;
+    boss.attacks = boss.def.attacks[phase - 1] || [];
+    boss.timers = boss.attacks.map((spec) => spec.delay || 1);
+    boss.tellTimer = 0;
+    boss.tellSpec = null;
+    boss.signatureTell = 0;
+    boss.signatureTimer = phase === 1 ? 3.2 : 2.4;
+    boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
+    boss.lanePatternLock = 0;
+    if (NK.ui) NK.ui.updateBossBar(boss);
+  }
+
+  function advancePhase(boss) {
+    if (boss.phase >= boss.phases) return;
+    setupPhase(boss, boss.phase + 1);
+    if (boss.def.id === 10 && boss.phase === 3) {
+      const riskyRoutes = state.routeHistory.filter((entry) => ['incubator', 'magnetic-field', 'optic-tunnel'].includes(entry.route)).length;
+      const safeRoutes = state.routeHistory.length - riskyRoutes;
+      const key = (state.runBrokenParts || []).length >= 2 ? 'fracture' : riskyRoutes > safeRoutes ? 'pressure' : 'shelter';
+      const profile = NK.LEVIATHAN_MEMORIES.find((entry) => entry.key === key) || NK.LEVIATHAN_MEMORIES[0];
+      boss.memoryPattern = { key: profile.key, name: profile.name, lanes: profile.lanes.slice(), step: 0 };
+      state.leviathanMemory = profile;
+    }
+    boss.transition = 1.25;
+    boss.transitionMax = boss.transition;
+    boss.flash = 0.3;
+    state.enemyBullets = [];
+    state.bossBeams = [];
+    state.flash = Math.max(state.flash, 0.55);
+    state.shake = Math.max(state.shake, 16);
+    burstBoss(boss, 34, 280);
+    if (NK.ui) {
+      NK.ui.showBanner('FASE ' + boss.phase);
+      if (boss.def.id === 10 && boss.phase === 3 && boss.memoryPattern) {
+        NK.ui.showToast('KRAKEN REIMPRIME - ' + boss.memoryPattern.name + ' - LEE LA SALIDA', 'memory');
+      }
+      NK.ui.updateBossBar(boss);
+    }
+    A.sfxLevel();
+  }
+
+  function burstBoss(boss, count, speed) {
+    const color = boss.def.palette.accent;
+    NK.entities.burst(boss.x, boss.y, count, color, speed, 3, 0.7);
+    NK.entities.burst(boss.x, boss.y, Math.round(count / 2), '#ffffff', speed * 0.55, 2, 0.45);
+  }
+
+  function beginDeath() {
+    const boss = state.boss;
+    if (!boss || boss.dying > 0) return;
+    boss.dying = NK.BOSS_DEFEAT_DELAY;
+    boss.deathTick = 0;
+    boss.transition = 0;
+    state.enemyBullets = [];
+    state.bossBeams = [];
+    A.sfxBossDeath();
+    state.flash = Math.max(state.flash, 0.85);
+    state.shake = Math.max(state.shake, 26);
+    burstBoss(boss, 70, 380);
+    if (NK.ui) NK.ui.hideBossBar();
+  }
+
+  function damage(amount, projectile) {
+    if (!isHittable()) return false;
+    const boss = state.boss;
+    const weakHit = !!(projectile && projectile.weakHit);
+    const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
+    boss.hp -= value;
+    boss.flash = 0.08;
+    if (!boss.damagePopups) boss.damagePopups = [];
+    boss.damagePopups.push({ value, weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
+    if (boss.damagePopups.length > 9) boss.damagePopups.shift();
+    if (weakHit) {
+      boss.weakFlash = .22;
+      const part = boss.weakPoint;
+      if (part && part.breakHits > 0 && !boss.partBroken) {
+        boss.weakPointHits += 1;
+        if (boss.weakPointHits >= part.breakHits) {
+          boss.partBroken = true;
+          if (!Array.isArray(state.runBrokenParts)) state.runBrokenParts = [];
+          if (!state.runBrokenParts.includes(boss.def.id)) state.runBrokenParts.push(boss.def.id);
+          boss.weakFlash = .8;
+          const px = boss.x + part.x * boss.r;
+          const py = boss.y + part.y * boss.r;
+          NK.entities.burst(px, py, 24, boss.def.palette.accent, 210, 3, .55);
+          NK.entities.burst(px, py, 12, boss.def.palette.core, 130, 2, .42);
+          if (NK.ui) NK.ui.showBanner(part.name + ' - ROTA');
+          A.sfxExplosion(true);
+        }
+      }
+      if (boss.weakToastTimer <= 0 && NK.ui) {
+        const progress = part && part.breakHits > 0 && !boss.partBroken
+          ? ' - ' + boss.weakPointHits + '/' + part.breakHits
+          : boss.partBroken ? ' - PIEZA ROTA' : '';
+        NK.ui.showToast('PUNTO VULNERABLE' + progress + ' - DANO AMPLIFICADO', 'loot');
+        boss.weakToastTimer = 1.1;
+      }
+    }
+    if (boss.hp <= 0) {
+      boss.hp = 0;
+      beginDeath();
+    }
+    if (NK.ui) NK.ui.updateBossBar(boss);
+    return true;
+  }
+
+  function hitTest(bullet) {
+    if (!isHittable()) return false;
+    const boss = state.boss;
+    const rr = boss.r + bullet.r;
+    const inBody = U.dist2(bullet.x, bullet.y, boss.x, boss.y) < rr * rr;
+    if (!inBody) return false;
+    bullet.weakHit = false;
+    if (boss.weakPoint && !boss.partBroken) {
+      const wx = boss.x + boss.weakPoint.x * boss.r;
+      const wy = boss.y + boss.weakPoint.y * boss.r;
+      const wr = boss.weakPoint.radius * boss.r + bullet.r;
+      bullet.weakHit = U.dist2(bullet.x, bullet.y, wx, wy) < wr * wr;
+    }
+    return true;
+  }
+
+  function addBullet(x, y, vx, vy, tone, r) {
+    state.enemyBullets.push({
+      x, y, vx, vy,
+      tone: tone || 1,
+      r: r || 5.5,
+    });
+  }
+
+  function bulletSpeed(base) {
+    const nodePressure = state.nodeIndex < 6 ? 1.08 : 1.05;
+    const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.bulletMultiplier : 1;
+    return base * state.diff.bullet * (1 + (state.cycle - 1) * 0.08) * nodePressure * routePressure;
+  }
+
+  function twinOffsets() {
+    if (!state.boss || !state.boss.def.twin) return [0];
+    return state.boss.partBroken ? [1] : [-1, 1];
+  }
+
+  function aimedTarget() {
+    const targets = [];
+    if (state.decoy && state.decoy.life > 0) targets.push(state.decoy);
+    if (state.decoyTwin && state.decoyTwin.life > 0) targets.push(state.decoyTwin);
+    if (!targets.length) return state.player;
+    const target = targets[state.decoyAimStep % targets.length];
+    state.decoyAimStep += 1;
+    return target;
+  }
+
+  function fireAimed(spec) {
+    const boss = state.boss;
+    const origins = twinOffsets();
+    const speed = bulletSpeed(spec.speed || 220);
+    for (const side of origins) {
+      const ox = boss.x + side * 46 * boss.scale;
+      const oy = boss.y + 30 * boss.scale;
+      const target = aimedTarget();
+      const base = Math.atan2(target.y - oy, target.x - ox);
+      for (let i = 0; i < spec.count; i++) {
+        const a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
+        addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5.5);
+      }
+      NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
+    }
+    A.sfxEnemyShoot();
+  }
+
+  function firePredict(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 235);
+    const lead = spec.lead || 0.5;
+    const target = aimedTarget();
+    const tx = target.x + (target.vx || 0) * lead;
+    const ty = target.y + (target.vy || 0) * lead;
+    const origins = twinOffsets();
+    for (const side of origins) {
+      const ox = boss.x + side * 46 * boss.scale;
+      const oy = boss.y + 30 * boss.scale;
+      const base = Math.atan2(ty - oy, tx - ox);
+      const count = state.boss.partBroken && state.boss.def.id === 9 ? Math.max(2, spec.count - 2) : spec.count;
+      for (let i = 0; i < count; i++) {
+        const a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.1);
+        addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5.5);
+      }
+    }
+    A.sfxEnemyShoot();
+  }
+
+  function fireRing(spec) {
+    const boss = state.boss;
+    let baseCount = spec.count || 12;
+    if (boss.partBroken && (boss.def.id === 7 || boss.def.id === 10)) baseCount = Math.max(8, baseCount - 3);
+    const count = Math.ceil(baseCount * (1 + Math.min(9, state.nodeIndex) * 0.035));
+    const speed = bulletSpeed(spec.speed || 180);
+    const offset = boss.t * 0.7;
+    const gapAngle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    for (let i = 0; i < count; i++) {
+      const a = offset + (i / count) * Math.PI * 2;
+      let gap = a - gapAngle;
+      while (gap > Math.PI) gap -= Math.PI * 2;
+      while (gap < -Math.PI) gap += Math.PI * 2;
+      if (Math.abs(gap) < .34) continue;
+      addBullet(boss.x, boss.y + 10 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 6);
+    }
+    NK.entities.burst(boss.x, boss.y + 10, 7, boss.def.palette.accent, 140, 2, 0.35);
+    A.sfxEnemyShoot();
+  }
+
+  function fireSpiral(spec) {
+    const boss = state.boss;
+    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
+    if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
+    const speed = bulletSpeed(spec.speed || 175);
+    const angle = boss.t * 2.1;
+    for (let i = 0; i < arms; i++) {
+      const a = angle + (i / arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5);
+    }
+    if (Math.random() < 0.35) {
+      NK.entities.burst(boss.x, boss.y + 8, 1, boss.def.palette.accent, 60, 1.3, 0.2);
+    }
+  }
+
+  function fireHoming(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 160);
+    const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8) ? Math.max(1, spec.count - 1) : spec.count;
+    for (let i = 0; i < count; i++) {
+      const side = (i % 2 === 0 ? -1 : 1);
+      addBullet(
+        boss.x + side * 40 * boss.scale,
+        boss.y + 34 * boss.scale,
+        side * 60,
+        speed,
+        3,
+        6
+      );
+      const b = state.enemyBullets[state.enemyBullets.length - 1];
+      b.homing = spec.homing || 2.4;
+      b.vx = side * 55;
+      b.vy = speed;
+    }
+    NK.entities.burst(boss.x, boss.y + 34, 6, '#d1745a', 120, 2, 0.35);
+    A.sfxMissile();
+  }
+
+  function fireBeam(spec) {
+    const x = spec.atPlayer ? state.player.x : state.boss.x;
+    NK.entities.spawnBossBeam(x, spec.width || 52, spec.charge || 0.9, spec.active || 0.5);
+  }
+
+  function fireLaneChoreography(boss) {
+    const laneWidth = state.W / 3;
+    const memory = boss.def.id === 10 && boss.phase === 3 ? boss.memoryPattern : null;
+    const safeLane = memory
+      ? memory.lanes[memory.step++ % memory.lanes.length]
+      : boss.lanePatternStep % 3;
+    const charge = boss.def.id === 10 ? 1.2 : 1.35;
+    for (let lane = 0; lane < 3; lane++) {
+      if (lane === safeLane) continue;
+      NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, .42);
+    }
+    boss.lanePatternStep += 1;
+    boss.lanePatternLock = charge + .48;
+    boss.lanePatternTimer = Math.max(7.4, 8.8 - (state.nodeIndex - 6) * .32);
+    const routes = ['IZQUIERDA', 'CENTRO', 'DERECHA'];
+    if (NK.ui) NK.ui.showBanner((memory ? 'KRAKEN RECUERDA - SALIDA ' : 'KRAKEN CIERRA - SALIDA ') + routes[safeLane]);
+    return safeLane;
+  }
+
+  function spawnMinions(spec) {
+    const boss = state.boss;
+    const kinds = spec.kinds || ['grunt'];
+    for (let i = 0; i < spec.count; i++) {
+      const kind = kinds[i % kinds.length];
+      NK.entities.spawnEnemy(kind, {
+        x: U.clamp(boss.x + U.rand(-100, 100), 30, state.W - 30),
+        y: boss.y + 36,
+      });
+    }
+    NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
+  }
+
+  function startDrain(spec) {
+    const weakened = state.boss.partBroken && state.boss.def.id === 5;
+    state.boss.drainTimer = weakened ? 1.25 : 2.5;
+    state.boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
+  }
+
+  function executeAttack(spec) {
+    const boss = state.boss;
+    if (!boss) return;
+    if (spec.type === 'aimed') fireAimed(spec);
+    else if (spec.type === 'predict') firePredict(spec);
+    else if (spec.type === 'ring') fireRing(spec);
+    else if (spec.type === 'spiral') fireSpiral(spec);
+    else if (spec.type === 'homing') fireHoming(spec);
+    else if (spec.type === 'beam') fireBeam(spec);
+    else if (spec.type === 'minions') spawnMinions(spec);
+    else if (spec.type === 'drain') startDrain(spec);
+    else if (spec.type === 'signature') fireSignature(boss);
+  }
+
+  function fireSignature(boss) {
+    const id = boss.def.id;
+    const lane = boss.signatureTargetX || state.player.x;
+    const beam = (x, width, charge, active) => NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+    if (id === 1) {
+      // Three narrow strokes follow the eye's locked gaze, with time to leave each lane.
+      beam(lane - 82, 42, .25, .34); beam(lane, 42, .72, .34); beam(lane + 82, 42, 1.19, .34);
+    } else if (id === 2) {
+      spawnMinions({ count: 3, kinds: ['grunt', 'weaver', 'grunt'] });
+      fireRing({ count: 11, speed: 170, tone: 1 });
+    } else if (id === 3) {
+      beam(lane, 58, .42, .68);
+      fireAimed({ count: 3, spread: .1, speed: 220, tone: 2 });
+    } else if (id === 4) {
+      fireSpiral({ arms: 3, speed: 190, step: .38, tone: 2 });
+      fireRing({ count: 10, speed: 165, tone: 2 });
+    } else if (id === 5) {
+      startDrain({ radius: 500 });
+      fireRing({ count: 12, speed: 165, tone: 1 });
+    } else if (id === 6) {
+      fireAimed({ count: 3, spread: .08, speed: 235, tone: 1 });
+      fireRing({ count: 12, speed: 175, tone: 2 });
+    } else if (id === 7) {
+      // Three staggered furnace columns leave time to cross between impacts.
+      beam(lane - 96, 52, .22, .42); beam(lane, 52, .68, .42); beam(lane + 96, 52, 1.14, .42);
+    } else if (id === 8) {
+      fireHoming({ count: 3, speed: 165, homing: 2.2, tone: 3 });
+      fireAimed({ count: 2, spread: .1, speed: 215, tone: 1 });
+    } else if (id === 9) {
+      firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
+      fireRing({ count: 9, speed: 165, tone: 2 });
+    } else {
+      const safeLane = fireLaneChoreography(boss);
+      if (NK.ui) NK.ui.showBanner('CIERRE ABISAL - SALIDA ' + ['IZQUIERDA', 'CENTRO', 'DERECHA'][safeLane]);
+      return;
+    }
+    if (NK.ui) NK.ui.showBanner(BOSS_SIGNATURES[id].name);
+  }
+
+  function updateBoss(dt) {
+    const boss = state.boss;
+    if (!boss || state.mode !== 'playing') return;
+    const sdt = dt * state.slowFactor;
+    boss.t += sdt;
+    if (boss.flash > 0) boss.flash = Math.max(0, boss.flash - dt);
+    if (boss.spriteAttackTimer > 0) boss.spriteAttackTimer = Math.max(0, boss.spriteAttackTimer - sdt);
+    if (boss.weakFlash > 0) boss.weakFlash = Math.max(0, boss.weakFlash - dt);
+    if (boss.weakToastTimer > 0) boss.weakToastTimer = Math.max(0, boss.weakToastTimer - dt);
+    if (boss.damagePopups) {
+      for (let i = boss.damagePopups.length - 1; i >= 0; i--) {
+        const popup = boss.damagePopups[i]; popup.life -= dt; popup.y -= 28 * dt;
+        if (popup.life <= 0) boss.damagePopups.splice(i, 1);
+      }
+    }
+
+    if (boss.dying > 0) {
+      boss.dying -= dt;
+      boss.deathTick -= dt;
+      if (boss.deathTick <= 0) {
+        boss.deathTick = U.rand(0.12, 0.24);
+        const p = boss.def.palette;
+        NK.entities.burst(
+          boss.x + U.rand(-70, 70) * boss.scale,
+          boss.y + U.rand(-50, 50) * boss.scale,
+          Math.round(U.rand(8, 16)),
+          Math.random() < 0.5 ? p.accent : p.core,
+          260, 3, 0.7
+        );
+        state.shake = Math.max(state.shake, 8);
+        A.sfxExplosion(true);
+      }
+      if (boss.dying <= 0) {
+        const def = boss.def;
+        state.boss = null;
+        state.bossActive = false;
+        if (NK.ui) {
+          NK.ui.hideBossBar();
+          NK.ui.hideBossIntro();
+        }
+        if (NK.director && NK.director.onBossDefeated) NK.director.onBossDefeated(def);
+      }
+      return;
+    }
+
+    if (boss.entering) {
+      boss.y += 115 * sdt;
+      boss.x = state.W / 2;
+      if (boss.y >= boss.baseY) {
+        boss.y = boss.baseY;
+        boss.entering = false;
+      }
+      if (NK.ui) NK.ui.updateBossBar(boss);
+      return;
+    }
+
+    if (boss.transition > 0) {
+      boss.transition -= dt;
+      boss.x = U.lerp(boss.x, state.W / 2, Math.min(1, dt * 2));
+      if (Math.random() < 0.4) {
+        const p = boss.def.palette;
+        NK.entities.burst(boss.x + U.rand(-60, 60), boss.y + U.rand(-40, 40), 2, p.accent, 180, 2, 0.4);
+      }
+      if (boss.transition <= 0) {
+        boss.transition = 0;
+        boss.transitionMax = 0;
+        if (NK.ui) NK.ui.updateBossBar(boss);
+      }
+      return;
+    }
+
+    if (boss.phase < boss.phases) {
+      const nextThreshold = boss.maxHp * (1 - boss.phase / boss.phases);
+      if (boss.hp <= nextThreshold) {
+        advancePhase(boss);
+        return;
+      }
+    }
+
+    const move = boss.def.move || { amp: 0.3, speed: 0.6, vertical: 9 };
+    const center = state.W / 2;
+    const amplitude = Math.min(state.W * move.amp, 300) * (move.pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
+    const phase = boss.t * move.speed;
+    let targetX = center + Math.sin(phase) * amplitude;
+    let bob = Math.sin(phase * 1.8) * (move.vertical || 9);
+    if (move.pattern === 'lane') targetX = center + Math.asin(Math.sin(phase)) / (Math.PI / 2) * amplitude;
+    if (move.pattern === 'drift') {
+      targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .43 + 1.2) * amplitude * .18;
+      bob = Math.sin(phase * 1.25) * (move.vertical || 9);
+    }
+    if (move.pattern === 'orbit') {
+      targetX = center + Math.sin(phase) * amplitude;
+      bob = Math.cos(phase) * (move.vertical || 9) + Math.sin(phase * 2) * 4;
+    }
+    if (move.pattern === 'split') {
+      targetX = center + Math.sin(phase * .72) * amplitude;
+      bob = Math.cos(phase * .72) * (move.vertical || 9) * .65;
+    }
+    if (move.pattern === 'anchor') {
+      targetX = center + Math.sin(phase * .55) * amplitude;
+      bob *= .45;
+    }
+    if (move.pattern === 'hunt' || move.pattern === 'intercept') {
+      const lead = move.pattern === 'intercept' ? .45 : .2;
+      const intercept = U.clamp(state.player.x + state.player.vx * lead, 90 * boss.scale, state.W - 90 * boss.scale);
+      targetX = U.lerp(boss.x, intercept, Math.min(1, dt * (move.pattern === 'intercept' ? 1.35 : .72)));
+    }
+    if (move.pattern === 'predict') targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .47) * amplitude * .22;
+    boss.x = U.lerp(boss.x, targetX, Math.min(1, dt * (move.pattern === 'hunt' ? 3.2 : move.pattern === 'intercept' ? 4.4 : 5.5)));
+    boss.y = boss.baseY + bob;
+    boss.x = U.clamp(boss.x, 84 * boss.scale, state.W - 84 * boss.scale);
+
+    if (boss.lanePatternTimer > 0) {
+      boss.lanePatternTimer -= sdt;
+      if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
+    }
+    if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
+    if (boss.tellTimer > 0) {
+      boss.tellTimer -= sdt;
+      if (boss.tellTimer <= 0 && boss.tellSpec) {
+        const spec = boss.tellSpec;
+        boss.tellSpec = null;
+        boss.tellTimer = 0;
+        if (spec.type === 'signature') boss.signatureTell = 0;
+        boss.spriteAttackTimer = .48;
+        boss.spriteAttackDuration = .48;
+        executeAttack(spec);
+      }
+    } else if (boss.lanePatternLock <= 0) {
+      boss.signatureTimer -= sdt;
+      if (boss.signatureTimer <= 0) {
+        boss.signatureTell = .95;
+        boss.signatureTargetX = state.player.x;
+        boss.tellSpec = { type: 'signature' };
+        boss.tellTimer = .95;
+        boss.tellDuration = .95;
+        boss.tellType = 'signature';
+        boss.signatureTimer = Math.max(9.5, 13.5 - state.nodeIndex * .35);
+      } else {
+      // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
+      // conservan mas espacio para leer sus patrones ya densos.
+      const cadence = state.nodeIndex < 6 ? 1.2 : 1.08;
+      for (let i = 0; i < boss.attacks.length; i++) {
+        boss.timers[i] -= sdt * cadence;
+        if (boss.timers[i] <= 0) {
+          const spec = boss.attacks[i];
+          boss.timers[i] = spec.interval || 2;
+          boss.tellSpec = spec;
+          boss.tellTimer = .48;
+          boss.tellDuration = .48;
+          boss.tellType = spec.type;
+          break;
+        }
+      }
+      }
+    }
+
+    if (boss.drainTimer > 0) {
+      boss.drainTimer -= dt;
+      NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
+      if (state.player.dodgeTime <= 0) {
+        const dx = boss.x - state.player.x;
+        const dy = boss.y - state.player.y;
+        const distance = Math.hypot(dx, dy);
+        const strength = Math.max(0, 1 - distance / (boss.drainRadius || 480));
+        state.player.x += dx / Math.max(1, distance) * 72 * strength * dt;
+        state.player.y += dy / Math.max(1, distance) * 34 * strength * dt;
+        state.player.x = U.clamp(state.player.x, 22, state.W - 22);
+        state.player.y = U.clamp(state.player.y, 68, state.H - 26);
+      }
+      if (Math.random() < 0.5) {
+        NK.entities.burst(boss.x, boss.y + 20, 1, '#78c9c1', 90, 1.4, 0.25);
+      }
+    }
+
+    if (state.invuln <= 0) {
+      const rr = boss.r + state.player.r - 8;
+      if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
+        NK.entities.damagePlayer();
+      }
+    }
+
+    if (NK.ui) NK.ui.updateBossBar(boss);
+  }
+
+  NK.bosses = {
+    spawn: spawnBoss,
+    update: updateBoss,
+    damage,
+    hitTest,
+    isHittable,
+    currentDef,
+    updateBossBar: function () {
+      if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
+    },
+  };
+})(window.NK = window.NK || {});
+
+
+
