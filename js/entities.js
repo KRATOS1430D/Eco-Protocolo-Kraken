@@ -726,6 +726,42 @@
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
       for (let i = -1; i <= 1; i++) make(mini.x, mini.y, angle + i * .11, speed * 1.2);
     }
+
+    if (def.pattern === 'vestigial') {
+      // CÁMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
+      // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
+      if (mini.vestigialWindow === undefined) mini.vestigialWindow = -1;
+      if (mini.vestigialShots === undefined) mini.vestigialShots = 0;
+
+      // Si no hay ventana activa, abrir la anunciada (o alternar)
+      if (mini.vestigialWindow < 0) {
+        mini.vestigialWindow = mini.vestigialWindow === -1 ? 0 : 1 - (mini.vestigialWindowAnnounce || 0);
+        mini.vestigialWindowAnnounce = mini.vestigialWindow;
+      }
+
+      if (mini.vestigialWindow === 0) {
+        // Ventana espiral (izquierda): abanico rotatorio desde el lado izquierdo
+        for (let i = 0; i < 5; i++) {
+          const a = mini.t * 1.6 + (i - 2) * 0.18;
+          make(mini.x - 14, mini.y, a, speed * 0.82);
+        }
+      } else {
+        // Ventana lente (derecha): disparo predicción hacia el jugador
+        const lead = 0.6;
+        const tx = state.player.x + (state.player.vx || 0) * lead;
+        const ty = state.player.y + (state.player.vy || 0) * lead;
+        const a = Math.atan2(ty - mini.y, tx - mini.x);
+        for (let i = -1; i <= 1; i++) make(mini.x + 14, mini.y, a + i * 0.10, speed * 1.0);
+      }
+
+      mini.vestigialShots += 1;
+      // La ventana dura dos activaciones, luego se cierra y se anuncia la otra
+      if (mini.vestigialShots >= 2) {
+        mini.vestigialWindow = -1;
+        mini.vestigialShots = 0;
+      }
+    }
+
     burst(mini.x, mini.y + mini.r * .6, 7, def.color, 110, 2, .32);
     A.sfxEnemyShoot();
   }
@@ -745,7 +781,7 @@
         mini.tellTimer -= dt;
         if (mini.tellTimer <= 0) {
           fireMiniBossPattern(mini);
-          mini.attackTimer = mini.def.pattern === 'duet' ? 2.05 : 1.8;
+          mini.attackTimer = mini.def.pattern === 'duet' ? 2.05 : mini.def.pattern === 'vestigial' ? 2.5 : 1.8;
         }
       } else {
         mini.attackTimer -= dt;

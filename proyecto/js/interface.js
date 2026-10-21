@@ -35,6 +35,7 @@
     'boss-geminis': 'assets/sprites/atlases/boss-geminis.png',
     'boss-forja': 'assets/sprites/atlases/boss-forja.png',
     echoes: 'assets/sprites/atlases/echoes.png',
+    'guardian-vestigial': 'assets/sprites/atlases/guardian-vestigial.png',
     ships: 'assets/sprites/atlases/ships.png',
   };
   Object.entries(SPRITE_FILES).forEach(([key, path]) => {
@@ -46,6 +47,7 @@
     grunt: ['common', 0], shooter: ['common', 1], weaver: ['common', 2], kamikaze: ['common', 3],
     tank: ['resistant', 0], cyst: ['resistant', 1], needle: ['resistant', 2], mantle: ['resistant', 3],
     mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
+    vestigial: ['guardian-vestigial', 0],
   };
   let activeTab = 'jugar';
   let bannerTimer = 0;
@@ -347,8 +349,14 @@
     const mapping = ENEMY_ATLAS_ROWS[type];
     if (mapping) {
       const image = SPRITE_ATLASES[mapping[0]];
-      let column = flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
-      const size = r * (type === 'needle' ? 2.35 : type === 'mantle' ? 2.5 : 2.25);
+      let column;
+      if (type === 'vestigial') {
+        // Atlas 4 x 1: 0 latido, 1 aviso, 2 descarga, 3 colapso
+        column = typeof pose === 'number' ? Math.max(0, Math.min(3, pose | 0)) : (flash ? 3 : 0);
+      } else {
+        column = flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
+      }
+      const size = r * (type === 'needle' ? 2.35 : type === 'mantle' ? 2.5 : type === 'vestigial' ? 2.3 : 2.25);
       if (drawAtlasCell(c, image, 4, mapping[0] === 'special' ? 5 : 4, column, mapping[1], -size / 2, -size / 2, size, size)) return;
     }
     const rows = ENEMY_PIXELS[type] || ENEMY_PIXELS.grunt;

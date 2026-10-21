@@ -205,6 +205,10 @@ for name, (source_name, crop_top, crop_bottom, inset) in boss_sources.items():
 set_specs["boss-vigia"] = (save_grid("vigia_atlas.png", "boss-vigia", 4, 4,
                                       output_size=160), 4, 4, 160)
 
+# Guardian CÁMARA VESTIGIAL: hoja de 4 x 1 (una fila, cuatro poses: latido, aviso, descarga, colapso).
+set_specs["guardian-vestigial"] = (save_grid("guardian_vestigial_atlas.png", "guardian-vestigial", 4, 1,
+                                              inset=3, output_size=128), 4, 1, 128)
+
 def normalize_ship(source_name: str, rotate, output_size: int = 160) -> Image.Image:
     im = Image.open(SOURCE / source_name).convert("RGBA")
     im = transparent_magenta(im)

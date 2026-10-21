@@ -106,6 +106,13 @@
       "frameSize": 160,
       "frames": 16
     },
+    "guardian-vestigial": {
+      "file": "assets/sprites/atlases/guardian-vestigial.png",
+      "columns": 4,
+      "rows": 1,
+      "frameSize": 128,
+      "frames": 4
+    },
     "ships": {
       "file": "assets/sprites/atlases/ships.png",
       "columns": 3,
