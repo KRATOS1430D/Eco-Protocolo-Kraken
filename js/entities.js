@@ -525,6 +525,7 @@
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
+    if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
       state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;

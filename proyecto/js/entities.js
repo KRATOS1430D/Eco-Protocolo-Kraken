@@ -525,6 +525,7 @@
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
+    if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
       state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;
@@ -768,7 +769,7 @@
     }
 
     if (def.pattern === 'vestigial') {
-      // CÁMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
+      // CAMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
       if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
       if (mini.vestigialShots === undefined) mini.vestigialShots = 0;
@@ -787,7 +788,7 @@
           make(mini.x - 14, mini.y, a, speed * 0.82);
         }
       } else {
-        // Ventana lente (derecha): disparo predicción hacia el jugador
+        // Ventana lente (derecha): disparo prediccion hacia el jugador
         const lead = 0.6;
         const tx = state.player.x + (state.player.vx || 0) * lead;
         const ty = state.player.y + (state.player.vy || 0) * lead;
@@ -1768,7 +1769,7 @@
           damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
-          // daño se leen como una sola amenaza.
+          // dano se leen como una sola amenaza.
           line.volley.hit = true;
         }
       }
@@ -1901,7 +1902,7 @@
       const x = side < 0 ? 40 : state.W - 40;
       const radius = 120 * (1 - progress * 0.5);
       const y = boss.y + Math.sin(progress * Math.PI) * 60;
-      // Daño si el jugador esta dentro del tentaculo
+      // Dano si el jugador esta dentro del tentaculo
       if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
         damagePlayer('tentaculo', { x, y });
       }

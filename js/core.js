@@ -82,6 +82,7 @@
         ship: 'vega',
         difficulty: 'contencion',
         runMode: 'campana',
+        chainTier: 'contenida',
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
@@ -603,27 +604,35 @@
     },
     /* Portada: el abismo antes de entrar. Un drone grave y muy lento. */
     portada: {
-      bpm: 54,
-      pad: ['A1', 'A2', 'E3'], padDur: 4.6, padVol: .045, padType: 'sawtooth', padCut: 360,
-      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 16, bassDur: 1.8, bassVol: .09, bassCut: 200,
-      bell: ['A3', 'C4', 'E4', 'D4', 'C4', 'E4', 'G3', 'A3'], bellEvery: 4,
+      /* Portada: el abismo que te repite. Modo frigio, lento, con eco. */
+      bpm: 62,
+      pad: ['A1', 'A2', 'E3'], padEvery: 2, padDur: 4.2, padVol: .05, padType: 'sawtooth', padCut: 420,
+      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 8, bassDur: 1.6, bassVol: .085, bassCut: 200,
+      motif: ['E4', 'F4', 'E4', 'D4', 'C4', 'D4', 'E4', 'A4'], motifEvery: 4, motifDur: .55, motifVol: .042, motifType: 'sine',
+      echo: [6, .021],
+      bell: ['A4', 'E5'], bellEvery: 16,
+      riser: .8,
     },
     /* Hangar: la flota espera. Tono calido, pulso suave, motivo de cinco notas. */
     hangar: {
-      bpm: 76,
-      pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .038, padType: 'triangle', padCut: 520,
-      bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .08, bassCut: 280,
-      motif: ['A3', 'C4', 'D4', 'F4', 'D4'], motifEvery: 4, motifDur: .26, motifVol: .045, motifType: 'triangle',
-      pulse: 'D2', pulseEvery: 8, pulseVol: .06,
+      /* Hangar: la flota que espera, en Re dorio. Calido y con eco propio. */
+      bpm: 84,
+      pad: ['D2', 'A2', 'D3'], padEvery: 1, padDur: 2.4, padVol: .042, padType: 'triangle', padCut: 620,
+      bass: ['D2', 'D2', 'A2', 'F2'], bassEvery: 4, bassDur: .44, bassVol: .075, bassCut: 300,
+      motif: ['A4', 'D5', 'C5', 'A4', 'F4', 'A4', 'D5', 'F5'], motifEvery: 2, motifDur: .3, motifVol: .04, motifType: 'triangle',
+      canon: [4, .022],
+      pulse: 'D2', pulseEvery: 8, pulseVol: .05,
     },
     /* Combate: pulso de corrosion en mi menor, sin tregua. */
     combate: {
-      bpm: 134,
-      pad: ['E2', 'E3'], padDur: 1.5, padVol: .032, padType: 'sawtooth', padCut: 420,
-      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .09, bassCut: 320,
-      motif: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], motifEvery: 2, motifDur: .16, motifVol: .04, motifType: 'square',
-      pulse: 'E1', pulseEvery: 4, pulseVol: .095,
-      hit: true, hitEvery: 8, hitVol: .06, hitCut: 1900,
+      /* Combate: la camara te persigue. Gancho mel?dico que se mueve cada comp?s. */
+      bpm: 146,
+      pad: ['E2', 'E3', 'B3'], padEvery: 1, padDur: 1.3, padVol: .036, padType: 'sawtooth', padCut: 520,
+      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .26, bassVol: .095, bassCut: 340,
+      motif: ['E5', 'D5', 'B4', 'E5', 'G5', 'F#5', 'E5', 'B4'], motifEvery: 2, motifDur: .17, motifVol: .044, motifType: 'sawtooth', shift: 1,
+      canon: [2, .026],
+      pulse: 'E1', pulseEvery: 2, pulseVol: .085,
+      hit: true, hitEvery: 4, hitVol: .07, hitCut: 2100,
     },
     /* Jefe: el organo al completo. Se suma una octava sucia y el pulso no para. */
     jefe: {
@@ -1057,6 +1066,8 @@
     difficulty: 'contencion',
     diff: NK.DIFFICULTIES.contencion,
     runMode: 'campana',
+    chainTier: 'contenida',
+    chainHits: 0,
     chainIndex: 0,
     chainTimer: 0,
     chainGuardians: [],

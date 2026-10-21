@@ -412,6 +412,20 @@
   NK.RESCUE_COST = 1000;
 
   /* Modo de incursion: la DESCARGA CONTINUA encadena los diez Nodos sin pausa. */
+  /* Niveles de la descarga: la cadena normal y la purgada, con aura roja. */
+  NK.CHAIN_TIERS = {
+    contenida: {
+      key: 'contenida', label: 'CONTENIDA',
+      desc: 'La cadena de siempre: diez organos, tres vidas y un escudo por cada uno.',
+      hp: 1, cadence: 1, aura: false,
+    },
+    purgada: {
+      key: 'purgada', label: 'PURGADA',
+      desc: 'Los organos reciben un 25% mas de vida y un 15% mas de cadencia, y llevan aura roja. Encadenar los diez sin recibir un impacto convierte la descarga en PURGA LIMPIA.',
+      hp: 1.25, cadence: 1.15, aura: true,
+    },
+  };
+
   NK.RUN_MODES = {
     campana: {
       key: 'campana', label: 'CAMPANA',

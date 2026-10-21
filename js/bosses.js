@@ -177,7 +177,8 @@
   function spawnBoss() {
     const def = currentDef();
     const scale = U.clamp(Math.min(state.W, state.H) / 800, 0.7, 1.1) * (def.size || 1);
-    const hp = Math.max(30, Math.round(def.hp * 1.4 * state.diff.bossHp * (1 + (state.cycle - 1) * 0.18)));
+    const tier = state.runMode === 'descarga' ? (NK.CHAIN_TIERS[state.chainTier] || NK.CHAIN_TIERS.contenida) : null;
+    const hp = Math.max(30, Math.round(def.hp * 1.4 * state.diff.bossHp * (1 + (state.cycle - 1) * 0.18) * (tier ? tier.hp : 1)));
     const boss = {
       def,
       x: state.W / 2,
@@ -216,6 +217,7 @@
       signatureTargetX: state.player.x,
       signatureName: BOSS_SIGNATURES[def.id].name,
       signatureColor: BOSS_SIGNATURES[def.id].color,
+      aura: !!(tier && tier.aura),
       habitTimer: 5,
       habitShot: false,
       curveClosed: 0,
@@ -1060,7 +1062,7 @@
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
       // conservan mas espacio para leer sus patrones ya densos.
-      const cadence = state.nodeIndex < 6 ? 1.2 : 1.08;
+      const cadence = (state.nodeIndex < 6 ? 1.2 : 1.08) * (state.runMode === 'descarga' ? ((NK.CHAIN_TIERS[state.chainTier] || NK.CHAIN_TIERS.contenida).cadence) : 1);
       let best = -1;
       let bestTime = 0;
       // Los intervalos de ataque se acorteron un 10 % para compensar la vida extra;

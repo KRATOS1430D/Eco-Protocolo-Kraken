@@ -56,6 +56,9 @@
     state.pendingRoute = null;
     state.activeRoute = null;
     state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
+    if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
+    state.chainHits = 0;
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
     state.chainIndex = 0;
     state.chainTimer = state.runMode === 'descarga' ? 1.2 : 0;
@@ -538,6 +541,11 @@
   function endRunVictory() {
     if (state.mode === 'win' || state.mode === 'over') return;
     const risky = state.routeHistory.filter((entry) => !['maintenance', 'cold-drain', 'decompression'].includes(entry.route)).length;
+    // PURGA LIMPIA: encadenar los diez sin recibir un impacto tiene premio.
+    if (state.runMode === 'descarga' && (state.chainHits || 0) === 0) {
+      addScore(5000, state.W / 2, state.H * .24);
+      if (NK.ui) NK.ui.showToast('PURGA LIMPIA - LA CAMARA NO TE TOCO', 'memory');
+    }
     const endingKey = state.runMode === 'descarga'
       ? 'discharge'
       : NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
