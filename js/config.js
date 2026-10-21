@@ -416,6 +416,57 @@
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
   };
 
+  /* ---------- forense de la muerte (Muestra testigo) ---------- */
+  /* Cada causa tiene un nombre tecnico y la lectura de ECO: que paso, por que
+     paso y que habria bastado para no pasar. */
+  NK.WITNESS_CAUSES = {
+    contacto: {
+      name: 'CONTACTO CON EL ORGANO',
+      reading: 'Tu casco rozó el cuerpo del órgano. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
+      advice: 'El radio seguro es una vez y media su cuerpo.',
+    },
+    haz: {
+      name: 'HAZ DE PERFORACION',
+      reading: 'Una columna de presión te alcanzó en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
+      advice: 'El haz se esquiva cambiando de carril, nunca de fila.',
+    },
+    calibracion: {
+      name: 'LASER DE CALIBRACION',
+      reading: 'Cruzaste una línea de calibración. La línea que se vuelve cobre es la que dispara, 0,18 s después de marcarse.',
+      advice: 'Solo hay una línea marcada. Las demás son señuelos.',
+    },
+    misil: {
+      name: 'MISIL DE RASTREO',
+      reading: 'Un misil te siguió el olor y cerró la distancia. El seguimiento dura 3,2 s desde que te olió.',
+      advice: 'La descarga de presión corta el seguimiento: esquivar y evadir en el mismo gesto.',
+    },
+    proyectil: {
+      name: 'DISPARO DIRIGIDO',
+      reading: 'Un disparo dirigido te alcanzó. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
+      advice: 'La puntería se rompe cambiando de carril, no de ritmo.',
+    },
+    esquirla: {
+      name: 'ESCORIA DEL TALADRO',
+      reading: 'Una esquirla te cortó. La roca se parte 1,1 s después de caer y lanza cuatro fragmentos en cruz.',
+      advice: 'Las esquirlas salen en cruz: se esquivan por parejas, no de una en una.',
+    },
+    muro: {
+      name: 'MURO DE PLACAS',
+      reading: 'La forja levantó un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
+      advice: 'Cada dique tiene una escotilla. Se lee antes de que cuaje.',
+    },
+    tentaculo: {
+      name: 'CIERRE DE TENTACULOS',
+      reading: 'El manto se cerró sobre el corredor. El espacio se comprimió mientras seguías dentro de él.',
+      advice: 'El corredor se desplaza: hay que cruzarlo, no quedarse.',
+    },
+    quiste: {
+      name: 'ECLOSION DE PANAL',
+      reading: 'Un panel eclosionó encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
+      advice: 'Se leen por la contracción. El panal abierto ya no avisa.',
+    },
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {

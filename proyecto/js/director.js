@@ -11,6 +11,9 @@
   const SCORE_NEON = ['#e8e2d2', '#78d8c2', '#d19a62', '#c66c68', '#ad7150'];
   const ECHO_SAMPLE_PERIOD = .28;
   const ECHO_FRAME_LIMIT = 240;
+  /* Muestra testigo: ventana forense y muestreo del registro de ECO. */
+  const WITNESS_WINDOW = 2.5;
+  const WITNESS_SAMPLE_PERIOD = 0.05;
 
   function thresholdFor(nodeIndex) {
     const base = NK.THRESHOLDS[Math.min(nodeIndex, NK.THRESHOLDS.length - 1)] || 999999;
@@ -93,6 +96,9 @@
       ? Object.assign({}, oldTrace, { frames: oldTrace.frames.map((frame) => frame.slice()) }) : null;
     state.echoCapture = [];
     state.echoCaptureTimer = 0;
+    state.witnessBuffer = [];
+    state.witnessTimer = 0;
+    state.witness = null;
     state.echoEvent = null;
     state.echoActor = null;
     state.uid = 1;
@@ -248,6 +254,24 @@
         ]);
         if (state.echoCapture.length > ECHO_FRAME_LIMIT) state.echoCapture.shift();
       }
+      // Muestra testigo: buffer forense de los ultimos 2,5 s con la cercania
+      // de Amenazas. Es lo que ECO usa para explicar como cayo el piloto.
+      state.witnessTimer += dt;
+      while (state.witnessTimer >= WITNESS_SAMPLE_PERIOD) {
+        state.witnessTimer -= WITNESS_SAMPLE_PERIOD;
+        let threat = 0;
+        for (const bullet of state.enemyBullets) {
+          if (U.dist2(bullet.x, bullet.y, state.player.x, state.player.y) < 150 * 150) threat += 1;
+        }
+        state.witnessBuffer.push([
+          Math.round(state.elapsed * 100) / 100,
+          Math.round(U.clamp(state.player.x / state.W, 0, 1) * 1000),
+          Math.round(U.clamp(state.player.y / state.H, 0, 1) * 1000),
+          Math.min(9, threat),
+        ]);
+        const cutoff = state.elapsed - WITNESS_WINDOW;
+        while (state.witnessBuffer.length && state.witnessBuffer[0][0] < cutoff) state.witnessBuffer.shift();
+      }
     }
     const event = state.echoEvent;
     if (!event) return;
@@ -325,6 +349,19 @@
       NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
       NK.ui.updateHUD();
     }
+    // La muestra testigo tambien se abre aqui: el piloto sobrevivio, pero la
+    // camara ya guardo como lo va a matar.
+    state.witness = {
+      cause: source || 'contacto',
+      node: state.nodeIndex,
+      cycle: state.cycle,
+      habit: state.dodgeHabit || 0,
+      habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+      frames: state.witnessBuffer.slice(),
+      x: state.player ? Math.round(state.player.x) : 0,
+      y: state.player ? Math.round(state.player.y) : 0,
+    };
+    NK.save.registerWitnessLog(state.witness);
     NK.bosses.replayLethalPattern(source, detail);
     return true;
   }
@@ -525,6 +562,18 @@
       ship: state.ship.name,
       difficulty: state.diff.label,
     };
+    // Muestra testigo: ECO congela la sesion forense de los ultimos 2,5 s.
+    state.witness = {
+      cause: state.lastDamageSource || 'contacto',
+      node: state.nodeIndex,
+      cycle: state.cycle,
+      habit: state.dodgeHabit || 0,
+      habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+      frames: state.witnessBuffer.slice(),
+      x: state.player ? Math.round(state.player.x) : 0,
+      y: state.player ? Math.round(state.player.y) : 0,
+    };
+    NK.save.registerWitnessLog(state.witness);
     state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
     announceScorePaints();
     NK.save.persist();

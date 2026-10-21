@@ -209,6 +209,12 @@ html,body{background:#080d1a;color:var(--text)}
 .onboarding-hint b{flex:0 0 auto;padding:3px 6px;border:1px solid rgba(120,216,194,.4);border-radius:5px;background:rgba(120,216,194,.12);color:var(--cyan);font-size:10px;letter-spacing:.06em;white-space:nowrap}
 .onboarding-hint span{color:#e8e2d2}
 @media(max-width:700px){.onboarding-hint{bottom:144px;font-size:10px;padding:8px 11px;gap:8px}.onboarding-hint b{font-size:9px}}
+.witness-card{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;align-items:start;margin:14px 0;padding:14px;border:1px solid rgba(120,216,194,.22);border-radius:12px;background:rgba(17,23,40,.62)}
+.witness-head{grid-column:1/-1}.witness-head h3{margin:4px 0 0;font:500 15px var(--mono);letter-spacing:.06em;color:#e8e2d2}
+.witness-canvas{width:100%;max-width:320px;height:auto;border:1px solid rgba(143,210,219,.18);border-radius:8px;image-rendering:pixelated}
+.witness-copy p{margin:0 0 6px;font-size:11px;line-height:1.55;color:#b4c0c5}
+.witness-copy .control-note{color:#768999}
+@media(max-width:700px){.witness-card{grid-template-columns:1fr}.witness-canvas{max-width:100%}}
 
 
 </style>
@@ -679,6 +685,57 @@ html,body{background:#080d1a;color:var(--text)}
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
   };
 
+  /* ---------- forense de la muerte (Muestra testigo) ---------- */
+  /* Cada causa tiene un nombre tecnico y la lectura de ECO: que paso, por que
+     paso y que habria bastado para no pasar. */
+  NK.WITNESS_CAUSES = {
+    contacto: {
+      name: 'CONTACTO CON EL ORGANO',
+      reading: 'Tu casco rozÃ³ el cuerpo del Ã³rgano. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
+      advice: 'El radio seguro es una vez y media su cuerpo.',
+    },
+    haz: {
+      name: 'HAZ DE PERFORACION',
+      reading: 'Una columna de presiÃ³n te alcanzÃ³ en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
+      advice: 'El haz se esquiva cambiando de carril, nunca de fila.',
+    },
+    calibracion: {
+      name: 'LASER DE CALIBRACION',
+      reading: 'Cruzaste una lÃ­nea de calibraciÃ³n. La lÃ­nea que se vuelve cobre es la que dispara, 0,18 s despuÃ©s de marcarse.',
+      advice: 'Solo hay una lÃ­nea marcada. Las demÃ¡s son seÃ±uelos.',
+    },
+    misil: {
+      name: 'MISIL DE RASTREO',
+      reading: 'Un misil te siguiÃ³ el olor y cerrÃ³ la distancia. El seguimiento dura 3,2 s desde que te oliÃ³.',
+      advice: 'La descarga de presiÃ³n corta el seguimiento: esquivar y evadir en el mismo gesto.',
+    },
+    proyectil: {
+      name: 'DISPARO DIRIGIDO',
+      reading: 'Un disparo dirigido te alcanzÃ³. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
+      advice: 'La punterÃ­a se rompe cambiando de carril, no de ritmo.',
+    },
+    esquirla: {
+      name: 'ESCORIA DEL TALADRO',
+      reading: 'Una esquirla te cortÃ³. La roca se parte 1,1 s despuÃ©s de caer y lanza cuatro fragmentos en cruz.',
+      advice: 'Las esquirlas salen en cruz: se esquivan por parejas, no de una en una.',
+    },
+    muro: {
+      name: 'MURO DE PLACAS',
+      reading: 'La forja levantÃ³ un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
+      advice: 'Cada dique tiene una escotilla. Se lee antes de que cuaje.',
+    },
+    tentaculo: {
+      name: 'CIERRE DE TENTACULOS',
+      reading: 'El manto se cerrÃ³ sobre el corredor. El espacio se comprimiÃ³ mientras seguÃ­as dentro de Ã©l.',
+      advice: 'El corredor se desplaza: hay que cruzarlo, no quedarse.',
+    },
+    quiste: {
+      name: 'ECLOSION DE PANAL',
+      reading: 'Un panel eclosionÃ³ encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
+      advice: 'Se leen por la contracciÃ³n. El panal abierto ya no avisa.',
+    },
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {
@@ -1094,6 +1151,7 @@ html,body{background:#080d1a;color:var(--text)}
       echoTrace: null,
       deaths: {},
       witnesses: {},
+      witnessLog: [],
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -1146,6 +1204,7 @@ html,body{background:#080d1a;color:var(--text)}
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
           deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
           witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
+          witnessLog: Array.isArray(loaded.witnessLog) ? loaded.witnessLog.slice(-12) : [],
           loreLogs: Array.isArray(loaded.loreLogs) ? [...new Set(loaded.loreLogs)] : [],
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
@@ -1299,6 +1358,21 @@ html,body{background:#080d1a;color:var(--text)}
     witnessRecord(nodeKey) {
       const record = this.data.witnesses[nodeKey];
       return record && typeof record === 'object' ? record : null;
+    },
+
+    /* Registro forense: la ultima sesion de ECO sobre como cayo el piloto. */
+    registerWitnessLog(entry) {
+      if (!entry) return;
+      const log = Array.isArray(this.data.witnessLog) ? this.data.witnessLog : [];
+      log.push({
+        cause: String(entry.cause || 'contacto'),
+        node: Math.max(0, Math.floor(Number(entry.node) || 0)),
+        cycle: Math.max(1, Math.floor(Number(entry.cycle) || 1)),
+        habit: Number(entry.habit) || 0,
+        frames: Array.isArray(entry.frames) ? entry.frames.slice(-60) : [],
+      });
+      this.data.witnessLog = log.slice(-12);
+      this.persist();
     },
 
     addScrap(amount) {
@@ -1763,6 +1837,9 @@ html,body{background:#080d1a;color:var(--text)}
     echoSource: null,
     echoCapture: [],
     echoCaptureTimer: 0,
+    witnessBuffer: [],
+    witnessTimer: 0,
+    witness: null,
     echoEvent: null,
     echoActor: null,
   };
@@ -5144,6 +5221,9 @@ html,body{background:#080d1a;color:var(--text)}
   const SCORE_NEON = ['#e8e2d2', '#78d8c2', '#d19a62', '#c66c68', '#ad7150'];
   const ECHO_SAMPLE_PERIOD = .28;
   const ECHO_FRAME_LIMIT = 240;
+  /* Muestra testigo: ventana forense y muestreo del registro de ECO. */
+  const WITNESS_WINDOW = 2.5;
+  const WITNESS_SAMPLE_PERIOD = 0.05;
 
   function thresholdFor(nodeIndex) {
     const base = NK.THRESHOLDS[Math.min(nodeIndex, NK.THRESHOLDS.length - 1)] || 999999;
@@ -5226,6 +5306,9 @@ html,body{background:#080d1a;color:var(--text)}
       ? Object.assign({}, oldTrace, { frames: oldTrace.frames.map((frame) => frame.slice()) }) : null;
     state.echoCapture = [];
     state.echoCaptureTimer = 0;
+    state.witnessBuffer = [];
+    state.witnessTimer = 0;
+    state.witness = null;
     state.echoEvent = null;
     state.echoActor = null;
     state.uid = 1;
@@ -5381,6 +5464,24 @@ html,body{background:#080d1a;color:var(--text)}
         ]);
         if (state.echoCapture.length > ECHO_FRAME_LIMIT) state.echoCapture.shift();
       }
+      // Muestra testigo: buffer forense de los ultimos 2,5 s con la cercania
+      // de Amenazas. Es lo que ECO usa para explicar como cayo el piloto.
+      state.witnessTimer += dt;
+      while (state.witnessTimer >= WITNESS_SAMPLE_PERIOD) {
+        state.witnessTimer -= WITNESS_SAMPLE_PERIOD;
+        let threat = 0;
+        for (const bullet of state.enemyBullets) {
+          if (U.dist2(bullet.x, bullet.y, state.player.x, state.player.y) < 150 * 150) threat += 1;
+        }
+        state.witnessBuffer.push([
+          Math.round(state.elapsed * 100) / 100,
+          Math.round(U.clamp(state.player.x / state.W, 0, 1) * 1000),
+          Math.round(U.clamp(state.player.y / state.H, 0, 1) * 1000),
+          Math.min(9, threat),
+        ]);
+        const cutoff = state.elapsed - WITNESS_WINDOW;
+        while (state.witnessBuffer.length && state.witnessBuffer[0][0] < cutoff) state.witnessBuffer.shift();
+      }
     }
     const event = state.echoEvent;
     if (!event) return;
@@ -5458,6 +5559,19 @@ html,body{background:#080d1a;color:var(--text)}
       NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
       NK.ui.updateHUD();
     }
+    // La muestra testigo tambien se abre aqui: el piloto sobrevivio, pero la
+    // camara ya guardo como lo va a matar.
+    state.witness = {
+      cause: source || 'contacto',
+      node: state.nodeIndex,
+      cycle: state.cycle,
+      habit: state.dodgeHabit || 0,
+      habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+      frames: state.witnessBuffer.slice(),
+      x: state.player ? Math.round(state.player.x) : 0,
+      y: state.player ? Math.round(state.player.y) : 0,
+    };
+    NK.save.registerWitnessLog(state.witness);
     NK.bosses.replayLethalPattern(source, detail);
     return true;
   }
@@ -5658,6 +5772,18 @@ html,body{background:#080d1a;color:var(--text)}
       ship: state.ship.name,
       difficulty: state.diff.label,
     };
+    // Muestra testigo: ECO congela la sesion forense de los ultimos 2,5 s.
+    state.witness = {
+      cause: state.lastDamageSource || 'contacto',
+      node: state.nodeIndex,
+      cycle: state.cycle,
+      habit: state.dodgeHabit || 0,
+      habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+      frames: state.witnessBuffer.slice(),
+      x: state.player ? Math.round(state.player.x) : 0,
+      y: state.player ? Math.round(state.player.y) : 0,
+    };
+    NK.save.registerWitnessLog(state.witness);
     state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
     announceScorePaints();
     NK.save.persist();
@@ -7560,6 +7686,12 @@ html,body{background:#080d1a;color:var(--text)}
       const cause = witnessNames[record.attack] || 'PATRON DESCONOCIDO';
       return '<div class="module-row milestone-row"><div><h3>MUESTRA TESTIGO - NODO ' + pad2(boss.id) + '</h3><p>Ultima caida registrada: ' + escapeHtml(cause) + ' - Ciclo ' + pad2(record.cycle) + ' - ' + record.kills + ' registro(s).</p></div><span class="status-label done">ABIERTA</span></div>';
     }).join('');
+    // Registro forense: la sesion de ECO sobre cada caida, con su causa.
+    const forensic = (Array.isArray(save.witnessLog) ? save.witnessLog : []).slice().reverse().map((entry) => {
+      const cause = NK.WITNESS_CAUSES[entry.attack] || NK.WITNESS_CAUSES.contacto;
+      const habit = entry.habit ? (entry.habit < 0 ? 'esquiva a la izquierda' : 'esquiva a la derecha') : 'sin evasion registrada';
+      return '<div class="module-row milestone-row"><div><h3>' + escapeHtml(cause.name) + '</h3><p>' + escapeHtml(cause.advice) + ' - ' + escapeHtml(habit) + '.</p></div><span class="status-label done">NODO ' + pad2(entry.node + 1) + ' - CICLO ' + pad2(entry.cycle) + '</span></div>';
+    }).join('');
     const milestones = NK.MILESTONES.map((entry) => {
       const known = save.milestones.includes(entry.key);
       const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' - ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' - ' + NK.SCRAP_PAINTS[entry.paint].name + ' - cicatriz permanente en la camara' : 'DERROTA EL NODO ' + pad2(entry.node) + ' PARA RECUPERAR EL PAQUETE';
@@ -7574,7 +7706,7 @@ html,body{background:#080d1a;color:var(--text)}
       const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
       return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">REGISTRO FORENSE DE ECO - ' + (Array.isArray(save.witnessLog) ? save.witnessLog.length : 0) + '</h3><div class="milestone-list">' + (forensic || '<div class="empty-state">Todavia no hay caidas registradas. La muestra testigo aparece en la pantalla de derrota.</div>') + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
   }
 
   function tutorialMarkup() {
@@ -7599,6 +7731,82 @@ html,body{background:#080d1a;color:var(--text)}
     return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Hangar</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
   }
 
+  /* ---------------- muestra testigo: forense de la muerte ---------------- */
+  function witnessCause(witness) {
+    const cause = witness && NK.WITNESS_CAUSES[witness.cause];
+    return cause || NK.WITNESS_CAUSES.contacto;
+  }
+
+  function witnessReading(witness) {
+    const cause = witnessCause(witness);
+    const lines = [cause.reading, cause.advice];
+    if (witness && witness.habit && witness.habitRun >= 1.6) {
+      lines.push('Esquivaste de forma consistente hacia ' + (witness.habit < 0 ? 'la izquierda' : 'la derecha') + '. KRAKEN ya tiene esa medida.');
+    }
+    return lines;
+  }
+
+  function witnessMarkup(witness) {
+    if (!witness || !witness.frames || witness.frames.length < 2) return '';
+    const cause = witnessCause(witness);
+    const reading = witnessReading(witness).map((line) => '<p>' + escapeHtml(line) + '</p>').join('');
+    return '<article class="witness-card"><div class="witness-head"><span class="eyebrow">MUESTRA TESTIGO - REGISTRO FORENSE DE ECO</span><h3>' + escapeHtml(cause.name) + '</h3></div><canvas class="witness-canvas" id="witness-canvas" width="320" height="130" aria-label="Diagrama de la trayectoria del piloto durante los ultimos 2,5 segundos"></canvas><div class="witness-copy">' + reading + '<span class="control-note">NODO ' + pad2(witness.node + 1) + ' - CICLO ' + pad2(witness.cycle) + ' - CAUSA: ' + escapeHtml(cause.name) + '</span></div></article>';
+  }
+
+  function drawWitnessCanvas() {
+    const canvas = byId('witness-canvas');
+    const witness = state.witness;
+    if (!canvas || !witness) return;
+    const c = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = 'rgba(8,13,26,.72)';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(143,210,219,.22)';
+    c.lineWidth = 1;
+    c.strokeRect(.5, .5, w - 1, h - 1);
+    // Rejilla de referencia: la arena del Sector 5 en proporcion.
+    c.strokeStyle = 'rgba(143,210,219,.10)';
+    for (let i = 1; i < 4; i++) {
+      c.beginPath(); c.moveTo(Math.round(w * i / 4) + .5, 0); c.lineTo(Math.round(w * i / 4) + .5, h); c.stroke();
+      c.beginPath(); c.moveTo(0, Math.round(h * i / 4) + .5); c.lineTo(w, Math.round(h * i / 4) + .5); c.stroke();
+    }
+    const frames = witness.frames;
+    // Amenazas cercanas: puntos coral de la presion que ya estaba ahi.
+    c.fillStyle = '#c66c68';
+    for (const frame of frames) {
+      if (!frame[3]) continue;
+      c.globalAlpha = Math.min(.55, frame[3] * .12);
+      c.fillRect(Math.round(frame[1] / 1000 * w) - 1, Math.round(frame[2] / 1000 * h) - 1, 3, 3);
+    }
+    c.globalAlpha = 1;
+    // Trayectoria: la ruta que llevo el piloto hasta el final.
+    c.strokeStyle = '#78d8c2';
+    c.lineWidth = 1;
+    c.setLineDash([3, 3]);
+    c.beginPath();
+    for (let i = 0; i < frames.length; i++) {
+      const x = frames[i][1] / 1000 * w;
+      const y = frames[i][2] / 1000 * h;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+    c.setLineDash([]);
+    // Punto final: donde cayo.
+    const last = frames[frames.length - 1];
+    const lx = last[1] / 1000 * w;
+    const ly = last[2] / 1000 * h;
+    c.strokeStyle = '#c66c68';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(lx - 5, ly - 5); c.lineTo(lx + 5, ly + 5);
+    c.moveTo(lx + 5, ly - 5); c.lineTo(lx - 5, ly + 5);
+    c.stroke();
+    c.fillStyle = 'rgba(120,216,194,.75)';
+    c.font = '8px Cascadia Mono, Consolas, monospace';
+    c.fillText('MUESTRA 2,5 s', 6, 11);
+  }
+
   function resultMarkup(kind, run) {
     const victory = kind === 'win';
     const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
@@ -7608,7 +7816,8 @@ html,body{background:#080d1a;color:var(--text)}
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
     const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursion&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + rescueCard + actionRow;
+    const witnessBlock = victory ? '' : witnessMarkup(state.witness);
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + witnessBlock + rescueCard + actionRow;
   }
 
   function renderScreen(view, run) {
@@ -7616,6 +7825,10 @@ html,body{background:#080d1a;color:var(--text)}
     overlay.classList.toggle('title-overlay', view === 'jugar');
     if (view === 'win' || view === 'over') {
       panel.innerHTML = resultMarkup(view, run);
+      // El lienzo se dibuja en el acto: no depende de un cuadro de animacion,
+      // asi que el registro forense aparece completo aunque la ventana pierda
+      // el foco en ese instante.
+      if (view === 'over') drawWitnessCanvas();
       return;
     }
     if (view === 'pause') {

@@ -71,6 +71,7 @@
       echoTrace: null,
       deaths: {},
       witnesses: {},
+      witnessLog: [],
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -123,6 +124,7 @@
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
           deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
           witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
+          witnessLog: Array.isArray(loaded.witnessLog) ? loaded.witnessLog.slice(-12) : [],
           loreLogs: Array.isArray(loaded.loreLogs) ? [...new Set(loaded.loreLogs)] : [],
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
@@ -276,6 +278,21 @@
     witnessRecord(nodeKey) {
       const record = this.data.witnesses[nodeKey];
       return record && typeof record === 'object' ? record : null;
+    },
+
+    /* Registro forense: la ultima sesion de ECO sobre como cayo el piloto. */
+    registerWitnessLog(entry) {
+      if (!entry) return;
+      const log = Array.isArray(this.data.witnessLog) ? this.data.witnessLog : [];
+      log.push({
+        cause: String(entry.cause || 'contacto'),
+        node: Math.max(0, Math.floor(Number(entry.node) || 0)),
+        cycle: Math.max(1, Math.floor(Number(entry.cycle) || 1)),
+        habit: Number(entry.habit) || 0,
+        frames: Array.isArray(entry.frames) ? entry.frames.slice(-60) : [],
+      });
+      this.data.witnessLog = log.slice(-12);
+      this.persist();
     },
 
     addScrap(amount) {
@@ -740,6 +757,9 @@
     echoSource: null,
     echoCapture: [],
     echoCaptureTimer: 0,
+    witnessBuffer: [],
+    witnessTimer: 0,
+    witness: null,
     echoEvent: null,
     echoActor: null,
   };
