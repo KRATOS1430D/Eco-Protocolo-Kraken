@@ -500,7 +500,7 @@
       lore: 'El primer anillo no tiene ejercito: tiene un ojo. VIGIA decide si una senal merece ser contenida o borrada. Su veredicto siempre es el mismo.',
       memory: 'La senal insiste en llamarse rescate. KRAKEN la clasifica como contaminacion.',
       intro: 'VIGIA ha fijado su mirada en ti.',
-      hp: 80, phases: 1, module: 'aim',
+      hp: 90, phases: 1, module: 'aim',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'sweep', amp: 0.24, speed: 0.55, vertical: 8 },
       attacks: [
@@ -516,7 +516,7 @@
       lore: 'COLMENA no dispara: pare crias. Cada zangano que destruyes vuelve a nacer de sus panales. Si la dejas abrirse, el sector se llena de alas.',
       memory: 'Reposicion aprobada. Cada unidad perdida sera reconstruida.',
       intro: 'Los panales de COLMENA se estan abriendo.',
-      hp: 140, phases: 2, module: 'drone',
+      hp: 158, phases: 2, module: 'drone',
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#c66c68', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'drift', amp: 0.2, speed: 0.72, vertical: 13 },
       attacks: [
@@ -536,7 +536,7 @@
       lore: 'TALADRO abrio el sector para que KRAKEN pudiera respirar. Ahora perfora todo lo que se mueve. Sus laseres no persiguen: anuncian el lugar exacto donde vas a morir.',
       memory: 'Conducto de terraformacion abierto. Mantener la presion del anillo.',
       intro: 'TALADRO esta cargando el haz de perforacion.',
-      hp: 170, phases: 2, module: 'laser',
+      hp: 190, phases: 2, module: 'laser',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
       attacks: [
@@ -556,7 +556,7 @@
       lore: 'ESPIRAL no ataca en lineas: ataca en curvas. Sus patrones parecen hermosos hasta que te das cuenta de que ya estas dentro de ellos. El vacio tambien gira.',
       memory: 'Redistribuir energia entre anillos. No detener el pulso.',
       intro: 'ESPIRAL esta dibujando una trampa a tu alrededor.',
-      hp: 200, phases: 2, module: 'chain',
+      hp: 224, phases: 2, module: 'chain',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2' },
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
@@ -576,7 +576,7 @@
       lore: 'CARRONERO recicla naves, pilotos y esperanzas. Su campo tractor arranca las mejoras de tu casco y las devuelve al enjambre. Cuanto mas brillas, mas te quiere cerca.',
       memory: 'Los restos de la flota aun conservan calor. Reutilizarlos para sostener el sector.',
       intro: 'CARRONERO ha activado el campo tractor.',
-      hp: 230, phases: 2, module: 'magnet',
+      hp: 258, phases: 2, module: 'magnet',
       palette: { hull: '#e8e2d2', hull2: '#7a634b', hull3: '#302733', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d4e68a', core2: '#78d8c2' },
       move: { pattern: 'hunt', amp: 0.28, speed: 0.65, vertical: 8 },
       attacks: [
@@ -596,7 +596,7 @@
       lore: 'GEMINIS fue disenado para no tener un punto debil. Dos nucleos, dos campos de tiro, una sola voluntad. La unica forma de vencerlo es aceptar que nunca estaras a salvo en el centro.',
       memory: 'Dos nucleos activos. Una sola respuesta: contener.',
       intro: 'GEMINIS ha sincronizado sus dos nucleos.',
-      hp: 260, phases: 2, module: 'mirror',
+      hp: 300, phases: 2, module: 'mirror',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#705a4d', dark: '#111728', wing: '#352c38', accent: '#e8e2d2', core: '#ffffff', core2: '#a84e58' },
       move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
       attacks: [
@@ -616,7 +616,7 @@
       lore: 'FORJA construye las armas de KRAKEN y repara lo que tu rompes. Su casco esta hecho de naves anteriores. Cada placa que destruyes es una tripulacion que no llego a escapar.',
       memory: 'Las placas nuevas llevan marcas de naves que ya no responden.',
       intro: 'FORJA esta templando su blindaje.',
-      hp: 300, phases: 2, module: 'overdrive', armor: 0.12,
+      hp: 345, phases: 2, module: 'overdrive', armor: 0.12,
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
       attacks: [
@@ -636,7 +636,7 @@
       lore: 'CANCERBERO no defiende un anillo: caza lo que intenta escapar. Sus misiles recuerdan el olor de un motor humano. No dispara para matar; dispara para que no puedas esconderte.',
       memory: 'La senal intenta escapar. Interceptar antes de que alcance la superficie.',
       intro: 'CANCERBERO ha detectado tu firma termica.',
-      hp: 330, phases: 2, module: 'homing',
+      hp: 380, phases: 2, module: 'homing',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
       attacks: [
@@ -656,7 +656,7 @@
       lore: 'ORACULO calcula tu siguiente movimiento antes de que lo hagas. Sus disparos no apuntan a ti: apuntan a la persona en la que te vas a convertir. La unica forma de ganarle es ser impredecible.',
       memory: 'Prediccion revisada: la intrusion volvera despues de cada perdida.',
       intro: 'ORACULO ya ha visto el final de esta pelea.',
-      hp: 370, phases: 2, module: 'slow',
+      hp: 426, phases: 2, module: 'slow',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78869a', core: '#ffffff', core2: '#78d8c2' },
       move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
       attacks: [
@@ -677,7 +677,7 @@
       lore: 'En la quinta camara, KRAKEN reune placas de contencion y raices de terraformacion en una forma colosal. El Leviatan no es el corazon del sistema: es su ultima defensa, una silueta cefalopoda que cierra sus tentaculos alrededor del mundo que intenta devolver a la vida.',
       memory: 'La camara queda en silencio. ECO registra una forma de defensa que no estaba en los planos.',
       intro: 'La defensa terminal de KRAKEN emerge de la camara.',
-      hp: 480, phases: 3, module: 'singularity',
+      hp: 566, phases: 3, module: 'singularity',
       palette: { hull: '#524550', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
       attacks: [

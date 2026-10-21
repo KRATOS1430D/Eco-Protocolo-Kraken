@@ -1816,6 +1816,7 @@
     previous = now;
     try {
       if (state.mode !== 'paused') state.time += dt;
+      if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);
       if (state.mode === 'playing') {
         NK.director.update(dt);
         ui.updateDodge();

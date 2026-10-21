@@ -133,8 +133,8 @@
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
         player.dodgeTime = .20;
-        state.dodgeCooldown = 2.7;
-        state.invuln = Math.max(state.invuln, .34);
+        state.dodgeCooldown = 2.3;
+        state.invuln = Math.max(state.invuln, .42);
         const radius = 116;
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const b = state.enemyBullets[i];
@@ -148,8 +148,8 @@
     const smooth = Math.min(1, dt * 11);
     if (player.dodgeTime > 0) {
       player.dodgeTime = Math.max(0, player.dodgeTime - dt);
-      player.vx = player.dodgeX * 760;
-      player.vy = player.dodgeY * 760;
+      player.vx = player.dodgeX * 810;
+      player.vy = player.dodgeY * 810;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     } else {
@@ -194,7 +194,11 @@
       const rapid = state.buffs.rapid > 0 ? 0.63 : 1;
       const over = state.buffs.overdrive > 0 ? (state.buffRanks.overdrive >= 2 ? 0.82 : 0.70) : 1;
       const cadence = 1 - ((state.metaUpgrades && state.metaUpgrades.cadence) || 0) * .025;
-      state.fireTimer = ship.fire * rapid * over * cadence;
+      // Sincronia de casco contra jefe: +15 % de cadencia (intervalo x 0,87).
+      // Bonificacion de brecha: +10 % extra durante 4 s tras romper una pieza.
+      const bossSync = (state.bossActive || state.bossCadenceTimer > 0) ? 0.87 : 1;
+      const breachSync = state.bossCadenceTimer > 0 ? 0.90 : 1;
+      state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync;
       fire();
     }
 

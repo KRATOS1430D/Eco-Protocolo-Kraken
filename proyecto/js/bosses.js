@@ -80,7 +80,7 @@
       partBroken: false,
       weakFlash: 0,
       weakToastTimer: 0,
-      signatureTimer: 3.2,
+      signatureTimer: 2.6,
       signatureTell: 0,
       signatureTargetX: state.player.x,
       signatureName: BOSS_SIGNATURES[def.id].name,
@@ -89,6 +89,15 @@
     };
 
     state.boss = boss;
+    // Sincronizacion de casco: ECO reimprime un escudo al entrar en la camara del jefe.
+    // Protocolo Cero solo recarga su unico escudo (maxShield = 1).
+    if (state.player) {
+      if (state.maxShield > 0 && state.player.shield < state.maxShield) {
+        state.player.shield = Math.min(state.player.shield + 1, state.maxShield);
+        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      }
+      if (NK.ui) NK.ui.showToast('SINCRONIA DE CASCO - CADENCIA MAS RAPIDA CONTRA EL JEFE', 'loot');
+    }
     state.bossActive = true;
     state.enemyBullets = [];
     state.bossBeams = [];
@@ -111,7 +120,7 @@
     boss.tellTimer = 0;
     boss.tellSpec = null;
     boss.signatureTell = 0;
-    boss.signatureTimer = phase === 1 ? 3.2 : 2.4;
+    boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
     boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
     boss.lanePatternLock = 0;
     if (NK.ui) NK.ui.updateBossBar(boss);
@@ -193,6 +202,11 @@
           NK.entities.burst(px, py, 12, boss.def.palette.core, 130, 2, .42);
           if (NK.ui) NK.ui.showBanner(part.name + ' - ROTA');
           A.sfxExplosion(true);
+          // Bonificacion de brecha: evasion lista de inmediato y cadencia breve.
+          state.dodgeCooldown = 0;
+          state.invuln = Math.max(state.invuln, .18);
+          state.bossCadenceTimer = 4;
+          if (NK.ui) NK.ui.showToast('PIEZA ROTA - EVASION LISTA + CADENCIA 4s', 'loot');
         }
       }
       if (boss.weakToastTimer <= 0 && NK.ui) {
@@ -583,21 +597,23 @@
         boss.signatureTell = .95;
         boss.signatureTargetX = state.player.x;
         boss.tellSpec = { type: 'signature' };
-        boss.tellTimer = .95;
+        boss.tellTimer = 1.05;
         boss.tellDuration = .95;
         boss.tellType = 'signature';
-        boss.signatureTimer = Math.max(9.5, 13.5 - state.nodeIndex * .35);
+        boss.signatureTimer = Math.max(8.5, 13.5 - state.nodeIndex * .35);
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
       // conservan mas espacio para leer sus patrones ya densos.
       const cadence = state.nodeIndex < 6 ? 1.2 : 1.08;
+      // Los intervalos de ataque se acorteron un 10 % para compensar la vida extra;
+      // el jugador recibe cadencia sincronizada contra el jefe (tanda A).
       for (let i = 0; i < boss.attacks.length; i++) {
-        boss.timers[i] -= sdt * cadence;
+        boss.timers[i] -= sdt * cadence * 0.90;
         if (boss.timers[i] <= 0) {
           const spec = boss.attacks[i];
           boss.timers[i] = spec.interval || 2;
           boss.tellSpec = spec;
-          boss.tellTimer = .48;
+          boss.tellTimer = .55;
           boss.tellDuration = .48;
           boss.tellType = spec.type;
           break;
