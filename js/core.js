@@ -69,6 +69,8 @@
       leviathanMemories: [],
       endings: [],
       echoTrace: null,
+      deaths: {},
+      witnesses: {},
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -119,6 +121,8 @@
           leviathanMemories: Array.isArray(loaded.leviathanMemories) ? [...new Set(loaded.leviathanMemories)] : [],
           endings: Array.isArray(loaded.endings) ? [...new Set(loaded.endings)] : [],
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
+          deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
+          witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
           loreLogs: Array.isArray(loaded.loreLogs) ? [...new Set(loaded.loreLogs)] : [],
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
@@ -235,6 +239,43 @@
         this.data.records[diffKey] = { bestScore: 0, bestNode: 0, bestCycle: 1 };
       }
       return this.data.records[diffKey];
+    },
+
+    /* KRAKEN RELEE: la camara conserva como moriste en cada Nodo. */
+    registerDeath(nodeKey, data) {
+      if (!nodeKey || !data) return;
+      const previous = this.data.deaths[nodeKey] || { count: 0 };
+      this.data.deaths[nodeKey] = {
+        attack: String(data.attack || 'contacto'),
+        x: Math.round(Number(data.x) || 0),
+        y: Math.round(Number(data.y) || 0),
+        cycle: Math.max(1, Math.floor(Number(data.cycle) || 1)),
+        count: (Number(previous.count) || 0) + 1,
+      };
+      this.persist();
+    },
+
+    deathRecord(nodeKey) {
+      const record = this.data.deaths[nodeKey];
+      return record && typeof record === 'object' ? record : null;
+    },
+
+    /* Muestra testigo: el registro forense de un Nodo, abierto al vencerlo en Cero. */
+    registerWitness(nodeKey, data) {
+      if (!nodeKey || !data) return;
+      this.data.witnesses[nodeKey] = {
+        attack: String(data.attack || 'contacto'),
+        x: Math.round(Number(data.x) || 0),
+        y: Math.round(Number(data.y) || 0),
+        cycle: Math.max(1, Math.floor(Number(data.cycle) || 1)),
+        kills: (Number(this.data.witnesses[nodeKey] && this.data.witnesses[nodeKey].kills) || 0) + 1,
+      };
+      this.persist();
+    },
+
+    witnessRecord(nodeKey) {
+      const record = this.data.witnesses[nodeKey];
+      return record && typeof record === 'object' ? record : null;
     },
 
     addScrap(amount) {
@@ -636,6 +677,11 @@
     broodKills: 0,
     synapseKills: 0,
     bossCadenceTimer: 0,
+    lastDamageSource: 'contacto',
+    lastDamageDetail: null,
+    dodgeHabit: 0,
+    dodgeHabitRun: 0,
+    reopenedNodes: [],
 
     buffs: {
       rapid: 0, triple: 0, prism: 0, pierce: 0,

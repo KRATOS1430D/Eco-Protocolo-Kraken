@@ -49,6 +49,61 @@
   };
   NK.BOSS_WEAKPOINTS = BOSS_WEAKPOINTS;
 
+  /* ---------------- KRAKEN RELEE ---------------- */
+  /* Traduce el origen de una muerte en un patron que el organo puede repetir. */
+  function replaySpecFor(attack, record) {
+    const atX = record && Number.isFinite(record.x) ? record.x : null;
+    switch (attack) {
+      case 'haz':
+        return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null };
+      case 'calibracion':
+        return { type: 'beam_calibration', delay: 1.4, interval: 6.0, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 };
+      case 'misil':
+        return { type: 'homing', delay: 1.4, interval: 5.5, count: 3, speed: 190, homing: 3.2, tone: 3 };
+      case 'proyectil':
+        return { type: 'aimed', delay: 1.2, interval: 4.0, count: 3, spread: 0.12, speed: 258, tone: 1 };
+      case 'esquirla':
+        return { type: 'slag', delay: 1.6, interval: 6.0, count: 7 };
+      case 'muro':
+        return { type: 'plate_wall', delay: 1.6, interval: 7.0 };
+      case 'tentaculo':
+        return { type: 'tentacle_close', delay: 1.6, interval: 8.0 };
+      case 'quiste':
+        return { type: 'cysts', delay: 1.6, interval: 7.0, count: 4, radius: 56 };
+      default:
+        return { type: 'ring', delay: 1.2, interval: 4.5, count: 12, speed: 205, tone: 2 };
+    }
+  }
+
+  // El jefe abre la pelea con el patron que mato al piloto la vez anterior.
+  function armDeathReplay(boss) {
+    if (!state.diff || !state.diff.readsPlayer) return null;
+    const key = 'nodo-' + boss.def.id;
+    const record = NK.save.deathRecord(key);
+    if (!record) return null;
+    const spec = replaySpecFor(record.attack, record);
+    spec.delay = 1.6;
+    boss.attacks.unshift(spec);
+    boss.timers.unshift(spec.delay);
+    boss.replayName = record.attack;
+    return record;
+  }
+
+  // Repeticion del patron letal tras la reapertura de una muerte en Cero.
+  function replayLethalPattern(source, detail) {
+    const boss = state.boss;
+    if (!boss) return;
+    const record = NK.save.deathRecord('nodo-' + boss.def.id);
+    const spec = replaySpecFor(source || 'contacto', record || detail);
+    boss.attacks.unshift(spec);
+    boss.timers.unshift(1.2);
+    boss.tellSpec = spec;
+    boss.tellTimer = 1.2;
+    boss.tellDuration = 1.2;
+    boss.tellType = spec.type;
+    boss.attackGap = 0;
+  }
+
   function currentDef() {
     return NK.BOSSES[state.nodeIndex] || NK.BOSSES[NK.BOSSES.length - 1];
   }
@@ -100,6 +155,8 @@
       signatureTargetX: state.player.x,
       signatureName: BOSS_SIGNATURES[def.id].name,
       signatureColor: BOSS_SIGNATURES[def.id].color,
+      habitTimer: 5,
+      habitShot: false,
       damagePopups: [],
     };
 
@@ -117,6 +174,11 @@
     state.enemyBullets = [];
     state.bossBeams = [];
     setupPhase(boss, 1);
+    // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
+    const deathRecord = armDeathReplay(boss);
+    if (deathRecord && NK.ui) {
+      NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
+    }
 
     A.ensure();
     A.sfxBossAlert();
@@ -315,8 +377,13 @@
       const oy = boss.y + 30 * boss.scale;
       const target = aimedTarget();
       const base = Math.atan2(target.y - oy, target.x - ox);
+      // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
+      // que el piloto suele esquivar. Nunca desvía una salva entera.
+      const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
+      if (habit) boss.habitShot = false;
       for (let i = 0; i < spec.count; i++) {
-        const a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
+        let a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
+        if (i === 0 && habit) a += habit * 0.22;
         addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5.5);
       }
       NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
@@ -419,7 +486,9 @@
   }
 
   function fireBeam(spec) {
-    const x = spec.atPlayer ? state.player.x : state.boss.x;
+    // El haz puede clavarse en un punto concreto: es lo que hace KRAKEN cuando
+    // repite la muerte, disparando justo donde cayo el piloto.
+    const x = Number.isFinite(spec.atX) ? spec.atX : (spec.atPlayer ? state.player.x : state.boss.x);
     const width = spec.width || 52;
     // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
@@ -813,6 +882,16 @@
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
     if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
 
+    // Habito leido: la camara prepara un disparo desviado hacia el lado por el
+    // que el piloto suele esquivar. Solo cuando el habito esta establecido.
+    boss.habitTimer -= sdt;
+    if (boss.habitTimer <= 0) {
+      boss.habitTimer = 7 + Math.random() * 2;
+      if (state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
+        boss.habitShot = true;
+      }
+    }
+
     // Canal continuo: la espiral de fondo no consume el aviso de los ataques
     // discretos. Emite por su cuenta y no desplaza a los demas patrones.
     if (boss.continuous && boss.transition <= 0) {
@@ -904,7 +983,7 @@
     if (state.invuln <= 0) {
       const rr = boss.r + state.player.r - 8;
       if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
-        NK.entities.damagePlayer();
+        NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
       }
     }
 
@@ -918,6 +997,7 @@
     hitTest,
     isHittable,
     currentDef,
+    replayLethalPattern,
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },

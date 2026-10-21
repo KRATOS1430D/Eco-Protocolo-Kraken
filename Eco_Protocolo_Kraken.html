@@ -333,6 +333,7 @@ html,body{background:#080d1a;color:var(--text)}
       oneLife: true,
       noLifeDrops: true,
       threatMult: 1,
+      readsPlayer: true,
       desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
     },
   };
@@ -1088,6 +1089,8 @@ html,body{background:#080d1a;color:var(--text)}
       leviathanMemories: [],
       endings: [],
       echoTrace: null,
+      deaths: {},
+      witnesses: {},
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -1138,6 +1141,8 @@ html,body{background:#080d1a;color:var(--text)}
           leviathanMemories: Array.isArray(loaded.leviathanMemories) ? [...new Set(loaded.leviathanMemories)] : [],
           endings: Array.isArray(loaded.endings) ? [...new Set(loaded.endings)] : [],
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
+          deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
+          witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
           loreLogs: Array.isArray(loaded.loreLogs) ? [...new Set(loaded.loreLogs)] : [],
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
@@ -1254,6 +1259,43 @@ html,body{background:#080d1a;color:var(--text)}
         this.data.records[diffKey] = { bestScore: 0, bestNode: 0, bestCycle: 1 };
       }
       return this.data.records[diffKey];
+    },
+
+    /* KRAKEN RELEE: la camara conserva como moriste en cada Nodo. */
+    registerDeath(nodeKey, data) {
+      if (!nodeKey || !data) return;
+      const previous = this.data.deaths[nodeKey] || { count: 0 };
+      this.data.deaths[nodeKey] = {
+        attack: String(data.attack || 'contacto'),
+        x: Math.round(Number(data.x) || 0),
+        y: Math.round(Number(data.y) || 0),
+        cycle: Math.max(1, Math.floor(Number(data.cycle) || 1)),
+        count: (Number(previous.count) || 0) + 1,
+      };
+      this.persist();
+    },
+
+    deathRecord(nodeKey) {
+      const record = this.data.deaths[nodeKey];
+      return record && typeof record === 'object' ? record : null;
+    },
+
+    /* Muestra testigo: el registro forense de un Nodo, abierto al vencerlo en Cero. */
+    registerWitness(nodeKey, data) {
+      if (!nodeKey || !data) return;
+      this.data.witnesses[nodeKey] = {
+        attack: String(data.attack || 'contacto'),
+        x: Math.round(Number(data.x) || 0),
+        y: Math.round(Number(data.y) || 0),
+        cycle: Math.max(1, Math.floor(Number(data.cycle) || 1)),
+        kills: (Number(this.data.witnesses[nodeKey] && this.data.witnesses[nodeKey].kills) || 0) + 1,
+      };
+      this.persist();
+    },
+
+    witnessRecord(nodeKey) {
+      const record = this.data.witnesses[nodeKey];
+      return record && typeof record === 'object' ? record : null;
     },
 
     addScrap(amount) {
@@ -1655,6 +1697,11 @@ html,body{background:#080d1a;color:var(--text)}
     broodKills: 0,
     synapseKills: 0,
     bossCadenceTimer: 0,
+    lastDamageSource: 'contacto',
+    lastDamageDetail: null,
+    dodgeHabit: 0,
+    dodgeHabitRun: 0,
+    reopenedNodes: [],
 
     buffs: {
       rapid: 0, triple: 0, prism: 0, pierce: 0,
@@ -1917,6 +1964,14 @@ html,body{background:#080d1a;color:var(--text)}
         player.dodgeTime = .20;
         state.dodgeCooldown = 2.3;
         state.invuln = Math.max(state.invuln, .42);
+        // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
+        if (player.dodgeX < -0.25) {
+          state.dodgeHabit = -1;
+          state.dodgeHabitRun = (state.dodgeHabitRun || 0) * .5 + 1;
+        } else if (player.dodgeX > 0.25) {
+          state.dodgeHabit = 1;
+          state.dodgeHabitRun = (state.dodgeHabitRun || 0) * .5 + 1;
+        }
         const radius = 116;
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const b = state.enemyBullets[i];
@@ -2290,11 +2345,15 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   /* ---------------- dano / muerte del jugador ---------------- */
-  function damagePlayer() {
+  /* Cada dano lleva su origen etiquetado. KRAKEN RELEE necesita saber que
+     patron mato al piloto para poder repetirlo en la siguiente incursion. */
+  function damagePlayer(source, detail) {
     if (state.mode !== 'playing' || state.invuln > 0) return;
     const player = state.player;
     if (!player) return;
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
+    state.lastDamageSource = source || 'contacto';
+    state.lastDamageDetail = detail || null;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
       state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;
@@ -2326,6 +2385,11 @@ html,body{background:#080d1a;color:var(--text)}
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
 
     if (state.lives <= 0) {
+      // Protocolo Cero: la primera muerte de cada Nodo no cierra la incursion.
+      // KRAKEN repite el patron y devuelve al piloto con margen para aprenderlo.
+      if (NK.director && NK.director.tryReopenAfterDeath) {
+        if (NK.director.tryReopenAfterDeath(state.lastDamageSource, state.lastDamageDetail)) return;
+      }
       burst(player.x, player.y, 50, state.ship.color, 430, 3.6, 1);
       if (NK.director && NK.director.playerDied) NK.director.playerDied();
     }
@@ -2611,7 +2675,7 @@ html,body{background:#080d1a;color:var(--text)}
     }
     if (state.invuln <= 0) {
       const rr = mini.r * .58 + state.player.r - 1;
-      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer();
+      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer('contacto', { x: mini.x, y: mini.y });
     }
     if (NK.ui) NK.ui.updateMiniBossBar(mini);
   }
@@ -2883,7 +2947,7 @@ html,body{background:#080d1a;color:var(--text)}
         const rr = e.r + state.player.r - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
           killEnemy(i, false);
-          damagePlayer();
+          damagePlayer('contacto', { x: e.x, y: e.y });
         }
       }
     }
@@ -3450,7 +3514,7 @@ html,body{background:#080d1a;color:var(--text)}
         const rr = b.r + state.player.r - 2;
         if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
           state.enemyBullets.splice(i, 1);
-          damagePlayer();
+          damagePlayer(b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
         }
       }
     }
@@ -3503,7 +3567,7 @@ html,body{background:#080d1a;color:var(--text)}
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       if (firing && state.mode === 'playing' && state.invuln <= 0) {
         if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
-          damagePlayer();
+          damagePlayer('haz', { x: beam.x, y: state.player.y });
         }
       }
       if (beam.time >= beam.life) state.bossBeams.splice(i, 1);
@@ -3530,7 +3594,7 @@ html,body{background:#080d1a;color:var(--text)}
           line.x, line.y, line.endX, line.endY
         );
         if (d < line.width / 2 + state.player.r * 0.6) {
-          damagePlayer();
+          damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
           // daÃ±o se leen como una sola amenaza.
@@ -3581,7 +3645,7 @@ html,body{background:#080d1a;color:var(--text)}
           state.enemyBullets.push({
             x: r.x, y: r.y,
             vx: Math.cos(a) * 150, vy: Math.sin(a) * 150,
-            r: 4, tone: 1, color: '#c66c68',
+            r: 4, tone: 1, color: '#c66c68', tag: 'esquirla',
           });
         }
         NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
@@ -3667,7 +3731,7 @@ html,body{background:#080d1a;color:var(--text)}
       const y = boss.y + Math.sin(progress * Math.PI) * 60;
       // DaÃ±o si el jugador esta dentro del tentaculo
       if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
-        damagePlayer();
+        damagePlayer('tentaculo', { x, y });
       }
       if (t.life <= 0) state.bossTentacles.splice(i, 1);
     }
@@ -4001,6 +4065,61 @@ html,body{background:#080d1a;color:var(--text)}
   };
   NK.BOSS_WEAKPOINTS = BOSS_WEAKPOINTS;
 
+  /* ---------------- KRAKEN RELEE ---------------- */
+  /* Traduce el origen de una muerte en un patron que el organo puede repetir. */
+  function replaySpecFor(attack, record) {
+    const atX = record && Number.isFinite(record.x) ? record.x : null;
+    switch (attack) {
+      case 'haz':
+        return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null };
+      case 'calibracion':
+        return { type: 'beam_calibration', delay: 1.4, interval: 6.0, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 };
+      case 'misil':
+        return { type: 'homing', delay: 1.4, interval: 5.5, count: 3, speed: 190, homing: 3.2, tone: 3 };
+      case 'proyectil':
+        return { type: 'aimed', delay: 1.2, interval: 4.0, count: 3, spread: 0.12, speed: 258, tone: 1 };
+      case 'esquirla':
+        return { type: 'slag', delay: 1.6, interval: 6.0, count: 7 };
+      case 'muro':
+        return { type: 'plate_wall', delay: 1.6, interval: 7.0 };
+      case 'tentaculo':
+        return { type: 'tentacle_close', delay: 1.6, interval: 8.0 };
+      case 'quiste':
+        return { type: 'cysts', delay: 1.6, interval: 7.0, count: 4, radius: 56 };
+      default:
+        return { type: 'ring', delay: 1.2, interval: 4.5, count: 12, speed: 205, tone: 2 };
+    }
+  }
+
+  // El jefe abre la pelea con el patron que mato al piloto la vez anterior.
+  function armDeathReplay(boss) {
+    if (!state.diff || !state.diff.readsPlayer) return null;
+    const key = 'nodo-' + boss.def.id;
+    const record = NK.save.deathRecord(key);
+    if (!record) return null;
+    const spec = replaySpecFor(record.attack, record);
+    spec.delay = 1.6;
+    boss.attacks.unshift(spec);
+    boss.timers.unshift(spec.delay);
+    boss.replayName = record.attack;
+    return record;
+  }
+
+  // Repeticion del patron letal tras la reapertura de una muerte en Cero.
+  function replayLethalPattern(source, detail) {
+    const boss = state.boss;
+    if (!boss) return;
+    const record = NK.save.deathRecord('nodo-' + boss.def.id);
+    const spec = replaySpecFor(source || 'contacto', record || detail);
+    boss.attacks.unshift(spec);
+    boss.timers.unshift(1.2);
+    boss.tellSpec = spec;
+    boss.tellTimer = 1.2;
+    boss.tellDuration = 1.2;
+    boss.tellType = spec.type;
+    boss.attackGap = 0;
+  }
+
   function currentDef() {
     return NK.BOSSES[state.nodeIndex] || NK.BOSSES[NK.BOSSES.length - 1];
   }
@@ -4052,6 +4171,8 @@ html,body{background:#080d1a;color:var(--text)}
       signatureTargetX: state.player.x,
       signatureName: BOSS_SIGNATURES[def.id].name,
       signatureColor: BOSS_SIGNATURES[def.id].color,
+      habitTimer: 5,
+      habitShot: false,
       damagePopups: [],
     };
 
@@ -4069,6 +4190,11 @@ html,body{background:#080d1a;color:var(--text)}
     state.enemyBullets = [];
     state.bossBeams = [];
     setupPhase(boss, 1);
+    // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
+    const deathRecord = armDeathReplay(boss);
+    if (deathRecord && NK.ui) {
+      NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
+    }
 
     A.ensure();
     A.sfxBossAlert();
@@ -4267,8 +4393,13 @@ html,body{background:#080d1a;color:var(--text)}
       const oy = boss.y + 30 * boss.scale;
       const target = aimedTarget();
       const base = Math.atan2(target.y - oy, target.x - ox);
+      // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
+      // que el piloto suele esquivar. Nunca desvÃ­a una salva entera.
+      const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
+      if (habit) boss.habitShot = false;
       for (let i = 0; i < spec.count; i++) {
-        const a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
+        let a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
+        if (i === 0 && habit) a += habit * 0.22;
         addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5.5);
       }
       NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
@@ -4371,7 +4502,9 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function fireBeam(spec) {
-    const x = spec.atPlayer ? state.player.x : state.boss.x;
+    // El haz puede clavarse en un punto concreto: es lo que hace KRAKEN cuando
+    // repite la muerte, disparando justo donde cayo el piloto.
+    const x = Number.isFinite(spec.atX) ? spec.atX : (spec.atPlayer ? state.player.x : state.boss.x);
     const width = spec.width || 52;
     // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
@@ -4765,6 +4898,16 @@ html,body{background:#080d1a;color:var(--text)}
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
     if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
 
+    // Habito leido: la camara prepara un disparo desviado hacia el lado por el
+    // que el piloto suele esquivar. Solo cuando el habito esta establecido.
+    boss.habitTimer -= sdt;
+    if (boss.habitTimer <= 0) {
+      boss.habitTimer = 7 + Math.random() * 2;
+      if (state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
+        boss.habitShot = true;
+      }
+    }
+
     // Canal continuo: la espiral de fondo no consume el aviso de los ataques
     // discretos. Emite por su cuenta y no desplaza a los demas patrones.
     if (boss.continuous && boss.transition <= 0) {
@@ -4856,7 +4999,7 @@ html,body{background:#080d1a;color:var(--text)}
     if (state.invuln <= 0) {
       const rr = boss.r + state.player.r - 8;
       if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
-        NK.entities.damagePlayer();
+        NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
       }
     }
 
@@ -4870,6 +5013,7 @@ html,body{background:#080d1a;color:var(--text)}
     hitTest,
     isHittable,
     currentDef,
+    replayLethalPattern,
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },
@@ -4947,6 +5091,11 @@ html,body{background:#080d1a;color:var(--text)}
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
     state.hazard = { lanes: [], strips: [] };
+    state.lastDamageSource = 'contacto';
+    state.lastDamageDetail = null;
+    state.dodgeHabit = 0;
+    state.dodgeHabitRun = 0;
+    state.reopenedNodes = [];
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -5172,6 +5321,41 @@ html,body{background:#080d1a;color:var(--text)}
     NK.bosses.spawn();
   }
 
+  /* ---------------- KRAKEN RELEE ---------------- */
+  /* Clave del organo en curso: sirve para archivar muertes y muestras. */
+  function currentNodeKey() {
+    if (state.boss) return 'nodo-' + state.boss.def.id;
+    if (state.miniboss) return 'guardiÃ¡n-' + state.miniboss.def.key;
+    return 'nodo-' + (state.nodeIndex + 1);
+  }
+
+  /* Protocolo Cero: la primera muerte en cada organo no cierra la incursion.
+     KRAKEN repite el patron lethal y devuelve al piloto con margen. */
+  function tryReopenAfterDeath(source, detail) {
+    if (!state.diff || !state.diff.readsPlayer) return false;
+    if (state.mode !== 'playing') return false;
+    const key = currentNodeKey();
+    if (!state.boss && !state.miniboss) return false;
+    if (state.reopenedNodes && state.reopenedNodes.includes(key)) return false;
+    if (!state.reopenedNodes) state.reopenedNodes = [];
+    state.reopenedNodes.push(key);
+    state.lives = 1;
+    state.invuln = 2.2;
+    state.flash = 0.6;
+    state.shake = 12;
+    state.enemyBullets = [];
+    state.bossBeams = [];
+    state.calibrationLines = [];
+    NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
+    if (NK.ui) {
+      NK.ui.showBanner('KRAKEN RELEE - REPITE TU MUERTE');
+      NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
+      NK.ui.updateHUD();
+    }
+    NK.bosses.replayLethalPattern(source, detail);
+    return true;
+  }
+
   function onBossDefeated(def) {
     state.bossActive = false;
     state.boss = null;
@@ -5188,6 +5372,17 @@ html,body{background:#080d1a;color:var(--text)}
 
     const meta = NK.save.registerBoss(def.id);
     const milestone = NK.save.registerMilestone(def.id);
+    // Muestra testigo: al vencer un Nodo en Cero se abre su registro forense.
+    if (state.diff && state.diff.readsPlayer) {
+      const record = NK.save.deathRecord('nodo-' + def.id);
+      NK.save.registerWitness('nodo-' + def.id, {
+        attack: (record && record.attack) || 'contacto',
+        x: record ? record.x : state.W / 2,
+        y: record ? record.y : state.H / 2,
+        cycle: state.cycle,
+      });
+      if (NK.ui) NK.ui.showToast('MUESTRA TESTIGO ABIERTA - NODO ' + def.id, 'memory');
+    }
     if (def.id === 10 && state.leviathanMemory) NK.save.registerLeviathanMemory(state.leviathanMemory.key);
     NK.save.updateRecord(state.difficulty, {
       score: state.score,
@@ -5338,6 +5533,16 @@ html,body{background:#080d1a;color:var(--text)}
     state.echoEvent = null;
     state.echoActor = null;
     state.bossActive = false;
+    // La camara archiva como termino la incursion: que patron mato al piloto.
+    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardiÃ¡n-' + state.miniboss.def.key : null);
+    if (deathKey) {
+      NK.save.registerDeath(deathKey, {
+        attack: state.lastDamageSource || 'contacto',
+        x: state.player ? state.player.x : state.W / 2,
+        y: state.player ? state.player.y : state.H / 2,
+        cycle: state.cycle,
+      });
+    }
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
@@ -5470,6 +5675,8 @@ html,body{background:#080d1a;color:var(--text)}
     checkThreshold,
     startBoss,
     chooseRoute,
+    tryReopenAfterDeath,
+    currentNodeKey,
   };
 })(window.NK = window.NK || {});
 
@@ -6303,6 +6510,22 @@ html,body{background:#080d1a;color:var(--text)}
       c.fillStyle = p.core || '#e8e2d2'; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
       c.fillStyle = p.core2 || '#fff'; c.beginPath(); c.arc(0, 0, r * .11, 0, Math.PI * 2); c.fill();
     }
+    // KRAKEN RELEE: marca en el suelo el lado por el que sueles esquivar.
+    if (boss.habitShot && state.dodgeHabit && deathProgress <= 0) {
+      const side = state.dodgeHabit;
+      const mx = state.W / 2 + side * state.W * .28;
+      const my = state.H - 84;
+      c.save();
+      c.globalAlpha = .32 + .18 * Math.sin(boss.t * 6);
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(mx - side * 9, my - 7);
+      c.lineTo(mx + side * 5, my);
+      c.lineTo(mx - side * 9, my + 7);
+      c.stroke();
+      c.restore();
+    }
     if (boss.weakPoint && deathProgress <= 0) {
       const wx = boss.weakPoint.x * r, wy = boss.weakPoint.y * r;
       const size = Math.max(4, r * .12);
@@ -6825,7 +7048,7 @@ html,body{background:#080d1a;color:var(--text)}
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
       byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
-      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'NORMAL';
+      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const lives = byId('hud-lives');
       lives.innerHTML = '';
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
@@ -7208,6 +7431,21 @@ html,body{background:#080d1a;color:var(--text)}
       return '<div class="module-row"><div><h3>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</h3><p>Mejor incursion - Nodo ' + pad2(rec.bestNode) + ' - Ciclo ' + pad2(rec.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(rec.bestScore) + '</strong></div>';
     }).join('');
     const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div><span class="status-label done">REGISTRO ECO</span></div>').join('');
+    // Muestras testigo: el registro forense de como cayo cada Nodo en Cero.
+    const witnessNames = {
+      contacto: 'CONTACTO CON EL ORGANO', haz: 'HAZ DE PERFORACION', calibracion: 'LASER DE CALIBRACION',
+      misil: 'MISIL DE RASTREO', proyectil: 'DISPARO DIRIGIDO', esquirla: 'ESCORIA DEL TALADRO',
+      muro: 'MURO DE PLACAS', tentaculo: 'CIERRE DE TENTACULOS', quiste: 'ECLOSION DE PANAL',
+    };
+    const witnesses = NK.BOSSES.map((boss) => {
+      const key = 'nodo-' + boss.id;
+      const record = NK.save.witnessRecord(key);
+      if (!record) {
+        return '<div class="module-row milestone-row"><div><h3>MUESTRA SIN REGISTRO - NODO ' + pad2(boss.id) + '</h3><p>Vence al Nodo en Protocolo Cero para que ECO archive como te mato.</p></div><span class="status-label locked">VELADA</span></div>';
+      }
+      const cause = witnessNames[record.attack] || 'PATRON DESCONOCIDO';
+      return '<div class="module-row milestone-row"><div><h3>MUESTRA TESTIGO - NODO ' + pad2(boss.id) + '</h3><p>Ultima caida registrada: ' + escapeHtml(cause) + ' - Ciclo ' + pad2(record.cycle) + ' - ' + record.kills + ' registro(s).</p></div><span class="status-label done">ABIERTA</span></div>';
+    }).join('');
     const milestones = NK.MILESTONES.map((entry) => {
       const known = save.milestones.includes(entry.key);
       const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' - ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' - ' + NK.SCRAP_PAINTS[entry.paint].name + ' - cicatriz permanente en la camara' : 'DERROTA EL NODO ' + pad2(entry.node) + ' PARA RECUPERAR EL PAQUETE';
@@ -7222,7 +7460,7 @@ html,body{background:#080d1a;color:var(--text)}
       const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
       return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
   }
 
   function tutorialMarkup() {

@@ -826,6 +826,22 @@
       c.fillStyle = p.core || '#e8e2d2'; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
       c.fillStyle = p.core2 || '#fff'; c.beginPath(); c.arc(0, 0, r * .11, 0, Math.PI * 2); c.fill();
     }
+    // KRAKEN RELEE: marca en el suelo el lado por el que sueles esquivar.
+    if (boss.habitShot && state.dodgeHabit && deathProgress <= 0) {
+      const side = state.dodgeHabit;
+      const mx = state.W / 2 + side * state.W * .28;
+      const my = state.H - 84;
+      c.save();
+      c.globalAlpha = .32 + .18 * Math.sin(boss.t * 6);
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(mx - side * 9, my - 7);
+      c.lineTo(mx + side * 5, my);
+      c.lineTo(mx - side * 9, my + 7);
+      c.stroke();
+      c.restore();
+    }
     if (boss.weakPoint && deathProgress <= 0) {
       const wx = boss.weakPoint.x * r, wy = boss.weakPoint.y * r;
       const size = Math.max(4, r * .12);
@@ -1348,7 +1364,7 @@
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
       byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
-      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'NORMAL';
+      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const lives = byId('hud-lives');
       lives.innerHTML = '';
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
@@ -1731,6 +1747,21 @@
       return '<div class="module-row"><div><h3>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</h3><p>Mejor incursion - Nodo ' + pad2(rec.bestNode) + ' - Ciclo ' + pad2(rec.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(rec.bestScore) + '</strong></div>';
     }).join('');
     const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div><span class="status-label done">REGISTRO ECO</span></div>').join('');
+    // Muestras testigo: el registro forense de como cayo cada Nodo en Cero.
+    const witnessNames = {
+      contacto: 'CONTACTO CON EL ORGANO', haz: 'HAZ DE PERFORACION', calibracion: 'LASER DE CALIBRACION',
+      misil: 'MISIL DE RASTREO', proyectil: 'DISPARO DIRIGIDO', esquirla: 'ESCORIA DEL TALADRO',
+      muro: 'MURO DE PLACAS', tentaculo: 'CIERRE DE TENTACULOS', quiste: 'ECLOSION DE PANAL',
+    };
+    const witnesses = NK.BOSSES.map((boss) => {
+      const key = 'nodo-' + boss.id;
+      const record = NK.save.witnessRecord(key);
+      if (!record) {
+        return '<div class="module-row milestone-row"><div><h3>MUESTRA SIN REGISTRO - NODO ' + pad2(boss.id) + '</h3><p>Vence al Nodo en Protocolo Cero para que ECO archive como te mato.</p></div><span class="status-label locked">VELADA</span></div>';
+      }
+      const cause = witnessNames[record.attack] || 'PATRON DESCONOCIDO';
+      return '<div class="module-row milestone-row"><div><h3>MUESTRA TESTIGO - NODO ' + pad2(boss.id) + '</h3><p>Ultima caida registrada: ' + escapeHtml(cause) + ' - Ciclo ' + pad2(record.cycle) + ' - ' + record.kills + ' registro(s).</p></div><span class="status-label done">ABIERTA</span></div>';
+    }).join('');
     const milestones = NK.MILESTONES.map((entry) => {
       const known = save.milestones.includes(entry.key);
       const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' - ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' - ' + NK.SCRAP_PAINTS[entry.paint].name + ' - cicatriz permanente en la camara' : 'DERROTA EL NODO ' + pad2(entry.node) + ' PARA RECUPERAR EL PAQUETE';
@@ -1745,7 +1776,7 @@
       const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
       return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
   }
 
   function tutorialMarkup() {

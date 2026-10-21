@@ -135,6 +135,14 @@
         player.dodgeTime = .20;
         state.dodgeCooldown = 2.3;
         state.invuln = Math.max(state.invuln, .42);
+        // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
+        if (player.dodgeX < -0.25) {
+          state.dodgeHabit = -1;
+          state.dodgeHabitRun = (state.dodgeHabitRun || 0) * .5 + 1;
+        } else if (player.dodgeX > 0.25) {
+          state.dodgeHabit = 1;
+          state.dodgeHabitRun = (state.dodgeHabitRun || 0) * .5 + 1;
+        }
         const radius = 116;
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const b = state.enemyBullets[i];
@@ -508,11 +516,15 @@
   }
 
   /* ---------------- dano / muerte del jugador ---------------- */
-  function damagePlayer() {
+  /* Cada dano lleva su origen etiquetado. KRAKEN RELEE necesita saber que
+     patron mato al piloto para poder repetirlo en la siguiente incursion. */
+  function damagePlayer(source, detail) {
     if (state.mode !== 'playing' || state.invuln > 0) return;
     const player = state.player;
     if (!player) return;
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
+    state.lastDamageSource = source || 'contacto';
+    state.lastDamageDetail = detail || null;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
       state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;
@@ -544,6 +556,11 @@
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
 
     if (state.lives <= 0) {
+      // Protocolo Cero: la primera muerte de cada Nodo no cierra la incursion.
+      // KRAKEN repite el patron y devuelve al piloto con margen para aprenderlo.
+      if (NK.director && NK.director.tryReopenAfterDeath) {
+        if (NK.director.tryReopenAfterDeath(state.lastDamageSource, state.lastDamageDetail)) return;
+      }
       burst(player.x, player.y, 50, state.ship.color, 430, 3.6, 1);
       if (NK.director && NK.director.playerDied) NK.director.playerDied();
     }
@@ -829,7 +846,7 @@
     }
     if (state.invuln <= 0) {
       const rr = mini.r * .58 + state.player.r - 1;
-      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer();
+      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer('contacto', { x: mini.x, y: mini.y });
     }
     if (NK.ui) NK.ui.updateMiniBossBar(mini);
   }
@@ -1101,7 +1118,7 @@
         const rr = e.r + state.player.r - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
           killEnemy(i, false);
-          damagePlayer();
+          damagePlayer('contacto', { x: e.x, y: e.y });
         }
       }
     }
@@ -1668,7 +1685,7 @@
         const rr = b.r + state.player.r - 2;
         if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
           state.enemyBullets.splice(i, 1);
-          damagePlayer();
+          damagePlayer(b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
         }
       }
     }
@@ -1721,7 +1738,7 @@
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       if (firing && state.mode === 'playing' && state.invuln <= 0) {
         if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
-          damagePlayer();
+          damagePlayer('haz', { x: beam.x, y: state.player.y });
         }
       }
       if (beam.time >= beam.life) state.bossBeams.splice(i, 1);
@@ -1748,7 +1765,7 @@
           line.x, line.y, line.endX, line.endY
         );
         if (d < line.width / 2 + state.player.r * 0.6) {
-          damagePlayer();
+          damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
           // daño se leen como una sola amenaza.
@@ -1799,7 +1816,7 @@
           state.enemyBullets.push({
             x: r.x, y: r.y,
             vx: Math.cos(a) * 150, vy: Math.sin(a) * 150,
-            r: 4, tone: 1, color: '#c66c68',
+            r: 4, tone: 1, color: '#c66c68', tag: 'esquirla',
           });
         }
         NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
@@ -1885,7 +1902,7 @@
       const y = boss.y + Math.sin(progress * Math.PI) * 60;
       // Daño si el jugador esta dentro del tentaculo
       if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
-        damagePlayer();
+        damagePlayer('tentaculo', { x, y });
       }
       if (t.life <= 0) state.bossTentacles.splice(i, 1);
     }

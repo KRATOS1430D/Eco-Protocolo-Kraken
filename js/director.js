@@ -64,6 +64,11 @@
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
     state.hazard = { lanes: [], strips: [] };
+    state.lastDamageSource = 'contacto';
+    state.lastDamageDetail = null;
+    state.dodgeHabit = 0;
+    state.dodgeHabitRun = 0;
+    state.reopenedNodes = [];
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -289,6 +294,41 @@
     NK.bosses.spawn();
   }
 
+  /* ---------------- KRAKEN RELEE ---------------- */
+  /* Clave del organo en curso: sirve para archivar muertes y muestras. */
+  function currentNodeKey() {
+    if (state.boss) return 'nodo-' + state.boss.def.id;
+    if (state.miniboss) return 'guardián-' + state.miniboss.def.key;
+    return 'nodo-' + (state.nodeIndex + 1);
+  }
+
+  /* Protocolo Cero: la primera muerte en cada organo no cierra la incursion.
+     KRAKEN repite el patron lethal y devuelve al piloto con margen. */
+  function tryReopenAfterDeath(source, detail) {
+    if (!state.diff || !state.diff.readsPlayer) return false;
+    if (state.mode !== 'playing') return false;
+    const key = currentNodeKey();
+    if (!state.boss && !state.miniboss) return false;
+    if (state.reopenedNodes && state.reopenedNodes.includes(key)) return false;
+    if (!state.reopenedNodes) state.reopenedNodes = [];
+    state.reopenedNodes.push(key);
+    state.lives = 1;
+    state.invuln = 2.2;
+    state.flash = 0.6;
+    state.shake = 12;
+    state.enemyBullets = [];
+    state.bossBeams = [];
+    state.calibrationLines = [];
+    NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
+    if (NK.ui) {
+      NK.ui.showBanner('KRAKEN RELEE - REPITE TU MUERTE');
+      NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
+      NK.ui.updateHUD();
+    }
+    NK.bosses.replayLethalPattern(source, detail);
+    return true;
+  }
+
   function onBossDefeated(def) {
     state.bossActive = false;
     state.boss = null;
@@ -305,6 +345,17 @@
 
     const meta = NK.save.registerBoss(def.id);
     const milestone = NK.save.registerMilestone(def.id);
+    // Muestra testigo: al vencer un Nodo en Cero se abre su registro forense.
+    if (state.diff && state.diff.readsPlayer) {
+      const record = NK.save.deathRecord('nodo-' + def.id);
+      NK.save.registerWitness('nodo-' + def.id, {
+        attack: (record && record.attack) || 'contacto',
+        x: record ? record.x : state.W / 2,
+        y: record ? record.y : state.H / 2,
+        cycle: state.cycle,
+      });
+      if (NK.ui) NK.ui.showToast('MUESTRA TESTIGO ABIERTA - NODO ' + def.id, 'memory');
+    }
     if (def.id === 10 && state.leviathanMemory) NK.save.registerLeviathanMemory(state.leviathanMemory.key);
     NK.save.updateRecord(state.difficulty, {
       score: state.score,
@@ -455,6 +506,16 @@
     state.echoEvent = null;
     state.echoActor = null;
     state.bossActive = false;
+    // La camara archiva como termino la incursion: que patron mato al piloto.
+    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardián-' + state.miniboss.def.key : null);
+    if (deathKey) {
+      NK.save.registerDeath(deathKey, {
+        attack: state.lastDamageSource || 'contacto',
+        x: state.player ? state.player.x : state.W / 2,
+        y: state.player ? state.player.y : state.H / 2,
+        cycle: state.cycle,
+      });
+    }
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
@@ -587,5 +648,7 @@
     checkThreshold,
     startBoss,
     chooseRoute,
+    tryReopenAfterDeath,
+    currentNodeKey,
   };
 })(window.NK = window.NK || {});
