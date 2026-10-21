@@ -422,48 +422,48 @@
   NK.WITNESS_CAUSES = {
     contacto: {
       name: 'CONTACTO CON EL ORGANO',
-      reading: 'Tu casco rozó el cuerpo del órgano. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
+      reading: 'Tu casco rozo el cuerpo del organo. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
       advice: 'El radio seguro es una vez y media su cuerpo.',
     },
     haz: {
       name: 'HAZ DE PERFORACION',
-      reading: 'Una columna de presión te alcanzó en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
+      reading: 'Una columna de presion te alcanzo en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
       advice: 'El haz se esquiva cambiando de carril, nunca de fila.',
     },
     calibracion: {
       name: 'LASER DE CALIBRACION',
-      reading: 'Cruzaste una línea de calibración. La línea que se vuelve cobre es la que dispara, 0,18 s después de marcarse.',
-      advice: 'Solo hay una línea marcada. Las demás son señuelos.',
+      reading: 'Cruzaste una linea de calibracion. La linea que se vuelve cobre es la que dispara, 0,18 s despues de marcarse.',
+      advice: 'Solo hay una linea marcada. Las demas son senuelos.',
     },
     misil: {
       name: 'MISIL DE RASTREO',
-      reading: 'Un misil te siguió el olor y cerró la distancia. El seguimiento dura 3,2 s desde que te olió.',
-      advice: 'La descarga de presión corta el seguimiento: esquivar y evadir en el mismo gesto.',
+      reading: 'Un misil te siguio el olor y cerro la distancia. El seguimiento dura 3,2 s desde que te olio.',
+      advice: 'La descarga de presion corta el seguimiento: esquivar y evadir en el mismo gesto.',
     },
     proyectil: {
       name: 'DISPARO DIRIGIDO',
-      reading: 'Un disparo dirigido te alcanzó. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
-      advice: 'La puntería se rompe cambiando de carril, no de ritmo.',
+      reading: 'Un disparo dirigido te alcanzo. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
+      advice: 'La punteria se rompe cambiando de carril, no de ritmo.',
     },
     esquirla: {
       name: 'ESCORIA DEL TALADRO',
-      reading: 'Una esquirla te cortó. La roca se parte 1,1 s después de caer y lanza cuatro fragmentos en cruz.',
+      reading: 'Una esquirla te corto. La roca se parte 1,1 s despues de caer y lanza cuatro fragmentos en cruz.',
       advice: 'Las esquirlas salen en cruz: se esquivan por parejas, no de una en una.',
     },
     muro: {
       name: 'MURO DE PLACAS',
-      reading: 'La forja levantó un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
+      reading: 'La forja levanto un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
       advice: 'Cada dique tiene una escotilla. Se lee antes de que cuaje.',
     },
     tentaculo: {
       name: 'CIERRE DE TENTACULOS',
-      reading: 'El manto se cerró sobre el corredor. El espacio se comprimió mientras seguías dentro de él.',
+      reading: 'El manto se cerro sobre el corredor. El espacio se comprimio mientras seguias dentro de el.',
       advice: 'El corredor se desplaza: hay que cruzarlo, no quedarse.',
     },
     quiste: {
       name: 'ECLOSION DE PANAL',
-      reading: 'Un panel eclosionó encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
-      advice: 'Se leen por la contracción. El panal abierto ya no avisa.',
+      reading: 'Un panel eclosiono encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
+      advice: 'Se leen por la contraccion. El panal abierto ya no avisa.',
     },
   };
 
@@ -519,7 +519,7 @@
     { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 40, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CÁMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [

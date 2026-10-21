@@ -70,16 +70,20 @@ html,body{background:#080a12;color:var(--text)}
 .title-shell{border-color:#555665;box-shadow:10px 10px 0 #05060a}.title-shell .panel-foot{background:#0d1017}.title-shell .title-scene{display:none}
 .title-scene{background:#11131b;border-color:#41424f}.title-scene:after{background:#78c9c1}.title-heading h2{color:#e8e2d2}.title-heading h2 i{color:#a84e58}.title-heading p{color:#aaa5ad}
 .landing-screen{position:fixed;z-index:8;inset:0;overflow:hidden;background:#080a12;color:#e8e2d2}.landing-screen[hidden]{display:none}
-.landing-art,.landing-vignette{position:absolute;inset:0;width:100%;height:100%}.landing-art{image-rendering:pixelated;object-fit:cover;object-position:center;animation:abyss-drift 18s steps(12,end) infinite alternate}
+.landing-art,.landing-vignette{position:absolute;inset:0;width:100%;height:100%}.landing-art{image-rendering:pixelated;object-fit:cover;object-position:center;animation:abyss-drift 26s linear infinite alternate}
+.landing-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(8,10,18,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;animation:sweep-lines 9s steps(6,end) infinite}
+.landing-vignette::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 38%,rgba(120,216,194,.07) 48%,transparent 58%);animation:signal-sweep 11s ease-in-out infinite}
 .landing-vignette{background:linear-gradient(90deg,rgba(8,10,18,.96) 0%,rgba(8,10,18,.84) 30%,rgba(8,10,18,.24) 67%,rgba(8,10,18,.18) 100%),linear-gradient(0deg,rgba(8,10,18,.85),transparent 52%,rgba(8,10,18,.2))}
 .landing-copy{position:absolute;left:clamp(24px,8vw,128px);top:50%;width:min(460px,84vw);transform:translateY(-50%)}
 .landing-kicker,.landing-foot{font:10px var(--mono);letter-spacing:.14em;color:#9a9da8}.landing-kicker i{padding:0 8px;color:#c84e47;font-style:normal}.signal-dot{display:inline-block;width:8px;height:8px;margin-right:8px;background:#d95649;box-shadow:0 0 14px #d95649;animation:distress-blink 1.4s steps(2,end) infinite}
 .landing-copy h1{margin:24px 0 14px;font:700 clamp(39px,7vw,76px)/.98 var(--mono);letter-spacing:.015em;color:#e8e2d2;text-shadow:4px 4px #090b12}.landing-copy h1 span{color:#a84e58}.landing-copy p{margin:0;color:#b4b2b8;font-size:16px;line-height:1.65}.landing-copy p b{color:#78c9c1;font-weight:600}
 .landing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:30px}.landing-play{min-height:58px;padding:0 22px;font:700 12px var(--mono);letter-spacing:.08em;border:1px solid #e06252;background:#bf483f;color:#fff0e7;box-shadow:4px 4px 0 #642b32}.landing-play:hover{background:#dc5a4a}.landing-play span{padding-left:18px;font-size:18px}.landing-options{min-height:48px;color:#d0ccd0;border-color:#5c5d6c;background:#11141bbb}
 .landing-foot{display:flex;gap:22px;margin-top:36px;font-size:8px;color:#777984}
-@keyframes distress-blink{50%{opacity:.28;box-shadow:none}}@keyframes abyss-drift{to{transform:scale(1.035) translate(10px,-6px)}}
+@keyframes distress-blink{50%{opacity:.28;box-shadow:none}}@keyframes abyss-drift{0%{transform:scale(1.04) translate(0,0)}100%{transform:scale(1.13) translate(-18px,-12px)}}
+@keyframes sweep-lines{0%{transform:translateY(0)}100%{transform:translateY(12px)}}
+@keyframes signal-sweep{0%,72%{transform:translateX(-38%)}100%{transform:translateX(38%)}}
 @media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,10,18,.95),rgba(8,10,18,.73) 62%,rgba(8,10,18,.27)),linear-gradient(0deg,rgba(8,10,18,.86),transparent 60%)}.landing-copy{left:22px;top:48%;width:88vw}.landing-copy h1{font-size:clamp(38px,12vw,58px)}.landing-copy p{font-size:14px}.landing-foot{display:grid;gap:6px;margin-top:25px}.landing-actions{margin-top:22px}}
-@media(prefers-reduced-motion:reduce){.landing-art,.signal-dot{animation:none}}
+@media(prefers-reduced-motion:reduce){.landing-art,.landing-art::after,.landing-vignette::after,.signal-dot{animation:none}}
 .bestiary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:62vh;overflow:auto;padding:2px 4px 10px 0}
 .bestiary-card{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;min-width:0;padding:10px;border:1px solid #3e414c;background:#080d1a}
 .bestiary-model{display:grid;justify-items:center;gap:5px}.bestiary-model svg,.bestiary-model canvas{width:72px;height:72px;image-rendering:pixelated;border:1px solid #393c49}.bestiary-model span{font:7px var(--mono);letter-spacing:.08em;color:#7c808c;text-align:center}
@@ -700,48 +704,48 @@ html,body{background:#080d1a;color:var(--text)}
   NK.WITNESS_CAUSES = {
     contacto: {
       name: 'CONTACTO CON EL ORGANO',
-      reading: 'Tu casco rozÃ³ el cuerpo del Ã³rgano. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
+      reading: 'Tu casco rozo el cuerpo del organo. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
       advice: 'El radio seguro es una vez y media su cuerpo.',
     },
     haz: {
       name: 'HAZ DE PERFORACION',
-      reading: 'Una columna de presiÃ³n te alcanzÃ³ en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
+      reading: 'Una columna de presion te alcanzo en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
       advice: 'El haz se esquiva cambiando de carril, nunca de fila.',
     },
     calibracion: {
       name: 'LASER DE CALIBRACION',
-      reading: 'Cruzaste una lÃ­nea de calibraciÃ³n. La lÃ­nea que se vuelve cobre es la que dispara, 0,18 s despuÃ©s de marcarse.',
-      advice: 'Solo hay una lÃ­nea marcada. Las demÃ¡s son seÃ±uelos.',
+      reading: 'Cruzaste una linea de calibracion. La linea que se vuelve cobre es la que dispara, 0,18 s despues de marcarse.',
+      advice: 'Solo hay una linea marcada. Las demas son senuelos.',
     },
     misil: {
       name: 'MISIL DE RASTREO',
-      reading: 'Un misil te siguiÃ³ el olor y cerrÃ³ la distancia. El seguimiento dura 3,2 s desde que te oliÃ³.',
-      advice: 'La descarga de presiÃ³n corta el seguimiento: esquivar y evadir en el mismo gesto.',
+      reading: 'Un misil te siguio el olor y cerro la distancia. El seguimiento dura 3,2 s desde que te olio.',
+      advice: 'La descarga de presion corta el seguimiento: esquivar y evadir en el mismo gesto.',
     },
     proyectil: {
       name: 'DISPARO DIRIGIDO',
-      reading: 'Un disparo dirigido te alcanzÃ³. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
-      advice: 'La punterÃ­a se rompe cambiando de carril, no de ritmo.',
+      reading: 'Un disparo dirigido te alcanzo. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
+      advice: 'La punteria se rompe cambiando de carril, no de ritmo.',
     },
     esquirla: {
       name: 'ESCORIA DEL TALADRO',
-      reading: 'Una esquirla te cortÃ³. La roca se parte 1,1 s despuÃ©s de caer y lanza cuatro fragmentos en cruz.',
+      reading: 'Una esquirla te corto. La roca se parte 1,1 s despues de caer y lanza cuatro fragmentos en cruz.',
       advice: 'Las esquirlas salen en cruz: se esquivan por parejas, no de una en una.',
     },
     muro: {
       name: 'MURO DE PLACAS',
-      reading: 'La forja levantÃ³ un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
+      reading: 'La forja levanto un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
       advice: 'Cada dique tiene una escotilla. Se lee antes de que cuaje.',
     },
     tentaculo: {
       name: 'CIERRE DE TENTACULOS',
-      reading: 'El manto se cerrÃ³ sobre el corredor. El espacio se comprimiÃ³ mientras seguÃ­as dentro de Ã©l.',
+      reading: 'El manto se cerro sobre el corredor. El espacio se comprimio mientras seguias dentro de el.',
       advice: 'El corredor se desplaza: hay que cruzarlo, no quedarse.',
     },
     quiste: {
       name: 'ECLOSION DE PANAL',
-      reading: 'Un panel eclosionÃ³ encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
-      advice: 'Se leen por la contracciÃ³n. El panal abierto ya no avisa.',
+      reading: 'Un panel eclosiono encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
+      advice: 'Se leen por la contraccion. El panal abierto ya no avisa.',
     },
   };
 
@@ -797,7 +801,7 @@ html,body{background:#080d1a;color:var(--text)}
     { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 40, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CÃMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -1580,6 +1584,54 @@ html,body{background:#080d1a;color:var(--text)}
   };
 
   /* ---------------- audio ---------------- */
+  /* ---------------- musica original ---------------- */
+  /* Frecuencias a partir del nombre de nota. Todo se sintetiza: no hay archivos
+     de audio, no hay licencias, no hay descargas. */
+  const MUSIC_NOTE_OFFSET = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  function musicNote(name) {
+    const match = /^([A-G][#b]?)(-?\d+)$/.exec(String(name || 'A4'));
+    if (!match) return 220;
+    const midi = (parseInt(match[2], 10) + 1) * 12 + (MUSIC_NOTE_OFFSET[match[1]] || 0);
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  const MUSIC_SCENES = {
+    /* Portada: el abismo antes de entrar. Un drone grave y muy lento. */
+    portada: {
+      bpm: 54,
+      pad: ['A1', 'A2', 'E3'], padDur: 4.6, padVol: .015, padType: 'sawtooth', padCut: 360,
+      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 16, bassDur: 1.8, bassVol: .05, bassCut: 200,
+      bell: ['A3', 'C4', 'E4', 'D4', 'C4', 'E4', 'G3', 'A3'], bellEvery: 8,
+    },
+    /* Hangar: la flota espera. Tono calido, pulso suave, motivo de cinco notas. */
+    hangar: {
+      bpm: 76,
+      pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .012, padType: 'triangle', padCut: 520,
+      bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .045, bassCut: 280,
+      lead: ['A3', 'C4', 'D4', 'F4', 'D4'], leadEvery: 4, leadDur: .26, leadVol: .026,
+      pulse: 'D2', pulseEvery: 8, pulseVol: .035,
+    },
+    /* Combate: pulso de corrosion en mi menor, sin tregua. */
+    combate: {
+      bpm: 134,
+      pad: ['E2', 'E3'], padDur: 1.5, padVol: .01, padType: 'sawtooth', padCut: 420,
+      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .055, bassCut: 320,
+      lead: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], leadEvery: 2, leadDur: .16, leadVol: .022, leadType: 'square',
+      pulse: 'E1', pulseEvery: 4, pulseVol: .07,
+      hit: true, hitEvery: 8, hitVol: .045, hitCut: 1900,
+    },
+    /* Jefe: el organo al completo. Se suma una octava sucia y el pulso no para. */
+    jefe: {
+      bpm: 150,
+      pad: ['C2', 'C3', 'G3'], padDur: 1.3, padVol: .013, padType: 'sawtooth', padCut: 480,
+      bass: ['C2', 'C2', 'G2', 'C2', 'D#2', 'C2', 'G2', 'C3'], bassEvery: 2, bassDur: .28, bassVol: .06, bassCut: 340,
+      lead: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], leadEvery: 1, leadDur: .12, leadVol: .02, leadType: 'square',
+      pulse: 'C1', pulseEvery: 4, pulseVol: .085,
+      hit: true, hitEvery: 4, hitVol: .06, hitCut: 2300,
+      bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
+    },
+  };
+
   NK.audio = {
     ctx: null,
     master: null,
@@ -1622,6 +1674,12 @@ html,body{background:#080d1a;color:var(--text)}
       if (persist) NK.save.persist();
       this.applyGain();
       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
+    },
+
+    unlockAudio() {
+      if (!this.ensure()) return;
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.music && this.music.scene) this.musicStart();
     },
 
     toggleMute() {
@@ -1719,6 +1777,141 @@ html,body{background:#080d1a;color:var(--text)}
       window.setTimeout(() => this.tone(780, 1170, 0.12, 'triangle', 0.026), 90);
     },
     sfxError() { this.tone(260, 160, 0.16, 'square', 0.025); },
+
+    /* ---------------- musica original sintetizada ---------------- */
+    /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
+       El tema cambia con el momento de la incursion. */
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false },
+
+    musicScene(name) {
+      if (!this.music) return;
+      if (this.music.scene === name) return;
+      this.music.scene = name;
+      this.music.step = 0;
+      this.music.nextTime = 0;
+      // El navegador solo deja sonar el audio tras un gesto: si el contexto sigue
+      // en pausa, la escena queda armada y arranca sola en el primer clic.
+      if (name && this.ctx && this.ctx.state === 'running') this.musicStart();
+      else if (!name) this.musicStop();
+    },
+
+    musicStart() {
+      if (!this.ensure()) return;
+      if (this.music.timer) return;
+      this.music.playing = true;
+      this.music.nextTime = this.ctx.currentTime + 0.12;
+      this.music.timer = window.setInterval(() => this.musicTick(), 60);
+    },
+
+    musicStop() {
+      if (!this.music || !this.music.timer) return;
+      window.clearInterval(this.music.timer);
+      this.music.timer = 0;
+      this.music.playing = false;
+    },
+
+    // Voz sostenida con filtro: el fondo grave de cada escena.
+    musicPad(freq, at, dur, vol, type, cutoff) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = type || 'sawtooth';
+      osc.frequency.value = freq;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff || 520, at);
+      filter.frequency.linearRampToValueAtTime(Math.max(120, (cutoff || 520) * .45), at + dur);
+      filter.Q.value = 3;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(vol, at + Math.min(.6, dur * .35));
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(filter); filter.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + dur + 0.05);
+    },
+
+    // Nota corta: el motivo que se repite.
+    musicPluck(freq, at, dur, vol, type) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + dur + 0.03);
+    },
+
+    // Golpe grave: el pulso que marca el ritmo.
+    musicPulse(freq, at, vol) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, at);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(28, freq * 0.45), at + 0.13);
+      gain.gain.setValueAtTime(vol, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+      osc.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + 0.24);
+    },
+
+    // Percusion de ruido: el filo del organo.
+    musicHit(at, vol, cutoff) {
+      if (!this.ctx || !this.master || !this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      src.buffer = this.noiseBuffer;
+      filter.type = 'bandpass';
+      filter.frequency.value = cutoff || 1400;
+      filter.Q.value = 1.1;
+      gain.gain.setValueAtTime(vol, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+      src.connect(filter); filter.connect(gain); gain.connect(this.master);
+      src.start(at); src.stop(at + 0.16);
+    },
+
+    musicTick() {
+      if (!this.ctx || this.muted || !this.music.scene) return;
+      const scene = MUSIC_SCENES[this.music.scene];
+      if (!scene) return;
+      const stepDur = 60 / scene.bpm / 2;
+      const now = this.ctx.currentTime;
+      let guard = 0;
+      while (this.music.nextTime < now + 0.4 && guard++ < 32) {
+        this.musicSchedule(scene, this.music.step, this.music.nextTime);
+        this.music.step = (this.music.step + 1) % 64;
+        this.music.nextTime += stepDur;
+      }
+    },
+
+    musicSchedule(scene, step, at) {
+      const H = musicNote;
+      const s = step % 16;
+      if (scene.pad && s === 0) {
+        for (const note of scene.pad) this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.014, scene.padType || 'sawtooth', scene.padCut || 460);
+      }
+      if (scene.bass && s % scene.bassEvery === 0) {
+        const note = scene.bass[Math.floor(step / scene.bassEvery) % scene.bass.length];
+        this.musicPad(H(note), at, scene.bassDur || 0.42, scene.bassVol || 0.05, 'triangle', scene.bassCut || 300);
+      }
+      if (scene.pulse && s % scene.pulseEvery === 0) {
+        this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.06);
+      }
+      if (scene.hit && s % scene.hitEvery === 0) {
+        this.musicHit(at, scene.hitVol || 0.05, scene.hitCut || 1500);
+      }
+      if (scene.lead && s % scene.leadEvery === 0) {
+        const note = scene.lead[Math.floor(step / scene.leadEvery) % scene.lead.length];
+        this.musicPluck(H(note), at, scene.leadDur || 0.2, scene.leadVol || 0.03, scene.leadType || 'triangle');
+      }
+      if (scene.bell && s % scene.bellEvery === 0) {
+        const note = scene.bell[Math.floor(step / scene.bellEvery) % scene.bell.length];
+        this.musicPluck(H(note), at, 0.7, 0.016, 'sine');
+      }
+    },
   };
 
   /* ---------------- estado global ---------------- */
@@ -2686,7 +2879,7 @@ html,body{background:#080d1a;color:var(--text)}
     }
 
     if (def.pattern === 'vestigial') {
-      // CÃMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
+      // CAMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
       if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
       if (mini.vestigialShots === undefined) mini.vestigialShots = 0;
@@ -2705,7 +2898,7 @@ html,body{background:#080d1a;color:var(--text)}
           make(mini.x - 14, mini.y, a, speed * 0.82);
         }
       } else {
-        // Ventana lente (derecha): disparo predicciÃ³n hacia el jugador
+        // Ventana lente (derecha): disparo prediccion hacia el jugador
         const lead = 0.6;
         const tx = state.player.x + (state.player.vx || 0) * lead;
         const ty = state.player.y + (state.player.vy || 0) * lead;
@@ -3686,7 +3879,7 @@ html,body{background:#080d1a;color:var(--text)}
           damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
-          // daÃ±o se leen como una sola amenaza.
+          // dano se leen como una sola amenaza.
           line.volley.hit = true;
         }
       }
@@ -3819,7 +4012,7 @@ html,body{background:#080d1a;color:var(--text)}
       const x = side < 0 ? 40 : state.W - 40;
       const radius = 120 * (1 - progress * 0.5);
       const y = boss.y + Math.sin(progress * Math.PI) * 60;
-      // DaÃ±o si el jugador esta dentro del tentaculo
+      // Dano si el jugador esta dentro del tentaculo
       if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
         damagePlayer('tentaculo', { x, y });
       }
@@ -4354,6 +4547,7 @@ html,body{background:#080d1a;color:var(--text)}
 
     A.ensure();
     A.sfxBossAlert();
+    if (A.musicScene) A.musicScene('jefe');
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);
@@ -4550,11 +4744,11 @@ html,body{background:#080d1a;color:var(--text)}
       const target = aimedTarget();
       const base = Math.atan2(target.y - oy, target.x - ox);
       // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
-      // que el piloto suele esquivar. Nunca desvÃ­a una salva entera.
+      // que el piloto suele esquivar. Nunca desvia una salva entera.
       const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
       if (habit) boss.habitShot = false;
-      // GÃ‰MINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
-      // uno calla, el otro tiene que hacer mÃ¡s trabajo.
+      // GEMINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
+      // uno calla, el otro tiene que hacer mas trabajo.
       if (boss.def.id === 6 && boss.phase >= 2 && side < 0) {
         boss.twinPulse = (boss.twinPulse || 0) + 1;
         if (boss.twinPulse % 2 === 0) continue;
@@ -4776,7 +4970,7 @@ html,body{background:#080d1a;color:var(--text)}
       const t = i / Math.max(count - 1, 1);
       angles.push(baseAngle + (t - 0.5) * spread);
     }
-    // ORÃCULO: una de las lineas no es una linea, es el punto donde el piloto
+    // ORACULO: una de las lineas no es una linea, es el punto donde el piloto
     // estara dentro de 1,2 s segun su velocidad real.
     if (spec.predict) {
       const lead = spec.predict;
@@ -4797,7 +4991,7 @@ html,body{background:#080d1a;color:var(--text)}
       NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
-    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACIÃ“N - LEE LAS LÃNEAS');
+    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACION - LEE LAS LINEAS');
   }
   function fireCysts(spec) {
     const boss = state.boss;
@@ -4865,7 +5059,7 @@ html,body{background:#080d1a;color:var(--text)}
       hit: false,
       r: 8,
     });
-    if (NK.ui) NK.ui.showBanner('CARROÃ‘ERO - MARCA DE OLOR');
+    if (NK.ui) NK.ui.showBanner('CARRONERO - MARCA DE OLOR');
   }
 
   function firePlateWall(spec) {
@@ -4898,7 +5092,7 @@ html,body{background:#080d1a;color:var(--text)}
       side: state.bossTentacleSide || -1,
     });
     state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
-    if (NK.ui) NK.ui.showBanner('LEVIATÃN - CIERRE DE TENTÃCULOS');
+    if (NK.ui) NK.ui.showBanner('LEVIATAN - CIERRE DE TENTACULOS');
   }
 
   function fireSignature(boss) {
@@ -4943,7 +5137,7 @@ html,body{background:#080d1a;color:var(--text)}
       firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
       fireRing({ count: 9, speed: 165, tone: 2 });
     } else {
-      // LEVIATÃN: antes de cerrar los carriles, los tentaculos se estrechan.
+      // LEVIATAN: antes de cerrar los carriles, los tentaculos se estrechan.
       // La compresion avisa de que la salida va a cambiar de lado.
       if (state.bossTentacles.length === 0) {
         state.bossTentacles.push({ life: 0.6, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
@@ -5560,7 +5754,7 @@ html,body{background:#080d1a;color:var(--text)}
   /* Clave del organo en curso: sirve para archivar muertes y muestras. */
   function currentNodeKey() {
     if (state.boss) return 'nodo-' + state.boss.def.id;
-    if (state.miniboss) return 'guardiÃ¡n-' + state.miniboss.def.key;
+    if (state.miniboss) return 'guardian-' + state.miniboss.def.key;
     return 'nodo-' + (state.nodeIndex + 1);
   }
 
@@ -5605,6 +5799,7 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function onBossDefeated(def) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     state.bossActive = false;
     state.boss = null;
     state.nodeIndex = def.id;
@@ -5776,13 +5971,14 @@ html,body{background:#080d1a;color:var(--text)}
 
   function playerDied() {
     if (state.mode !== 'playing') return;
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
     saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
     state.bossActive = false;
     // La camara archiva como termino la incursion: que patron mato al piloto.
-    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardiÃ¡n-' + state.miniboss.def.key : null);
+    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardian-' + state.miniboss.def.key : null);
     if (deathKey) {
       NK.save.registerDeath(deathKey, {
         attack: state.lastDamageSource || 'contacto',
@@ -6938,6 +7134,33 @@ html,body{background:#080d1a;color:var(--text)}
     }
     c.globalAlpha = 1;
 
+    // Un cometa cruza la camara de vez en cuando: es la senal de otro sector
+    // pasando por el hueco de terraformacion. Va por detras de la quinta camara.
+    const cometCycle = 24;
+    const cometT = st.time % cometCycle;
+    if (cometT < 3.4) {
+      const p = cometT / 3.4;
+      const cx = -180 + p * (st.W + 360);
+      const cy = st.H * (0.22 + 0.3 * Math.sin(p * 2.1)) - 40;
+      const len = 150 * (1 - p * 0.35);
+      c.save();
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+      const tail = c.createLinearGradient(cx, cy, cx - len, cy + len * 0.32);
+      tail.addColorStop(0, 'rgba(232,226,210,.9)');
+      tail.addColorStop(0.35, 'rgba(198,108,104,.35)');
+      tail.addColorStop(1, 'rgba(120,216,194,0)');
+      c.strokeStyle = tail;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx - len, cy + len * 0.32);
+      c.stroke();
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+      c.fillStyle = '#e8e2d2';
+      c.fillRect(cx - 2, cy - 2, 4, 4);
+      c.restore();
+    }
+
     // Las paredes de la quinta camara muestran el desgaste acumulado de la incursion.
     const chamberWear = Math.max(0, Math.min(1, (st.nodeIndex || 0) / (NK.BOSSES.length - 1)));
     if (chamberWear > 0) {
@@ -7900,6 +8123,7 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function openMenu(tab) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
     activeTab = tab || 'jugar';
     overlay.hidden = false;
@@ -7909,6 +8133,7 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function startRun(options) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     const opts = options || {};
     if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
     landing.hidden = true;
@@ -8074,6 +8299,16 @@ html,body{background:#080d1a;color:var(--text)}
   ui.syncSoundButton();
   ui.updateHUD();
   openMenu('jugar');
+  // La portada suena desde el principio; el navegador solo deja sonar la musica
+  // tras el primer gesto, asi que se desbloquea en la primera interaccion.
+  if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
+  const unlockAudio = () => {
+    if (NK.audio && NK.audio.unlockAudio) NK.audio.unlockAudio();
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
   window.requestAnimationFrame(frame);
 })(window.NK);
 

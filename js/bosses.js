@@ -248,6 +248,7 @@
 
     A.ensure();
     A.sfxBossAlert();
+    if (A.musicScene) A.musicScene('jefe');
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);
@@ -444,11 +445,11 @@
       const target = aimedTarget();
       const base = Math.atan2(target.y - oy, target.x - ox);
       // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
-      // que el piloto suele esquivar. Nunca desvía una salva entera.
+      // que el piloto suele esquivar. Nunca desvia una salva entera.
       const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
       if (habit) boss.habitShot = false;
-      // GÉMINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
-      // uno calla, el otro tiene que hacer más trabajo.
+      // GEMINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
+      // uno calla, el otro tiene que hacer mas trabajo.
       if (boss.def.id === 6 && boss.phase >= 2 && side < 0) {
         boss.twinPulse = (boss.twinPulse || 0) + 1;
         if (boss.twinPulse % 2 === 0) continue;
@@ -670,7 +671,7 @@
       const t = i / Math.max(count - 1, 1);
       angles.push(baseAngle + (t - 0.5) * spread);
     }
-    // ORÁCULO: una de las lineas no es una linea, es el punto donde el piloto
+    // ORACULO: una de las lineas no es una linea, es el punto donde el piloto
     // estara dentro de 1,2 s segun su velocidad real.
     if (spec.predict) {
       const lead = spec.predict;
@@ -691,7 +692,7 @@
       NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
-    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
+    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACION - LEE LAS LINEAS');
   }
   function fireCysts(spec) {
     const boss = state.boss;
@@ -759,7 +760,7 @@
       hit: false,
       r: 8,
     });
-    if (NK.ui) NK.ui.showBanner('CARROÑERO - MARCA DE OLOR');
+    if (NK.ui) NK.ui.showBanner('CARRONERO - MARCA DE OLOR');
   }
 
   function firePlateWall(spec) {
@@ -792,7 +793,7 @@
       side: state.bossTentacleSide || -1,
     });
     state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
-    if (NK.ui) NK.ui.showBanner('LEVIATÁN - CIERRE DE TENTÁCULOS');
+    if (NK.ui) NK.ui.showBanner('LEVIATAN - CIERRE DE TENTACULOS');
   }
 
   function fireSignature(boss) {
@@ -837,7 +838,7 @@
       firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
       fireRing({ count: 9, speed: 165, tone: 2 });
     } else {
-      // LEVIATÁN: antes de cerrar los carriles, los tentaculos se estrechan.
+      // LEVIATAN: antes de cerrar los carriles, los tentaculos se estrechan.
       // La compresion avisa de que la salida va a cambiar de lado.
       if (state.bossTentacles.length === 0) {
         state.bossTentacles.push({ life: 0.6, t: -0.6, side: state.bossTentacleSide || -1, warning: true });

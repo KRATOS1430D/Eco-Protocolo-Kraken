@@ -322,7 +322,7 @@
   /* Clave del organo en curso: sirve para archivar muertes y muestras. */
   function currentNodeKey() {
     if (state.boss) return 'nodo-' + state.boss.def.id;
-    if (state.miniboss) return 'guardián-' + state.miniboss.def.key;
+    if (state.miniboss) return 'guardian-' + state.miniboss.def.key;
     return 'nodo-' + (state.nodeIndex + 1);
   }
 
@@ -367,6 +367,7 @@
   }
 
   function onBossDefeated(def) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     state.bossActive = false;
     state.boss = null;
     state.nodeIndex = def.id;
@@ -538,13 +539,14 @@
 
   function playerDied() {
     if (state.mode !== 'playing') return;
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
     saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
     state.bossActive = false;
     // La camara archiva como termino la incursion: que patron mato al piloto.
-    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardián-' + state.miniboss.def.key : null);
+    const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardian-' + state.miniboss.def.key : null);
     if (deathKey) {
       NK.save.registerDeath(deathKey, {
         attack: state.lastDamageSource || 'contacto',

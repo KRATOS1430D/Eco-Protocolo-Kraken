@@ -491,6 +491,54 @@
   };
 
   /* ---------------- audio ---------------- */
+  /* ---------------- musica original ---------------- */
+  /* Frecuencias a partir del nombre de nota. Todo se sintetiza: no hay archivos
+     de audio, no hay licencias, no hay descargas. */
+  const MUSIC_NOTE_OFFSET = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  function musicNote(name) {
+    const match = /^([A-G][#b]?)(-?\d+)$/.exec(String(name || 'A4'));
+    if (!match) return 220;
+    const midi = (parseInt(match[2], 10) + 1) * 12 + (MUSIC_NOTE_OFFSET[match[1]] || 0);
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  const MUSIC_SCENES = {
+    /* Portada: el abismo antes de entrar. Un drone grave y muy lento. */
+    portada: {
+      bpm: 54,
+      pad: ['A1', 'A2', 'E3'], padDur: 4.6, padVol: .015, padType: 'sawtooth', padCut: 360,
+      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 16, bassDur: 1.8, bassVol: .05, bassCut: 200,
+      bell: ['A3', 'C4', 'E4', 'D4', 'C4', 'E4', 'G3', 'A3'], bellEvery: 8,
+    },
+    /* Hangar: la flota espera. Tono calido, pulso suave, motivo de cinco notas. */
+    hangar: {
+      bpm: 76,
+      pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .012, padType: 'triangle', padCut: 520,
+      bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .045, bassCut: 280,
+      lead: ['A3', 'C4', 'D4', 'F4', 'D4'], leadEvery: 4, leadDur: .26, leadVol: .026,
+      pulse: 'D2', pulseEvery: 8, pulseVol: .035,
+    },
+    /* Combate: pulso de corrosion en mi menor, sin tregua. */
+    combate: {
+      bpm: 134,
+      pad: ['E2', 'E3'], padDur: 1.5, padVol: .01, padType: 'sawtooth', padCut: 420,
+      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .055, bassCut: 320,
+      lead: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], leadEvery: 2, leadDur: .16, leadVol: .022, leadType: 'square',
+      pulse: 'E1', pulseEvery: 4, pulseVol: .07,
+      hit: true, hitEvery: 8, hitVol: .045, hitCut: 1900,
+    },
+    /* Jefe: el organo al completo. Se suma una octava sucia y el pulso no para. */
+    jefe: {
+      bpm: 150,
+      pad: ['C2', 'C3', 'G3'], padDur: 1.3, padVol: .013, padType: 'sawtooth', padCut: 480,
+      bass: ['C2', 'C2', 'G2', 'C2', 'D#2', 'C2', 'G2', 'C3'], bassEvery: 2, bassDur: .28, bassVol: .06, bassCut: 340,
+      lead: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], leadEvery: 1, leadDur: .12, leadVol: .02, leadType: 'square',
+      pulse: 'C1', pulseEvery: 4, pulseVol: .085,
+      hit: true, hitEvery: 4, hitVol: .06, hitCut: 2300,
+      bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
+    },
+  };
+
   NK.audio = {
     ctx: null,
     master: null,
@@ -533,6 +581,12 @@
       if (persist) NK.save.persist();
       this.applyGain();
       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
+    },
+
+    unlockAudio() {
+      if (!this.ensure()) return;
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.music && this.music.scene) this.musicStart();
     },
 
     toggleMute() {
@@ -630,6 +684,141 @@
       window.setTimeout(() => this.tone(780, 1170, 0.12, 'triangle', 0.026), 90);
     },
     sfxError() { this.tone(260, 160, 0.16, 'square', 0.025); },
+
+    /* ---------------- musica original sintetizada ---------------- */
+    /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
+       El tema cambia con el momento de la incursion. */
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false },
+
+    musicScene(name) {
+      if (!this.music) return;
+      if (this.music.scene === name) return;
+      this.music.scene = name;
+      this.music.step = 0;
+      this.music.nextTime = 0;
+      // El navegador solo deja sonar el audio tras un gesto: si el contexto sigue
+      // en pausa, la escena queda armada y arranca sola en el primer clic.
+      if (name && this.ctx && this.ctx.state === 'running') this.musicStart();
+      else if (!name) this.musicStop();
+    },
+
+    musicStart() {
+      if (!this.ensure()) return;
+      if (this.music.timer) return;
+      this.music.playing = true;
+      this.music.nextTime = this.ctx.currentTime + 0.12;
+      this.music.timer = window.setInterval(() => this.musicTick(), 60);
+    },
+
+    musicStop() {
+      if (!this.music || !this.music.timer) return;
+      window.clearInterval(this.music.timer);
+      this.music.timer = 0;
+      this.music.playing = false;
+    },
+
+    // Voz sostenida con filtro: el fondo grave de cada escena.
+    musicPad(freq, at, dur, vol, type, cutoff) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = type || 'sawtooth';
+      osc.frequency.value = freq;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff || 520, at);
+      filter.frequency.linearRampToValueAtTime(Math.max(120, (cutoff || 520) * .45), at + dur);
+      filter.Q.value = 3;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(vol, at + Math.min(.6, dur * .35));
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(filter); filter.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + dur + 0.05);
+    },
+
+    // Nota corta: el motivo que se repite.
+    musicPluck(freq, at, dur, vol, type) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + dur + 0.03);
+    },
+
+    // Golpe grave: el pulso que marca el ritmo.
+    musicPulse(freq, at, vol) {
+      if (!this.ctx || !this.master) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, at);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(28, freq * 0.45), at + 0.13);
+      gain.gain.setValueAtTime(vol, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+      osc.connect(gain); gain.connect(this.master);
+      osc.start(at); osc.stop(at + 0.24);
+    },
+
+    // Percusion de ruido: el filo del organo.
+    musicHit(at, vol, cutoff) {
+      if (!this.ctx || !this.master || !this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      src.buffer = this.noiseBuffer;
+      filter.type = 'bandpass';
+      filter.frequency.value = cutoff || 1400;
+      filter.Q.value = 1.1;
+      gain.gain.setValueAtTime(vol, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+      src.connect(filter); filter.connect(gain); gain.connect(this.master);
+      src.start(at); src.stop(at + 0.16);
+    },
+
+    musicTick() {
+      if (!this.ctx || this.muted || !this.music.scene) return;
+      const scene = MUSIC_SCENES[this.music.scene];
+      if (!scene) return;
+      const stepDur = 60 / scene.bpm / 2;
+      const now = this.ctx.currentTime;
+      let guard = 0;
+      while (this.music.nextTime < now + 0.4 && guard++ < 32) {
+        this.musicSchedule(scene, this.music.step, this.music.nextTime);
+        this.music.step = (this.music.step + 1) % 64;
+        this.music.nextTime += stepDur;
+      }
+    },
+
+    musicSchedule(scene, step, at) {
+      const H = musicNote;
+      const s = step % 16;
+      if (scene.pad && s === 0) {
+        for (const note of scene.pad) this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.014, scene.padType || 'sawtooth', scene.padCut || 460);
+      }
+      if (scene.bass && s % scene.bassEvery === 0) {
+        const note = scene.bass[Math.floor(step / scene.bassEvery) % scene.bass.length];
+        this.musicPad(H(note), at, scene.bassDur || 0.42, scene.bassVol || 0.05, 'triangle', scene.bassCut || 300);
+      }
+      if (scene.pulse && s % scene.pulseEvery === 0) {
+        this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.06);
+      }
+      if (scene.hit && s % scene.hitEvery === 0) {
+        this.musicHit(at, scene.hitVol || 0.05, scene.hitCut || 1500);
+      }
+      if (scene.lead && s % scene.leadEvery === 0) {
+        const note = scene.lead[Math.floor(step / scene.leadEvery) % scene.lead.length];
+        this.musicPluck(H(note), at, scene.leadDur || 0.2, scene.leadVol || 0.03, scene.leadType || 'triangle');
+      }
+      if (scene.bell && s % scene.bellEvery === 0) {
+        const note = scene.bell[Math.floor(step / scene.bellEvery) % scene.bell.length];
+        this.musicPluck(H(note), at, 0.7, 0.016, 'sine');
+      }
+    },
   };
 
   /* ---------------- estado global ---------------- */

@@ -994,6 +994,33 @@
     }
     c.globalAlpha = 1;
 
+    // Un cometa cruza la camara de vez en cuando: es la senal de otro sector
+    // pasando por el hueco de terraformacion. Va por detras de la quinta camara.
+    const cometCycle = 24;
+    const cometT = st.time % cometCycle;
+    if (cometT < 3.4) {
+      const p = cometT / 3.4;
+      const cx = -180 + p * (st.W + 360);
+      const cy = st.H * (0.22 + 0.3 * Math.sin(p * 2.1)) - 40;
+      const len = 150 * (1 - p * 0.35);
+      c.save();
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+      const tail = c.createLinearGradient(cx, cy, cx - len, cy + len * 0.32);
+      tail.addColorStop(0, 'rgba(232,226,210,.9)');
+      tail.addColorStop(0.35, 'rgba(198,108,104,.35)');
+      tail.addColorStop(1, 'rgba(120,216,194,0)');
+      c.strokeStyle = tail;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx - len, cy + len * 0.32);
+      c.stroke();
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+      c.fillStyle = '#e8e2d2';
+      c.fillRect(cx - 2, cy - 2, 4, 4);
+      c.restore();
+    }
+
     // Las paredes de la quinta camara muestran el desgaste acumulado de la incursion.
     const chamberWear = Math.max(0, Math.min(1, (st.nodeIndex || 0) / (NK.BOSSES.length - 1)));
     if (chamberWear > 0) {
@@ -1956,6 +1983,7 @@
   }
 
   function openMenu(tab) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
     activeTab = tab || 'jugar';
     overlay.hidden = false;
@@ -1965,6 +1993,7 @@
   }
 
   function startRun(options) {
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     const opts = options || {};
     if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
     landing.hidden = true;
@@ -2130,6 +2159,16 @@
   ui.syncSoundButton();
   ui.updateHUD();
   openMenu('jugar');
+  // La portada suena desde el principio; el navegador solo deja sonar la musica
+  // tras el primer gesto, asi que se desbloquea en la primera interaccion.
+  if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
+  const unlockAudio = () => {
+    if (NK.audio && NK.audio.unlockAudio) NK.audio.unlockAudio();
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
   window.requestAnimationFrame(frame);
 })(window.NK);
 
