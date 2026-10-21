@@ -2021,6 +2021,7 @@
     updateBuffs,
     updateEffects,
     spawnBossBeam,
+    spawnCalibrationLine,
     spawnShockwave,
     spawnSingularity,
     laserStrike,
