@@ -416,12 +416,12 @@
   NK.CHAIN_TIERS = {
     contenida: {
       key: 'contenida', label: 'CONTENIDA',
-      desc: 'La cadena de siempre: diez organos, tres vidas y un escudo por cada uno.',
+      desc: 'La cadena de siempre: diez organos y tres vidas.',
       hp: 1, cadence: 1, aura: false,
     },
     purgada: {
       key: 'purgada', label: 'PURGADA',
-      desc: 'Los organos reciben un 25% mas de vida y un 15% mas de cadencia, y llevan aura roja. Encadenar los diez sin recibir un impacto convierte la descarga en PURGA LIMPIA.',
+      desc: 'Los organos reciben +25% de vida y +15% de cadencia, y llevan aura roja. Sin un solo impacto: PURGA LIMPIA.',
       hp: 1.25, cadence: 1.15, aura: true,
     },
   };
@@ -429,11 +429,11 @@
   NK.RUN_MODES = {
     campana: {
       key: 'campana', label: 'CAMPANA',
-      desc: 'La incursion de siempre: la amenaza marca el ritmo y el avion elige la ruta entre Nodos.',
+      desc: 'La incursion de siempre: la amenaza marca el ritmo y eliges ruta entre Nodos.',
     },
     descarga: {
       key: 'descarga', label: 'DESCARGA CONTINUA',
-      desc: 'Los diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
+      desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
     },
   };
   NK.ENDINGS = {
