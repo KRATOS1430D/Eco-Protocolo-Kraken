@@ -484,7 +484,7 @@
         alive: true,
       });
     }
-    if (NK.ui) NK.ui.showBanner('COLMENA - PANESL DE ESPERA');
+    if (NK.ui) NK.ui.showBanner('COLMENA - PANEL DE ESPERA');
   }
 
   function fireSlag(spec) {

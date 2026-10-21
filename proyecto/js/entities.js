@@ -722,7 +722,7 @@
         if (x < 24 || x > state.W - 24 || Math.abs(x - mini.tellX) < 52) continue;
         make(x, mini.y + mini.r * .45, Math.PI / 2, speed * .92);
       }
-    } else {
+    } else if (def.pattern !== 'vestigial') {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
       for (let i = -1; i <= 1; i++) make(mini.x, mini.y, angle + i * .11, speed * 1.2);
     }
@@ -1715,6 +1715,7 @@
   }
 
   function updateBossCysts(dt) {
+    if (state.mode !== 'playing') return;
     for (let i = state.bossCysts.length - 1; i >= 0; i--) {
       const c = state.bossCysts[i];
       if (!c.alive) { state.bossCysts.splice(i, 1); continue; }
@@ -1739,6 +1740,7 @@
   }
 
   function updateBossRocks(dt) {
+    if (state.mode !== 'playing') return;
     for (let i = state.bossRocks.length - 1; i >= 0; i--) {
       const r = state.bossRocks[i];
       r.x += r.vx * dt;
@@ -1748,7 +1750,11 @@
         r.split = true;
         for (let s = 0; s < 3; s++) {
           const a = (s / 3) * Math.PI * 2 + r.vx * 0.1;
-          addBullet(r.x, r.y, Math.cos(a) * 150, Math.sin(a) * 150, 1, 4);
+          state.enemyBullets.push({
+            x: r.x, y: r.y,
+            vx: Math.cos(a) * 150, vy: Math.sin(a) * 150,
+            r: 4, tone: 1, color: '#c66c68',
+          });
         }
         NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
       }
@@ -1757,6 +1763,7 @@
   }
 
   function updateBossHooks(dt) {
+    if (state.mode !== 'playing') return;
     for (let i = state.bossHooks.length - 1; i >= 0; i--) {
       const h = state.bossHooks[i];
       h.life -= dt;
@@ -1781,8 +1788,8 @@
           state.player.vy = h.vy * 0.5;
           state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
           NK.entities.burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
-          // suelta chatarra
-          for (let k = 0; k < 3; k++) NK.entities.spawnPowerup('scrap', h.x, h.y);
+          // suelta chatarra directa al run
+          state.scrapRun = (state.scrapRun || 0) + 10;
         }
       }
       if (h.life <= 0) state.bossHooks.splice(i, 1);
@@ -1790,6 +1797,7 @@
   }
 
   function updateBossWalls(dt) {
+    if (state.mode !== 'playing') return;
     for (let i = state.bossWalls.length - 1; i >= 0; i--) {
       const w = state.bossWalls[i];
       if (!w.active) {
@@ -1819,7 +1827,7 @@
 
   function updateBossTentacles(dt) {
     const boss = state.boss;
-    if (!boss) return;
+    if (!boss || state.mode !== 'playing') return;
     for (let i = state.bossTentacles.length - 1; i >= 0; i--) {
       const t = state.bossTentacles[i];
       t.t += dt;
@@ -1839,7 +1847,7 @@
 
   function updateReverseSpiral(dt) {
     const rs = state.bossReverseSpiral;
-    if (!rs || !rs.active) return;
+    if (!rs || !rs.active || state.mode !== 'playing') return;
     rs.t += dt;
     if (rs.t > rs.duration) { rs.active = false; return; }
     const boss = state.boss;
@@ -1848,7 +1856,11 @@
     const angle = rs.baseAngle + rs.t * 2.1 * invert;
     for (let i = 0; i < rs.arms; i++) {
       const a = angle + (i / rs.arms) * Math.PI * 2;
-      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
+      state.enemyBullets.push({
+        x: boss.x, y: boss.y + 8 * boss.scale,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        r: 5, tone: 2, color: '#78d8c2',
+      });
     }
   }
 
