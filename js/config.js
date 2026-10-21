@@ -410,10 +410,23 @@
   ];
 
   NK.RESCUE_COST = 1000;
+
+  /* Modo de incursion: la DESCARGA CONTINUA encadena los diez Nodos sin pausa. */
+  NK.RUN_MODES = {
+    campana: {
+      key: 'campana', label: 'CAMPANA',
+      desc: 'La incursion de siempre: la amenaza marca el ritmo y el avion elige la ruta entre Nodos.',
+    },
+    descarga: {
+      key: 'descarga', label: 'DESCARGA CONTINUA',
+      desc: 'Los diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
+    },
+  };
   NK.ENDINGS = {
     repair: { key: 'repair', name: 'LA CAMARA VUELVE A RESPIRAR', title: 'Ruta de restauracion', lore: 'ECO usa las rutas de mantenimiento para separar tu senal de la defensa. KRAKEN no se apaga: por primera vez, deja de perseguirte y dirige sus recursos a sanar la Quinta Camara.' },
     breach: { key: 'breach', name: 'UNA SENAL ATRAVIESA EL MANTO', title: 'Ruta de ruptura', lore: 'El cruce por los nervios activos abre una salida hacia el exterior. ECO transmite la senal de KRAKEN junto con la tuya; no sabe si alguien podra distinguir una llamada de auxilio de una alarma.' },
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
+    discharge: { key: 'discharge', name: 'LA CAMARA SE VACIA', title: 'Ruta de descarga', lore: 'No hubo pausa entre los diez organos. KRAKEN no tuvo tiempo de recalibrar y el manto termino con el manto abierto. Lo que quedo del Sector 5 respira sin guardian: es la primera vez que la camara queda vacia.' },
   };
 
   /* ---------- forense de la muerte (Muestra testigo) ---------- */

@@ -698,10 +698,23 @@ html,body{background:#080d1a;color:var(--text)}
   ];
 
   NK.RESCUE_COST = 1000;
+
+  /* Modo de incursion: la DESCARGA CONTINUA encadena los diez Nodos sin pausa. */
+  NK.RUN_MODES = {
+    campana: {
+      key: 'campana', label: 'CAMPANA',
+      desc: 'La incursion de siempre: la amenaza marca el ritmo y el avion elige la ruta entre Nodos.',
+    },
+    descarga: {
+      key: 'descarga', label: 'DESCARGA CONTINUA',
+      desc: 'Los diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
+    },
+  };
   NK.ENDINGS = {
     repair: { key: 'repair', name: 'LA CAMARA VUELVE A RESPIRAR', title: 'Ruta de restauracion', lore: 'ECO usa las rutas de mantenimiento para separar tu senal de la defensa. KRAKEN no se apaga: por primera vez, deja de perseguirte y dirige sus recursos a sanar la Quinta Camara.' },
     breach: { key: 'breach', name: 'UNA SENAL ATRAVIESA EL MANTO', title: 'Ruta de ruptura', lore: 'El cruce por los nervios activos abre una salida hacia el exterior. ECO transmite la senal de KRAKEN junto con la tuya; no sabe si alguien podra distinguir una llamada de auxilio de una alarma.' },
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
+    discharge: { key: 'discharge', name: 'LA CAMARA SE VACIA', title: 'Ruta de descarga', lore: 'No hubo pausa entre los diez organos. KRAKEN no tuvo tiempo de recalibrar y el manto termino con el manto abierto. Lo que quedo del Sector 5 respira sin guardian: es la primera vez que la camara queda vacia.' },
   };
 
   /* ---------- forense de la muerte (Muestra testigo) ---------- */
@@ -1180,6 +1193,7 @@ html,body{background:#080d1a;color:var(--text)}
         volume: 0.7,
         ship: 'vega',
         difficulty: 'contencion',
+        runMode: 'campana',
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
@@ -2154,6 +2168,10 @@ html,body{background:#080d1a;color:var(--text)}
     ship: NK.SHIPS.vega,
     difficulty: 'contencion',
     diff: NK.DIFFICULTIES.contencion,
+    runMode: 'campana',
+    chainIndex: 0,
+    chainTimer: 0,
+    chainGuardians: [],
 
     score: 0,
     threat: 0,
@@ -5357,8 +5375,10 @@ html,body{background:#080d1a;color:var(--text)}
     } else {
       // LEVIATAN: antes de cerrar los carriles, los tentaculos se estrechan.
       // La compresion avisa de que la salida va a cambiar de lado.
+      // El tentaculo de aviso debe sobrevivir al aviso: 0,6 s de aviso y despues
+      // 2,5 s de cierre. Con la vida justa se evaporaba al empezar a dano.
       if (state.bossTentacles.length === 0) {
-        state.bossTentacles.push({ life: 0.6, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
+        state.bossTentacles.push({ life: 3.1, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
         state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
       }
       const safeLane = fireLaneChoreography(boss);
@@ -5705,6 +5725,11 @@ html,body{background:#080d1a;color:var(--text)}
     state.minibossesDone = [];
     state.pendingRoute = null;
     state.activeRoute = null;
+    state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
+    state.chainIndex = 0;
+    state.chainTimer = state.runMode === 'descarga' ? 1.2 : 0;
+    state.chainGuardians = [];
     state.routeHistory = [];
     state.runBrokenParts = [];
     state.leviathanMemory = null;
@@ -5835,6 +5860,8 @@ html,body{background:#080d1a;color:var(--text)}
 
   function checkThreshold() {
     if (state.mode !== 'playing') return;
+    // En DESCARGA CONTINUA no hay amenaza que contar: la cadena marca el ritmo.
+    if (state.runMode === 'descarga') return;
     if (state.bossActive || state.boss || state.miniboss) return;
     if (state.bossCooldown > 0) return;
     if (state.nodeIndex >= NK.BOSSES.length) return;
@@ -5858,6 +5885,11 @@ html,body{background:#080d1a;color:var(--text)}
 
   function onMiniBossDefeated(def) {
     if (!def) return;
+    if (state.runMode === 'descarga') {
+      state.chainTimer = 0.9;
+      if (NK.ui) NK.ui.showBanner('GUARDIAN ROTO - EL ORGANO SIGUE');
+      return;
+    }
     if (!state.minibossesDone.includes(def.key)) state.minibossesDone.push(def.key);
     const first = !NK.save.data.minibosses.includes(def.key);
     NK.save.registerMiniboss(def.key);
@@ -6018,6 +6050,7 @@ html,body{background:#080d1a;color:var(--text)}
 
   function onBossDefeated(def) {
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+    // El organo cae: la camara se limpia y el nodo avanza en ambos modos.
     state.bossActive = false;
     state.boss = null;
     state.nodeIndex = def.id;
@@ -6026,6 +6059,29 @@ html,body{background:#080d1a;color:var(--text)}
       NK.ui.hideBossIntro();
       NK.ui.hideBossBar();
       NK.ui.hideThreat(false);
+    }
+    if (state.runMode === 'descarga') {
+      // El escudo vuelve, la vida no: la cadena es de una sola oportunidad.
+      if (state.player && state.player.shield < state.maxShield) state.player.shield += 1;
+      state.chainIndex = def.id;
+      state.chainTimer = 2.5;
+      state.chainGuardians = NK.MINIBOSSES
+        .filter((entry) => entry.targetBoss === def.id + 1 && !state.minibossesDone.includes(entry.key))
+        .map((entry) => entry.key);
+      addScore(0, state.W / 2, state.H * .2);
+      if (NK.ui) {
+        NK.ui.updateHUD();
+        NK.ui.updateThreat();
+        NK.ui.showBanner('DESCARGA - ' + (NK.BOSSES[def.id] ? NK.BOSSES[def.id].name : 'SIGUIENTE') + ' EN CAMINO');
+      }
+      if (def.id >= NK.BOSSES.length) {
+        endRunVictory();
+        return;
+      }
+      state.bossCooldown = 2.6;
+      state.spawnTimer = 1.6;
+      A.sfxExplosion(true);
+      return;
     }
 
     addScore(1000 + def.id * 500, state.W / 2, state.H * 0.32);
@@ -6152,8 +6208,10 @@ html,body{background:#080d1a;color:var(--text)}
   function endRunVictory() {
     if (state.mode === 'win' || state.mode === 'over') return;
     const risky = state.routeHistory.filter((entry) => !['maintenance', 'cold-drain', 'decompression'].includes(entry.route)).length;
-    const endingKey = NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
-      ? 'echo' : risky >= 2 ? 'breach' : 'repair';
+    const endingKey = state.runMode === 'descarga'
+      ? 'discharge'
+      : NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
+        ? 'echo' : risky >= 2 ? 'breach' : 'repair';
     const ending = NK.ENDINGS[endingKey];
     NK.save.registerEnding(endingKey);
     state.mode = 'win';
@@ -6321,6 +6379,19 @@ html,body{background:#080d1a;color:var(--text)}
     NK.entities.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
+    if (state.runMode === 'descarga' && state.chainTimer > 0) {
+      state.chainTimer -= dt;
+      if (state.chainTimer <= 0 && !state.boss && !state.miniboss) {
+        if (state.chainGuardians.length) {
+          const key = state.chainGuardians.shift();
+          const guardian = NK.MINIBOSSES.find((entry) => entry.key === key);
+          if (guardian) startMiniBoss(guardian);
+          else state.chainTimer = 0.4;
+        } else {
+          startBoss();
+        }
+      }
+    }
     spawnWave(dt);
     checkThreshold();
   }
@@ -7836,6 +7907,13 @@ html,body{background:#080d1a;color:var(--text)}
     },
     updateThreat() {
       const index = Math.min(state.nodeIndex || 0, NK.BOSSES.length - 1);
+      if (state.runMode === 'descarga') {
+        // En descarga la barra es la cadena: un organo tras otro, sin descanso.
+        const step = Math.min(index + 1, NK.BOSSES.length);
+        byId('threat-fill').style.width = (step / NK.BOSSES.length * 100) + '%';
+        byId('threat-label').textContent = 'CADENA ' + (step < 10 ? '0' : '') + step + ' / 10';
+        return;
+      }
       const threshold = NK.director.thresholdFor(index);
       const current = Math.max(0, state.threat || 0);
       byId('threat-fill').style.width = Math.min(100, current / threshold * 100) + '%';
@@ -7925,6 +8003,7 @@ html,body{background:#080d1a;color:var(--text)}
     const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
     const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
     const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.contencion;
+    const runMode = NK.RUN_MODES[save.settings.runMode] || NK.RUN_MODES.campana;
     const record = NK.save.record(diff.key);
     const shipButtons = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
@@ -7948,7 +8027,7 @@ html,body{background:#080d1a;color:var(--text)}
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(paint.name) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div></div>' +
-      '<div class="settings-card"><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
+      '<div class="settings-card"><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="run-mode-desc">' + escapeHtml(runMode.desc) + '</p><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(paint.name) + '</span><h3>Tu nave en el Sector 5</h3><p>El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div></div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
       '<div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div>' +
       '<div class="action-row"><button class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
@@ -8316,7 +8395,7 @@ html,body{background:#080d1a;color:var(--text)}
     const victory = kind === 'win';
     const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
     const ending = victory && NK.ENDINGS[data.ending] ? NK.ENDINGS[data.ending] : null;
-    const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed;
+    const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed && state.runMode !== 'descarga';
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
@@ -8434,6 +8513,7 @@ html,body{background:#080d1a;color:var(--text)}
 
   panel.addEventListener('change', (event) => {
     if (event.target.id === 'difficulty') setSetting('difficulty', event.target.value);
+    if (event.target.id === 'run-mode') setSetting('runMode', event.target.value);
     if (event.target.id === 'volume') NK.audio.setVolume(event.target.value, true);
   });
   panel.addEventListener('input', (event) => {

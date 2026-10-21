@@ -81,6 +81,7 @@
         volume: 0.7,
         ship: 'vega',
         difficulty: 'contencion',
+        runMode: 'campana',
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
@@ -1055,6 +1056,10 @@
     ship: NK.SHIPS.vega,
     difficulty: 'contencion',
     diff: NK.DIFFICULTIES.contencion,
+    runMode: 'campana',
+    chainIndex: 0,
+    chainTimer: 0,
+    chainGuardians: [],
 
     score: 0,
     threat: 0,

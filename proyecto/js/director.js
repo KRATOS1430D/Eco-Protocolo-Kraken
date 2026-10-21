@@ -55,6 +55,11 @@
     state.minibossesDone = [];
     state.pendingRoute = null;
     state.activeRoute = null;
+    state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
+    state.chainIndex = 0;
+    state.chainTimer = state.runMode === 'descarga' ? 1.2 : 0;
+    state.chainGuardians = [];
     state.routeHistory = [];
     state.runBrokenParts = [];
     state.leviathanMemory = null;
@@ -185,6 +190,8 @@
 
   function checkThreshold() {
     if (state.mode !== 'playing') return;
+    // En DESCARGA CONTINUA no hay amenaza que contar: la cadena marca el ritmo.
+    if (state.runMode === 'descarga') return;
     if (state.bossActive || state.boss || state.miniboss) return;
     if (state.bossCooldown > 0) return;
     if (state.nodeIndex >= NK.BOSSES.length) return;
@@ -208,6 +215,11 @@
 
   function onMiniBossDefeated(def) {
     if (!def) return;
+    if (state.runMode === 'descarga') {
+      state.chainTimer = 0.9;
+      if (NK.ui) NK.ui.showBanner('GUARDIAN ROTO - EL ORGANO SIGUE');
+      return;
+    }
     if (!state.minibossesDone.includes(def.key)) state.minibossesDone.push(def.key);
     const first = !NK.save.data.minibosses.includes(def.key);
     NK.save.registerMiniboss(def.key);
@@ -368,6 +380,7 @@
 
   function onBossDefeated(def) {
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+    // El organo cae: la camara se limpia y el nodo avanza en ambos modos.
     state.bossActive = false;
     state.boss = null;
     state.nodeIndex = def.id;
@@ -376,6 +389,29 @@
       NK.ui.hideBossIntro();
       NK.ui.hideBossBar();
       NK.ui.hideThreat(false);
+    }
+    if (state.runMode === 'descarga') {
+      // El escudo vuelve, la vida no: la cadena es de una sola oportunidad.
+      if (state.player && state.player.shield < state.maxShield) state.player.shield += 1;
+      state.chainIndex = def.id;
+      state.chainTimer = 2.5;
+      state.chainGuardians = NK.MINIBOSSES
+        .filter((entry) => entry.targetBoss === def.id + 1 && !state.minibossesDone.includes(entry.key))
+        .map((entry) => entry.key);
+      addScore(0, state.W / 2, state.H * .2);
+      if (NK.ui) {
+        NK.ui.updateHUD();
+        NK.ui.updateThreat();
+        NK.ui.showBanner('DESCARGA - ' + (NK.BOSSES[def.id] ? NK.BOSSES[def.id].name : 'SIGUIENTE') + ' EN CAMINO');
+      }
+      if (def.id >= NK.BOSSES.length) {
+        endRunVictory();
+        return;
+      }
+      state.bossCooldown = 2.6;
+      state.spawnTimer = 1.6;
+      A.sfxExplosion(true);
+      return;
     }
 
     addScore(1000 + def.id * 500, state.W / 2, state.H * 0.32);
@@ -502,8 +538,10 @@
   function endRunVictory() {
     if (state.mode === 'win' || state.mode === 'over') return;
     const risky = state.routeHistory.filter((entry) => !['maintenance', 'cold-drain', 'decompression'].includes(entry.route)).length;
-    const endingKey = NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
-      ? 'echo' : risky >= 2 ? 'breach' : 'repair';
+    const endingKey = state.runMode === 'descarga'
+      ? 'discharge'
+      : NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
+        ? 'echo' : risky >= 2 ? 'breach' : 'repair';
     const ending = NK.ENDINGS[endingKey];
     NK.save.registerEnding(endingKey);
     state.mode = 'win';
@@ -671,6 +709,19 @@
     NK.entities.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
+    if (state.runMode === 'descarga' && state.chainTimer > 0) {
+      state.chainTimer -= dt;
+      if (state.chainTimer <= 0 && !state.boss && !state.miniboss) {
+        if (state.chainGuardians.length) {
+          const key = state.chainGuardians.shift();
+          const guardian = NK.MINIBOSSES.find((entry) => entry.key === key);
+          if (guardian) startMiniBoss(guardian);
+          else state.chainTimer = 0.4;
+        } else {
+          startBoss();
+        }
+      }
+    }
     spawnWave(dt);
     checkThreshold();
   }

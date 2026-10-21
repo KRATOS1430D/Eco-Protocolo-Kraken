@@ -841,8 +841,10 @@
     } else {
       // LEVIATAN: antes de cerrar los carriles, los tentaculos se estrechan.
       // La compresion avisa de que la salida va a cambiar de lado.
+      // El tentaculo de aviso debe sobrevivir al aviso: 0,6 s de aviso y despues
+      // 2,5 s de cierre. Con la vida justa se evaporaba al empezar a dano.
       if (state.bossTentacles.length === 0) {
-        state.bossTentacles.push({ life: 0.6, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
+        state.bossTentacles.push({ life: 3.1, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
         state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
       }
       const safeLane = fireLaneChoreography(boss);
