@@ -464,7 +464,7 @@
   NK.MINIBOSSES = [
     { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 28, radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
     { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 32, radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
-    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 35, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El lobulo claro dispara primero; el oscuro repite la linea un instante despues.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 40, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
     { key: 'vestigial', name: 'CÁMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
@@ -492,7 +492,7 @@
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
-          { type: 'beam_calibration', delay: 4.0, interval: 11.0, lines: 3, shots: 1, width: 24, charge: 1.1, active: 0.5, spread: 0.6 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
         ],
       ],
     },
@@ -508,11 +508,11 @@
       attacks: [
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
-          { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 205, tone: 1 },
+          { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 235, tone: 1 },
           { type: 'cysts', delay: 3.0, interval: 9.0, count: 4, radius: 56 },
         ],
         [
-          { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 180, tone: 1 },
+          { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 200, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
           { type: 'cysts', delay: 2.5, interval: 8.0, count: 5, radius: 50 },
         ],
@@ -529,13 +529,13 @@
       move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
       attacks: [
         [
-          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.5, width: 46, atPlayer: true },
-          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 2 },
+          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.42, width: 46, atPlayer: true },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 2 },
           { type: 'slag', delay: 3.5, interval: 10.0, count: 7 },
         ],
         [
-          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.7, active: 0.55, width: 58, atPlayer: true },
-          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 190, tone: 2 },
+          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.46, width: 58, atPlayer: true },
+          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 218, tone: 2 },
           { type: 'slag', delay: 3.0, interval: 9.0, count: 8 },
         ],
       ],
@@ -551,13 +551,13 @@
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
         [
-          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 170, arms: 2, step: 0.32, tone: 2 },
-          { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 195, arms: 2, step: 0.32, tone: 2 },
+          { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 240, tone: 2 },
           { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2, duration: 3.5 },
         ],
         [
-          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 185, arms: 2, step: 0.38, tone: 2 },
-          { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
+          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 210, arms: 2, step: 0.38, tone: 2 },
+          { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 205, tone: 2 },
           { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2, duration: 3.5 },
         ],
       ],
@@ -574,12 +574,13 @@
       attacks: [
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 175, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 200, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
-          { type: 'homing', delay: 1.4, interval: 4.2, count: 2, speed: 150, homing: 2.4, tone: 3 },
-          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 220, tone: 1 },
+          { type: 'homing', delay: 1.4, interval: 4.2, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 240, spread: 0.24 },
+          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 252, tone: 1 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
@@ -595,14 +596,14 @@
       move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
       attacks: [
         [
-          { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 225, tone: 1 },
-          { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 175, tone: 2 },
-          { type: 'beam_calibration', delay: 4.5, interval: 12.0, lines: 4, shots: 2, width: 22, charge: 1.2, active: 0.5, spread: 0.9 },
+          { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
+          { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 200, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
         ],
         [
-          { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
-          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 175, arms: 2, step: 0.34, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 10.0, lines: 4, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.0 },
+          { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 270, tone: 1 },
+          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 200, arms: 2, step: 0.34, tone: 2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 3, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
         ],
       ],
     },
@@ -617,12 +618,12 @@
       move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
       attacks: [
         [
-          { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 180, tone: 1 },
-          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 1 },
+          { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 205, tone: 1 },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 1 },
           { type: 'plate_wall', delay: 4.0, interval: 11.0 },
         ],
         [
-          { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.55, width: 64, atPlayer: true },
+          { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.46, width: 64, atPlayer: true },
           { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
           { type: 'plate_wall', delay: 3.5, interval: 10.0 },
         ],
@@ -639,13 +640,15 @@
       move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
       attacks: [
         [
-          { type: 'homing', delay: 1.4, interval: 3.8, count: 2, speed: 160, homing: 2.6, tone: 3 },
-          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 225, tone: 1 },
+          { type: 'homing', delay: 1.4, interval: 3.8, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'missiles', delay: 2.8, interval: 6.5, count: 3, speed: 240, spread: 0.24 },
+          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 258, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
-          { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 185, tone: 2 },
+          { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 250, spread: 0.24 },
+          { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 212, tone: 2 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
@@ -661,15 +664,15 @@
       move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
       attacks: [
         [
-          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 235, lead: 0.55, tone: 2 },
-          { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 185, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 10.5, lines: 5, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.1 },
+          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2 },
+          { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 212, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4 },
         ],
         [
-          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 180, arms: 2, step: 0.36, tone: 2 },
-          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
+          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 205, arms: 2, step: 0.36, tone: 2 },
+          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
-          { type: 'beam_calibration', delay: 3.0, interval: 9.5, lines: 5, shots: 2, width: 18, charge: 0.9, active: 0.5, spread: 1.2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55 },
         ],
       ],
     },
@@ -684,16 +687,16 @@
       move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
       attacks: [
         [
-          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 225, tone: 1 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 180, tone: 1 },
+          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 258, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 205, tone: 1 },
         ],
         [
-          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 190, arms: 2, step: 0.34, tone: 2 },
-          { type: 'homing', delay: 1.8, interval: 4.0, count: 3, speed: 160, homing: 2.8, tone: 3 },
+          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 218, arms: 2, step: 0.34, tone: 2 },
+          { type: 'homing', delay: 1.8, interval: 4.0, count: 4, speed: 190, homing: 3.2, tone: 3 },
         ],
         [
-          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.75, active: 0.6, width: 70, atPlayer: true },
-          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 195, tone: 2 },
+          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.85, active: 0.50, width: 70, atPlayer: true },
+          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 222, tone: 2 },
           { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
           { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
         ],

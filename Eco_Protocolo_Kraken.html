@@ -727,7 +727,7 @@ html,body{background:#080d1a;color:var(--text)}
   NK.MINIBOSSES = [
     { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 28, radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
     { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 32, radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
-    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 35, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El lobulo claro dispara primero; el oscuro repite la linea un instante despues.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 40, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
     { key: 'vestigial', name: 'CÃMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
@@ -755,7 +755,7 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
-          { type: 'beam_calibration', delay: 4.0, interval: 11.0, lines: 3, shots: 1, width: 24, charge: 1.1, active: 0.5, spread: 0.6 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
         ],
       ],
     },
@@ -771,11 +771,11 @@ html,body{background:#080d1a;color:var(--text)}
       attacks: [
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
-          { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 205, tone: 1 },
+          { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 235, tone: 1 },
           { type: 'cysts', delay: 3.0, interval: 9.0, count: 4, radius: 56 },
         ],
         [
-          { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 180, tone: 1 },
+          { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 200, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
           { type: 'cysts', delay: 2.5, interval: 8.0, count: 5, radius: 50 },
         ],
@@ -792,13 +792,13 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
       attacks: [
         [
-          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.5, width: 46, atPlayer: true },
-          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 2 },
+          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.42, width: 46, atPlayer: true },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 2 },
           { type: 'slag', delay: 3.5, interval: 10.0, count: 7 },
         ],
         [
-          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.7, active: 0.55, width: 58, atPlayer: true },
-          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 190, tone: 2 },
+          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.46, width: 58, atPlayer: true },
+          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 218, tone: 2 },
           { type: 'slag', delay: 3.0, interval: 9.0, count: 8 },
         ],
       ],
@@ -814,13 +814,13 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
         [
-          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 170, arms: 2, step: 0.32, tone: 2 },
-          { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 195, arms: 2, step: 0.32, tone: 2 },
+          { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 240, tone: 2 },
           { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2, duration: 3.5 },
         ],
         [
-          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 185, arms: 2, step: 0.38, tone: 2 },
-          { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
+          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 210, arms: 2, step: 0.38, tone: 2 },
+          { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 205, tone: 2 },
           { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2, duration: 3.5 },
         ],
       ],
@@ -837,12 +837,13 @@ html,body{background:#080d1a;color:var(--text)}
       attacks: [
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 175, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 200, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
-          { type: 'homing', delay: 1.4, interval: 4.2, count: 2, speed: 150, homing: 2.4, tone: 3 },
-          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 220, tone: 1 },
+          { type: 'homing', delay: 1.4, interval: 4.2, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 240, spread: 0.24 },
+          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 252, tone: 1 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
@@ -858,14 +859,14 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
       attacks: [
         [
-          { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 225, tone: 1 },
-          { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 175, tone: 2 },
-          { type: 'beam_calibration', delay: 4.5, interval: 12.0, lines: 4, shots: 2, width: 22, charge: 1.2, active: 0.5, spread: 0.9 },
+          { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
+          { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 200, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
         ],
         [
-          { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
-          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 175, arms: 2, step: 0.34, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 10.0, lines: 4, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.0 },
+          { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 270, tone: 1 },
+          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 200, arms: 2, step: 0.34, tone: 2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 3, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
         ],
       ],
     },
@@ -880,12 +881,12 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
       attacks: [
         [
-          { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 180, tone: 1 },
-          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 225, tone: 1 },
+          { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 205, tone: 1 },
+          { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 1 },
           { type: 'plate_wall', delay: 4.0, interval: 11.0 },
         ],
         [
-          { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.55, width: 64, atPlayer: true },
+          { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.46, width: 64, atPlayer: true },
           { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
           { type: 'plate_wall', delay: 3.5, interval: 10.0 },
         ],
@@ -902,13 +903,15 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
       attacks: [
         [
-          { type: 'homing', delay: 1.4, interval: 3.8, count: 2, speed: 160, homing: 2.6, tone: 3 },
-          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 225, tone: 1 },
+          { type: 'homing', delay: 1.4, interval: 3.8, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'missiles', delay: 2.8, interval: 6.5, count: 3, speed: 240, spread: 0.24 },
+          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 258, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
-          { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 185, tone: 2 },
+          { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 250, spread: 0.24 },
+          { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 212, tone: 2 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
         ],
       ],
@@ -924,15 +927,15 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
       attacks: [
         [
-          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 235, lead: 0.55, tone: 2 },
-          { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 185, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 10.5, lines: 5, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.1 },
+          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2 },
+          { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 212, tone: 2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4 },
         ],
         [
-          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 180, arms: 2, step: 0.36, tone: 2 },
-          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
+          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 205, arms: 2, step: 0.36, tone: 2 },
+          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
-          { type: 'beam_calibration', delay: 3.0, interval: 9.5, lines: 5, shots: 2, width: 18, charge: 0.9, active: 0.5, spread: 1.2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55 },
         ],
       ],
     },
@@ -947,16 +950,16 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
       attacks: [
         [
-          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 225, tone: 1 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 180, tone: 1 },
+          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 258, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 205, tone: 1 },
         ],
         [
-          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 190, arms: 2, step: 0.34, tone: 2 },
-          { type: 'homing', delay: 1.8, interval: 4.0, count: 3, speed: 160, homing: 2.8, tone: 3 },
+          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 218, arms: 2, step: 0.34, tone: 2 },
+          { type: 'homing', delay: 1.8, interval: 4.0, count: 4, speed: 190, homing: 3.2, tone: 3 },
         ],
         [
-          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.75, active: 0.6, width: 70, atPlayer: true },
-          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 195, tone: 2 },
+          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.85, active: 0.50, width: 70, atPlayer: true },
+          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 222, tone: 2 },
           { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
           { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
         ],
@@ -2452,6 +2455,8 @@ html,body{background:#080d1a;color:var(--text)}
       r: def.radius, hp: Math.max(20, Math.round(def.hp * scale)), maxHp: Math.max(20, Math.round(def.hp * scale)),
       t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
       tellX: state.player.x, tellY: state.player.y, rotation: 0,
+      duetStep: 0, duetPending: 0, duetGap: 5, duetPhase: 0,
+      vestigialWindow: -1, vestigialNext: 0, vestigialShots: 0,
     };
     state.bossActive = true;
     state.enemyBullets.length = 0;
@@ -2468,7 +2473,7 @@ html,body{background:#080d1a;color:var(--text)}
     const def = mini.def;
     // El guardian es mas rapido que el resto: su archivo reproduce patrones
     // con la presion de un organo ya aprendido.
-    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 145 + state.nodeIndex * 5;
+    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
     const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
@@ -2476,12 +2481,12 @@ html,body{background:#080d1a;color:var(--text)}
     });
     if (def.pattern === 'hatch') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
-      for (let i = 0; i < 12; i++) {
-        const angle = i * Math.PI * 2 / 12 + mini.t * .08;
+      for (let i = 0; i < 16; i++) {
+        const angle = i * Math.PI * 2 / 16 + mini.t * .08;
         let diff = angle - gap;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .78);
+        if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .92);
       }
     } else if (def.pattern === 'spiral') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
@@ -2490,14 +2495,32 @@ html,body{background:#080d1a;color:var(--text)}
         let diff = angle - gap;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .72);
+        if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .86);
       }
       mini.rotation += .58;
     } else if (def.pattern === 'duet') {
-      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      make(mini.x - 9, mini.y, angle - .12, speed * 1.05);
-      make(mini.x + 9, mini.y, angle + .12, speed * 1.05);
-      make(mini.x, mini.y, angle, speed * 1.1);
+      // Pulso partido: una linea horizontal de once proyectiles con un hueco de
+      // dos posiciones. La segunda descarga desplaza el hueco, de modo que
+      // seguir el primer pulso lleva al piloto justo donde llega el segundo.
+      const count = 11;
+      if (mini.duetStep === undefined) mini.duetStep = 0;
+      const gap = 2 + ((mini.duetStep * 3) % 8);
+      mini.duetGap = gap;
+      for (let i = 0; i < count; i++) {
+        if (i === gap || i === gap + 1) continue;
+        const x = 20 + (i / (count - 1)) * (state.W - 40);
+        make(x, mini.y, Math.PI / 2, speed);
+      }
+      mini.duetStep += 1;
+      // El primer pulso de cada ciclo anuncia el segundo: 0,55 s de aviso con
+      // el hueco ya desplazado.
+      if (mini.duetPhase === 0) {
+        mini.duetPhase = 1;
+        mini.duetPending = 0.55;
+        mini.duetGap = 2 + ((mini.duetStep * 3) % 8);
+      } else {
+        mini.duetPhase = 0;
+      }
     } else if (def.pattern === 'gate') {
       for (let i = -4; i <= 4; i++) {
         const x = mini.x + i * 42;
@@ -2506,7 +2529,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
     } else if (def.pattern !== 'vestigial') {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      for (let i = -1; i <= 1; i++) make(mini.x, mini.y, angle + i * .11, speed * 1.2);
+      for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
     }
 
     if (def.pattern === 'vestigial') {
@@ -2564,7 +2587,7 @@ html,body{background:#080d1a;color:var(--text)}
         mini.tellTimer -= dt;
         if (mini.tellTimer <= 0) {
           fireMiniBossPattern(mini);
-          mini.attackTimer = mini.def.pattern === 'duet' ? 2.05 : mini.def.pattern === 'vestigial' ? 2.5 : 1.8;
+          mini.attackTimer = mini.def.pattern === 'duet' ? 1.7 : mini.def.pattern === 'vestigial' ? 2.2 : 1.5;
         }
       } else {
         mini.attackTimer -= dt;
@@ -2574,6 +2597,15 @@ html,body{background:#080d1a;color:var(--text)}
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
           mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
+        }
+      }
+      // Segundo pulso de SINCRO: el hueco ya se desplazo y hay que recolocarse.
+      if (mini.duetPending > 0) {
+        mini.duetPending -= dt;
+        if (mini.duetPending <= 0) {
+          mini.duetPending = 0;
+          fireMiniBossPattern(mini);
+          mini.attackTimer = 1.7;
         }
       }
     }
@@ -3438,7 +3470,7 @@ html,body{background:#080d1a;color:var(--text)}
     A.sfxBeam();
   }
 
-  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley) {
+  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley, rotate) {
     state.calibrationLines.push({
       x, y, angle, length, width,
       endX: x + Math.cos(angle) * length,
@@ -3448,6 +3480,7 @@ html,body{background:#080d1a;color:var(--text)}
       life: charge + active + 0.15,
       willFire,
       fired: false,
+      rotate: rotate || 0,
       // Volley compartido: toda la descarga puede tocar una sola vez.
       volley: volley || { hit: false },
     });
@@ -3482,6 +3515,13 @@ html,body{background:#080d1a;color:var(--text)}
       const line = state.calibrationLines[i];
       line.time += dt;
       const charging = line.time < line.charge;
+      // Durante el aviso el abanico puede girar: la linea que va a disparar
+      // no esta donde estaba al empezar la cuenta atras.
+      if (charging && line.rotate) {
+        line.angle += line.rotate * dt;
+        line.endX = line.x + Math.cos(line.angle) * line.length;
+        line.endY = line.y + Math.sin(line.angle) * line.length;
+      }
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
 
       if (firing && state.mode === 'playing' && state.invuln <= 0 && !line.volley.hit) {
@@ -3922,6 +3962,19 @@ html,body{background:#080d1a;color:var(--text)}
   const state = NK.state;
   // Espacio minimo entre dos ataques discretos: dos patrones nunca se pisan.
   const BOSS_MIN_GAP = 0.35;
+  // Multiplicador global de intervalo: los organos responden mas a menudo.
+  const BOSS_INTERVAL_SCALE = 0.88;
+  // Aviso minimo por tipo de peligro. Ningun patron puede ser telegrafiado
+  // por debajo de su limite: la dificultad viene de la reaccion, no del azar.
+  const BOSS_MIN_TELL = {
+    beam: 0.85,
+    beam_calibration: 0.85,
+    homing: 0.60,
+    missiles: 0.60,
+    scent_mark: 1.20,
+    plate_wall: 1.50,
+  };
+  const minTellFor = (type) => BOSS_MIN_TELL[type] || 0.55;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -4183,7 +4236,9 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function bulletSpeed(base) {
-    const nodePressure = state.nodeIndex < 6 ? 1.08 : 1.05;
+    // La camara trabaja a mayor presion en los Nodos tardios: un unico factor
+    // para todos los Nodos, igual en las tres dificultades.
+    const nodePressure = 1.12;
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.bulletMultiplier : 1;
     return base * state.diff.bullet * (1 + (state.cycle - 1) * 0.08) * nodePressure * routePressure;
   }
@@ -4320,8 +4375,10 @@ html,body{background:#080d1a;color:var(--text)}
     const width = spec.width || 52;
     // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
-    NK.entities.spawnBossBeam(x, width, spec.charge || 0.9, spec.active || 0.5);
-    NK.entities.hazardClaimStrip(x, width / 2, (spec.charge || 0.9) + (spec.active || 0.5));
+    const charge = Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
+    const active = spec.active || 0.42;
+    NK.entities.spawnBossBeam(x, width, charge, active);
+    NK.entities.hazardClaimStrip(x, width / 2, charge + active);
   }
 
   function fireLaneChoreography(boss) {
@@ -4376,6 +4433,27 @@ html,body{background:#080d1a;color:var(--text)}
     state.boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
   }
 
+  function fireMissiles(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 240);
+    const count = spec.count || 3;
+    const base = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    // Misiles rapidos: no siguen, se lanzan en abanico. Obligan a reaccionar
+    // de lado en vez de rodear.
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * (spec.spread || 0.24);
+      state.enemyBullets.push({
+        x: boss.x + (i - (count - 1) / 2) * 22 * boss.scale,
+        y: boss.y + 30 * boss.scale,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        r: 5, tone: 3, color: '#d1745a',
+      });
+    }
+    NK.entities.burst(boss.x, boss.y + 30, 8, '#d1745a', 150, 2, 0.35);
+    A.sfxMissile();
+  }
+
   function executeAttack(spec) {
     const boss = state.boss;
     if (!boss) return;
@@ -4384,6 +4462,7 @@ html,body{background:#080d1a;color:var(--text)}
     else if (spec.type === 'ring') fireRing(spec);
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
+    else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -4402,8 +4481,8 @@ html,body{background:#080d1a;color:var(--text)}
     const count = spec.lines || 3;
     const shots = spec.shots || 1;
     const width = spec.width || 24;
-    const charge = spec.charge || 1.1;
-    const active = spec.active || 0.5;
+    const charge = Math.max(spec.charge || 1.0, BOSS_MIN_TELL.beam_calibration);
+    const active = spec.active || 0.40;
     const spread = spec.spread || 0.6;
     const length = Math.max(state.W, state.H) * 1.2;
 
@@ -4422,7 +4501,7 @@ html,body{background:#080d1a;color:var(--text)}
     // Un unico volley para toda la descarga: solo puede tocar una vez.
     const volley = { hit: false };
     for (let i = 0; i < count; i++) {
-      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley);
+      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÃ“N - LEE LAS LÃNEAS');
@@ -4488,7 +4567,7 @@ html,body{background:#080d1a;color:var(--text)}
       vx: 0,
       vy: 0,
       life: 2.2,
-      charge: 0.9,
+      charge: BOSS_MIN_TELL.scent_mark,
       active: false,
       hit: false,
       r: 8,
@@ -4504,7 +4583,7 @@ html,body{background:#080d1a;color:var(--text)}
       x: (lane + 0.5) * laneWidth,
       width: laneWidth + 2,
       life: 5.0,
-      hatch: 1.5,
+      hatch: BOSS_MIN_TELL.plate_wall,
       active: false,
       gapX: lane * laneWidth + laneWidth / 2,
     });
@@ -4724,7 +4803,7 @@ html,body{background:#080d1a;color:var(--text)}
         boss.tellTimer = 1.05;
         boss.tellDuration = .95;
         boss.tellType = 'signature';
-        boss.signatureTimer = Math.max(8.5, 13.5 - state.nodeIndex * .35);
+        boss.signatureTimer = Math.max(7.2, 11 - state.nodeIndex * .30);
         boss.attackGap = BOSS_MIN_GAP;
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
@@ -4746,10 +4825,10 @@ html,body{background:#080d1a;color:var(--text)}
       }
       if (best >= 0 && boss.attackGap <= 0) {
         const spec = boss.attacks[best];
-        boss.timers[best] = spec.interval || 2;
+        boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
         boss.tellSpec = spec;
-        boss.tellTimer = .55;
-        boss.tellDuration = .48;
+        boss.tellTimer = Math.max(.55, minTellFor(spec.type));
+        boss.tellDuration = boss.tellTimer - .07;
         boss.tellType = spec.type;
         boss.attackGap = BOSS_MIN_GAP;
       }
@@ -5866,12 +5945,25 @@ html,body{background:#080d1a;color:var(--text)}
       : (mini.tellTimer > 0 ? 'attack' : 'move');
     drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), vestigialPose);
     c.restore();
-    if (mini.tellTimer > 0) {
-      const progress = 1 - mini.tellTimer / tellDuration;
+    if (mini.tellTimer > 0 || mini.duetPending > 0) {
+      const progress = mini.tellTimer > 0
+        ? 1 - mini.tellTimer / tellDuration
+        : 1 - mini.duetPending / 0.55;
       c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
       if (def.pattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
       else if (def.pattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
-      else if (def.pattern === 'duet') { c.beginPath(); c.moveTo(mini.x - 8, mini.y + mini.r); c.lineTo(mini.tellX - 10, mini.tellY); c.moveTo(mini.x + 8, mini.y + mini.r); c.lineTo(mini.tellX + 10, mini.tellY); c.stroke(); }
+      else if (def.pattern === 'duet') {
+        // Linea horizontal de once posiciones con el hueco marcado en menta.
+        const count = 11;
+        const gap = mini.duetGap === undefined ? 5 : mini.duetGap;
+        const step = (state.W - 40) / (count - 1);
+        c.beginPath(); c.moveTo(20, mini.y); c.lineTo(20 + step * (count - 1), mini.y); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = '#78d8c2';
+        c.globalAlpha = .55 + .35 * Math.sin(progress * Math.PI);
+        c.fillRect(20 + step * gap - 2, mini.y - 7, step * 2 + 4, 14);
+        c.globalAlpha = 1;
+      }
       else { c.setLineDash([]); c.beginPath(); c.arc(mini.x, mini.y, r + 15 + progress * 8, 0, Math.PI * 2); c.stroke(); }
       c.restore();
     }
@@ -6390,6 +6482,9 @@ html,body{background:#080d1a;color:var(--text)}
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
       const progress = line.time / line.life;
+      // La linea que va a disparar se marca en cobre 0,18 s antes: ese es el
+      // instante de reaccion que el jugador tiene para moverse.
+      const marked = charging && line.willFire && (line.charge - line.time) <= 0.18;
       c.save();
       c.beginPath();
       c.moveTo(line.x, line.y);
@@ -6398,10 +6493,14 @@ html,body{background:#080d1a;color:var(--text)}
         c.globalAlpha = 0.75;
         c.strokeStyle = '#c66c68';
         c.lineWidth = line.width;
+      } else if (marked) {
+        c.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(line.time * 22));
+        c.strokeStyle = '#ad7150';
+        c.lineWidth = 5;
       } else if (charging) {
-        c.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(line.time * 12));
+        c.globalAlpha = 0.22 + 0.30 * Math.abs(Math.sin(line.time * 12));
         c.strokeStyle = '#e8e2d2';
-        c.lineWidth = 3;
+        c.lineWidth = line.willFire ? 3 : 2;
         const t = (line.time % line.charge) / line.charge;
         const px = line.x + Math.cos(line.angle) * line.length * t;
         const py = line.y + Math.sin(line.angle) * line.length * t;

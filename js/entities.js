@@ -673,6 +673,8 @@
       r: def.radius, hp: Math.max(20, Math.round(def.hp * scale)), maxHp: Math.max(20, Math.round(def.hp * scale)),
       t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
       tellX: state.player.x, tellY: state.player.y, rotation: 0,
+      duetStep: 0, duetPending: 0, duetGap: 5, duetPhase: 0,
+      vestigialWindow: -1, vestigialNext: 0, vestigialShots: 0,
     };
     state.bossActive = true;
     state.enemyBullets.length = 0;
@@ -689,7 +691,7 @@
     const def = mini.def;
     // El guardian es mas rapido que el resto: su archivo reproduce patrones
     // con la presion de un organo ya aprendido.
-    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 145 + state.nodeIndex * 5;
+    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
     const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
@@ -697,12 +699,12 @@
     });
     if (def.pattern === 'hatch') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
-      for (let i = 0; i < 12; i++) {
-        const angle = i * Math.PI * 2 / 12 + mini.t * .08;
+      for (let i = 0; i < 16; i++) {
+        const angle = i * Math.PI * 2 / 16 + mini.t * .08;
         let diff = angle - gap;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .78);
+        if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .92);
       }
     } else if (def.pattern === 'spiral') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
@@ -711,14 +713,32 @@
         let diff = angle - gap;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .72);
+        if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .86);
       }
       mini.rotation += .58;
     } else if (def.pattern === 'duet') {
-      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      make(mini.x - 9, mini.y, angle - .12, speed * 1.05);
-      make(mini.x + 9, mini.y, angle + .12, speed * 1.05);
-      make(mini.x, mini.y, angle, speed * 1.1);
+      // Pulso partido: una linea horizontal de once proyectiles con un hueco de
+      // dos posiciones. La segunda descarga desplaza el hueco, de modo que
+      // seguir el primer pulso lleva al piloto justo donde llega el segundo.
+      const count = 11;
+      if (mini.duetStep === undefined) mini.duetStep = 0;
+      const gap = 2 + ((mini.duetStep * 3) % 8);
+      mini.duetGap = gap;
+      for (let i = 0; i < count; i++) {
+        if (i === gap || i === gap + 1) continue;
+        const x = 20 + (i / (count - 1)) * (state.W - 40);
+        make(x, mini.y, Math.PI / 2, speed);
+      }
+      mini.duetStep += 1;
+      // El primer pulso de cada ciclo anuncia el segundo: 0,55 s de aviso con
+      // el hueco ya desplazado.
+      if (mini.duetPhase === 0) {
+        mini.duetPhase = 1;
+        mini.duetPending = 0.55;
+        mini.duetGap = 2 + ((mini.duetStep * 3) % 8);
+      } else {
+        mini.duetPhase = 0;
+      }
     } else if (def.pattern === 'gate') {
       for (let i = -4; i <= 4; i++) {
         const x = mini.x + i * 42;
@@ -727,7 +747,7 @@
       }
     } else if (def.pattern !== 'vestigial') {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      for (let i = -1; i <= 1; i++) make(mini.x, mini.y, angle + i * .11, speed * 1.2);
+      for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
     }
 
     if (def.pattern === 'vestigial') {
@@ -785,7 +805,7 @@
         mini.tellTimer -= dt;
         if (mini.tellTimer <= 0) {
           fireMiniBossPattern(mini);
-          mini.attackTimer = mini.def.pattern === 'duet' ? 2.05 : mini.def.pattern === 'vestigial' ? 2.5 : 1.8;
+          mini.attackTimer = mini.def.pattern === 'duet' ? 1.7 : mini.def.pattern === 'vestigial' ? 2.2 : 1.5;
         }
       } else {
         mini.attackTimer -= dt;
@@ -795,6 +815,15 @@
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
           mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
+        }
+      }
+      // Segundo pulso de SINCRO: el hueco ya se desplazo y hay que recolocarse.
+      if (mini.duetPending > 0) {
+        mini.duetPending -= dt;
+        if (mini.duetPending <= 0) {
+          mini.duetPending = 0;
+          fireMiniBossPattern(mini);
+          mini.attackTimer = 1.7;
         }
       }
     }
@@ -1659,7 +1688,7 @@
     A.sfxBeam();
   }
 
-  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley) {
+  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley, rotate) {
     state.calibrationLines.push({
       x, y, angle, length, width,
       endX: x + Math.cos(angle) * length,
@@ -1669,6 +1698,7 @@
       life: charge + active + 0.15,
       willFire,
       fired: false,
+      rotate: rotate || 0,
       // Volley compartido: toda la descarga puede tocar una sola vez.
       volley: volley || { hit: false },
     });
@@ -1703,6 +1733,13 @@
       const line = state.calibrationLines[i];
       line.time += dt;
       const charging = line.time < line.charge;
+      // Durante el aviso el abanico puede girar: la linea que va a disparar
+      // no esta donde estaba al empezar la cuenta atras.
+      if (charging && line.rotate) {
+        line.angle += line.rotate * dt;
+        line.endX = line.x + Math.cos(line.angle) * line.length;
+        line.endY = line.y + Math.sin(line.angle) * line.length;
+      }
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
 
       if (firing && state.mode === 'playing' && state.invuln <= 0 && !line.volley.hit) {

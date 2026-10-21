@@ -10,6 +10,19 @@
   const state = NK.state;
   // Espacio minimo entre dos ataques discretos: dos patrones nunca se pisan.
   const BOSS_MIN_GAP = 0.35;
+  // Multiplicador global de intervalo: los organos responden mas a menudo.
+  const BOSS_INTERVAL_SCALE = 0.88;
+  // Aviso minimo por tipo de peligro. Ningun patron puede ser telegrafiado
+  // por debajo de su limite: la dificultad viene de la reaccion, no del azar.
+  const BOSS_MIN_TELL = {
+    beam: 0.85,
+    beam_calibration: 0.85,
+    homing: 0.60,
+    missiles: 0.60,
+    scent_mark: 1.20,
+    plate_wall: 1.50,
+  };
+  const minTellFor = (type) => BOSS_MIN_TELL[type] || 0.55;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -271,7 +284,9 @@
   }
 
   function bulletSpeed(base) {
-    const nodePressure = state.nodeIndex < 6 ? 1.08 : 1.05;
+    // La camara trabaja a mayor presion en los Nodos tardios: un unico factor
+    // para todos los Nodos, igual en las tres dificultades.
+    const nodePressure = 1.12;
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.bulletMultiplier : 1;
     return base * state.diff.bullet * (1 + (state.cycle - 1) * 0.08) * nodePressure * routePressure;
   }
@@ -408,8 +423,10 @@
     const width = spec.width || 52;
     // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
-    NK.entities.spawnBossBeam(x, width, spec.charge || 0.9, spec.active || 0.5);
-    NK.entities.hazardClaimStrip(x, width / 2, (spec.charge || 0.9) + (spec.active || 0.5));
+    const charge = Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
+    const active = spec.active || 0.42;
+    NK.entities.spawnBossBeam(x, width, charge, active);
+    NK.entities.hazardClaimStrip(x, width / 2, charge + active);
   }
 
   function fireLaneChoreography(boss) {
@@ -464,6 +481,27 @@
     state.boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
   }
 
+  function fireMissiles(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 240);
+    const count = spec.count || 3;
+    const base = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    // Misiles rapidos: no siguen, se lanzan en abanico. Obligan a reaccionar
+    // de lado en vez de rodear.
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * (spec.spread || 0.24);
+      state.enemyBullets.push({
+        x: boss.x + (i - (count - 1) / 2) * 22 * boss.scale,
+        y: boss.y + 30 * boss.scale,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        r: 5, tone: 3, color: '#d1745a',
+      });
+    }
+    NK.entities.burst(boss.x, boss.y + 30, 8, '#d1745a', 150, 2, 0.35);
+    A.sfxMissile();
+  }
+
   function executeAttack(spec) {
     const boss = state.boss;
     if (!boss) return;
@@ -472,6 +510,7 @@
     else if (spec.type === 'ring') fireRing(spec);
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
+    else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -490,8 +529,8 @@
     const count = spec.lines || 3;
     const shots = spec.shots || 1;
     const width = spec.width || 24;
-    const charge = spec.charge || 1.1;
-    const active = spec.active || 0.5;
+    const charge = Math.max(spec.charge || 1.0, BOSS_MIN_TELL.beam_calibration);
+    const active = spec.active || 0.40;
     const spread = spec.spread || 0.6;
     const length = Math.max(state.W, state.H) * 1.2;
 
@@ -510,7 +549,7 @@
     // Un unico volley para toda la descarga: solo puede tocar una vez.
     const volley = { hit: false };
     for (let i = 0; i < count; i++) {
-      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley);
+      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
@@ -576,7 +615,7 @@
       vx: 0,
       vy: 0,
       life: 2.2,
-      charge: 0.9,
+      charge: BOSS_MIN_TELL.scent_mark,
       active: false,
       hit: false,
       r: 8,
@@ -592,7 +631,7 @@
       x: (lane + 0.5) * laneWidth,
       width: laneWidth + 2,
       life: 5.0,
-      hatch: 1.5,
+      hatch: BOSS_MIN_TELL.plate_wall,
       active: false,
       gapX: lane * laneWidth + laneWidth / 2,
     });
@@ -812,7 +851,7 @@
         boss.tellTimer = 1.05;
         boss.tellDuration = .95;
         boss.tellType = 'signature';
-        boss.signatureTimer = Math.max(8.5, 13.5 - state.nodeIndex * .35);
+        boss.signatureTimer = Math.max(7.2, 11 - state.nodeIndex * .30);
         boss.attackGap = BOSS_MIN_GAP;
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
@@ -834,10 +873,10 @@
       }
       if (best >= 0 && boss.attackGap <= 0) {
         const spec = boss.attacks[best];
-        boss.timers[best] = spec.interval || 2;
+        boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
         boss.tellSpec = spec;
-        boss.tellTimer = .55;
-        boss.tellDuration = .48;
+        boss.tellTimer = Math.max(.55, minTellFor(spec.type));
+        boss.tellDuration = boss.tellTimer - .07;
         boss.tellType = spec.type;
         boss.attackGap = BOSS_MIN_GAP;
       }

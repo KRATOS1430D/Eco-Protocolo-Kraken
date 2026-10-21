@@ -468,12 +468,25 @@
       : (mini.tellTimer > 0 ? 'attack' : 'move');
     drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), vestigialPose);
     c.restore();
-    if (mini.tellTimer > 0) {
-      const progress = 1 - mini.tellTimer / tellDuration;
+    if (mini.tellTimer > 0 || mini.duetPending > 0) {
+      const progress = mini.tellTimer > 0
+        ? 1 - mini.tellTimer / tellDuration
+        : 1 - mini.duetPending / 0.55;
       c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
       if (def.pattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
       else if (def.pattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
-      else if (def.pattern === 'duet') { c.beginPath(); c.moveTo(mini.x - 8, mini.y + mini.r); c.lineTo(mini.tellX - 10, mini.tellY); c.moveTo(mini.x + 8, mini.y + mini.r); c.lineTo(mini.tellX + 10, mini.tellY); c.stroke(); }
+      else if (def.pattern === 'duet') {
+        // Linea horizontal de once posiciones con el hueco marcado en menta.
+        const count = 11;
+        const gap = mini.duetGap === undefined ? 5 : mini.duetGap;
+        const step = (state.W - 40) / (count - 1);
+        c.beginPath(); c.moveTo(20, mini.y); c.lineTo(20 + step * (count - 1), mini.y); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = '#78d8c2';
+        c.globalAlpha = .55 + .35 * Math.sin(progress * Math.PI);
+        c.fillRect(20 + step * gap - 2, mini.y - 7, step * 2 + 4, 14);
+        c.globalAlpha = 1;
+      }
       else { c.setLineDash([]); c.beginPath(); c.arc(mini.x, mini.y, r + 15 + progress * 8, 0, Math.PI * 2); c.stroke(); }
       c.restore();
     }
@@ -992,6 +1005,9 @@
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
       const progress = line.time / line.life;
+      // La linea que va a disparar se marca en cobre 0,18 s antes: ese es el
+      // instante de reaccion que el jugador tiene para moverse.
+      const marked = charging && line.willFire && (line.charge - line.time) <= 0.18;
       c.save();
       c.beginPath();
       c.moveTo(line.x, line.y);
@@ -1000,10 +1016,14 @@
         c.globalAlpha = 0.75;
         c.strokeStyle = '#c66c68';
         c.lineWidth = line.width;
+      } else if (marked) {
+        c.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(line.time * 22));
+        c.strokeStyle = '#ad7150';
+        c.lineWidth = 5;
       } else if (charging) {
-        c.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(line.time * 12));
+        c.globalAlpha = 0.22 + 0.30 * Math.abs(Math.sin(line.time * 12));
         c.strokeStyle = '#e8e2d2';
-        c.lineWidth = 3;
+        c.lineWidth = line.willFire ? 3 : 2;
         const t = (line.time % line.charge) / line.charge;
         const px = line.x + Math.cos(line.angle) * line.length * t;
         const py = line.y + Math.sin(line.angle) * line.length * t;
