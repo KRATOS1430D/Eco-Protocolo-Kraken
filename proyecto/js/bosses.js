@@ -49,6 +49,67 @@
   };
   NK.BOSS_WEAKPOINTS = BOSS_WEAKPOINTS;
 
+  /* PARPADEO (VIGIA): el ojo cierra la pupila y la abre con un abanico denso.
+     El aviso usa la pose de aviso del sprite, asi que el cierre se lee. */
+  function fireBlink(spec) {
+    const boss = state.boss;
+    boss.blinkSpec = spec;
+    boss.tellTimer = spec.charge || 0.8;
+    boss.tellDuration = boss.tellTimer;
+    boss.tellSpec = { type: 'blink_windup' };
+  }
+
+  function fireBlinkFan(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 235);
+    const count = spec.count || 7;
+    const base = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * (spec.spread || 0.34);
+      addBullet(boss.x, boss.y + 12 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5.5);
+    }
+    NK.entities.burst(boss.x, boss.y + 12, 10, boss.def.palette.accent, 150, 2, 0.4);
+    A.sfxEnemyShoot();
+  }
+
+  /* CURVA CERRADA (ESPIRAL): el giro se acelera y la ventana entre brazos se
+     cierra. El corredor deja de ser legible durante un instante. */
+  function fireCurvaCerrada(spec) {
+    const boss = state.boss;
+    boss.curveClosed = spec.duration || 1.8;
+    if (NK.ui) NK.ui.showBanner('ESPIRAL - CURVA CERRADA');
+  }
+
+  /* LECTURA (ORACULO): el iris se cierra antes de cada salva predictiva. */
+  function firePredict(spec) {
+    const boss = state.boss;
+    boss.lecturaSpec = spec;
+    boss.tellTimer = spec.lectura || 0.5;
+    boss.tellDuration = boss.tellTimer;
+    boss.tellSpec = { type: 'lectura_windup' };
+  }
+
+  function firePredictVolley(spec) {
+    const boss = state.boss;
+    const speed = bulletSpeed(spec.speed || 268);
+    const lead = spec.lead || 0.5;
+    const target = aimedTarget();
+    const tx = target.x + (target.vx || 0) * lead;
+    const ty = target.y + (target.vy || 0) * lead;
+    const origins = twinOffsets();
+    for (const side of origins) {
+      const ox = boss.x + side * 46 * boss.scale;
+      const oy = boss.y + 30 * boss.scale;
+      const base = Math.atan2(ty - oy, tx - ox);
+      const count = boss.partBroken && boss.def.id === 9 ? Math.max(2, spec.count - 2) : spec.count;
+      for (let i = 0; i < count; i++) {
+        const a = base + (i - (count - 1) / 2) * (spec.spread || 0.1);
+        addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5.5);
+      }
+    }
+    A.sfxEnemyShoot();
+  }
+
   /* ---------------- KRAKEN RELEE ---------------- */
   /* Traduce el origen de una muerte en un patron que el organo puede repetir. */
   function replaySpecFor(attack, record) {
@@ -157,6 +218,11 @@
       signatureColor: BOSS_SIGNATURES[def.id].color,
       habitTimer: 5,
       habitShot: false,
+      curveClosed: 0,
+      pendingMissiles: null,
+      blinkSpec: null,
+      lecturaSpec: null,
+      twinPulse: 0,
       damagePopups: [],
     };
 
@@ -381,6 +447,12 @@
       // que el piloto suele esquivar. Nunca desvía una salva entera.
       const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
       if (habit) boss.habitShot = false;
+      // GÉMINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
+      // uno calla, el otro tiene que hacer más trabajo.
+      if (boss.def.id === 6 && boss.phase >= 2 && side < 0) {
+        boss.twinPulse = (boss.twinPulse || 0) + 1;
+        if (boss.twinPulse % 2 === 0) continue;
+      }
       for (let i = 0; i < spec.count; i++) {
         let a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.12);
         if (i === 0 && habit) a += habit * 0.22;
@@ -391,26 +463,6 @@
     A.sfxEnemyShoot();
   }
 
-  function firePredict(spec) {
-    const boss = state.boss;
-    const speed = bulletSpeed(spec.speed || 235);
-    const lead = spec.lead || 0.5;
-    const target = aimedTarget();
-    const tx = target.x + (target.vx || 0) * lead;
-    const ty = target.y + (target.vy || 0) * lead;
-    const origins = twinOffsets();
-    for (const side of origins) {
-      const ox = boss.x + side * 46 * boss.scale;
-      const oy = boss.y + 30 * boss.scale;
-      const base = Math.atan2(ty - oy, tx - ox);
-      const count = state.boss.partBroken && state.boss.def.id === 9 ? Math.max(2, spec.count - 2) : spec.count;
-      for (let i = 0; i < count; i++) {
-        const a = base + (i - (spec.count - 1) / 2) * (spec.spread || 0.1);
-        addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5.5);
-      }
-    }
-    A.sfxEnemyShoot();
-  }
 
   function fireRing(spec) {
     const boss = state.boss;
@@ -449,13 +501,13 @@
 
   /* Canal continuo de espiral: emite por su cuenta y no consume el aviso de los
      ataques discretos, de modo que un patron rapido no desplaza al resto. */
-  function emitSpiral(boss, spec, angle, direction) {
+  function emitSpiral(boss, spec, angle, speedScale) {
     let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
     if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
-    const speed = bulletSpeed(spec.speed || 175);
+    const speed = bulletSpeed(spec.speed || 175) * (speedScale || 1);
     for (let i = 0; i < arms; i++) {
       const a = angle + (i / arms) * Math.PI * 2;
-      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed * direction, Math.sin(a) * speed * direction, spec.tone || 2, 5);
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5);
     }
     if (Math.random() < 0.25) {
       NK.entities.burst(boss.x, boss.y + 8, 1, boss.def.palette.accent, 60, 1.3, 0.2);
@@ -464,7 +516,7 @@
 
   function fireHoming(spec) {
     const boss = state.boss;
-    const speed = bulletSpeed(spec.speed || 160);
+    const speed = bulletSpeed(spec.speed || 190);
     const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8) ? Math.max(1, spec.count - 1) : spec.count;
     for (let i = 0; i < count; i++) {
       const side = (i % 2 === 0 ? -1 : 1);
@@ -477,12 +529,17 @@
         6
       );
       const b = state.enemyBullets[state.enemyBullets.length - 1];
-      b.homing = spec.homing || 2.4;
+      b.homing = spec.homing || 3.2;
       b.vx = side * 55;
       b.vy = speed;
     }
     NK.entities.burst(boss.x, boss.y + 34, 6, '#d1745a', 120, 2, 0.35);
     A.sfxMissile();
+    // Segunda salva telegrafiada desde el mismo sector: el campo de olor no
+    // se agota con el primer envio.
+    if (spec.echoSalvo) {
+      boss.pendingMissiles = { timer: spec.echoSalvo, spec };
+    }
   }
 
   function fireBeam(spec) {
@@ -576,6 +633,10 @@
     if (!boss) return;
     if (spec.type === 'aimed') fireAimed(spec);
     else if (spec.type === 'predict') firePredict(spec);
+    else if (spec.type === 'lectura_windup') firePredictVolley(boss.lecturaSpec);
+    else if (spec.type === 'blink') fireBlink(spec);
+    else if (spec.type === 'blink_windup') fireBlinkFan(boss.blinkSpec);
+    else if (spec.type === 'curva_cerrada') fireCurvaCerrada(spec);
     else if (spec.type === 'ring') fireRing(spec);
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
@@ -609,6 +670,15 @@
       const t = i / Math.max(count - 1, 1);
       angles.push(baseAngle + (t - 0.5) * spread);
     }
+    // ORÁCULO: una de las lineas no es una linea, es el punto donde el piloto
+    // estara dentro de 1,2 s segun su velocidad real.
+    if (spec.predict) {
+      const lead = spec.predict;
+      const px = state.player.x + (state.player.vx || 0) * lead;
+      const py = state.player.y + (state.player.vy || 0) * lead;
+      const future = Math.atan2(py - boss.y, px - boss.x);
+      angles[Math.floor(count / 2)] = future;
+    }
 
     const fireIndices = new Set();
     while (fireIndices.size < Math.min(shots, count)) {
@@ -621,9 +691,8 @@
       NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
-    if (NK.ui) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
+    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
   }
-
   function fireCysts(spec) {
     const boss = state.boss;
     const count = spec.count || 4;
@@ -637,7 +706,8 @@
         x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
         y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
         r: 14 + Math.random() * 6,
-        hatch: 2.4,
+        hatch: 3.0,
+        hatchTotal: 3.0,
         alive: true,
       });
     }
@@ -695,15 +765,22 @@
   function firePlateWall(spec) {
     const boss = state.boss;
     const laneWidth = state.W / 3;
-    const lane = Math.floor(Math.random() * 3);
-    state.bossWalls.push({
-      x: (lane + 0.5) * laneWidth,
-      width: laneWidth + 2,
-      life: 5.0,
-      hatch: BOSS_MIN_TELL.plate_wall,
-      active: false,
-      gapX: lane * laneWidth + laneWidth / 2,
-    });
+    // Dos carriles de placa con dos escotillas: el vertido parte la arena en
+    // franjas, pero nunca en un muro sin salida.
+    const first = Math.floor(Math.random() * 3);
+    let second = (first + 1 + Math.floor(Math.random() * 2)) % 3;
+    if (second === first) second = (first + 1) % 3;
+    for (const lane of [first, second]) {
+      state.bossWalls.push({
+        x: (lane + 0.5) * laneWidth,
+        width: laneWidth + 2,
+        life: spec.duration || 3.5,
+        hatch: BOSS_MIN_TELL.plate_wall,
+        active: false,
+        gapX: lane * laneWidth + laneWidth / 2,
+      });
+      NK.entities.hazardClaimLane(lane, (spec.duration || 3.5) + BOSS_MIN_TELL.plate_wall);
+    }
     if (NK.ui) NK.ui.showBanner('FORJA - VERTIDO DE PLACAS');
   }
 
@@ -729,8 +806,9 @@
       NK.entities.hazardClaimStrip(U.clamp(x, width / 2, state.W - width / 2), width / 2, charge + active);
     };
     if (id === 1) {
-      // Three narrow strokes follow the eye's locked gaze, with time to leave each lane.
-      beam(lane - 82, 42, .25, .34); beam(lane, 42, .72, .34); beam(lane + 82, 42, 1.19, .34);
+      // El juicio del ojo: cinco lineas posibles y dos veredictos. La firma
+      // del Nodo 1 es su propio organo de punteria.
+      fireCalibration({ lines: 5, shots: 2, spread: 0.75, charge: 0.95, active: 0.40, width: 24, quiet: true });
     } else if (id === 2) {
       spawnMinions({ count: 3, kinds: ['grunt', 'weaver', 'grunt'] });
       fireRing({ count: 11, speed: 170, tone: 1 });
@@ -738,8 +816,11 @@
       beam(lane, 58, .42, .68);
       fireAimed({ count: 3, spread: .1, speed: 220, tone: 2 });
     } else if (id === 4) {
+      // El nudo inverso pasa a ser la firma: la espiral se pliega sobre si misma
+      // y el corredor sale por el lado contrario.
+      boss.reverseWindow = 3.5;
       fireSpiral({ arms: 3, speed: 190, step: .38, tone: 2 });
-      fireRing({ count: 10, speed: 165, tone: 2 });
+      fireRing({ count: 10, speed: 205, tone: 2 });
     } else if (id === 5) {
       startDrain({ radius: 500 });
       fireRing({ count: 12, speed: 165, tone: 1 });
@@ -756,6 +837,12 @@
       firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
       fireRing({ count: 9, speed: 165, tone: 2 });
     } else {
+      // LEVIATÁN: antes de cerrar los carriles, los tentaculos se estrechan.
+      // La compresion avisa de que la salida va a cambiar de lado.
+      if (state.bossTentacles.length === 0) {
+        state.bossTentacles.push({ life: 0.6, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
+        state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
+      }
       const safeLane = fireLaneChoreography(boss);
       if (NK.ui) NK.ui.showBanner('CIERRE ABISAL - SALIDA ' + ['IZQUIERDA', 'CENTRO', 'DERECHA'][safeLane]);
       return;
@@ -903,12 +990,27 @@
           const spec = boss.continuous;
           boss.spiralTimer = spec.rate || 0.5;
           const inverted = boss.reverseWindow > 0;
-          boss.spiralAngle += (spec.step || 0.32) * (inverted ? -1 : 1);
-          emitSpiral(boss, spec, boss.spiralAngle, 1);
+          // CURVA CERRADA: el giro se acelera y el corredor entre brazos se
+          // estrecha hasta ser casi ilegible.
+          const closed = boss.curveClosed > 0;
+          boss.spiralAngle += (spec.step || 0.32) * (inverted ? -1 : 1) * (closed ? 2.4 : 1);
+          emitSpiral(boss, spec, boss.spiralAngle, closed ? 1.6 : 1);
         }
       }
     }
     if (boss.reverseWindow > 0) boss.reverseWindow = Math.max(0, boss.reverseWindow - sdt);
+    if (boss.curveClosed > 0) boss.curveClosed = Math.max(0, boss.curveClosed - sdt);
+
+    // Segunda salva de misiles: CARRONERO y CANCERBERO no gastan el campo de
+    // olor con el primer envio.
+    if (boss.pendingMissiles) {
+      boss.pendingMissiles.timer -= sdt;
+      if (boss.pendingMissiles.timer <= 0) {
+        const spec = boss.pendingMissiles.spec;
+        boss.pendingMissiles = null;
+        fireHoming(Object.assign({}, spec, { echoSalvo: 0 }));
+      }
+    }
 
     if (boss.tellTimer > 0) {
       boss.tellTimer -= sdt;

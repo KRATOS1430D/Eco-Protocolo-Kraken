@@ -1057,20 +1057,25 @@
     }
     for (const cyst of st.bossCysts) {
       if (!cyst.alive) continue;
-      const pulse = Math.abs(Math.sin(st.time * 4)) * 0.3;
+      // El panel se contrae mientras espera: la eclosion se lee sin texto.
+      const total = cyst.hatchTotal || 3.0;
+      const left = Math.max(0, cyst.hatch);
+      const tension = 1 - left / total;
+      const pulse = Math.abs(Math.sin(st.time * (3 + tension * 7))) * (0.12 + tension * 0.22);
+      const radius = cyst.r * (1 - tension * 0.34) + pulse * 6;
       c.save();
       c.translate(cyst.x, cyst.y);
-      c.globalAlpha = 0.85;
-      c.fillStyle = '#c66c68';
+      c.globalAlpha = 0.7 + tension * 0.3;
+      c.fillStyle = tension > .72 ? '#e8e2d2' : '#c66c68';
       c.beginPath();
-      c.arc(0, 0, cyst.r + pulse, 0, Math.PI * 2);
+      c.arc(0, 0, radius, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#ad7150';
       c.lineWidth = 2;
       c.stroke();
       c.beginPath();
-      c.arc(0, 0, cyst.r * 0.45, 0, Math.PI * 2);
-      c.fillStyle = '#e8e2d2';
+      c.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
+      c.fillStyle = tension > .85 ? '#c66c68' : '#e8e2d2';
       c.fill();
       c.restore();
     }
@@ -1115,7 +1120,8 @@
       c.restore();
     }
     for (const t of st.bossTentacles) {
-      const progress = Math.min(1, t.t / 2.5);
+      const warning = t.t < 0;
+      const progress = Math.min(1, Math.max(0, t.t) / 2.5);
       const side = t.side;
       const x = side < 0 ? 40 : st.W - 40;
       const y = st.H * 0.3 + Math.sin(progress * Math.PI) * 60;
@@ -1123,12 +1129,14 @@
       c.save();
       c.translate(x, y);
       c.rotate(st.time * 2);
-      c.globalAlpha = 0.6;
+      c.globalAlpha = warning ? 0.3 + 0.2 * Math.sin(st.time * 12) : 0.6;
       c.strokeStyle = '#c66c68';
-      c.lineWidth = 6;
+      c.lineWidth = warning ? 4 : 6;
+      if (warning) c.setLineDash([10, 8]);
       c.beginPath();
       c.ellipse(0, 0, radius, radius * 0.5, 0, 0, Math.PI * 2);
       c.stroke();
+      c.setLineDash([]);
       c.restore();
     }
     for (const wave of st.shockwaves) {

@@ -1811,8 +1811,8 @@
       r.splitTimer -= dt;
       if (r.splitTimer <= 0 && !r.split) {
         r.split = true;
-        for (let s = 0; s < 3; s++) {
-          const a = (s / 3) * Math.PI * 2 + r.vx * 0.1;
+        for (let s = 0; s < 4; s++) {
+          const a = (s / 4) * Math.PI * 2 + r.vx * 0.1;
           state.enemyBullets.push({
             x: r.x, y: r.y,
             vx: Math.cos(a) * 150, vy: Math.sin(a) * 150,
@@ -1895,6 +1895,7 @@
       const t = state.bossTentacles[i];
       t.t += dt;
       t.life -= dt;
+      if (t.t < 0) continue;
       const progress = Math.min(1, t.t / 2.5);
       const side = t.side;
       const x = side < 0 ? 40 : state.W - 40;

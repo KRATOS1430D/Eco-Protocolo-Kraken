@@ -494,6 +494,7 @@
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
           { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
+          { type: 'blink', delay: 5.2, interval: 12.0, charge: 0.8, count: 7, spread: 0.34, speed: 235, tone: 1 },
         ],
       ],
     },
@@ -510,12 +511,12 @@
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
           { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 235, tone: 1 },
-          { type: 'cysts', delay: 3.0, interval: 9.0, count: 4, radius: 56 },
+          { type: 'cysts', delay: 3.0, interval: 9.0, count: 6, radius: 56 },
         ],
         [
           { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 200, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
-          { type: 'cysts', delay: 2.5, interval: 8.0, count: 5, radius: 50 },
+          { type: 'cysts', delay: 2.5, interval: 8.0, count: 7, radius: 50 },
         ],
       ],
     },
@@ -532,12 +533,12 @@
         [
           { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.42, width: 46, atPlayer: true },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 2 },
-          { type: 'slag', delay: 3.5, interval: 10.0, count: 7 },
+          { type: 'slag', delay: 3.5, interval: 10.0, count: 9 },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.46, width: 58, atPlayer: true },
           { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 218, tone: 2 },
-          { type: 'slag', delay: 3.0, interval: 9.0, count: 8 },
+          { type: 'slag', delay: 3.0, interval: 9.0, count: 9 },
         ],
       ],
     },
@@ -560,6 +561,7 @@
           { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 210, arms: 2, step: 0.38, tone: 2 },
           { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 205, tone: 2 },
           { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2, duration: 3.5 },
+          { type: 'curva_cerrada', delay: 7.0, interval: 14.0, duration: 1.8 },
         ],
       ],
     },
@@ -579,7 +581,7 @@
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
-          { type: 'homing', delay: 1.4, interval: 4.2, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'homing', delay: 1.4, interval: 4.2, count: 4, speed: 190, homing: 3.2, tone: 3, echoSalvo: 1.1 },
           { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 240, spread: 0.24 },
           { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 252, tone: 1 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
@@ -599,7 +601,7 @@
         [
           { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
           { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 200, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 3, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 270, tone: 1 },
@@ -665,15 +667,15 @@
       move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
       attacks: [
         [
-          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2 },
+          { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2, lectura: 0.5 },
           { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 212, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4, predict: 1.2 },
         ],
         [
           { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 205, arms: 2, step: 0.36, tone: 2 },
-          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1 },
+          { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1, lectura: 0.5 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
         ],
       ],
     },
@@ -700,6 +702,7 @@
           { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 222, tone: 2 },
           { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
           { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
+          { type: 'slag', delay: 5.5, interval: 13.0, count: 9 },
         ],
       ],
     },
