@@ -1602,6 +1602,103 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   const MUSIC_SCENES = {
+    /* Temas de jefe: un motor generativo con diez parameterizaciones. Cada
+       Nodo suena a si mismo y todos comparten el mismo lenguaje musical. */
+    'jefe-1': {
+      /* VIGIA - sensor: casi silencio, una nota alta que pulsa cada dos compases. */
+      bpm: 96,
+      pad: ['A3', 'E4'], padEvery: 2, padDur: 3.4, padVol: .05, padType: 'sine', padCut: 1200,
+      bass: ['A1'], bassEvery: 8, bassDur: 1.6, bassVol: .07, bassCut: 200,
+      motif: ['A4', 'E5', 'D5', 'E5'], motifEvery: 8, motifDur: 1.1, motifVol: .055, motifType: 'sine',
+      riser: .6,
+    },
+    'jefe-2': {
+      /* COLMENA - enjambre: dieciseisavas densas y la frase en canon. */
+      bpm: 158,
+      pad: ['E2', 'B2'], padEvery: 1, padDur: 1.1, padVol: .04, padType: 'sawtooth', padCut: 700,
+      bass: ['E2', 'E2', 'B2', 'E2'], bassEvery: 2, bassDur: .22, bassVol: .085, bassCut: 300,
+      motif: ['E4', 'G4', 'B4', 'G4', 'D5', 'B4', 'G4', 'E4'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square',
+      canon: [3, .024],
+      hit: true, hitEvery: 4, hitVol: .055, hitCut: 2200,
+      riser: .7,
+    },
+    'jefe-3': {
+      /* TALADRO - excavacion: ostinato descendente y filtro que se cierra. */
+      bpm: 142,
+      pad: ['A1'], padEvery: 1, padDur: 1.0, padVol: .05, padType: 'sawtooth', padCut: 500,
+      bass: ['A2', 'G2', 'F2', 'E2', 'D2', 'C2', 'B1', 'A1'], bassEvery: 2, bassDur: .24, bassVol: .09, bassCut: 320,
+      descend: true,
+      motif: ['A3', 'E3', 'A2', 'E3'], motifEvery: 2, motifDur: .14, motifVol: .03, motifType: 'square',
+      hit: true, hitEvery: 2, hitVol: .05, hitCut: 1200,
+      filterClose: true,
+      riser: .7,
+    },
+    'jefe-4': {
+      /* ESPIRAL - geometria: la frase rota un grado en cada compas. */
+      bpm: 144,
+      pad: ['B1', 'F#2'], padEvery: 1, padDur: 1.1, padVol: .04, padType: 'triangle', padCut: 620,
+      bass: ['B1'], bassEvery: 4, bassDur: .5, bassVol: .08, bassCut: 260,
+      motif: ['B4', 'D5', 'C#5', 'D5', 'F#5', 'D5', 'C#5', 'B4'], motifEvery: 2, motifDur: .16, motifVol: .034, motifType: 'square', shift: 2,
+      hit: true, hitEvery: 8, hitVol: .05, hitCut: 2600,
+      riser: .8,
+    },
+    'jefe-5': {
+      /* CARRONERO - reciclaje: motivo entrecortado que el organo se devuelve. */
+      bpm: 130,
+      pad: ['D2', 'A2'], padEvery: 1, padDur: 1.2, padVol: .04, padType: 'sawtooth', padCut: 560,
+      bass: ['D2', 'D2', 'A2', 'D2', 'F2', 'A2', 'C3', 'A2'], bassEvery: 2, bassDur: .24, bassVol: .085, bassCut: 300,
+      motif: ['A4', 'C5', 'A4', 'G4', 'A4', 'E4'], motifEvery: 1, motifDur: .07, motifVol: .03, motifType: 'square',
+      echo: [2, .022],
+      hit: true, hitEvery: 4, hitVol: .05, hitCut: 1700,
+      riser: .6,
+    },
+    'jefe-6': {
+      /* GEMINIS - doble: la misma frase dos veces, la segunda tres octavos tarde. */
+      bpm: 148,
+      pad: ['C#2', 'G#2'], padEvery: 1, padDur: 1.0, padVol: .04, padType: 'sawtooth', padCut: 700,
+      bass: ['C#2', 'C#2', 'G#2', 'C#2'], bassEvery: 2, bassDur: .2, bassVol: .085, bassCut: 320,
+      motif: ['C#5', 'E5', 'G#5', 'E5', 'B4', 'E5', 'G#5', 'B5'], motifEvery: 1, motifDur: .1, motifVol: .032, motifType: 'square',
+      canon: [3, .026],
+      hit: true, hitEvery: 4, hitVol: .055, hitCut: 2400,
+      riser: .8,
+    },
+    'jefe-7': {
+      /* FORJA - yunque: golpes en el tiempo fuerte, pedal grave, voz metalica. */
+      bpm: 134,
+      pad: ['D1', 'D2'], padEvery: 1, padDur: 1.4, padVol: .055, padType: 'sawtooth', padCut: 420,
+      bass: ['D1', 'D1', 'A1', 'D1'], bassEvery: 4, bassDur: .7, bassVol: .095, bassCut: 220,
+      motif: ['D4', 'A4', 'D5', 'F5'], motifEvery: 4, motifDur: .2, motifVol: .038, motifType: 'triangle',
+      hit: true, hitEvery: 4, hitVol: .08, hitCut: 700,
+      riser: .8,
+    },
+    'jefe-8': {
+      /* CANCERBERO - caza: el bajo sube y la frase persigue al oyente. */
+      bpm: 154,
+      pad: ['F2'], padEvery: 1, padDur: .9, padVol: .04, padType: 'sawtooth', padCut: 640,
+      bass: ['F2', 'G2', 'A2', 'Bb2', 'C3', 'D3', 'Eb3', 'F3'], bassEvery: 2, bassDur: .2, bassVol: .09, bassCut: 330, ascend: true,
+      motif: ['C5', 'D5', 'Eb5', 'C5', 'G4', 'C5', 'D5', 'F5'], motifEvery: 1, motifDur: .09, motifVol: .033, motifType: 'square',
+      hit: true, hitEvery: 2, hitVol: .05, hitCut: 2800,
+      riser: .7,
+    },
+    'jefe-9': {
+      /* ORACULO - prediccion: la frase suena un paso antes de que llegue. */
+      bpm: 122,
+      pad: ['Ab2', 'Eb3'], padEvery: 2, padDur: 2.2, padVol: .05, padType: 'sine', padCut: 900,
+      bass: ['Ab1', 'Ab1', 'Gb1', 'Ab1'], bassEvery: 4, bassDur: .8, bassVol: .075, bassCut: 190,
+      motif: ['Ab4', 'C5', 'Ab4', 'G4', 'Eb4', 'G4'], motifEvery: 3, motifDur: .22, motifVol: .04, motifType: 'triangle', anticipate: true,
+      bell: ['Eb5', 'C5'], bellEvery: 8,
+      riser: 1.0,
+    },
+    'jefe-10': {
+      /* LEVIATAN - terminal: todo a la vez, drone grave y percusion continua. */
+      bpm: 158,
+      pad: ['C2', 'C3', 'G3', 'C4'], padEvery: 1, padDur: 1.2, padVol: .05, padType: 'sawtooth', padCut: 760,
+      bass: ['C2', 'C2', 'G2', 'C2', 'Ab2', 'C2', 'G2', 'C3'], bassEvery: 1, bassDur: .2, bassVol: .1, bassCut: 340,
+      motif: ['C5', 'G5', 'Ab5', 'G5', 'F5', 'Eb5', 'G5', 'C6'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square',
+      hit: true, hitEvery: 1, hitVol: .06, hitCut: 1500,
+      bell: ['C5', 'Eb5', 'G5'], bellEvery: 8,
+      riser: 1.2,
+    },
     /* Portada: el abismo antes de entrar. Un drone grave y muy lento. */
     portada: {
       bpm: 54,
@@ -1614,7 +1711,7 @@ html,body{background:#080d1a;color:var(--text)}
       bpm: 76,
       pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .038, padType: 'triangle', padCut: 520,
       bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .08, bassCut: 280,
-      lead: ['A3', 'C4', 'D4', 'F4', 'D4'], leadEvery: 4, leadDur: .26, leadVol: .045,
+      motif: ['A3', 'C4', 'D4', 'F4', 'D4'], motifEvery: 4, motifDur: .26, motifVol: .045, motifType: 'triangle',
       pulse: 'D2', pulseEvery: 8, pulseVol: .06,
     },
     /* Combate: pulso de corrosion en mi menor, sin tregua. */
@@ -1622,7 +1719,7 @@ html,body{background:#080d1a;color:var(--text)}
       bpm: 134,
       pad: ['E2', 'E3'], padDur: 1.5, padVol: .032, padType: 'sawtooth', padCut: 420,
       bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .09, bassCut: 320,
-      lead: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], leadEvery: 2, leadDur: .16, leadVol: .04, leadType: 'square',
+      motif: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], motifEvery: 2, motifDur: .16, motifVol: .04, motifType: 'square',
       pulse: 'E1', pulseEvery: 4, pulseVol: .095,
       hit: true, hitEvery: 8, hitVol: .06, hitCut: 1900,
     },
@@ -1631,7 +1728,7 @@ html,body{background:#080d1a;color:var(--text)}
       bpm: 150,
       pad: ['C2', 'C3', 'G3'], padDur: 1.3, padVol: .042, padType: 'sawtooth', padCut: 480, riser: .8,
       bass: ['C2', 'C2', 'G2', 'C2', 'D#2', 'C2', 'G2', 'C3'], bassEvery: 2, bassDur: .28, bassVol: .095, bassCut: 340,
-      lead: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], leadEvery: 1, leadDur: .12, leadVol: .038, leadType: 'square',
+      motif: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], motifEvery: 1, motifDur: .12, motifVol: .038, motifType: 'square',
       pulse: 'C1', pulseEvery: 4, pulseVol: .11,
       hit: true, hitEvery: 4, hitVol: .07, hitCut: 2300,
       bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
@@ -1966,6 +2063,11 @@ html,body{background:#080d1a;color:var(--text)}
         else { try { entry.bus.disconnect(); } catch (e) { /* ya suelto */ } }
       }
       this.music.buses = keep;
+      // TALADRO: el filtro se cierra a medida que avanza la escena.
+      if (scene.filterClose && this.music.filter) {
+        const target = Math.max(170, 520 - this.music.step * 5);
+        this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
+      }
       let guard = 0;
       while (this.music.nextTime < now + 0.4 && guard++ < 32) {
         this.musicSchedule(scene, this.music.step, this.music.nextTime);
@@ -1975,27 +2077,55 @@ html,body{background:#080d1a;color:var(--text)}
     },
 
     musicSchedule(scene, step, at) {
+      if (!scene) return;
       const H = musicNote;
       const s = step % 16;
-      if (scene.pad && s === 0) {
-        for (const note of scene.pad) this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.014, scene.padType || 'sawtooth', scene.padCut || 460);
+      const bar = Math.floor(step / 16);
+      const stepDur = 60 / Math.max(30, this.music.bpm) / 2;
+      const norm = (value, length) => ((value % length) + length) % length;
+
+      // Fondo sostenido: se renueva cada compas, o cada dos si la escena respira.
+      if (scene.pad && s === 0 && bar % (scene.padEvery || 1) === 0) {
+        for (const note of scene.pad) {
+          this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.045, scene.padType || 'sawtooth', scene.padCut || 460);
+        }
       }
-      if (scene.bass && s % scene.bassEvery === 0) {
-        const note = scene.bass[Math.floor(step / scene.bassEvery) % scene.bass.length];
-        this.musicPad(H(note), at, scene.bassDur || 0.42, scene.bassVol || 0.05, 'triangle', scene.bassCut || 300);
+      // Bajo: puede ascender o descender por compas.
+      if (scene.bass && s % (scene.bassEvery || 2) === 0) {
+        const dir = scene.descend ? -1 : (scene.ascend ? 1 : 0);
+        const index = norm(bar * dir, scene.bass.length);
+        this.musicPad(H(scene.bass[index]), at, scene.bassDur || 0.42, scene.bassVol || 0.08, 'triangle', scene.bassCut || 300);
       }
-      if (scene.pulse && s % scene.pulseEvery === 0) {
-        this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.06);
+      // Pulso grave: el latido de la camara.
+      if (scene.pulse && s % (scene.pulseEvery || 4) === 0) {
+        this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.09);
       }
-      if (scene.hit && s % scene.hitEvery === 0) {
-        this.musicHit(at, scene.hitVol || 0.05, scene.hitCut || 1500);
+      // Percusion de ruido: el filo del organo.
+      if (scene.hit && s % (scene.hitEvery || 4) === 0) {
+        this.musicHit(at, scene.hitVol || 0.06, scene.hitCut || 1500);
       }
-      if (scene.lead && s % scene.leadEvery === 0) {
-        const note = scene.lead[Math.floor(step / scene.leadEvery) % scene.lead.length];
-        this.musicPluck(H(note), at, scene.leadDur || 0.2, scene.leadVol || 0.03, scene.leadType || 'triangle');
+      // Motivo: la frase que se repite. Puede rotar en cada compas y entrar
+      // anticipada, un paso antes de donde el oyente la espera.
+      if (scene.motif && scene.motifEvery) {
+        const offset = scene.anticipate ? scene.motifEvery - 1 : 0;
+        if (s % scene.motifEvery === offset) {
+          const index = norm(Math.floor(step / scene.motifEvery) * (scene.shift || 0), scene.motif.length);
+          const note = scene.motif[index];
+          const dur = scene.motifDur || 0.16;
+          this.musicPluck(H(note), at, dur, scene.motifVol || 0.034, scene.motifType || 'square');
+          // Canon: la misma frase entra otra vez, mas tarde y mas baja.
+          if (scene.canon) {
+            this.musicPluck(H(note), at + scene.canon[0] * stepDur, dur * 1.3, scene.canon[1], scene.motifType || 'square');
+          }
+          // Eco: el organo devuelve su propia musica.
+          if (scene.echo) {
+            this.musicPluck(H(note), at + scene.echo[0] * stepDur, 0.09, scene.echo[1], 'square');
+          }
+        }
       }
-      if (scene.bell && s % scene.bellEvery === 0) {
-        const note = scene.bell[Math.floor(step / scene.bellEvery) % scene.bell.length];
+      // Campana: el detalle metalico.
+      if (scene.bell && s % (scene.bellEvery || 8) === 0) {
+        const note = scene.bell[norm(Math.floor(step / (scene.bellEvery || 8)), scene.bell.length)];
         this.musicPluck(H(note), at, 0.7, 0.04, 'sine');
       }
     },
@@ -4634,7 +4764,8 @@ html,body{background:#080d1a;color:var(--text)}
 
     A.ensure();
     A.sfxBossAlert();
-    if (A.musicScene) A.musicScene('jefe');
+    // Cada Nodo tiene su propio tema: el organo suena a si mismo.
+    if (A.musicScene) A.musicScene('jefe-' + def.id);
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);

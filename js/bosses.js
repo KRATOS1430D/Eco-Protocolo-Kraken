@@ -248,7 +248,8 @@
 
     A.ensure();
     A.sfxBossAlert();
-    if (A.musicScene) A.musicScene('jefe');
+    // Cada Nodo tiene su propio tema: el organo suena a si mismo.
+    if (A.musicScene) A.musicScene('jefe-' + def.id);
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);
