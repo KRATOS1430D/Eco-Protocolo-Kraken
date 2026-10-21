@@ -77,7 +77,7 @@
       settings: {
         volume: 0.7,
         ship: 'vega',
-        difficulty: 'normal',
+        difficulty: 'contencion',
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
@@ -137,6 +137,30 @@
             };
           }
         }
+        // Fusion de dificultades: FACIL y NORMAL pasan a CONTENCION, DIFICIL a CERCO.
+        // El record migrado conserva la mejor marca de los modos fusionados.
+        const oldRecords = (loaded.records && typeof loaded.records === 'object') ? loaded.records : {};
+        const mergeRecord = (target, sources) => {
+          for (const source of sources) {
+            const rec = oldRecords[source];
+            if (!rec || typeof rec !== 'object') continue;
+            const current = this.data.records[target];
+            if (Math.max(0, Number(rec.bestScore) || 0) > current.bestScore) {
+              current.bestScore = Math.max(0, Number(rec.bestScore) || 0);
+              current.bestNode = Math.max(0, Number(rec.bestNode) || 0);
+              current.bestCycle = Math.max(1, Number(rec.bestCycle) || 1);
+            }
+          }
+        };
+        if (oldRecords.facil || oldRecords.normal) {
+          mergeRecord('contencion', ['facil', 'normal']);
+        }
+        if (oldRecords.dificil) mergeRecord('cerco', ['dificil']);
+        if (oldRecords.cero) mergeRecord('cero', ['cero']);
+        const oldDifficulty = loaded.settings && loaded.settings.difficulty;
+        if (oldDifficulty && NK.DIFF_MIGRATION[oldDifficulty]) {
+          this.data.settings.difficulty = NK.DIFF_MIGRATION[oldDifficulty];
+        }
       } else {
         this.migrateLegacy();
       }
@@ -164,7 +188,7 @@
       if (!this.data.paints.includes('standard')) this.data.paints.push('standard');
       if (!NK.SHIPS[this.data.settings.ship]) this.data.settings.ship = 'vega';
       if (!this.data.ships.includes(this.data.settings.ship)) this.data.settings.ship = 'vega';
-      if (!NK.DIFFICULTIES[this.data.settings.difficulty]) this.data.settings.difficulty = 'normal';
+      if (!NK.DIFFICULTIES[this.data.settings.difficulty]) this.data.settings.difficulty = 'contencion';
       if (!NK.SCRAP_PAINTS[this.data.settings.paint] || !this.data.paints.includes(this.data.settings.paint)) this.data.settings.paint = 'standard';
       if (this.data.settings.kit !== 'none' && !NK.SCRAP_KITS[this.data.settings.kit]) this.data.settings.kit = 'none';
       this.data.settings.volume = NK.utils.clamp(Number(this.data.settings.volume) || 0, 0, 1);
@@ -178,6 +202,7 @@
         if (Number.isFinite(oldVolume)) this.data.settings.volume = NK.utils.clamp(oldVolume, 0, 1);
         const oldDiff = localStorage.getItem(LEGACY_DIFF);
         if (oldDiff && NK.DIFFICULTIES[oldDiff]) this.data.settings.difficulty = oldDiff;
+        else if (oldDiff && NK.DIFF_MIGRATION[oldDiff]) this.data.settings.difficulty = NK.DIFF_MIGRATION[oldDiff];
         const oldShip = localStorage.getItem(LEGACY_SHIP);
         if (oldShip && NK.SHIPS[oldShip]) {
           this.data.settings.ship = oldShip;
@@ -189,12 +214,14 @@
           for (const key of ['facil', 'normal', 'dificil']) {
             const entry = old[key];
             const score = entry && typeof entry === 'object' ? entry.bestScore : entry;
-            this.data.records[key].bestScore = Math.max(0, Number(score) || 0);
+            const target = NK.DIFF_MIGRATION[key] || key;
+            if (!this.data.records[target]) continue;
+            this.data.records[target].bestScore = Math.max(this.data.records[target].bestScore, Math.max(0, Number(score) || 0));
           }
         }
         const oldSingleRecord = Number(localStorage.getItem(LEGACY_OLD_RECORD)) || 0;
-        if (oldSingleRecord > this.data.records.normal.bestScore) {
-          this.data.records.normal.bestScore = oldSingleRecord;
+        if (oldSingleRecord > this.data.records.contencion.bestScore) {
+          this.data.records.contencion.bestScore = oldSingleRecord;
         }
       } catch (e) { /* sin almacenamiento o datos corruptos */ }
     },
@@ -568,8 +595,8 @@
 
     shipKey: 'vega',
     ship: NK.SHIPS.vega,
-    difficulty: 'normal',
-    diff: NK.DIFFICULTIES.normal,
+    difficulty: 'contencion',
+    diff: NK.DIFFICULTIES.contencion,
 
     score: 0,
     threat: 0,
@@ -595,6 +622,7 @@
     bossHooks: [],
     bossWalls: [],
     bossTentacles: [],
+    hazard: { lanes: [], strips: [] },
     shockwaves: [],
     singularities: [],
     arcs: [],

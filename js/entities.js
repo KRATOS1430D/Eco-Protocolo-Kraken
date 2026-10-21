@@ -687,7 +687,10 @@
 
   function fireMiniBossPattern(mini) {
     const def = mini.def;
-    const speed = (145 + state.nodeIndex * 5) * state.diff.bullet;
+    // El guardian es mas rapido que el resto: su archivo reproduce patrones
+    // con la presion de un organo ya aprendido.
+    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 145 + state.nodeIndex * 5;
+    const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
       r: 5, tone: 2, color: def.color,
@@ -730,13 +733,14 @@
     if (def.pattern === 'vestigial') {
       // CÁMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
-      if (mini.vestigialWindow === undefined) mini.vestigialWindow = -1;
+      if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
       if (mini.vestigialShots === undefined) mini.vestigialShots = 0;
 
-      // Si no hay ventana activa, abrir la anunciada (o alternar)
+      // Si no hay ventana activa, abrir la siguiente en alternancia estricta.
       if (mini.vestigialWindow < 0) {
-        mini.vestigialWindow = mini.vestigialWindow === -1 ? 0 : 1 - (mini.vestigialWindowAnnounce || 0);
-        mini.vestigialWindowAnnounce = mini.vestigialWindow;
+        mini.vestigialWindow = mini.vestigialNext;
+        mini.vestigialNext = 1 - mini.vestigialNext;
+        mini.vestigialShots = 0;
       }
 
       if (mini.vestigialWindow === 0) {
@@ -790,7 +794,7 @@
             ? (state.player.x < state.W / 2 ? state.W * .7 : state.W * .3)
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
-          mini.tellTimer = .82;
+          mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
         }
       }
     }
@@ -1655,7 +1659,7 @@
     A.sfxBeam();
   }
 
-  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire) {
+  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley) {
     state.calibrationLines.push({
       x, y, angle, length, width,
       endX: x + Math.cos(angle) * length,
@@ -1665,6 +1669,8 @@
       life: charge + active + 0.15,
       willFire,
       fired: false,
+      // Volley compartido: toda la descarga puede tocar una sola vez.
+      volley: volley || { hit: false },
     });
     A.sfxBeam();
   }
@@ -1699,7 +1705,7 @@
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
 
-      if (firing && state.mode === 'playing' && state.invuln <= 0) {
+      if (firing && state.mode === 'playing' && state.invuln <= 0 && !line.volley.hit) {
         const d = pointSegmentDistance(
           state.player.x, state.player.y,
           line.x, line.y, line.endX, line.endY
@@ -1707,6 +1713,9 @@
         if (d < line.width / 2 + state.player.r * 0.6) {
           damagePlayer();
           line.fired = true;
+          // Una descarga completa no puede encadenar impactos: el aviso y el
+          // daño se leen como una sola amenaza.
+          line.volley.hit = true;
         }
       }
 
@@ -1845,23 +1854,102 @@
     }
   }
 
-  function updateReverseSpiral(dt) {
-    const rs = state.bossReverseSpiral;
-    if (!rs || !rs.active || state.mode !== 'playing') return;
-    rs.t += dt;
-    if (rs.t > rs.duration) { rs.active = false; return; }
-    const boss = state.boss;
-    const speed = 175;
-    const invert = rs.t > 1.2 ? -1 : 1;
-    const angle = rs.baseAngle + rs.t * 2.1 * invert;
-    for (let i = 0; i < rs.arms; i++) {
-      const a = angle + (i / rs.arms) * Math.PI * 2;
-      state.enemyBullets.push({
-        x: boss.x, y: boss.y + 8 * boss.scale,
-        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-        r: 5, tone: 2, color: '#78d8c2',
-      });
+  /* ---------------- cobertura de peligro ---------------- */
+  /* Registro de que zonas ocupa ahora mismo un ataque. Sirve para garantizar
+     que siempre queda un corredor libre: ningun ataque puede cerrar la pantalla. */
+  const HAZARD_MIN_CORRIDOR = 110;
+
+  function hazardReset() {
+    state.hazard = { lanes: [], strips: [] };
+  }
+
+  function hazardPrune() {
+    const hazard = state.hazard;
+    hazard.lanes = hazard.lanes.filter((lane) => lane.until > state.time);
+    hazard.strips = hazard.strips.filter((strip) => strip.until > state.time);
+  }
+
+  // Registra un carril de tres bloqueado durante `duration` segundos.
+  function hazardClaimLane(lane, duration) {
+    state.hazard.lanes.push({ lane, until: state.time + duration });
+  }
+
+  // Registra una franja vertical [center, halfWidth] bloqueada.
+  function hazardClaimStrip(center, halfWidth, duration) {
+    state.hazard.strips.push({ center, halfWidth, until: state.time + duration });
+  }
+
+  // Ancho del mayor corredor vertical libre considerando lo ya ocupado.
+  function hazardFreeCorridor() {
+    const hazard = state.hazard;
+    const blocked = [];
+    for (const strip of hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
     }
+    const laneWidth = state.W / 3;
+    for (const entry of hazard.lanes) {
+      blocked.push([entry.lane * laneWidth, (entry.lane + 1) * laneWidth]);
+    }
+    if (!blocked.length) return state.W;
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [start, end] of blocked) {
+      if (start > cursor) best = Math.max(best, start - cursor);
+      cursor = Math.max(cursor, end);
+    }
+    return Math.max(best, state.W - cursor);
+  }
+
+  // Comprueba si anadir un carril deja todavia un corredor aceptable.
+  function hazardAllowsLane(lane) {
+    const laneWidth = state.W / 3;
+    const start = lane * laneWidth;
+    const end = start + laneWidth;
+    const blocked = [];
+    for (const strip of state.hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
+    }
+    for (const entry of state.hazard.lanes) {
+      const other = entry.lane * laneWidth;
+      blocked.push([other, other + laneWidth]);
+    }
+    blocked.push([start, end]);
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [bStart, bEnd] of blocked) {
+      if (bStart > cursor) best = Math.max(best, bStart - cursor);
+      cursor = Math.max(cursor, bEnd);
+    }
+    best = Math.max(best, state.W - cursor);
+    return best >= HAZARD_MIN_CORRIDOR;
+  }
+
+  // Un haz vertical solo es legal si no apaga el ultimo corredor.
+  function hazardAllowsStrip(center, halfWidth) {
+    const blocked = [];
+    for (const strip of state.hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
+    }
+    const laneWidth = state.W / 3;
+    for (const entry of state.hazard.lanes) {
+      blocked.push([entry.lane * laneWidth, (entry.lane + 1) * laneWidth]);
+    }
+    blocked.push([center - halfWidth, center + halfWidth]);
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [bStart, bEnd] of blocked) {
+      if (bStart > cursor) best = Math.max(best, bStart - cursor);
+      cursor = Math.max(cursor, bEnd);
+    }
+    best = Math.max(best, state.W - cursor);
+    return best >= HAZARD_MIN_CORRIDOR;
+  }
+
+  function updateHazard() {
+    hazardPrune();
   }
 
   function updateBeams(dt) {
@@ -1877,7 +1965,7 @@
     updateBossHooks(dt);
     updateBossWalls(dt);
     updateBossTentacles(dt);
-    updateReverseSpiral(dt);
+    updateHazard();
   }
 
   function spawnShockwave(x, y, max, color) {
@@ -2022,6 +2110,13 @@
     updateEffects,
     spawnBossBeam,
     spawnCalibrationLine,
+    hazardReset,
+    hazardPrune,
+    hazardClaimLane,
+    hazardClaimStrip,
+    hazardFreeCorridor,
+    hazardAllowsLane,
+    hazardAllowsStrip,
     spawnShockwave,
     spawnSingularity,
     laserStrike,

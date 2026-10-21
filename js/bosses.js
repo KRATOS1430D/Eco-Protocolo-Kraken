@@ -8,6 +8,8 @@
   const U = NK.utils;
   const A = NK.audio;
   const state = NK.state;
+  // Espacio minimo entre dos ataques discretos: dos patrones nunca se pisan.
+  const BOSS_MIN_GAP = 0.35;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -115,8 +117,20 @@
 
   function setupPhase(boss, phase) {
     boss.phase = phase;
-    boss.attacks = boss.def.attacks[phase - 1] || [];
+    const specs = boss.def.attacks[phase - 1] || [];
+    // Canal continuo: la espiral deja de competir por el hueco de los ataques
+    // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
+    boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
+    boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
+    boss.attackGap = 0;
+    boss.spiralAngle = 0;
+    boss.spiralTimer = 0;
+    boss.spiralTell = boss.continuous ? (boss.continuous.delay || 1.4) : 0;
+    boss.reverseWindow = 0;
+    boss.reverseTimer = 0;
+    boss.reverseAngle = 0;
+    boss.reverseTell = 0;
     boss.tellTimer = 0;
     boss.tellSpec = null;
     boss.signatureTell = 0;
@@ -351,6 +365,21 @@
     }
   }
 
+  /* Canal continuo de espiral: emite por su cuenta y no consume el aviso de los
+     ataques discretos, de modo que un patron rapido no desplaza al resto. */
+  function emitSpiral(boss, spec, angle, direction) {
+    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
+    if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
+    const speed = bulletSpeed(spec.speed || 175);
+    for (let i = 0; i < arms; i++) {
+      const a = angle + (i / arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed * direction, Math.sin(a) * speed * direction, spec.tone || 2, 5);
+    }
+    if (Math.random() < 0.25) {
+      NK.entities.burst(boss.x, boss.y + 8, 1, boss.def.palette.accent, 60, 1.3, 0.2);
+    }
+  }
+
   function fireHoming(spec) {
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 160);
@@ -376,19 +405,37 @@
 
   function fireBeam(spec) {
     const x = spec.atPlayer ? state.player.x : state.boss.x;
-    NK.entities.spawnBossBeam(x, spec.width || 52, spec.charge || 0.9, spec.active || 0.5);
+    const width = spec.width || 52;
+    // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
+    if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
+    NK.entities.spawnBossBeam(x, width, spec.charge || 0.9, spec.active || 0.5);
+    NK.entities.hazardClaimStrip(x, width / 2, (spec.charge || 0.9) + (spec.active || 0.5));
   }
 
   function fireLaneChoreography(boss) {
     const laneWidth = state.W / 3;
     const memory = boss.def.id === 10 && boss.phase === 3 ? boss.memoryPattern : null;
-    const safeLane = memory
+    let safeLane = memory
       ? memory.lanes[memory.step++ % memory.lanes.length]
       : boss.lanePatternStep % 3;
+    // Techo de cobertura: el carril seguro nunca puede estar ya tapado por un
+    // haz vertical o por otra coreografia. Sin esta comprobacion, FORJA
+    // encadenaba un haz de un tercio con otro de dos tercios sin salida.
+    if (!NK.entities.hazardAllowsLane(safeLane)) {
+      const alternatives = [0, 1, 2].filter((lane) => lane !== safeLane);
+      const free = alternatives.find((lane) => NK.entities.hazardAllowsLane(lane));
+      if (free === undefined) {
+        // No hay carril limpio todavia: se reintenta en un momento.
+        boss.lanePatternTimer = 0.6;
+        return safeLane;
+      }
+      safeLane = free;
+    }
     const charge = boss.def.id === 10 ? 1.2 : 1.35;
     for (let lane = 0; lane < 3; lane++) {
       if (lane === safeLane) continue;
       NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, .42);
+      NK.entities.hazardClaimLane(lane, charge + .42);
     }
     boss.lanePatternStep += 1;
     boss.lanePatternLock = charge + .48;
@@ -460,8 +507,10 @@
       fireIndices.add(Math.floor(Math.random() * count));
     }
 
+    // Un unico volley para toda la descarga: solo puede tocar una vez.
+    const volley = { hit: false };
     for (let i = 0; i < count; i++) {
-      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i));
+      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley);
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
@@ -509,20 +558,11 @@
 
   function fireReverseSpiral(spec) {
     const boss = state.boss;
-    const arms = spec.arms || 2;
-    const speed = 175;
-    const angle = boss.t * 1.6;
-    for (let i = 0; i < arms; i++) {
-      const a = angle + (i / arms) * Math.PI * 2;
-      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
-    }
-    state.bossReverseSpiral = {
-      t: 0,
-      duration: 2.5,
-      arms,
-      baseAngle: angle,
-      active: true,
-    };
+    // El nudo inverso invierte el giro del canal continuo durante su ventana.
+    // El corredor se pliega sobre si mismo y la salida cambia de lado.
+    boss.reverseWindow = spec.duration || 3.5;
+    boss.reverseTimer = 0;
+    boss.reverseAngle = boss.spiralAngle;
     if (NK.ui) NK.ui.showBanner('ESPIRAL - NUDO INVERSO');
   }
 
@@ -573,7 +613,13 @@
   function fireSignature(boss) {
     const id = boss.def.id;
     const lane = boss.signatureTargetX || state.player.x;
-    const beam = (x, width, charge, active) => NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+    // Los haces de la firma declaran su ocupacion para que la coreografia de
+    // carriles y el resto de ataques puedan esquivarlos.
+    const beam = (x, width, charge, active) => {
+      if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
+      NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+      NK.entities.hazardClaimStrip(U.clamp(x, width / 2, state.W - width / 2), width / 2, charge + active);
+    };
     if (id === 1) {
       // Three narrow strokes follow the eye's locked gaze, with time to leave each lane.
       beam(lane - 82, 42, .25, .34); beam(lane, 42, .72, .34); beam(lane + 82, 42, 1.19, .34);
@@ -726,6 +772,26 @@
       if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
     }
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
+    if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
+
+    // Canal continuo: la espiral de fondo no consume el aviso de los ataques
+    // discretos. Emite por su cuenta y no desplaza a los demas patrones.
+    if (boss.continuous && boss.transition <= 0) {
+      if (boss.spiralTell > 0) {
+        boss.spiralTell -= sdt;
+      } else {
+        boss.spiralTimer -= sdt;
+        if (boss.spiralTimer <= 0) {
+          const spec = boss.continuous;
+          boss.spiralTimer = spec.rate || 0.5;
+          const inverted = boss.reverseWindow > 0;
+          boss.spiralAngle += (spec.step || 0.32) * (inverted ? -1 : 1);
+          emitSpiral(boss, spec, boss.spiralAngle, 1);
+        }
+      }
+    }
+    if (boss.reverseWindow > 0) boss.reverseWindow = Math.max(0, boss.reverseWindow - sdt);
+
     if (boss.tellTimer > 0) {
       boss.tellTimer -= sdt;
       if (boss.tellTimer <= 0 && boss.tellSpec) {
@@ -739,7 +805,7 @@
       }
     } else if (boss.lanePatternLock <= 0) {
       boss.signatureTimer -= sdt;
-      if (boss.signatureTimer <= 0) {
+      if (boss.signatureTimer <= 0 && boss.attackGap <= 0) {
         boss.signatureTell = .95;
         boss.signatureTargetX = state.player.x;
         boss.tellSpec = { type: 'signature' };
@@ -747,23 +813,33 @@
         boss.tellDuration = .95;
         boss.tellType = 'signature';
         boss.signatureTimer = Math.max(8.5, 13.5 - state.nodeIndex * .35);
+        boss.attackGap = BOSS_MIN_GAP;
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
       // conservan mas espacio para leer sus patrones ya densos.
       const cadence = state.nodeIndex < 6 ? 1.2 : 1.08;
+      let best = -1;
+      let bestTime = 0;
       // Los intervalos de ataque se acorteron un 10 % para compensar la vida extra;
       // el jugador recibe cadencia sincronizada contra el jefe (tanda A).
       for (let i = 0; i < boss.attacks.length; i++) {
         boss.timers[i] -= sdt * cadence * 0.90;
-        if (boss.timers[i] <= 0) {
-          const spec = boss.attacks[i];
-          boss.timers[i] = spec.interval || 2;
-          boss.tellSpec = spec;
-          boss.tellTimer = .55;
-          boss.tellDuration = .48;
-          boss.tellType = spec.type;
-          break;
+        // Todos los temporizadores avanzan siempre: el patron mas vencido es el
+        // que dispara. Antes el bucle cortaba en el primero y dejaba sin aire a
+        // los ataques rapidos de las fases siguientes.
+        if (boss.timers[i] <= 0 && (best < 0 || boss.timers[i] < bestTime)) {
+          best = i;
+          bestTime = boss.timers[i];
         }
+      }
+      if (best >= 0 && boss.attackGap <= 0) {
+        const spec = boss.attacks[best];
+        boss.timers[best] = spec.interval || 2;
+        boss.tellSpec = spec;
+        boss.tellTimer = .55;
+        boss.tellDuration = .48;
+        boss.tellType = spec.type;
+        boss.attackGap = BOSS_MIN_GAP;
       }
       }
     }

@@ -49,6 +49,10 @@
     mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
     vestigial: ['guardian-vestigial', 0],
   };
+  /* Filas reales de cada atlas: el guardian es una tira de 4 x 1, no de 4 x 4. */
+  const ENEMY_ATLAS_ROWS_COUNT = {
+    common: 4, resistant: 4, special: 5, 'guardian-vestigial': 1,
+  };
   let activeTab = 'jugar';
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
@@ -349,6 +353,7 @@
     const mapping = ENEMY_ATLAS_ROWS[type];
     if (mapping) {
       const image = SPRITE_ATLASES[mapping[0]];
+      const rows = ENEMY_ATLAS_ROWS_COUNT[mapping[0]] || 4;
       let column;
       if (type === 'vestigial') {
         // Atlas 4 x 1: 0 latido, 1 aviso, 2 descarga, 3 colapso
@@ -357,7 +362,7 @@
         column = flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
       }
       const size = r * (type === 'needle' ? 2.35 : type === 'mantle' ? 2.5 : type === 'vestigial' ? 2.3 : 2.25);
-      if (drawAtlasCell(c, image, 4, mapping[0] === 'special' ? 5 : 4, column, mapping[1], -size / 2, -size / 2, size, size)) return;
+      if (drawAtlasCell(c, image, 4, rows, column, mapping[1], -size / 2, -size / 2, size, size)) return;
     }
     const rows = ENEMY_PIXELS[type] || ENEMY_PIXELS.grunt;
     const cols = rows[0].length;
@@ -450,16 +455,21 @@
   function drawMiniBoss(mini) {
     if (!mini) return;
     const c = ctx, def = mini.def, r = mini.r;
+    const tellDuration = def.pattern === 'vestigial' ? .70 : .82;
     c.save(); c.translate(Math.round(mini.x), Math.round(mini.y));
     const pulse = .65 + .28 * Math.sin(mini.t * 4.2);
     c.globalAlpha = mini.flash > 0 ? 1 : .36 + pulse * .42;
     c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([4, 5]);
-    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / .82) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / tellDuration) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
     c.globalAlpha = 1;
-    drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), mini.tellTimer > 0 ? 'attack' : 'move');
+    // El guardian usa poses numericas: 0 latido, 1 aviso, 2 descarga, 3 colapso.
+    const vestigialPose = mini.def.sprite === 'vestigial'
+      ? (mini.tellTimer > 0 ? 1 : mini.vestigialShots > 0 ? 2 : 0)
+      : (mini.tellTimer > 0 ? 'attack' : 'move');
+    drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), vestigialPose);
     c.restore();
     if (mini.tellTimer > 0) {
-      const progress = 1 - mini.tellTimer / .82;
+      const progress = 1 - mini.tellTimer / tellDuration;
       c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
       if (def.pattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
       else if (def.pattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
@@ -1449,7 +1459,7 @@
     const shipKey = save.settings.ship;
     const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
     const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
-    const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.normal;
+    const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.contencion;
     const record = NK.save.record(diff.key);
     const shipButtons = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
@@ -1661,7 +1671,9 @@
         if (!def) return;
         const collapse = pose === 3 ? Math.max(.18, .82 - ((t % 2.8) / 2.8) * .64) : 1;
         c.save(); c.translate(36, 29 + Math.sin(t * 2.4) * 1.5); c.globalAlpha = collapse;
-        drawPixelEnemy(c, def.sprite, 18, def.color, pose === 2 && Math.sin(t * 16) > .75, Math.floor(t * 6));
+        // El guardian ya trae sus cuatro poses en el atlas: se le pasa el indice.
+        const codexPose = def.sprite === 'vestigial' ? pose : undefined;
+        drawPixelEnemy(c, def.sprite, 18, def.color, pose === 2 && Math.sin(t * 16) > .75, Math.floor(t * 6), codexPose);
         c.globalAlpha = .7; c.strokeStyle = def.color; c.lineWidth = 1.5;
         if (pose === 1) { c.setLineDash([3, 4]); c.beginPath(); c.arc(0, 0, 23 + Math.sin(t * 4) * 2, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
         else if (pose === 2) { c.beginPath(); c.arc(0, 0, 25 + (t % 1) * 8, 0, Math.PI * 2); c.stroke(); }

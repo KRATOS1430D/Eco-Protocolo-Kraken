@@ -18,59 +18,41 @@
   NK.BOSS_DEFEAT_DELAY = 3.4;
 
   NK.DIFFICULTIES = {
-    facil: {
-      key: 'facil',
-      label: 'FACIL',
-      short: 'FACIL',
-      lives: 4,
-      spawn: 1.30,
-      speed: 0.88,
-      hp: 0.85,
-      bullet: 0.85,
-      bossHp: 0.80,
-      drop: 1.30,
-      score: 0.80,
-      maxShield: 2,
-      oneLife: false,
-      noLifeDrops: false,
-      threatMult: 1,
-      desc: 'Mas vidas y enemigos mas lentos. Ideal para aprender el sector.',
-    },
-    normal: {
-      key: 'normal',
-      label: 'NORMAL',
-      short: 'NORMAL',
+    contencion: {
+      key: 'contencion',
+      label: 'CONTENCION',
+      short: 'CONTENCION',
       lives: 3,
-      spawn: 1.00,
-      speed: 1.00,
-      hp: 1.00,
-      bullet: 1.00,
-      bossHp: 1.00,
-      drop: 1.00,
-      score: 1.00,
+      spawn: 1.12,
+      speed: 0.95,
+      hp: 0.92,
+      bullet: 0.92,
+      bossHp: 0.95,
+      drop: 1.15,
+      score: 0.90,
       maxShield: 2,
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
-      desc: 'La experiencia pensada para una campana de 10 Nodos.',
+      desc: 'El protocolo de entrada. KRAKEN todavia no ha aprendido a leer tu senal: hay margen para aprender los organos.',
     },
-    dificil: {
-      key: 'dificil',
-      label: 'DIFICIL',
-      short: 'DIFICIL',
+    cerco: {
+      key: 'cerco',
+      label: 'CERCO',
+      short: 'CERCO',
       lives: 2,
-      spawn: 0.78,
-      speed: 1.14,
-      hp: 1.20,
-      bullet: 1.10,
-      bossHp: 1.20,
-      drop: 0.90,
-      score: 1.30,
+      spawn: 0.88,
+      speed: 1.10,
+      hp: 1.12,
+      bullet: 1.06,
+      bossHp: 1.12,
+      drop: 1.00,
+      score: 1.25,
       maxShield: 2,
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
-      desc: 'Menos vidas, mas presion y jefes reforzados.',
+      desc: 'El protocolo de un equipo que ya conoce la camara. Entra con menos margen y los organos ya responden a lo que haces.',
     },
     cero: {
       key: 'cero',
@@ -83,15 +65,17 @@
       bullet: 1.05,
       bossHp: 1.10,
       drop: 0.95,
-      score: 2.50,
+      score: 3.00,
       maxShield: 1,
       oneLife: true,
       noLifeDrops: true,
       threatMult: 1,
-      desc: 'Una vida y una carga maxima de escudo. Sin reimpresion ni vidas extra. Score x2,5 y record propio.',
+      desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
     },
   };
-  NK.DIFF_ORDER = ['facil', 'normal', 'dificil', 'cero'];
+  NK.DIFF_ORDER = ['contencion', 'cerco', 'cero'];
+  /* Mapas de la fusion: FACIL y NORMAL pasan a CONTENCION, DIFICIL pasa a CERCO. */
+  NK.DIFF_MIGRATION = { facil: 'contencion', normal: 'contencion', dificil: 'cerco', cero: 'cero' };
 
   /* ---------- taller de reciclaje / expansion de ECO ---------- */
   NK.SCRAP_UPGRADES = {
@@ -483,7 +467,7 @@
     { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 35, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El lobulo claro dispara primero; el oscuro repite la linea un instante despues.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CÁMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 60, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'vestigial', name: 'CÁMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -567,14 +551,14 @@
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
         [
-          { type: 'spiral', delay: 1.4, interval: 0.24, speed: 170, arms: 2, step: 0.32, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 170, arms: 2, step: 0.32, tone: 2 },
           { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
-          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2 },
+          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2, duration: 3.5 },
         ],
         [
-          { type: 'spiral', delay: 1.0, interval: 0.18, speed: 185, arms: 2, step: 0.38, tone: 2 },
+          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 185, arms: 2, step: 0.38, tone: 2 },
           { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
-          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2 },
+          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2, duration: 3.5 },
         ],
       ],
     },
@@ -617,7 +601,7 @@
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
-          { type: 'spiral', delay: 1.8, interval: 0.26, speed: 175, arms: 2, step: 0.34, tone: 2 },
+          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 175, arms: 2, step: 0.34, tone: 2 },
           { type: 'beam_calibration', delay: 3.5, interval: 10.0, lines: 4, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.0 },
         ],
       ],
@@ -682,7 +666,7 @@
           { type: 'beam_calibration', delay: 3.5, interval: 10.5, lines: 5, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.1 },
         ],
         [
-          { type: 'spiral', delay: 1.4, interval: 0.22, speed: 180, arms: 2, step: 0.36, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 180, arms: 2, step: 0.36, tone: 2 },
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
           { type: 'beam_calibration', delay: 3.0, interval: 9.5, lines: 5, shots: 2, width: 18, charge: 0.9, active: 0.5, spread: 1.2 },
@@ -704,7 +688,7 @@
           { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 180, tone: 1 },
         ],
         [
-          { type: 'spiral', delay: 1.2, interval: 0.20, speed: 190, arms: 2, step: 0.34, tone: 2 },
+          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 190, arms: 2, step: 0.34, tone: 2 },
           { type: 'homing', delay: 1.8, interval: 4.0, count: 3, speed: 160, homing: 2.8, tone: 3 },
         ],
         [

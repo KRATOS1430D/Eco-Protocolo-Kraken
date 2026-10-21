@@ -23,7 +23,7 @@
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
-    const diffKey = NK.DIFFICULTIES[save.data.settings.difficulty] ? save.data.settings.difficulty : 'normal';
+    const diffKey = NK.DIFFICULTIES[save.data.settings.difficulty] ? save.data.settings.difficulty : 'contencion';
     const paint = NK.SCRAP_PAINTS[save.data.settings.paint] || NK.SCRAP_PAINTS.standard;
 
     state.shipKey = shipKey;
@@ -63,6 +63,7 @@
     state.bossWalls = [];
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
+    state.hazard = { lanes: [], strips: [] };
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];

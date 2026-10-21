@@ -281,59 +281,41 @@ html,body{background:#080d1a;color:var(--text)}
   NK.BOSS_DEFEAT_DELAY = 3.4;
 
   NK.DIFFICULTIES = {
-    facil: {
-      key: 'facil',
-      label: 'FACIL',
-      short: 'FACIL',
-      lives: 4,
-      spawn: 1.30,
-      speed: 0.88,
-      hp: 0.85,
-      bullet: 0.85,
-      bossHp: 0.80,
-      drop: 1.30,
-      score: 0.80,
-      maxShield: 2,
-      oneLife: false,
-      noLifeDrops: false,
-      threatMult: 1,
-      desc: 'Mas vidas y enemigos mas lentos. Ideal para aprender el sector.',
-    },
-    normal: {
-      key: 'normal',
-      label: 'NORMAL',
-      short: 'NORMAL',
+    contencion: {
+      key: 'contencion',
+      label: 'CONTENCION',
+      short: 'CONTENCION',
       lives: 3,
-      spawn: 1.00,
-      speed: 1.00,
-      hp: 1.00,
-      bullet: 1.00,
-      bossHp: 1.00,
-      drop: 1.00,
-      score: 1.00,
+      spawn: 1.12,
+      speed: 0.95,
+      hp: 0.92,
+      bullet: 0.92,
+      bossHp: 0.95,
+      drop: 1.15,
+      score: 0.90,
       maxShield: 2,
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
-      desc: 'La experiencia pensada para una campana de 10 Nodos.',
+      desc: 'El protocolo de entrada. KRAKEN todavia no ha aprendido a leer tu senal: hay margen para aprender los organos.',
     },
-    dificil: {
-      key: 'dificil',
-      label: 'DIFICIL',
-      short: 'DIFICIL',
+    cerco: {
+      key: 'cerco',
+      label: 'CERCO',
+      short: 'CERCO',
       lives: 2,
-      spawn: 0.78,
-      speed: 1.14,
-      hp: 1.20,
-      bullet: 1.10,
-      bossHp: 1.20,
-      drop: 0.90,
-      score: 1.30,
+      spawn: 0.88,
+      speed: 1.10,
+      hp: 1.12,
+      bullet: 1.06,
+      bossHp: 1.12,
+      drop: 1.00,
+      score: 1.25,
       maxShield: 2,
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
-      desc: 'Menos vidas, mas presion y jefes reforzados.',
+      desc: 'El protocolo de un equipo que ya conoce la camara. Entra con menos margen y los organos ya responden a lo que haces.',
     },
     cero: {
       key: 'cero',
@@ -346,15 +328,17 @@ html,body{background:#080d1a;color:var(--text)}
       bullet: 1.05,
       bossHp: 1.10,
       drop: 0.95,
-      score: 2.50,
+      score: 3.00,
       maxShield: 1,
       oneLife: true,
       noLifeDrops: true,
       threatMult: 1,
-      desc: 'Una vida y una carga maxima de escudo. Sin reimpresion ni vidas extra. Score x2,5 y record propio.',
+      desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
     },
   };
-  NK.DIFF_ORDER = ['facil', 'normal', 'dificil', 'cero'];
+  NK.DIFF_ORDER = ['contencion', 'cerco', 'cero'];
+  /* Mapas de la fusion: FACIL y NORMAL pasan a CONTENCION, DIFICIL pasa a CERCO. */
+  NK.DIFF_MIGRATION = { facil: 'contencion', normal: 'contencion', dificil: 'cerco', cero: 'cero' };
 
   /* ---------- taller de reciclaje / expansion de ECO ---------- */
   NK.SCRAP_UPGRADES = {
@@ -746,7 +730,7 @@ html,body{background:#080d1a;color:var(--text)}
     { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 35, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El lobulo claro dispara primero; el oscuro repite la linea un instante despues.' },
     { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
     { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CÃMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 60, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'vestigial', name: 'CÃMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -830,14 +814,14 @@ html,body{background:#080d1a;color:var(--text)}
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
         [
-          { type: 'spiral', delay: 1.4, interval: 0.24, speed: 170, arms: 2, step: 0.32, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 170, arms: 2, step: 0.32, tone: 2 },
           { type: 'aimed', delay: 1.8, interval: 2.3, count: 2, spread: 0.14, speed: 210, tone: 2 },
-          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2 },
+          { type: 'reverse_spiral', delay: 4.0, interval: 11.0, arms: 2, duration: 3.5 },
         ],
         [
-          { type: 'spiral', delay: 1.0, interval: 0.18, speed: 185, arms: 2, step: 0.38, tone: 2 },
+          { type: 'spiral', delay: 1.0, interval: 0.18, rate: 0.42, speed: 185, arms: 2, step: 0.38, tone: 2 },
           { type: 'ring', delay: 2.2, interval: 3.0, count: 14, speed: 180, tone: 2 },
-          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2 },
+          { type: 'reverse_spiral', delay: 3.5, interval: 10.0, arms: 2, duration: 3.5 },
         ],
       ],
     },
@@ -880,7 +864,7 @@ html,body{background:#080d1a;color:var(--text)}
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 235, tone: 1 },
-          { type: 'spiral', delay: 1.8, interval: 0.26, speed: 175, arms: 2, step: 0.34, tone: 2 },
+          { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 175, arms: 2, step: 0.34, tone: 2 },
           { type: 'beam_calibration', delay: 3.5, interval: 10.0, lines: 4, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.0 },
         ],
       ],
@@ -945,7 +929,7 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'beam_calibration', delay: 3.5, interval: 10.5, lines: 5, shots: 2, width: 20, charge: 1.0, active: 0.5, spread: 1.1 },
         ],
         [
-          { type: 'spiral', delay: 1.4, interval: 0.22, speed: 180, arms: 2, step: 0.36, tone: 2 },
+          { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 180, arms: 2, step: 0.36, tone: 2 },
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 245, lead: 0.75, tone: 1 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
           { type: 'beam_calibration', delay: 3.0, interval: 9.5, lines: 5, shots: 2, width: 18, charge: 0.9, active: 0.5, spread: 1.2 },
@@ -967,7 +951,7 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 180, tone: 1 },
         ],
         [
-          { type: 'spiral', delay: 1.2, interval: 0.20, speed: 190, arms: 2, step: 0.34, tone: 2 },
+          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 190, arms: 2, step: 0.34, tone: 2 },
           { type: 'homing', delay: 1.8, interval: 4.0, count: 3, speed: 160, homing: 2.8, tone: 3 },
         ],
         [
@@ -1109,7 +1093,7 @@ html,body{background:#080d1a;color:var(--text)}
       settings: {
         volume: 0.7,
         ship: 'vega',
-        difficulty: 'normal',
+        difficulty: 'contencion',
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
@@ -1169,6 +1153,30 @@ html,body{background:#080d1a;color:var(--text)}
             };
           }
         }
+        // Fusion de dificultades: FACIL y NORMAL pasan a CONTENCION, DIFICIL a CERCO.
+        // El record migrado conserva la mejor marca de los modos fusionados.
+        const oldRecords = (loaded.records && typeof loaded.records === 'object') ? loaded.records : {};
+        const mergeRecord = (target, sources) => {
+          for (const source of sources) {
+            const rec = oldRecords[source];
+            if (!rec || typeof rec !== 'object') continue;
+            const current = this.data.records[target];
+            if (Math.max(0, Number(rec.bestScore) || 0) > current.bestScore) {
+              current.bestScore = Math.max(0, Number(rec.bestScore) || 0);
+              current.bestNode = Math.max(0, Number(rec.bestNode) || 0);
+              current.bestCycle = Math.max(1, Number(rec.bestCycle) || 1);
+            }
+          }
+        };
+        if (oldRecords.facil || oldRecords.normal) {
+          mergeRecord('contencion', ['facil', 'normal']);
+        }
+        if (oldRecords.dificil) mergeRecord('cerco', ['dificil']);
+        if (oldRecords.cero) mergeRecord('cero', ['cero']);
+        const oldDifficulty = loaded.settings && loaded.settings.difficulty;
+        if (oldDifficulty && NK.DIFF_MIGRATION[oldDifficulty]) {
+          this.data.settings.difficulty = NK.DIFF_MIGRATION[oldDifficulty];
+        }
       } else {
         this.migrateLegacy();
       }
@@ -1196,7 +1204,7 @@ html,body{background:#080d1a;color:var(--text)}
       if (!this.data.paints.includes('standard')) this.data.paints.push('standard');
       if (!NK.SHIPS[this.data.settings.ship]) this.data.settings.ship = 'vega';
       if (!this.data.ships.includes(this.data.settings.ship)) this.data.settings.ship = 'vega';
-      if (!NK.DIFFICULTIES[this.data.settings.difficulty]) this.data.settings.difficulty = 'normal';
+      if (!NK.DIFFICULTIES[this.data.settings.difficulty]) this.data.settings.difficulty = 'contencion';
       if (!NK.SCRAP_PAINTS[this.data.settings.paint] || !this.data.paints.includes(this.data.settings.paint)) this.data.settings.paint = 'standard';
       if (this.data.settings.kit !== 'none' && !NK.SCRAP_KITS[this.data.settings.kit]) this.data.settings.kit = 'none';
       this.data.settings.volume = NK.utils.clamp(Number(this.data.settings.volume) || 0, 0, 1);
@@ -1210,6 +1218,7 @@ html,body{background:#080d1a;color:var(--text)}
         if (Number.isFinite(oldVolume)) this.data.settings.volume = NK.utils.clamp(oldVolume, 0, 1);
         const oldDiff = localStorage.getItem(LEGACY_DIFF);
         if (oldDiff && NK.DIFFICULTIES[oldDiff]) this.data.settings.difficulty = oldDiff;
+        else if (oldDiff && NK.DIFF_MIGRATION[oldDiff]) this.data.settings.difficulty = NK.DIFF_MIGRATION[oldDiff];
         const oldShip = localStorage.getItem(LEGACY_SHIP);
         if (oldShip && NK.SHIPS[oldShip]) {
           this.data.settings.ship = oldShip;
@@ -1221,12 +1230,14 @@ html,body{background:#080d1a;color:var(--text)}
           for (const key of ['facil', 'normal', 'dificil']) {
             const entry = old[key];
             const score = entry && typeof entry === 'object' ? entry.bestScore : entry;
-            this.data.records[key].bestScore = Math.max(0, Number(score) || 0);
+            const target = NK.DIFF_MIGRATION[key] || key;
+            if (!this.data.records[target]) continue;
+            this.data.records[target].bestScore = Math.max(this.data.records[target].bestScore, Math.max(0, Number(score) || 0));
           }
         }
         const oldSingleRecord = Number(localStorage.getItem(LEGACY_OLD_RECORD)) || 0;
-        if (oldSingleRecord > this.data.records.normal.bestScore) {
-          this.data.records.normal.bestScore = oldSingleRecord;
+        if (oldSingleRecord > this.data.records.contencion.bestScore) {
+          this.data.records.contencion.bestScore = oldSingleRecord;
         }
       } catch (e) { /* sin almacenamiento o datos corruptos */ }
     },
@@ -1600,8 +1611,8 @@ html,body{background:#080d1a;color:var(--text)}
 
     shipKey: 'vega',
     ship: NK.SHIPS.vega,
-    difficulty: 'normal',
-    diff: NK.DIFFICULTIES.normal,
+    difficulty: 'contencion',
+    diff: NK.DIFFICULTIES.contencion,
 
     score: 0,
     threat: 0,
@@ -1627,6 +1638,7 @@ html,body{background:#080d1a;color:var(--text)}
     bossHooks: [],
     bossWalls: [],
     bossTentacles: [],
+    hazard: { lanes: [], strips: [] },
     shockwaves: [],
     singularities: [],
     arcs: [],
@@ -2454,7 +2466,10 @@ html,body{background:#080d1a;color:var(--text)}
 
   function fireMiniBossPattern(mini) {
     const def = mini.def;
-    const speed = (145 + state.nodeIndex * 5) * state.diff.bullet;
+    // El guardian es mas rapido que el resto: su archivo reproduce patrones
+    // con la presion de un organo ya aprendido.
+    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 145 + state.nodeIndex * 5;
+    const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
       r: 5, tone: 2, color: def.color,
@@ -2497,13 +2512,14 @@ html,body{background:#080d1a;color:var(--text)}
     if (def.pattern === 'vestigial') {
       // CÃMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
-      if (mini.vestigialWindow === undefined) mini.vestigialWindow = -1;
+      if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
       if (mini.vestigialShots === undefined) mini.vestigialShots = 0;
 
-      // Si no hay ventana activa, abrir la anunciada (o alternar)
+      // Si no hay ventana activa, abrir la siguiente en alternancia estricta.
       if (mini.vestigialWindow < 0) {
-        mini.vestigialWindow = mini.vestigialWindow === -1 ? 0 : 1 - (mini.vestigialWindowAnnounce || 0);
-        mini.vestigialWindowAnnounce = mini.vestigialWindow;
+        mini.vestigialWindow = mini.vestigialNext;
+        mini.vestigialNext = 1 - mini.vestigialNext;
+        mini.vestigialShots = 0;
       }
 
       if (mini.vestigialWindow === 0) {
@@ -2557,7 +2573,7 @@ html,body{background:#080d1a;color:var(--text)}
             ? (state.player.x < state.W / 2 ? state.W * .7 : state.W * .3)
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
-          mini.tellTimer = .82;
+          mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
         }
       }
     }
@@ -3422,7 +3438,7 @@ html,body{background:#080d1a;color:var(--text)}
     A.sfxBeam();
   }
 
-  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire) {
+  function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley) {
     state.calibrationLines.push({
       x, y, angle, length, width,
       endX: x + Math.cos(angle) * length,
@@ -3432,6 +3448,8 @@ html,body{background:#080d1a;color:var(--text)}
       life: charge + active + 0.15,
       willFire,
       fired: false,
+      // Volley compartido: toda la descarga puede tocar una sola vez.
+      volley: volley || { hit: false },
     });
     A.sfxBeam();
   }
@@ -3466,7 +3484,7 @@ html,body{background:#080d1a;color:var(--text)}
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
 
-      if (firing && state.mode === 'playing' && state.invuln <= 0) {
+      if (firing && state.mode === 'playing' && state.invuln <= 0 && !line.volley.hit) {
         const d = pointSegmentDistance(
           state.player.x, state.player.y,
           line.x, line.y, line.endX, line.endY
@@ -3474,6 +3492,9 @@ html,body{background:#080d1a;color:var(--text)}
         if (d < line.width / 2 + state.player.r * 0.6) {
           damagePlayer();
           line.fired = true;
+          // Una descarga completa no puede encadenar impactos: el aviso y el
+          // daÃ±o se leen como una sola amenaza.
+          line.volley.hit = true;
         }
       }
 
@@ -3612,23 +3633,102 @@ html,body{background:#080d1a;color:var(--text)}
     }
   }
 
-  function updateReverseSpiral(dt) {
-    const rs = state.bossReverseSpiral;
-    if (!rs || !rs.active || state.mode !== 'playing') return;
-    rs.t += dt;
-    if (rs.t > rs.duration) { rs.active = false; return; }
-    const boss = state.boss;
-    const speed = 175;
-    const invert = rs.t > 1.2 ? -1 : 1;
-    const angle = rs.baseAngle + rs.t * 2.1 * invert;
-    for (let i = 0; i < rs.arms; i++) {
-      const a = angle + (i / rs.arms) * Math.PI * 2;
-      state.enemyBullets.push({
-        x: boss.x, y: boss.y + 8 * boss.scale,
-        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-        r: 5, tone: 2, color: '#78d8c2',
-      });
+  /* ---------------- cobertura de peligro ---------------- */
+  /* Registro de que zonas ocupa ahora mismo un ataque. Sirve para garantizar
+     que siempre queda un corredor libre: ningun ataque puede cerrar la pantalla. */
+  const HAZARD_MIN_CORRIDOR = 110;
+
+  function hazardReset() {
+    state.hazard = { lanes: [], strips: [] };
+  }
+
+  function hazardPrune() {
+    const hazard = state.hazard;
+    hazard.lanes = hazard.lanes.filter((lane) => lane.until > state.time);
+    hazard.strips = hazard.strips.filter((strip) => strip.until > state.time);
+  }
+
+  // Registra un carril de tres bloqueado durante `duration` segundos.
+  function hazardClaimLane(lane, duration) {
+    state.hazard.lanes.push({ lane, until: state.time + duration });
+  }
+
+  // Registra una franja vertical [center, halfWidth] bloqueada.
+  function hazardClaimStrip(center, halfWidth, duration) {
+    state.hazard.strips.push({ center, halfWidth, until: state.time + duration });
+  }
+
+  // Ancho del mayor corredor vertical libre considerando lo ya ocupado.
+  function hazardFreeCorridor() {
+    const hazard = state.hazard;
+    const blocked = [];
+    for (const strip of hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
     }
+    const laneWidth = state.W / 3;
+    for (const entry of hazard.lanes) {
+      blocked.push([entry.lane * laneWidth, (entry.lane + 1) * laneWidth]);
+    }
+    if (!blocked.length) return state.W;
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [start, end] of blocked) {
+      if (start > cursor) best = Math.max(best, start - cursor);
+      cursor = Math.max(cursor, end);
+    }
+    return Math.max(best, state.W - cursor);
+  }
+
+  // Comprueba si anadir un carril deja todavia un corredor aceptable.
+  function hazardAllowsLane(lane) {
+    const laneWidth = state.W / 3;
+    const start = lane * laneWidth;
+    const end = start + laneWidth;
+    const blocked = [];
+    for (const strip of state.hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
+    }
+    for (const entry of state.hazard.lanes) {
+      const other = entry.lane * laneWidth;
+      blocked.push([other, other + laneWidth]);
+    }
+    blocked.push([start, end]);
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [bStart, bEnd] of blocked) {
+      if (bStart > cursor) best = Math.max(best, bStart - cursor);
+      cursor = Math.max(cursor, bEnd);
+    }
+    best = Math.max(best, state.W - cursor);
+    return best >= HAZARD_MIN_CORRIDOR;
+  }
+
+  // Un haz vertical solo es legal si no apaga el ultimo corredor.
+  function hazardAllowsStrip(center, halfWidth) {
+    const blocked = [];
+    for (const strip of state.hazard.strips) {
+      blocked.push([strip.center - strip.halfWidth, strip.center + strip.halfWidth]);
+    }
+    const laneWidth = state.W / 3;
+    for (const entry of state.hazard.lanes) {
+      blocked.push([entry.lane * laneWidth, (entry.lane + 1) * laneWidth]);
+    }
+    blocked.push([center - halfWidth, center + halfWidth]);
+    blocked.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    let best = 0;
+    for (const [bStart, bEnd] of blocked) {
+      if (bStart > cursor) best = Math.max(best, bStart - cursor);
+      cursor = Math.max(cursor, bEnd);
+    }
+    best = Math.max(best, state.W - cursor);
+    return best >= HAZARD_MIN_CORRIDOR;
+  }
+
+  function updateHazard() {
+    hazardPrune();
   }
 
   function updateBeams(dt) {
@@ -3644,7 +3744,7 @@ html,body{background:#080d1a;color:var(--text)}
     updateBossHooks(dt);
     updateBossWalls(dt);
     updateBossTentacles(dt);
-    updateReverseSpiral(dt);
+    updateHazard();
   }
 
   function spawnShockwave(x, y, max, color) {
@@ -3789,6 +3889,13 @@ html,body{background:#080d1a;color:var(--text)}
     updateEffects,
     spawnBossBeam,
     spawnCalibrationLine,
+    hazardReset,
+    hazardPrune,
+    hazardClaimLane,
+    hazardClaimStrip,
+    hazardFreeCorridor,
+    hazardAllowsLane,
+    hazardAllowsStrip,
     spawnShockwave,
     spawnSingularity,
     laserStrike,
@@ -3813,6 +3920,8 @@ html,body{background:#080d1a;color:var(--text)}
   const U = NK.utils;
   const A = NK.audio;
   const state = NK.state;
+  // Espacio minimo entre dos ataques discretos: dos patrones nunca se pisan.
+  const BOSS_MIN_GAP = 0.35;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -3920,8 +4029,20 @@ html,body{background:#080d1a;color:var(--text)}
 
   function setupPhase(boss, phase) {
     boss.phase = phase;
-    boss.attacks = boss.def.attacks[phase - 1] || [];
+    const specs = boss.def.attacks[phase - 1] || [];
+    // Canal continuo: la espiral deja de competir por el hueco de los ataques
+    // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
+    boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
+    boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
+    boss.attackGap = 0;
+    boss.spiralAngle = 0;
+    boss.spiralTimer = 0;
+    boss.spiralTell = boss.continuous ? (boss.continuous.delay || 1.4) : 0;
+    boss.reverseWindow = 0;
+    boss.reverseTimer = 0;
+    boss.reverseAngle = 0;
+    boss.reverseTell = 0;
     boss.tellTimer = 0;
     boss.tellSpec = null;
     boss.signatureTell = 0;
@@ -4156,6 +4277,21 @@ html,body{background:#080d1a;color:var(--text)}
     }
   }
 
+  /* Canal continuo de espiral: emite por su cuenta y no consume el aviso de los
+     ataques discretos, de modo que un patron rapido no desplaza al resto. */
+  function emitSpiral(boss, spec, angle, direction) {
+    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
+    if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
+    const speed = bulletSpeed(spec.speed || 175);
+    for (let i = 0; i < arms; i++) {
+      const a = angle + (i / arms) * Math.PI * 2;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed * direction, Math.sin(a) * speed * direction, spec.tone || 2, 5);
+    }
+    if (Math.random() < 0.25) {
+      NK.entities.burst(boss.x, boss.y + 8, 1, boss.def.palette.accent, 60, 1.3, 0.2);
+    }
+  }
+
   function fireHoming(spec) {
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 160);
@@ -4181,19 +4317,37 @@ html,body{background:#080d1a;color:var(--text)}
 
   function fireBeam(spec) {
     const x = spec.atPlayer ? state.player.x : state.boss.x;
-    NK.entities.spawnBossBeam(x, spec.width || 52, spec.charge || 0.9, spec.active || 0.5);
+    const width = spec.width || 52;
+    // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
+    if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
+    NK.entities.spawnBossBeam(x, width, spec.charge || 0.9, spec.active || 0.5);
+    NK.entities.hazardClaimStrip(x, width / 2, (spec.charge || 0.9) + (spec.active || 0.5));
   }
 
   function fireLaneChoreography(boss) {
     const laneWidth = state.W / 3;
     const memory = boss.def.id === 10 && boss.phase === 3 ? boss.memoryPattern : null;
-    const safeLane = memory
+    let safeLane = memory
       ? memory.lanes[memory.step++ % memory.lanes.length]
       : boss.lanePatternStep % 3;
+    // Techo de cobertura: el carril seguro nunca puede estar ya tapado por un
+    // haz vertical o por otra coreografia. Sin esta comprobacion, FORJA
+    // encadenaba un haz de un tercio con otro de dos tercios sin salida.
+    if (!NK.entities.hazardAllowsLane(safeLane)) {
+      const alternatives = [0, 1, 2].filter((lane) => lane !== safeLane);
+      const free = alternatives.find((lane) => NK.entities.hazardAllowsLane(lane));
+      if (free === undefined) {
+        // No hay carril limpio todavia: se reintenta en un momento.
+        boss.lanePatternTimer = 0.6;
+        return safeLane;
+      }
+      safeLane = free;
+    }
     const charge = boss.def.id === 10 ? 1.2 : 1.35;
     for (let lane = 0; lane < 3; lane++) {
       if (lane === safeLane) continue;
       NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, .42);
+      NK.entities.hazardClaimLane(lane, charge + .42);
     }
     boss.lanePatternStep += 1;
     boss.lanePatternLock = charge + .48;
@@ -4265,8 +4419,10 @@ html,body{background:#080d1a;color:var(--text)}
       fireIndices.add(Math.floor(Math.random() * count));
     }
 
+    // Un unico volley para toda la descarga: solo puede tocar una vez.
+    const volley = { hit: false };
     for (let i = 0; i < count; i++) {
-      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i));
+      NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley);
     }
 
     if (NK.ui) NK.ui.showBanner('CALIBRACIÃ“N - LEE LAS LÃNEAS');
@@ -4314,20 +4470,11 @@ html,body{background:#080d1a;color:var(--text)}
 
   function fireReverseSpiral(spec) {
     const boss = state.boss;
-    const arms = spec.arms || 2;
-    const speed = 175;
-    const angle = boss.t * 1.6;
-    for (let i = 0; i < arms; i++) {
-      const a = angle + (i / arms) * Math.PI * 2;
-      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, 2, 5);
-    }
-    state.bossReverseSpiral = {
-      t: 0,
-      duration: 2.5,
-      arms,
-      baseAngle: angle,
-      active: true,
-    };
+    // El nudo inverso invierte el giro del canal continuo durante su ventana.
+    // El corredor se pliega sobre si mismo y la salida cambia de lado.
+    boss.reverseWindow = spec.duration || 3.5;
+    boss.reverseTimer = 0;
+    boss.reverseAngle = boss.spiralAngle;
     if (NK.ui) NK.ui.showBanner('ESPIRAL - NUDO INVERSO');
   }
 
@@ -4378,7 +4525,13 @@ html,body{background:#080d1a;color:var(--text)}
   function fireSignature(boss) {
     const id = boss.def.id;
     const lane = boss.signatureTargetX || state.player.x;
-    const beam = (x, width, charge, active) => NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+    // Los haces de la firma declaran su ocupacion para que la coreografia de
+    // carriles y el resto de ataques puedan esquivarlos.
+    const beam = (x, width, charge, active) => {
+      if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
+      NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+      NK.entities.hazardClaimStrip(U.clamp(x, width / 2, state.W - width / 2), width / 2, charge + active);
+    };
     if (id === 1) {
       // Three narrow strokes follow the eye's locked gaze, with time to leave each lane.
       beam(lane - 82, 42, .25, .34); beam(lane, 42, .72, .34); beam(lane + 82, 42, 1.19, .34);
@@ -4531,6 +4684,26 @@ html,body{background:#080d1a;color:var(--text)}
       if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
     }
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
+    if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
+
+    // Canal continuo: la espiral de fondo no consume el aviso de los ataques
+    // discretos. Emite por su cuenta y no desplaza a los demas patrones.
+    if (boss.continuous && boss.transition <= 0) {
+      if (boss.spiralTell > 0) {
+        boss.spiralTell -= sdt;
+      } else {
+        boss.spiralTimer -= sdt;
+        if (boss.spiralTimer <= 0) {
+          const spec = boss.continuous;
+          boss.spiralTimer = spec.rate || 0.5;
+          const inverted = boss.reverseWindow > 0;
+          boss.spiralAngle += (spec.step || 0.32) * (inverted ? -1 : 1);
+          emitSpiral(boss, spec, boss.spiralAngle, 1);
+        }
+      }
+    }
+    if (boss.reverseWindow > 0) boss.reverseWindow = Math.max(0, boss.reverseWindow - sdt);
+
     if (boss.tellTimer > 0) {
       boss.tellTimer -= sdt;
       if (boss.tellTimer <= 0 && boss.tellSpec) {
@@ -4544,7 +4717,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
     } else if (boss.lanePatternLock <= 0) {
       boss.signatureTimer -= sdt;
-      if (boss.signatureTimer <= 0) {
+      if (boss.signatureTimer <= 0 && boss.attackGap <= 0) {
         boss.signatureTell = .95;
         boss.signatureTargetX = state.player.x;
         boss.tellSpec = { type: 'signature' };
@@ -4552,23 +4725,33 @@ html,body{background:#080d1a;color:var(--text)}
         boss.tellDuration = .95;
         boss.tellType = 'signature';
         boss.signatureTimer = Math.max(8.5, 13.5 - state.nodeIndex * .35);
+        boss.attackGap = BOSS_MIN_GAP;
       } else {
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
       // conservan mas espacio para leer sus patrones ya densos.
       const cadence = state.nodeIndex < 6 ? 1.2 : 1.08;
+      let best = -1;
+      let bestTime = 0;
       // Los intervalos de ataque se acorteron un 10 % para compensar la vida extra;
       // el jugador recibe cadencia sincronizada contra el jefe (tanda A).
       for (let i = 0; i < boss.attacks.length; i++) {
         boss.timers[i] -= sdt * cadence * 0.90;
-        if (boss.timers[i] <= 0) {
-          const spec = boss.attacks[i];
-          boss.timers[i] = spec.interval || 2;
-          boss.tellSpec = spec;
-          boss.tellTimer = .55;
-          boss.tellDuration = .48;
-          boss.tellType = spec.type;
-          break;
+        // Todos los temporizadores avanzan siempre: el patron mas vencido es el
+        // que dispara. Antes el bucle cortaba en el primero y dejaba sin aire a
+        // los ataques rapidos de las fases siguientes.
+        if (boss.timers[i] <= 0 && (best < 0 || boss.timers[i] < bestTime)) {
+          best = i;
+          bestTime = boss.timers[i];
         }
+      }
+      if (best >= 0 && boss.attackGap <= 0) {
+        const spec = boss.attacks[best];
+        boss.timers[best] = spec.interval || 2;
+        boss.tellSpec = spec;
+        boss.tellTimer = .55;
+        boss.tellDuration = .48;
+        boss.tellType = spec.type;
+        boss.attackGap = BOSS_MIN_GAP;
       }
       }
     }
@@ -4644,7 +4827,7 @@ html,body{background:#080d1a;color:var(--text)}
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
-    const diffKey = NK.DIFFICULTIES[save.data.settings.difficulty] ? save.data.settings.difficulty : 'normal';
+    const diffKey = NK.DIFFICULTIES[save.data.settings.difficulty] ? save.data.settings.difficulty : 'contencion';
     const paint = NK.SCRAP_PAINTS[save.data.settings.paint] || NK.SCRAP_PAINTS.standard;
 
     state.shipKey = shipKey;
@@ -4684,6 +4867,7 @@ html,body{background:#080d1a;color:var(--text)}
     state.bossWalls = [];
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
+    state.hazard = { lanes: [], strips: [] };
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -5263,6 +5447,10 @@ html,body{background:#080d1a;color:var(--text)}
     mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
     vestigial: ['guardian-vestigial', 0],
   };
+  /* Filas reales de cada atlas: el guardian es una tira de 4 x 1, no de 4 x 4. */
+  const ENEMY_ATLAS_ROWS_COUNT = {
+    common: 4, resistant: 4, special: 5, 'guardian-vestigial': 1,
+  };
   let activeTab = 'jugar';
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
@@ -5563,6 +5751,7 @@ html,body{background:#080d1a;color:var(--text)}
     const mapping = ENEMY_ATLAS_ROWS[type];
     if (mapping) {
       const image = SPRITE_ATLASES[mapping[0]];
+      const rows = ENEMY_ATLAS_ROWS_COUNT[mapping[0]] || 4;
       let column;
       if (type === 'vestigial') {
         // Atlas 4 x 1: 0 latido, 1 aviso, 2 descarga, 3 colapso
@@ -5571,7 +5760,7 @@ html,body{background:#080d1a;color:var(--text)}
         column = flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
       }
       const size = r * (type === 'needle' ? 2.35 : type === 'mantle' ? 2.5 : type === 'vestigial' ? 2.3 : 2.25);
-      if (drawAtlasCell(c, image, 4, mapping[0] === 'special' ? 5 : 4, column, mapping[1], -size / 2, -size / 2, size, size)) return;
+      if (drawAtlasCell(c, image, 4, rows, column, mapping[1], -size / 2, -size / 2, size, size)) return;
     }
     const rows = ENEMY_PIXELS[type] || ENEMY_PIXELS.grunt;
     const cols = rows[0].length;
@@ -5664,16 +5853,21 @@ html,body{background:#080d1a;color:var(--text)}
   function drawMiniBoss(mini) {
     if (!mini) return;
     const c = ctx, def = mini.def, r = mini.r;
+    const tellDuration = def.pattern === 'vestigial' ? .70 : .82;
     c.save(); c.translate(Math.round(mini.x), Math.round(mini.y));
     const pulse = .65 + .28 * Math.sin(mini.t * 4.2);
     c.globalAlpha = mini.flash > 0 ? 1 : .36 + pulse * .42;
     c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([4, 5]);
-    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / .82) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / tellDuration) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
     c.globalAlpha = 1;
-    drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), mini.tellTimer > 0 ? 'attack' : 'move');
+    // El guardian usa poses numericas: 0 latido, 1 aviso, 2 descarga, 3 colapso.
+    const vestigialPose = mini.def.sprite === 'vestigial'
+      ? (mini.tellTimer > 0 ? 1 : mini.vestigialShots > 0 ? 2 : 0)
+      : (mini.tellTimer > 0 ? 'attack' : 'move');
+    drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), vestigialPose);
     c.restore();
     if (mini.tellTimer > 0) {
-      const progress = 1 - mini.tellTimer / .82;
+      const progress = 1 - mini.tellTimer / tellDuration;
       c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
       if (def.pattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
       else if (def.pattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
@@ -6663,7 +6857,7 @@ html,body{background:#080d1a;color:var(--text)}
     const shipKey = save.settings.ship;
     const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
     const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
-    const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.normal;
+    const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.contencion;
     const record = NK.save.record(diff.key);
     const shipButtons = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
@@ -6875,7 +7069,9 @@ html,body{background:#080d1a;color:var(--text)}
         if (!def) return;
         const collapse = pose === 3 ? Math.max(.18, .82 - ((t % 2.8) / 2.8) * .64) : 1;
         c.save(); c.translate(36, 29 + Math.sin(t * 2.4) * 1.5); c.globalAlpha = collapse;
-        drawPixelEnemy(c, def.sprite, 18, def.color, pose === 2 && Math.sin(t * 16) > .75, Math.floor(t * 6));
+        // El guardian ya trae sus cuatro poses en el atlas: se le pasa el indice.
+        const codexPose = def.sprite === 'vestigial' ? pose : undefined;
+        drawPixelEnemy(c, def.sprite, 18, def.color, pose === 2 && Math.sin(t * 16) > .75, Math.floor(t * 6), codexPose);
         c.globalAlpha = .7; c.strokeStyle = def.color; c.lineWidth = 1.5;
         if (pose === 1) { c.setLineDash([3, 4]); c.beginPath(); c.arc(0, 0, 23 + Math.sin(t * 4) * 2, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
         else if (pose === 2) { c.beginPath(); c.arc(0, 0, 25 + (t % 1) * 8, 0, Math.PI * 2); c.stroke(); }
