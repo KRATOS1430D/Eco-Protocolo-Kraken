@@ -1373,11 +1373,26 @@
       if (readout) readout.textContent = Math.round(NK.save.data.settings.volume * 100) + '%';
     },
     syncSoundButton() {
+      const label = NK.audio.muted ? 'MUTE' : 'AUDIO';
+      const aria = NK.audio.muted ? 'Activar sonido' : 'Silenciar sonido';
       const button = byId('sound-button');
-      if (!button) return;
-      button.textContent = NK.audio.muted ? 'MUTE' : 'AUDIO';
-      button.classList.toggle('muted', NK.audio.muted);
-      button.setAttribute('aria-label', NK.audio.muted ? 'Activar sonido' : 'Silenciar sonido');
+      if (button) {
+        button.textContent = label;
+        button.classList.toggle('muted', NK.audio.muted);
+        button.setAttribute('aria-label', aria);
+      }
+      const landing = byId('landing-audio');
+      if (landing) {
+        landing.textContent = label;
+        landing.classList.toggle('muted', NK.audio.muted);
+        landing.setAttribute('aria-label', aria);
+      }
+      const hint = byId('landing-signal-hint');
+      if (hint) {
+        const live = !!(NK.audio.ctx && NK.audio.ctx.state === 'running');
+        hint.textContent = live ? 'SENAL ACTIVA - LA CAMARA TE ESCUCHA' : 'HAZ UN CLIC PARA ACTIVAR LA SENAL';
+        hint.classList.toggle('live', live);
+      }
     },
     setOverlay(view) {
       if (view == null) { overlay.hidden = true; return; }
@@ -2078,9 +2093,18 @@
     NK.audio.ensure();
     state.dodgeTap = true;
   });
-  byId('landing-play').addEventListener('click', startRun);
-  byId('landing-options').addEventListener('click', () => { landing.hidden = true; openMenu('jugar'); });
-  byId('landing-tutorial').addEventListener('click', () => { landing.hidden = true; openMenu('tutorial'); });
+  byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
+  byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
+  byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
+  const landingAudio = byId('landing-audio');
+  if (landingAudio) {
+    landingAudio.addEventListener('click', () => {
+      NK.audio.ensure();
+      NK.audio.toggleMute();
+      if (!NK.audio.muted) NK.audio.sfxClick();
+      ui.syncSoundButton();
+    });
+  }
 
   window.addEventListener('keydown', (event) => {
     const key = event.code;
@@ -2164,6 +2188,7 @@
   if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
   const unlockAudio = () => {
     if (NK.audio && NK.audio.unlockAudio) NK.audio.unlockAudio();
+    ui.syncSoundButton();
     window.removeEventListener('pointerdown', unlockAudio);
     window.removeEventListener('keydown', unlockAudio);
   };

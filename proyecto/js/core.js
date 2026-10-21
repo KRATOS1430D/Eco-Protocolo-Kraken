@@ -506,35 +506,35 @@
     /* Portada: el abismo antes de entrar. Un drone grave y muy lento. */
     portada: {
       bpm: 54,
-      pad: ['A1', 'A2', 'E3'], padDur: 4.6, padVol: .015, padType: 'sawtooth', padCut: 360,
-      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 16, bassDur: 1.8, bassVol: .05, bassCut: 200,
-      bell: ['A3', 'C4', 'E4', 'D4', 'C4', 'E4', 'G3', 'A3'], bellEvery: 8,
+      pad: ['A1', 'A2', 'E3'], padDur: 4.6, padVol: .045, padType: 'sawtooth', padCut: 360,
+      bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 16, bassDur: 1.8, bassVol: .09, bassCut: 200,
+      bell: ['A3', 'C4', 'E4', 'D4', 'C4', 'E4', 'G3', 'A3'], bellEvery: 4,
     },
     /* Hangar: la flota espera. Tono calido, pulso suave, motivo de cinco notas. */
     hangar: {
       bpm: 76,
-      pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .012, padType: 'triangle', padCut: 520,
-      bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .045, bassCut: 280,
-      lead: ['A3', 'C4', 'D4', 'F4', 'D4'], leadEvery: 4, leadDur: .26, leadVol: .026,
-      pulse: 'D2', pulseEvery: 8, pulseVol: .035,
+      pad: ['D2', 'A2', 'F3'], padDur: 2.6, padVol: .038, padType: 'triangle', padCut: 520,
+      bass: ['D2', 'F2', 'A2', 'C3'], bassEvery: 4, bassDur: .5, bassVol: .08, bassCut: 280,
+      lead: ['A3', 'C4', 'D4', 'F4', 'D4'], leadEvery: 4, leadDur: .26, leadVol: .045,
+      pulse: 'D2', pulseEvery: 8, pulseVol: .06,
     },
     /* Combate: pulso de corrosion en mi menor, sin tregua. */
     combate: {
       bpm: 134,
-      pad: ['E2', 'E3'], padDur: 1.5, padVol: .01, padType: 'sawtooth', padCut: 420,
-      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .055, bassCut: 320,
-      lead: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], leadEvery: 2, leadDur: .16, leadVol: .022, leadType: 'square',
-      pulse: 'E1', pulseEvery: 4, pulseVol: .07,
-      hit: true, hitEvery: 8, hitVol: .045, hitCut: 1900,
+      pad: ['E2', 'E3'], padDur: 1.5, padVol: .032, padType: 'sawtooth', padCut: 420,
+      bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .3, bassVol: .09, bassCut: 320,
+      lead: ['E4', 'G4', 'B4', 'G4', 'D4', 'B4', 'G4', 'E4'], leadEvery: 2, leadDur: .16, leadVol: .04, leadType: 'square',
+      pulse: 'E1', pulseEvery: 4, pulseVol: .095,
+      hit: true, hitEvery: 8, hitVol: .06, hitCut: 1900,
     },
     /* Jefe: el organo al completo. Se suma una octava sucia y el pulso no para. */
     jefe: {
       bpm: 150,
-      pad: ['C2', 'C3', 'G3'], padDur: 1.3, padVol: .013, padType: 'sawtooth', padCut: 480,
-      bass: ['C2', 'C2', 'G2', 'C2', 'D#2', 'C2', 'G2', 'C3'], bassEvery: 2, bassDur: .28, bassVol: .06, bassCut: 340,
-      lead: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], leadEvery: 1, leadDur: .12, leadVol: .02, leadType: 'square',
-      pulse: 'C1', pulseEvery: 4, pulseVol: .085,
-      hit: true, hitEvery: 4, hitVol: .06, hitCut: 2300,
+      pad: ['C2', 'C3', 'G3'], padDur: 1.3, padVol: .042, padType: 'sawtooth', padCut: 480, riser: .8,
+      bass: ['C2', 'C2', 'G2', 'C2', 'D#2', 'C2', 'G2', 'C3'], bassEvery: 2, bassDur: .28, bassVol: .095, bassCut: 340,
+      lead: ['C5', 'G4', 'A#4', 'G4', 'D5', 'A#4', 'G4', 'C5'], leadEvery: 1, leadDur: .12, leadVol: .038, leadType: 'square',
+      pulse: 'C1', pulseEvery: 4, pulseVol: .11,
+      hit: true, hitEvery: 4, hitVol: .07, hitCut: 2300,
       bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
     },
   };
@@ -688,24 +688,96 @@
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
-    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false },
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54 },
 
     musicScene(name) {
       if (!this.music) return;
       if (this.music.scene === name) return;
+      const scene = MUSIC_SCENES[name];
       this.music.scene = name;
       this.music.step = 0;
       this.music.nextTime = 0;
+      if (!scene) { this.musicStop(); return; }
+      this.music.targetBpm = scene.bpm;
       // El navegador solo deja sonar el audio tras un gesto: si el contexto sigue
       // en pausa, la escena queda armada y arranca sola en el primer clic.
-      if (name && this.ctx && this.ctx.state === 'running') this.musicStart();
-      else if (!name) this.musicStop();
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const at = this.ctx.currentTime;
+      const oldBus = this.music.bus;
+      // Cada escena tiene su propio bus: el tema viejo se apaga mientras el
+      // nuevo entra, y los dos se oyen solapados.
+      this.music.bus = this.musicNewBus();
+      this.music.bus.gain.setValueAtTime(0.0001, at);
+      this.music.bus.gain.exponentialRampToValueAtTime(1, at + 1.4);
+      if (oldBus) {
+        oldBus.gain.cancelScheduledValues(at);
+        oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), at);
+        oldBus.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+        this.music.buses.push({ bus: oldBus, until: at + 1.2 });
+      }
+      // Barrido de filtro: el agua se abre un momento y vuelve a cerrarse.
+      const filter = this.musicChain();
+      filter.frequency.cancelScheduledValues(at);
+      filter.frequency.setValueAtTime(520, at);
+      filter.frequency.exponentialRampToValueAtTime(240, at + 0.45);
+      filter.frequency.exponentialRampToValueAtTime(520, at + 1.2);
+      if (scene.riser) this.musicRiser(at, scene.riser);
+      this.musicStart();
+    },
+
+    // Cadena de la musica: bus de escena -> filtro de transicion -> master.
+    musicChain() {
+      if (!this.ctx || !this.master) return null;
+      if (!this.music.filter) {
+        this.music.filter = this.ctx.createBiquadFilter();
+        this.music.filter.type = 'lowpass';
+        this.music.filter.frequency.value = 520;
+        this.music.filter.Q.value = 0.7;
+        this.music.filter.connect(this.master);
+      }
+      return this.music.filter;
+    },
+
+    musicNewBus() {
+      const filter = this.musicChain();
+      const bus = this.ctx.createGain();
+      bus.gain.value = 0.0001;
+      bus.connect(filter);
+      return bus;
+    },
+
+    // Barrido de entrada: el aviso de que algo va a empezar.
+    musicRiser(at, dur) {
+      if (!this.ctx || !this.music.bus || !this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      filter.type = 'bandpass';
+      filter.Q.value = 4;
+      filter.frequency.setValueAtTime(300, at);
+      filter.frequency.exponentialRampToValueAtTime(4200, at + dur);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.05, at + dur * 0.85);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.15);
+      src.connect(filter); filter.connect(gain); gain.connect(this.music.bus);
+      src.start(at); src.stop(at + dur + 0.2);
     },
 
     musicStart() {
       if (!this.ensure()) return;
       if (this.music.timer) return;
       this.music.playing = true;
+      this.musicChain();
+      if (!this.music.bus) {
+        this.music.bus = this.musicNewBus();
+        const at = this.ctx.currentTime;
+        this.music.bus.gain.setValueAtTime(0.0001, at);
+        this.music.bus.gain.exponentialRampToValueAtTime(1, at + 1.4);
+      }
+      // El tema arranca en el primer paso: no hay silencio inicial.
+      this.music.step = 0;
       this.music.nextTime = this.ctx.currentTime + 0.12;
       this.music.timer = window.setInterval(() => this.musicTick(), 60);
     },
@@ -732,7 +804,7 @@
       gain.gain.setValueAtTime(0.0001, at);
       gain.gain.exponentialRampToValueAtTime(vol, at + Math.min(.6, dur * .35));
       gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      osc.connect(filter); filter.connect(gain); gain.connect(this.master);
+      osc.connect(filter); filter.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + dur + 0.05);
     },
 
@@ -746,7 +818,7 @@
       gain.gain.setValueAtTime(0.0001, at);
       gain.gain.exponentialRampToValueAtTime(vol, at + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      osc.connect(gain); gain.connect(this.master);
+      osc.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + dur + 0.03);
     },
 
@@ -760,7 +832,7 @@
       osc.frequency.exponentialRampToValueAtTime(Math.max(28, freq * 0.45), at + 0.13);
       gain.gain.setValueAtTime(vol, at);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
-      osc.connect(gain); gain.connect(this.master);
+      osc.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + 0.24);
     },
 
@@ -776,7 +848,7 @@
       filter.Q.value = 1.1;
       gain.gain.setValueAtTime(vol, at);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
-      src.connect(filter); filter.connect(gain); gain.connect(this.master);
+      src.connect(filter); filter.connect(gain); gain.connect(this.music.bus || this.master);
       src.start(at); src.stop(at + 0.16);
     },
 
@@ -784,8 +856,17 @@
       if (!this.ctx || this.muted || !this.music.scene) return;
       const scene = MUSIC_SCENES[this.music.scene];
       if (!scene) return;
-      const stepDur = 60 / scene.bpm / 2;
       const now = this.ctx.currentTime;
+      // El tempo no salta: glidea al nuevo durante un segundo y medio.
+      this.music.bpm += (this.music.targetBpm - this.music.bpm) * 0.09;
+      const stepDur = 60 / Math.max(30, this.music.bpm) / 2;
+      // Los buses de las escenas que ya se apagaron se desconectan.
+      const keep = [];
+      for (const entry of this.music.buses) {
+        if (entry.until > now) keep.push(entry);
+        else { try { entry.bus.disconnect(); } catch (e) { /* ya suelto */ } }
+      }
+      this.music.buses = keep;
       let guard = 0;
       while (this.music.nextTime < now + 0.4 && guard++ < 32) {
         this.musicSchedule(scene, this.music.step, this.music.nextTime);
@@ -816,7 +897,7 @@
       }
       if (scene.bell && s % scene.bellEvery === 0) {
         const note = scene.bell[Math.floor(step / scene.bellEvery) % scene.bell.length];
-        this.musicPluck(H(note), at, 0.7, 0.016, 'sine');
+        this.musicPluck(H(note), at, 0.7, 0.04, 'sine');
       }
     },
   };
