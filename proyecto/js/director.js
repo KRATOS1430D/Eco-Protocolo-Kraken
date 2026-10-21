@@ -8,7 +8,7 @@
   const U = NK.utils;
   const A = NK.audio;
   const state = NK.state;
-  const SCORE_NEON = ['#35f6ff', '#4b7bff', '#b35bff', '#ff49dc', '#ff6b6b', '#b8ff3b', '#fff45c'];
+  const SCORE_NEON = ['#e8e2d2', '#78d8c2', '#d19a62', '#c66c68', '#ad7150'];
   const ECHO_SAMPLE_PERIOD = .28;
   const ECHO_FRAME_LIMIT = 240;
 

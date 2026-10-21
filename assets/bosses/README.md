@@ -13,6 +13,19 @@
 
 El colapso usa el desprendimiento procedural de `interface.js`; no se confunde con los cuadros de herida. El Códice presenta latido, herida, aviso/ataque y colapso en cuatro vistas separadas.
 
+## LEVIATÁN (Nodo 10) — atlas v2
+
+`boss-leviatan.png` se genera desde `leviatan_atlas_v2.png` (1254 × 1254, magenta uniforme, sin rótulos ni rejilla). Al ser una hoja limpia ya no usa el parche de celdas con escenario oscuro de la v1. Sigue el contrato del renderizador genérico `drawBossAtlasFrame`:
+
+| Fila | Estado | Cuándo se usa |
+| --- | --- | --- |
+| 1 | Latido | Reposo. Recorre sus cuatro cuadros a 2,2 fps. |
+| 2 | Aviso (columnas 1–2) y descarga (columnas 3–4) | Mientras `tellTimer` o `spriteAttackTimer` están activos. |
+| 3 | Herida | Con 50 % de vida o menos; cada cuadro cubre un tramo (50, 37,5, 25 y 12,5 %). |
+| 4 | Colapso | Muerte. Desprendimiento de placas en cuatro pasos. |
+
+La versión anterior del atlas quedó archivada en `backup-leviatan-20261021/`.
+
 ## Plantilla para los siguientes jefes
 
 Al añadir un atlas, declarar columnas, tamaño de celda, filas por estado y velocidad de reposo en `BOSS_ATLAS_LAYOUTS` de `js/interface.js`. Conectar aviso y ataque a temporizadores reales; asignar estados de herida a umbrales de vida propios del diseño; mantener el colapso independiente. No inferir el estado por el tiempo global del jefe ni ciclar todas las celdas en una sola secuencia.

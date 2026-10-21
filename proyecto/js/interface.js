@@ -30,6 +30,11 @@
     'boss-espiral': 'assets/sprites/atlases/boss-espiral.png',
     'boss-carronero': 'assets/sprites/atlases/boss-carronero.png',
     'boss-leviatan': 'assets/sprites/atlases/boss-leviatan.png',
+    'boss-cancerbero': 'assets/sprites/atlases/boss-cancerbero.png',
+    'boss-oraculo': 'assets/sprites/atlases/boss-oraculo.png',
+    'boss-geminis': 'assets/sprites/atlases/boss-geminis.png',
+    'boss-forja': 'assets/sprites/atlases/boss-forja.png',
+    ships: 'assets/sprites/atlases/ships.png',
   };
   Object.entries(SPRITE_FILES).forEach(([key, path]) => {
     const image = key === 'boss-vigia' ? vigiaAtlas : new Image();
@@ -116,6 +121,20 @@
 
   function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
     const c = targetContext || ctx;
+    const shipFrame = SHIP_ATLAS_INDEX[model];
+    const shipAtlas = SPRITE_ATLASES.ships;
+    if (shipAtlas && shipAtlas.complete && shipAtlas.naturalWidth && shipFrame !== undefined) {
+      const size = r * 3 * (scale || 1);
+      c.save();
+      c.translate(x, y);
+      c.rotate(rotation || 0);
+      c.imageSmoothingEnabled = false;
+      c.shadowColor = color;
+      c.shadowBlur = 7;
+      c.drawImage(shipAtlas, (shipFrame % 3) * 160, Math.floor(shipFrame / 3) * 160, 160, 160, -size / 2, -size / 2, size, size);
+      c.restore();
+      return;
+    }
     const silhouettes = {
       vega: [[0,-1.35],[.78,.56],[.35,.8],[0,.5],[-.35,.8],[-.78,.56]],
       titan: [[-.96,-.18],[-.76,-.74],[-.22,-.62],[0,-1.18],[.22,-.62],[.76,-.74],[.96,-.18],[.74,.58],[.3,.75],[0,.48],[-.3,.75],[-.74,.58]],
@@ -340,7 +359,8 @@
   const BOSS_ATLAS_LAYOUTS = {
     vigia: { columns: 4, rows: { idle: 0, warning: 1, attack: 2, damaged: 3 }, idleFps: 2.1 },
   };
-  const BOSS_ATLAS_KEYS = { 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 10: 'boss-leviatan' };
+  const BOSS_ATLAS_KEYS = { 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 6: 'boss-geminis', 7: 'boss-forja', 8: 'boss-cancerbero', 9: 'boss-oraculo', 10: 'boss-leviatan' };
+  const SHIP_ATLAS_INDEX = { vega: 0, titan: 1, specter: 2, aurora: 3, quasar: 4, nova: 5 };
 
   function drawBossAtlasFrame(boss, c, radius) {
     const key = BOSS_ATLAS_KEYS[boss.def.id];
@@ -1046,7 +1066,7 @@
       const fill = byId('hud-score-chain-fill');
       if (!chain || !label || !fill) return;
       if (!kills || timer <= 0) { chain.hidden = true; return; }
-      const tier = multiplier >= 1.7 ? '#fff45c' : multiplier >= 1.4 ? '#ff49dc' : '#33f2ff';
+      const tier = multiplier >= 1.7 ? '#78d8c2' : multiplier >= 1.4 ? '#d19a62' : '#e8e2d2';
       chain.hidden = false;
       chain.dataset.tier = multiplier >= 1.7 ? 'high' : multiplier >= 1.4 ? 'mid' : 'low';
       chain.style.setProperty('--chain-color', tier);

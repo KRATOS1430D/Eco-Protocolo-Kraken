@@ -57,6 +57,34 @@
       "frameSize": 160,
       "frames": 16
     },
+    "boss-geminis": {
+      "file": "assets/sprites/atlases/boss-geminis.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-forja": {
+      "file": "assets/sprites/atlases/boss-forja.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-cancerbero": {
+      "file": "assets/sprites/atlases/boss-cancerbero.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
+    "boss-oraculo": {
+      "file": "assets/sprites/atlases/boss-oraculo.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 160,
+      "frames": 16
+    },
     "boss-leviatan": {
       "file": "assets/sprites/atlases/boss-leviatan.png",
       "columns": 4,
@@ -70,6 +98,13 @@
       "rows": 4,
       "frameSize": 160,
       "frames": 16
+    },
+    "ships": {
+      "file": "assets/sprites/atlases/ships.png",
+      "columns": 3,
+      "rows": 2,
+      "frameSize": 160,
+      "frames": 6
     }
   }
 }

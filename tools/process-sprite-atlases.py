@@ -145,23 +145,71 @@ set_specs["combat"] = (save_grid("disparos_impactos_objetos_atlas.png", "combat"
                                   inset=7, output_size=64), 4, 4, 64)
 
 boss_sources = {
-    "colmena": ("colmena_atlas.png", .0, .205),
-    "taladro": ("taladro_atlas.png", .0, .205),
-    "espiral": ("espiral_atlas.png", .0, .205),
-    "carronero": ("carronero_atlas.png", .0, .205),
-    # LEVIATÁN's last two images are already clean poses; retain their lower silhouettes.
-    "leviatan": ("leviatan_atlas.png", .0, .0),
+    "colmena": ("colmena_atlas.png", .0, .205, 3),
+    "taladro": ("taladro_atlas_v2.png", .0, .0, 3),
+    "espiral": ("espiral_atlas.png", .0, .205, 3),
+    "carronero": ("carronero_atlas.png", .0, .205, 3),
+    # GEMINIS: hoja 16:9 con rotulos por fila; el recorte superior elimina el texto.
+    "geminis": ("geminis_atlas.jpg", .156, .0, 0),
+    # FORJA: rotulos y bandas negras arriba de cada celda; inset quita el separador negro.
+    "forja": ("forja_atlas.jpg", .188, .0, 3),
+    "cancerbero": ("cancerbero_atlas.png", .0, .0, 3),
+    # ORACULO: la hoja trae una rejilla oscura de 2 px en los bordes de celda.
+    "oraculo": ("oraculo_atlas_v2.png", .0, .0, 4),
+    # LEVIATÁN v2: hoja limpia sobre magenta uniforme, sin rótulos ni rejilla.
+    # Ya no necesita el parche de celdas con escenario oscuro que usaba la v1.
+    "leviatan": ("leviatan_atlas_v2.png", .0, .0, 3),
 }
-for name, (source_name, crop_top, crop_bottom) in boss_sources.items():
-    dark_cells = {(3, 2), (3, 3)} if name == "leviatan" else None
+for name, (source_name, crop_top, crop_bottom, inset) in boss_sources.items():
     set_specs[f"boss-{name}"] = (save_grid(source_name, f"boss-{name}", 4, 4,
-                                             inset=3, crop_top=crop_top,
-                                             crop_bottom=crop_bottom, output_size=160,
-                                             dark_cells=dark_cells), 4, 4, 160)
+                                             inset=inset, crop_top=crop_top,
+                                             crop_bottom=crop_bottom, output_size=160), 4, 4, 160)
 
 # Existing VIGÍA atlas has no captions: preserve all sixteen source frames and its larger detail.
 set_specs["boss-vigia"] = (save_grid("vigia_atlas.png", "boss-vigia", 4, 4,
                                       output_size=160), 4, 4, 160)
+
+def normalize_ship(source_name: str, rotate, output_size: int = 160) -> Image.Image:
+    im = Image.open(SOURCE / source_name).convert("RGBA")
+    im = transparent_magenta(im)
+    # La marca de agua de las hojas generadas queda aislada en la esquina inferior derecha.
+    w, h = im.size
+    px = im.load()
+    for y in range(max(0, h - 96), h):
+        for x in range(max(0, w - 96), w):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 0)
+    if rotate is not None:
+        im = im.transpose(rotate)
+    bbox = im.getchannel("A").getbbox()
+    if not bbox:
+        return Image.new("RGBA", (output_size, output_size), (0, 0, 0, 0))
+    art = im.crop(bbox)
+    inner = output_size - 12
+    scale = min(inner / art.width, inner / art.height)
+    art = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))), Image.Resampling.NEAREST)
+    frame = Image.new("RGBA", (output_size, output_size), (0, 0, 0, 0))
+    frame.alpha_composite(art, ((output_size - art.width) // 2, (output_size - art.height) // 2))
+    return frame
+
+
+# Naves del jugador: las hojas llegan de perfil y se orientan hacia arriba.
+# vega/titan/espectro miran a la izquierda (giro horario); aurora/quasar a la derecha (antihorario).
+ship_jobs = [
+    ("vega", "nave-vega.jpg", Image.Transpose.ROTATE_270),
+    ("titan", "nave-titan.jpg", Image.Transpose.ROTATE_270),
+    ("specter", "nave-espectro.jpg", Image.Transpose.ROTATE_270),
+    ("aurora", "nave-aurora.jpg", Image.Transpose.ROTATE_90),
+    ("quasar", "nave-quasar.jpg", Image.Transpose.ROTATE_90),
+    ("nova", "nave-nova.png", None),
+]
+ship_frames: list[str] = []
+for name, source_name, rotation in ship_jobs:
+    frame = normalize_ship(source_name, rotation)
+    filename = f"ship-{name}.png"
+    frame.save(FRAMES / filename, optimize=True)
+    ship_frames.append(filename)
+set_specs["ships"] = (ship_frames, 3, 2, 160)
 
 for set_name, (frames, cols, rows, size) in set_specs.items():
     atlas = Image.new("RGBA", (cols * size, rows * size), (0, 0, 0, 0))
