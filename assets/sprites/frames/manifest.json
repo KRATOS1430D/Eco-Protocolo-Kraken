@@ -15,6 +15,13 @@
       "frameSize": 128,
       "frames": 16
     },
+    "echoes": {
+      "file": "assets/sprites/atlases/echoes.png",
+      "columns": 4,
+      "rows": 3,
+      "frameSize": 160,
+      "frames": 12
+    },
     "special": {
       "file": "assets/sprites/atlases/special.png",
       "columns": 4,

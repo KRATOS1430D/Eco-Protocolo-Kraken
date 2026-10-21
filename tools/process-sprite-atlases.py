@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import colorsys
 import json
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageChops
@@ -27,9 +28,32 @@ def transparent_magenta(image: Image.Image) -> Image.Image:
     return rgba
 
 
+def recolor_echo(cell: Image.Image, row: int) -> Image.Image:
+    """Lleva el eco a menta (filas 1-2) o cobre (fila 3) sin perder el tramado."""
+    pixels = cell.load()
+    target_hue = .47 if row < 2 else .06
+    for y in range(cell.height):
+        for x in range(cell.width):
+            r, g, b, a = pixels[x, y]
+            if not a:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s < .18:
+                continue
+            if .10 <= h <= .98:
+                # Cian, azul, violeta y magenta: todos son senal, no decoracion.
+                nr, ng, nb = colorsys.hsv_to_rgb(target_hue, min(s, .52), min(v, .90))
+            else:
+                # Coral del fogonazo: se conserva, solo se apaga.
+                nr, ng, nb = colorsys.hsv_to_rgb(h, min(s, .62), min(v, .94))
+            pixels[x, y] = (round(nr * 255), round(ng * 255), round(nb * 255), a)
+    return cell
+
+
 def normalize_cell(source: Image.Image, box: tuple[int, int, int, int], *,
                    inset: int = 0, crop_top: float = 0, crop_bottom: float = 0,
-                   output_size: int = 128, dark_scene: str | None = None) -> Image.Image:
+                   output_size: int = 128, dark_scene: str | None = None,
+                   fixed: bool = False, echo_row: int | None = None) -> Image.Image:
     x0, y0, x1, y1 = box
     cell = source.crop((x0 + inset, y0 + inset, x1 - inset, y1 - inset))
     w, h = cell.size
@@ -42,6 +66,12 @@ def normalize_cell(source: Image.Image, box: tuple[int, int, int, int], *,
         # escena de la celda antes de extraer el cuerpo abatido.
         cell = cell.crop((0, round(cell.height * .34), cell.width, cell.height))
     cell = transparent_magenta(cell)
+    if echo_row is not None:
+        cell = recolor_echo(cell, echo_row)
+    if fixed:
+        # Los ecos conservan su posicion y su escala entre poses; el cuadro de
+        # disolucion debe quedar pequeno, no estirarse hasta el borde.
+        return cell.resize((output_size, output_size), Image.Resampling.NEAREST)
     if dark_scene:
         # The last two LEVIATÁN poses were rendered on dark scenery instead of magenta.
         # Keep the blue, teal, copper and bone palette, then grow it by one pixel to retain
@@ -108,7 +138,9 @@ def normalize_cell(source: Image.Image, box: tuple[int, int, int, int], *,
 
 def save_grid(source_name: str, output_name: str, cols: int, rows: int,
               inset: int = 0, crop_top: float = 0, crop_bottom: float = 0,
-              output_size: int = 128, dark_cells: set[tuple[int, int]] | None = None) -> list[str]:
+              output_size: int = 128, dark_cells: set[tuple[int, int]] | None = None,
+              fixed: bool = False, echo_rows: bool = False,
+              rotate_rows: dict[int, int] | None = None) -> list[str]:
     # Conserva el alfa de las hojas PNG ya recortadas. Convertir a RGB aquí
     # rellena sus píxeles transparentes con negro y convierte a los modelos,
     # especialmente VIGÍA, en cuadrados opacos dentro del atlas final.
@@ -123,7 +155,10 @@ def save_grid(source_name: str, output_name: str, cols: int, rows: int,
             frame = normalize_cell(source, (x0, y0, x1, y1), inset=inset,
                                    crop_top=crop_top, crop_bottom=crop_bottom,
                                    output_size=output_size,
+                                   fixed=fixed, echo_row=(row if echo_rows else None),
                                    dark_scene=("neutral-scene" if (row, col) == (3, 2) else "purple-scene" if (row, col) == (3, 3) else None) if dark_cells else None)
+            if rotate_rows and row in rotate_rows:
+                frame = frame.rotate(rotate_rows[row], expand=False)
             name = f"{output_name}-r{row + 1}c{col + 1}.png"
             frame.save(FRAMES / name, optimize=True)
             names.append(name)
@@ -135,8 +170,11 @@ set_specs: dict[str, tuple[list[str], int, int, int]] = {}
 
 # The common and resistant atlases are four rows of four animation poses.
 set_specs["common"] = (save_grid("enemigos_comunes_atlas.png", "common", 4, 4, output_size=128), 4, 4, 128)
-set_specs["resistant"] = (save_grid("enemigos_resistentes_variados_atlas.png", "resistant", 4, 4,
-                                      crop_top=.095, crop_bottom=.035, output_size=128), 4, 4, 128)
+set_specs["resistant"] = (save_grid("resistant_atlas_v2.png", "resistant", 4, 4,
+                                      output_size=128, rotate_rows={2: 180}), 4, 4, 128)
+# Ecos: 4 poses por fila (deriva, salva, ruido, disolucion) y una fila por eco.
+set_specs["echoes"] = (save_grid("ecos_atlas.png", "echoes", 4, 3,
+                                  output_size=160, fixed=True, echo_rows=True), 4, 3, 160)
 # Five rows in the special-enemy sheet; headings/captions occupy the top and bottom edges.
 set_specs["special"] = (save_grid("enemigos_especiales_desbloqueables_atlas.png", "special", 4, 5,
                                    inset=5, crop_top=.105, crop_bottom=.18, output_size=128), 4, 5, 128)
@@ -146,13 +184,11 @@ set_specs["combat"] = (save_grid("disparos_impactos_objetos_atlas.png", "combat"
 
 boss_sources = {
     "colmena": ("colmena_atlas.png", .0, .205, 3),
-    "taladro": ("taladro_atlas_v2.png", .0, .0, 3),
+    "taladro": ("taladro_atlas_v3.png", .0, .0, 3),
     "espiral": ("espiral_atlas.png", .0, .205, 3),
     "carronero": ("carronero_atlas.png", .0, .205, 3),
-    # GEMINIS: hoja 16:9 con rotulos por fila; el recorte superior elimina el texto.
-    "geminis": ("geminis_atlas.jpg", .156, .0, 0),
-    # FORJA: rotulos y bandas negras arriba de cada celda; inset quita el separador negro.
-    "forja": ("forja_atlas.jpg", .188, .0, 3),
+    "geminis": ("geminis_atlas_v2.png", .0, .0, 3),
+    "forja": ("forja_atlas_v2.png", .0, .0, 3),
     "cancerbero": ("cancerbero_atlas.png", .0, .0, 3),
     # ORACULO: la hoja trae una rejilla oscura de 2 px en los bordes de celda.
     "oraculo": ("oraculo_atlas_v2.png", .0, .0, 4),

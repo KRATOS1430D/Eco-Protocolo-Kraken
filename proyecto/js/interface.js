@@ -34,6 +34,7 @@
     'boss-oraculo': 'assets/sprites/atlases/boss-oraculo.png',
     'boss-geminis': 'assets/sprites/atlases/boss-geminis.png',
     'boss-forja': 'assets/sprites/atlases/boss-forja.png',
+    echoes: 'assets/sprites/atlases/echoes.png',
     ships: 'assets/sprites/atlases/ships.png',
   };
   Object.entries(SPRITE_FILES).forEach(([key, path]) => {
@@ -361,6 +362,7 @@
   };
   const BOSS_ATLAS_KEYS = { 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 6: 'boss-geminis', 7: 'boss-forja', 8: 'boss-cancerbero', 9: 'boss-oraculo', 10: 'boss-leviatan' };
   const SHIP_ATLAS_INDEX = { vega: 0, titan: 1, specter: 2, aurora: 3, quasar: 4, nova: 5 };
+  const ECHO_ATLAS_ROWS = { drift: 0, volley: 1, 'last-signal': 2 };
 
   function drawBossAtlasFrame(boss, c, radius) {
     const key = BOSS_ATLAS_KEYS[boss.def.id];
@@ -1431,6 +1433,14 @@
       } else {
         const record = NK.ECHO_RECORDS.find((entry) => entry.key === key);
         if (!record) return;
+        const echoRow = ECHO_ATLAS_ROWS[record.key];
+        const echoAtlas = SPRITE_ATLASES.echoes;
+        if (echoAtlas && echoAtlas.complete && echoRow !== undefined) {
+          const echoAlpha = pose === 3 ? .3 + .18 * (1 + Math.sin(t * 6)) : .9;
+          c.save(); c.globalAlpha = echoAlpha;
+          if (drawAtlasCell(c, echoAtlas, 4, 3, pose, echoRow, 4, 0, 64, 64, null)) { c.restore(); return; }
+          c.restore();
+        }
         const alpha = pose === 3 ? .2 + .42 * (1 + Math.sin(t * 6)) : .62;
         c.save(); c.translate(36 + Math.sin(t * 1.4) * 2, 30 + Math.sin(t * 2.2) * 2); c.globalAlpha = alpha;
         c.fillStyle = record.key === 'last-signal' ? '#d19a62' : '#78d8c2';
