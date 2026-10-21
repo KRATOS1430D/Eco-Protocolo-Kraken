@@ -203,6 +203,12 @@ html,body{background:#080d1a;color:var(--text)}
 .organ-power-row{margin:0;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px}
 .organ-power-row>div{grid-column:1/-1}.organ-power-row h3{font-size:9px}.organ-power-row p{font-size:8px}.organ-power-row .module-cost{font-size:7px}.organ-power-row .status-label{font-size:6px}
 @media(max-width:700px){.organic-power-list{grid-template-columns:1fr;max-height:32vh}}
+.onboarding-hint{position:fixed;z-index:6;left:50%;bottom:112px;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;max-width:min(460px,86vw);padding:9px 14px;border:1px solid rgba(120,216,194,.32);border-radius:10px;background:rgba(8,13,26,.42);backdrop-filter:blur(3px);color:var(--text);font:11px/1.35 var(--mono);letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease}
+.onboarding-hint.show{opacity:1;transform:translate(-50%,0)}
+.onboarding-hint[hidden]{display:none}
+.onboarding-hint b{flex:0 0 auto;padding:3px 6px;border:1px solid rgba(120,216,194,.4);border-radius:5px;background:rgba(120,216,194,.12);color:var(--cyan);font-size:10px;letter-spacing:.06em;white-space:nowrap}
+.onboarding-hint span{color:#e8e2d2}
+@media(max-width:700px){.onboarding-hint{bottom:144px;font-size:10px;padding:8px 11px;gap:8px}.onboarding-hint b{font-size:9px}}
 
 
 </style>
@@ -252,6 +258,7 @@ html,body{background:#080d1a;color:var(--text)}
   <button class="pause-button" id="pause-button" type="button" aria-label="Pausar partida" hidden>II</button>
   <button class="dodge-button" id="dodge-button" type="button" aria-label="Descarga de presion disponible" hidden><span>EVADIR</span><small>ESPACIO x2</small></button>
   <div class="touch-hint" id="touch-hint" hidden>Arrastra para moverte - toca para disparar</div>
+  <div class="onboarding-hint" id="onboarding-hint" hidden aria-live="polite"><b id="onboarding-hint-key"></b><span id="onboarding-hint-text"></span></div>
 
   <script>
 /* ============================================================
@@ -4815,6 +4822,78 @@ html,body{background:#080d1a;color:var(--text)}
   let scoreAnimFrame = 0;
   let scoreShown = 0;
 
+  // Primer descenso: los controles aparecen en contexto, una sola vez.
+  const onboardingHint = byId('onboarding-hint');
+  const onboardingKey = byId('onboarding-hint-key');
+  const onboardingText = byId('onboarding-hint-text');
+  const onboarding = { active: false, step: 0, current: 0, hideAt: 0, token: 0 };
+  const touchUI = () => 'ontouchstart' in window || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  function hideOnboardingHint() {
+    if (!onboardingHint) return;
+    onboarding.hideAt = 0;
+    onboarding.current = 0;
+    onboardingHint.classList.remove('show');
+    const token = ++onboarding.token;
+    setTimeout(() => { if (token === onboarding.token) onboardingHint.hidden = true; }, 260);
+  }
+
+  function beginOnboarding() {
+    if (onboardingHint) {
+      onboardingHint.classList.remove('show');
+      onboardingHint.hidden = true;
+    }
+    onboarding.active = !NK.save.data.settings.onboardingSeen;
+    onboarding.step = 0;
+    onboarding.current = 0;
+    onboarding.hideAt = 0;
+    if (onboarding.active) NK.save.saveSetting('onboardingSeen', true);
+  }
+
+  function showOnboardingHint(key, text, duration) {
+    if (!onboardingHint) return;
+    onboardingKey.textContent = key;
+    onboardingText.textContent = text;
+    onboardingHint.hidden = false;
+    const token = ++onboarding.token;
+    requestAnimationFrame(() => { if (token === onboarding.token) onboardingHint.classList.add('show'); });
+    onboarding.current = token;
+    onboarding.hideAt = performance.now() + (duration || 5600);
+  }
+
+  function tickOnboarding() {
+    if (!onboarding.active) return;
+    if (state.mode !== 'playing') {
+      if (onboarding.current) {
+        if (onboarding.step > 0) onboarding.step -= 1;
+        hideOnboardingHint();
+      }
+      return;
+    }
+    const now = performance.now();
+    if (onboarding.current && now >= onboarding.hideAt) hideOnboardingHint();
+    if (onboarding.current) return;
+    const enemies = Array.isArray(state.enemies) ? state.enemies.length : 0;
+    const bossTell = state.boss && state.boss.tellTimer > 0;
+    const touch = touchUI();
+    if (onboarding.step === 0 && state.time > 1.1) {
+      onboarding.step = 1;
+      showOnboardingHint(touch ? 'ARRASTRA' : 'WASD / FLECHAS', 'MUEVETE');
+    } else if (onboarding.step === 1 && (enemies > 0 || state.time > 3.5)) {
+      onboarding.step = 2;
+      showOnboardingHint(touch ? 'TOCA' : 'ESPACIO / Z', 'DISPARA');
+    } else if (onboarding.step === 2 && (state.time > 11 || enemies >= 3)) {
+      onboarding.step = 3;
+      showOnboardingHint(touch ? 'EVADIR' : 'DOBLE ESPACIO',
+        touch ? 'BOTON INFERIOR - TE HACE INTANGIBLE' : 'EVADE Y DESPEJA PROYECTILES');
+    } else if (onboarding.step === 3 && bossTell) {
+      onboarding.step = 4;
+      showOnboardingHint('AVISO', 'EL HUECO MENTA ES LA SALIDA', 5000);
+    } else if (onboarding.step === 4 && !bossTell) {
+      onboarding.active = false;
+    }
+  }
+
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const pad2 = (n) => String(n).padStart(2, '0');
   const format = (n) => NK.utils.formatNumber(n);
@@ -5790,6 +5869,7 @@ html,body{background:#080d1a;color:var(--text)}
 
   function drawFrame() {
     if (!state.ctx) return;
+    tickOnboarding();
     // Renderizar a resolucion completa del lienzo evita que las formas se fundan
     // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
     const pixelStep = 1;
@@ -6305,7 +6385,7 @@ html,body{background:#080d1a;color:var(--text)}
       ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la senal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
       ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presion: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
     ].map(([number, title, text, scene]) => '<article class="tutorial-card"><span class="tutorial-index">' + number + '</span><div class="tutorial-visual tutorial-visual-' + scene + '">' + scenes[scene] + '</div><div class="tutorial-copy"><h3>' + title + '</h3><p>' + text + '</p></div></article>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. Puedes volver a esta guia desde el menu cuando quieras.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. En tu primera incursion los controles aparecen en contexto, sobre la accion; esta guia queda como referencia.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
   }
 
   function tabsMarkup() {
@@ -6365,6 +6445,7 @@ html,body{background:#080d1a;color:var(--text)}
     landing.hidden = true;
     NK.audio.ensure();
     NK.director.startRun();
+    beginOnboarding();
     overlay.hidden = true;
     ui.showHUD(true);
     ui.updateHUD(); ui.updateThreat();

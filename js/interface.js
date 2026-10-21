@@ -53,6 +53,78 @@
   let scoreAnimFrame = 0;
   let scoreShown = 0;
 
+  // Primer descenso: los controles aparecen en contexto, una sola vez.
+  const onboardingHint = byId('onboarding-hint');
+  const onboardingKey = byId('onboarding-hint-key');
+  const onboardingText = byId('onboarding-hint-text');
+  const onboarding = { active: false, step: 0, current: 0, hideAt: 0, token: 0 };
+  const touchUI = () => 'ontouchstart' in window || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  function hideOnboardingHint() {
+    if (!onboardingHint) return;
+    onboarding.hideAt = 0;
+    onboarding.current = 0;
+    onboardingHint.classList.remove('show');
+    const token = ++onboarding.token;
+    setTimeout(() => { if (token === onboarding.token) onboardingHint.hidden = true; }, 260);
+  }
+
+  function beginOnboarding() {
+    if (onboardingHint) {
+      onboardingHint.classList.remove('show');
+      onboardingHint.hidden = true;
+    }
+    onboarding.active = !NK.save.data.settings.onboardingSeen;
+    onboarding.step = 0;
+    onboarding.current = 0;
+    onboarding.hideAt = 0;
+    if (onboarding.active) NK.save.saveSetting('onboardingSeen', true);
+  }
+
+  function showOnboardingHint(key, text, duration) {
+    if (!onboardingHint) return;
+    onboardingKey.textContent = key;
+    onboardingText.textContent = text;
+    onboardingHint.hidden = false;
+    const token = ++onboarding.token;
+    requestAnimationFrame(() => { if (token === onboarding.token) onboardingHint.classList.add('show'); });
+    onboarding.current = token;
+    onboarding.hideAt = performance.now() + (duration || 5600);
+  }
+
+  function tickOnboarding() {
+    if (!onboarding.active) return;
+    if (state.mode !== 'playing') {
+      if (onboarding.current) {
+        if (onboarding.step > 0) onboarding.step -= 1;
+        hideOnboardingHint();
+      }
+      return;
+    }
+    const now = performance.now();
+    if (onboarding.current && now >= onboarding.hideAt) hideOnboardingHint();
+    if (onboarding.current) return;
+    const enemies = Array.isArray(state.enemies) ? state.enemies.length : 0;
+    const bossTell = state.boss && state.boss.tellTimer > 0;
+    const touch = touchUI();
+    if (onboarding.step === 0 && state.time > 1.1) {
+      onboarding.step = 1;
+      showOnboardingHint(touch ? 'ARRASTRA' : 'WASD / FLECHAS', 'MUEVETE');
+    } else if (onboarding.step === 1 && (enemies > 0 || state.time > 3.5)) {
+      onboarding.step = 2;
+      showOnboardingHint(touch ? 'TOCA' : 'ESPACIO / Z', 'DISPARA');
+    } else if (onboarding.step === 2 && (state.time > 11 || enemies >= 3)) {
+      onboarding.step = 3;
+      showOnboardingHint(touch ? 'EVADIR' : 'DOBLE ESPACIO',
+        touch ? 'BOTON INFERIOR - TE HACE INTANGIBLE' : 'EVADE Y DESPEJA PROYECTILES');
+    } else if (onboarding.step === 3 && bossTell) {
+      onboarding.step = 4;
+      showOnboardingHint('AVISO', 'EL HUECO MENTA ES LA SALIDA', 5000);
+    } else if (onboarding.step === 4 && !bossTell) {
+      onboarding.active = false;
+    }
+  }
+
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const pad2 = (n) => String(n).padStart(2, '0');
   const format = (n) => NK.utils.formatNumber(n);
@@ -1028,6 +1100,7 @@
 
   function drawFrame() {
     if (!state.ctx) return;
+    tickOnboarding();
     // Renderizar a resolucion completa del lienzo evita que las formas se fundan
     // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
     const pixelStep = 1;
@@ -1543,7 +1616,7 @@
       ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la senal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
       ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presion: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
     ].map(([number, title, text, scene]) => '<article class="tutorial-card"><span class="tutorial-index">' + number + '</span><div class="tutorial-visual tutorial-visual-' + scene + '">' + scenes[scene] + '</div><div class="tutorial-copy"><h3>' + title + '</h3><p>' + text + '</p></div></article>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. Puedes volver a esta guia desde el menu cuando quieras.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. En tu primera incursion los controles aparecen en contexto, sobre la accion; esta guia queda como referencia.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
   }
 
   function tabsMarkup() {
@@ -1603,6 +1676,7 @@
     landing.hidden = true;
     NK.audio.ensure();
     NK.director.startRun();
+    beginOnboarding();
     overlay.hidden = true;
     ui.showHUD(true);
     ui.updateHUD(); ui.updateThreat();
