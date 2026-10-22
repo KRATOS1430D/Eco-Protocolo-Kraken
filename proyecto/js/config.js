@@ -248,6 +248,19 @@
      La velocidad de desplazamiento baja un 20 % y el alcance crece con la fase:
      en la primera fase el organo no se sale del centro (sus patrones se leen),
      en la ultima barre la camara entera. Ningun organo empieza en una esquina. */
+  /* CALIBRACION DEL DANMAKU.
+     Medido con tools/calibracion.js (la ocupacion de pantalla, no la vida):
+       - el anillo nacia en un punto: 16 balas en la misma celda, una pared;
+       - el abanico cerraba el corredor del piloto a 704 px;
+       - el perseguidor mantenia la presion 4,2 s seguidos.
+     Estos tres topes devuelven la curva a su sitio sin tocar el diseno. */
+  NK.DANMAKU = {
+    ringRadius: 42,   // el anillo nace abierto: se lee como anillo desde el primer frame
+    fanAim: 0.26,     // el abanico conserva su anchura y deja corredor
+    homingTime: 0.72, // el perseguidor suelta antes y se vuelve legible
+    homingCount: 0.8, // y sale con menos armas: la presion se sostiene menos
+  };
+
   NK.BOSS_MOVEMENT = {
     speed: 0.8,
     reachByPhase: [0.46, 0.74, 1],

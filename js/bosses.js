@@ -537,13 +537,19 @@
     const speed = bulletSpeed(spec.speed || 180);
     const offset = boss.t * 0.7;
     const gapAngle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    // El anillo nace con radio: si todas las balas salen del mismo punto forman
+    // una pared de una celda. Abiertas, el patron se lee desde el primer frame.
+    const ringRadius = (NK.DANMAKU && NK.DANMAKU.ringRadius ? NK.DANMAKU.ringRadius : 42) * boss.scale;
     for (let i = 0; i < count; i++) {
       const a = offset + (i / count) * Math.PI * 2;
       let gap = a - gapAngle;
       while (gap > Math.PI) gap -= Math.PI * 2;
       while (gap < -Math.PI) gap += Math.PI * 2;
       if (Math.abs(gap) < .34) continue;
-      addBullet(boss.x, boss.y + 10 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 6);
+      addBullet(
+        boss.x + Math.cos(a) * ringRadius,
+        boss.y + 10 * boss.scale + Math.sin(a) * ringRadius,
+        Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 6);
     }
     NK.entities.burst(boss.x, boss.y + 10, 7, boss.def.palette.accent, 140, 2, 0.35);
     A.sfxEnemyShoot();
@@ -582,7 +588,10 @@
   function fireHoming(spec) {
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 210);
-    const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8) ? Math.max(1, spec.count - 1) : spec.count;
+    const homingCount = NK.DANMAKU && NK.DANMAKU.homingCount ? NK.DANMAKU.homingCount : 1;
+    const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8)
+      ? Math.max(1, spec.count - 1)
+      : Math.max(1, Math.round((spec.count || 4) * homingCount));
     for (let i = 0; i < count; i++) {
       const side = (i % 2 === 0 ? -1 : 1);
       addBullet(
@@ -594,7 +603,7 @@
         6
       );
       const b = state.enemyBullets[state.enemyBullets.length - 1];
-      b.homing = spec.homing || 3.2;
+      b.homing = (spec.homing || 3.2) * (NK.DANMAKU && NK.DANMAKU.homingTime ? NK.DANMAKU.homingTime : 1);
       b.vx = side * 55;
       b.vy = speed;
     }
@@ -660,7 +669,7 @@
       if (slot < gap || slot >= count - gap) continue;
       const t = slot / (count - 1);
       const x = 20 + t * (state.W - 40);
-      const a = Math.atan2(state.player.y - boss.y, state.player.x - x) * .35 + Math.PI / 2;
+      const a = Math.atan2(state.player.y - boss.y, state.player.x - x) * (NK.DANMAKU && NK.DANMAKU.fanAim != null ? NK.DANMAKU.fanAim : .35) + Math.PI / 2;
       addBullet(x, boss.y + 10 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5);
     }
     boss.fanStep = (boss.fanStep || 0) + shift;
