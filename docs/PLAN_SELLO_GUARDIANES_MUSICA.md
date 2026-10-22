@@ -339,3 +339,75 @@ a los dos minutos. El motor de musica gana tres parametros:
 - `phraseShift`: cada frase se desplaza un grado, asi que la melodia se mueve.
 
 Los tres se aplicaron a los cuatro temas base y a los diez temas de jefe.
+
+---
+
+## T9 - Seccion de danmaku: LOS RECITADOS
+
+Propuesta del jugador: una seccion de bullet hell muy dificil, inspirada en Touhou.
+Se combina con el SELLO, porque en Touhou una spell card ya es exactamente eso:
+un patron fijo, con nombre, con reloj, y superado sin recibir un impacto.
+
+### Traduccion al lore
+
+Touhou llama *spell card* a un patron con nombre y limite de tiempo. En KRAKEN un
+organo puede **recitar**: ejecutar su patron hasta el final. El jugador no ataca:
+escucha el recitado y tiene que sobrevivirlo.
+
+- Cada recitado tiene **nombre** (el del organo y el de su patron), **duracion** y
+  **recompensa**.
+- Terminar el recitado sin que te toque un solo proyectil da la **recompensa
+  completa**: `RECITADO LIMPIO`. Con impactos, la recompensa es menor.
+- Entre recitados hay un **descanso corto** (6 s) con una reparacion (1 escudo).
+  Reparar cuesta el limpio del siguiente recitado: esa es la tension.
+- El ultimo recitado es el **CIERRE** del LEVIATAN.
+
+### El graze: la firma de Touhou
+
+Volar cerca de un proyectil sin que te toque es la habilidad que mas puntos da.
+Se anade un contador de **graze**:
+
+- Un proyectil que pasa a menos de 16 px sin golpearte suma 1 de graze.
+- El graze sube el **multiplicador de puntos** (x1,1 por cada 20, tope x2,5).
+- Cada 60 de graze carga una **PURGA**: limpiar la pantalla de proyectiles. Se
+  dispara sola al llegar a 200, o el jugador la activa antes con la tecla de
+  evasion (la descarga de presion ya existente, con un uso extra).
+- El graze tambien alimenta la **relectura**: si pasas muy cerca del proyectil que
+  va a matarte, KRAKEN lo apunta a ti con mas precision en el siguiente patron.
+
+Es la mecanica que convierte "esquivar" en "jugar": en un recitado, el graze es la
+forma de ganar puntos sin exponerse.
+
+### Los recitados (contenido inicial)
+
+| # | Nombre | Patron | Duracion |
+|---|---|---|---|
+| 1 | LECTURA DEL OJO | 7 lineas de calibracion, 3 disparan | 30 s |
+| 2 | VOZ DE LA COLMENA | panal de quistes + senal de celdas | 35 s |
+| 3 | EL NUDO | espiral de fondo + nudo inverso | 40 s |
+| 4 | CORONA DE FORJA | placas + haz que barre | 40 s |
+| 5 | RASTRO | abanico + 6 misiles | 40 s |
+| 6 | OJO QUE CALCULA | 7 lineas predictivas + lectura | 45 s |
+| 7 | RED Y LENTE | red + enjambre + ventana de camara | 45 s |
+| 8 | CIERRE | tentaculos + carriles + escoria | 60 s |
+
+Los ocho usan el motor que ya existe (calibracion, espiral, senal, abanico, haz que
+barre, placas, tentaculos). No hace falta arte nuevo: son los organos reciting.
+
+### Como encaja con el SELLO
+
+- **El SELLO** es la regla: un impacto rompe el sello y la incursion acaba.
+- **La seccion de recitados** es donde esa regla brilla: cada recitado tiene su
+  recompensa maxima y el "limpio" es el objetivo.
+- En la campana normal, el SELLO sigue siendo un modificador opcional.
+- En los recitados, el SEALED es el modo recomendado: sin impactos, la recompensa
+  es la de los diez recitados limpios.
+
+### Donde se accede
+
+Opcion nueva en el menu: **CAMARA DE RECITADOS**. No toca la campana ni sus
+records. Su propio marcador.
+
+**Criterio de salida:** un recitado se puede aprender y superar sin recibir un
+impacto en el segundo intento, y el graze marca la diferencia entre sobrevivir y
+jugar bien.
