@@ -1,0 +1,36 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\ANDRES ESTEBAN\\AppData\\Local\\Programs\\nodejs\\npx.cmd",
+          "-y",
+          "@playwright/mcp@latest"
+        ],
+        "arguments": [
+          "--caps",
+          "vision"
+        ]
+      },
+      "memory": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\ANDRES ESTEBAN\\AppData\\Local\\Programs\\nodejs\\npx.cmd",
+          "-y",
+          "@modelcontextprotocol/server-memory"
+        ],
+        "environment": {
+          "MEMORY_FILE_PATH": "C:\\Users\\ANDRES ESTEBAN\\OneDrive\\Escritorio\\PRUEBAS HERMES\\navecita\\Navecitas_Protocolo_Kraken - copia\\.opencode\\memory.jsonl"
+        }
+      },
+      "fetch": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\ANDRES ESTEBAN\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\mcp-server-fetch.exe"
+        ]
+      }
+    }
+  }
+}

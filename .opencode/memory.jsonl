@@ -1,0 +1,55 @@
+{"type":"entity","name":"KRAKEN","entityType":"antagonista","observations":["Organismo que gobierna la QUINTA_CAMARA y sella los Nodos para que el agua no se recupere.","Memoriza como muere el piloto: cada organo repite el patron que lo mato (KRAKEN RELEE).","Su defensa es un protocolo: CONTENCION, CERCO y PROTOCOLO CERO son tres formas de entrada."]}
+{"type":"entity","name":"ECO","entityType":"aliado","observations":["Impresion del piloto que KRAKEN imprimio y que ahora sirve de senal de rescate.","Imprime pulsos que cambian los patrones del organo al que se enfrenta.","El rescate opcional cuesta 160 de chatarra y queda excluido en PROTOCOLO CERO."]}
+{"type":"entity","name":"QUINTA_CAMARA","entityType":"lugar","observations":["Camara submarina con diez Nodos, cada uno un organo de defensa.","El mundo es 1,5 veces mas ancho que la pantalla: la camara horizontal lo recorre.","El alto del mundo es el alto de la vista: el encuadre vertical no cambia."]}
+{"type":"entity","name":"SELLO","entityType":"mecanica","observations":["Un impacto rompe el sello y cierra la incursion; anula la reapertura de Cero.","A cambio: puntos x2, corredor de 135 px, avisos +0,15 s y solo 3 patrones por jefe."]}
+{"type":"entity","name":"GRAZE","entityType":"mecanica","observations":["Rozar un proyectil sin que te toque suma puntos y multiplica la puntuacion.","Multiplicador x1,1 por cada 20 roces, tope x2,5.","Cada 60 roces da escudo o PURGA; cada 200 roces, PURGA total."]}
+{"type":"entity","name":"FOCO","entityType":"mecanica","observations":["Concentracion del piloto: se mantiene con Mayus o con el boton tactil.","La nave se mueve al 45 %, el graze cuenta el doble y el multiplicador sube a x1,3.","Cambia la musica a su propio tema y vuelve al anterior al soltar."]}
+{"type":"entity","name":"DESCARGAS","entityType":"mecanica","observations":["Cada Nodo recita un patron fijo al 50 % y al 25 % de vida, con nombre y aviso en cobre.","Los recitados son deterministas y aprendibles: no hay azar, hay aviso."]}
+{"type":"entity","name":"SENAL DE ORGANO","entityType":"mecanica","observations":["Marca varias opciones en el suelo y solo una es real; rota en cada descarga.","El aviso en cobre es la unica senal fiable del ataque."]}
+{"type":"entity","name":"VIGIA","entityType":"organo","observations":["Nodo 01. Sensor: casi silencio y una nota alta cada dos compases.","Modulo aim, 900 de vida, 1 fase. Recorrido sweep: barre la camara de lado a lado y se queda en el fondo.","Memoria: la senal insiste en llamarse rescate y KRAKEN la clasifica como contaminacion."]}
+{"type":"entity","name":"COLMENA","entityType":"organo","observations":["Nodo 02. Enjambre: dieciseisavas densas y la frase en canon.","Modulo drone, 1580 de vida, 2 fases. Recorrido drift: deriva por toda la camara y avanza hacia el piloto.","Memoria: no construye un ejercito, siembra una colonia que ya no controla."]}
+{"type":"entity","name":"TALADRO","entityType":"organo","observations":["Nodo 03. Excavacion: ostinato descendente y filtro que se cierra.","Modulo laser, 1900 de vida, 2 fases. Recorrido lane: trabaja por carriles, llega al borde, espera y cruza.","Memoria: lo que excava no lo encuentra; solo lo separa en partes."]}
+{"type":"entity","name":"ESPIRAL","entityType":"organo","observations":["Nodo 04. Geometria: la frase rota un grado en cada compas.","Modulo chain, 2240 de vida, 2 fases. Recorrido orbit: elipse de borde a borde que sale del fondo.","Memoria: la ruta mas corta no siempre es la linea recta."]}
+{"type":"entity","name":"CARRONERO","entityType":"organo","observations":["Nodo 05. Reciclaje: motivo entrecortado que el organo se devuelve.","Modulo magnet, 2580 de vida, 2 fases. Recorrido hunt: persigue al piloto por toda la camara y avanza.","Memoria: recoge lo que otros organos sueltan, incluido lo que te dropo a ti."]}
+{"type":"entity","name":"GEMINIS","entityType":"organo","observations":["Nodo 06. Doble: la misma frase dos veces, la segunda tres octavos tarde.","Modulo mirror, 3000 de vida, 2 fases. Recorrido split: cruza de lado a lado sin apartarse de su mitad.","Memoria: la mitad que te ensena es la que te mata."]}
+{"type":"entity","name":"FORJA","entityType":"organo","observations":["Nodo 07. Yunque: golpes en el tiempo fuerte, pedal grave, voz metalica.","Modulo overdrive, 3450 de vida, 2 fases, armadura 12 %. Recorrido anchor: marcha por puntos y se detiene a media camara.","Memoria: lo que se forja aqui no se usa: se archiva."]}
+{"type":"entity","name":"CANCERBERO","entityType":"organo","observations":["Nodo 08. Caza: el bajo sube y la frase persigue al oyente.","Modulo homing, 3800 de vida, 2 fases. Recorrido intercept: intercepta y recorre la camara entera.","Memoria: persigue la senal, no al piloto; si le quitas la senal, se queda."]}
+{"type":"entity","name":"ORACULO","entityType":"organo","observations":["Nodo 09. Prediccion: la frase suena un paso antes de que llegue.","Modulo slow, 4260 de vida, 2 fases. Recorrido predict: lee tu recorrido anterior y barre de extremo a extremo desde el fondo.","Memoria: solo anuncia lo que ya hiciste; nunca lo que haras."]}
+{"type":"entity","name":"LEVIATHAN","entityType":"organo","observations":["Nodo 10. Terminal: todo a la vez, drone grave y percusion continua.","Modulo singularity, 5660 de vida, 3 fases. Recorrido throb: respiracion de lado a lado que avanza sin aviso.","Memoria: el organo final no se defiende: te deja entrar para leerte."]}
+{"type":"entity","name":"CAMARA_VESTIGIAL","entityType":"guardian","observations":["Guardian del Nodo 05: archivo que respira, 1560 de vida, 3 patrones encadenados y doble vida.","Guarda dos memorias (una espiral de ESPIRAL y una lente de VIGIA) y solo abre una ventana a la vez.","Ataca para archivar, no para matar."]}
+{"type":"relation","from":"KRAKEN","to":"QUINTA_CAMARA","relationType":"gobierna"}
+{"type":"relation","from":"ECO","to":"KRAKEN","relationType":"imita_a"}
+{"type":"relation","from":"ECO","to":"QUINTA_CAMARA","relationType":"intenta_rescatar"}
+{"type":"relation","from":"VIGIA","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"COLMENA","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"TALADRO","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"ESPIRAL","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"CARRONERO","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"GEMINIS","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"FORJA","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"CANCERBERO","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"ORACULO","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"LEVIATHAN","to":"QUINTA_CAMARA","relationType":"defiende"}
+{"type":"relation","from":"VIGIA","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"COLMENA","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"TALADRO","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"ESPIRAL","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"CARRONERO","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"GEMINIS","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"FORJA","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"CANCERBERO","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"ORACULO","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"LEVIATHAN","to":"KRAKEN","relationType":"es_organo_de"}
+{"type":"relation","from":"VIGIA","to":"SENAL DE ORGANO","relationType":"usa"}
+{"type":"relation","from":"TALADRO","to":"SENAL DE ORGANO","relationType":"usa"}
+{"type":"relation","from":"ESPIRAL","to":"SENAL DE ORGANO","relationType":"usa"}
+{"type":"relation","from":"CANCERBERO","to":"SENAL DE ORGANO","relationType":"usa"}
+{"type":"relation","from":"COLMENA","to":"DESCARGAS","relationType":"usa"}
+{"type":"relation","from":"ESPIRAL","to":"DESCARGAS","relationType":"usa"}
+{"type":"relation","from":"LEVIATHAN","to":"DESCARGAS","relationType":"usa"}
+{"type":"relation","from":"SELLO","to":"KRAKEN","relationType":"es_mecanica_de"}
+{"type":"relation","from":"GRAZE","to":"ECO","relationType":"es_mecanica_de"}
+{"type":"relation","from":"FOCO","to":"ECO","relationType":"es_mecanica_de"}
+{"type":"relation","from":"CAMARA_VESTIGIAL","to":"ESPIRAL","relationType":"custodia_memoria_de"}
+{"type":"relation","from":"CAMARA_VESTIGIAL","to":"VIGIA","relationType":"custodia_memoria_de"}
+{"type":"relation","from":"CAMARA_VESTIGIAL","to":"QUINTA_CAMARA","relationType":"defiende"}
