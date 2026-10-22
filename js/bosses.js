@@ -263,7 +263,7 @@
       weakToastTimer: 0,
       signatureTimer: 2.6,
       signatureTell: 0,
-      signatureTargetX: state.player.x,
+      signatureTargetX: state.player ? state.player.x : state.W / 2,
       signatureName: BOSS_SIGNATURES[def.id].name,
       signatureColor: BOSS_SIGNATURES[def.id].color,
       aura: !!(tier && tier.aura),

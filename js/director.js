@@ -65,6 +65,10 @@
     state.camInit = false;
     state.recital = null;
     state.recitalPending = 0;
+    // La nave se crea antes que cualquier organo: los jefes y los recitados
+    // leen su posicion nada mas aparecer en escena.
+    NK.resetBuffs();
+    NK.entities.startPlayer();
     if (state.runMode === 'recitados') {
       state.recital = { index: 0, timer: 0, clean: true, total: 0, done: 0, cleanCount: 0 };
       startRecital(0);
@@ -125,8 +129,6 @@
     state.echoActor = null;
     state.uid = 1;
 
-    NK.resetBuffs();
-    NK.entities.startPlayer();
     const kit = save.consumeRunKit(state.diff.oneLife);
     if (kit) {
       state.buffs[kit.buff] = kit.duration;
@@ -654,6 +656,10 @@
 
   function playerDied() {
     if (state.mode !== 'playing') return;
+    // La concentracion se suelta con el piloto: la musica vuelve al abismo.
+    state.focus = false;
+    state.focusTouch = false;
+    if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
     saveEchoTrace();

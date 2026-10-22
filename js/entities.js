@@ -342,7 +342,7 @@
         vx: side * 95,
         vy: -480,
         r: 4.2,
-        damage: damageOverride || 2,
+        damage: damageOverride || 20,
         color: '#d19a62',
         glow: 'rgba(209,154,98,.75)',
         homing: true,
@@ -383,7 +383,7 @@
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         r: 2.6,
-        damage: 1,
+        damage: 10,
         color: '#78d8c2',
         glow: 'rgba(120,216,194,.72)',
         ally: true,
@@ -482,9 +482,9 @@
         for (const target of targets) {
           if (!target) continue;
           addArc(x, y, target.x, target.y, '#c8bda9');
-          if (target === state.boss) NK.bosses.damage(1);
-          else if (target === state.miniboss) damageMiniBoss(1);
-          else damageEnemy(target, 1);
+          if (target === state.boss) NK.bosses.damage(10);
+          else if (target === state.miniboss) damageMiniBoss(10);
+          else damageEnemy(target, 10);
           x = target.x; y = target.y;
         }
       }
@@ -497,7 +497,7 @@
         const target = nearestTarget(state.player.x, state.player.y);
         if (target) {
           if (target.kind === 'enemy') state.markedTargetUid = target.ref.uid;
-          state.bullets.push({ x: state.player.x, y: state.player.y - 7, vx: 0, vy: -390, r: 3.4, damage: 1, color: '#d1b878', homing: true, homingLife: 1.8 });
+          state.bullets.push({ x: state.player.x, y: state.player.y - 7, vx: 0, vy: -390, r: 3.4, damage: 10, color: '#d1b878', homing: true, homingLife: 1.8 });
         }
       }
     } else state.sentryTimer = 0;
@@ -518,7 +518,7 @@
           state.bullets.push({
             x: player.x, y: player.y - 8,
             vx: Math.cos(angle) * 120, vy: Math.sin(angle) * 570,
-            r: 2.8, damage: 1, color: '#78d8c2',
+            r: 2.8, damage: 10, color: '#78d8c2',
           });
         }
       }
@@ -1271,7 +1271,7 @@
           const darts = state.buffRanks.brood >= 2 ? 5 : 3;
           for (let n = 0; n < darts; n++) {
             const a = -Math.PI / 2 + (n - (darts - 1) / 2) * .18;
-            state.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 420, r: 3, damage: 1, color: '#a9b887', homing: true, homingLife: 1.5 });
+            state.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 420, r: 3, damage: 10, color: '#a9b887', homing: true, homingLife: 1.5 });
           }
           burst(e.x, e.y, 7, '#a9b887', 95, 1.8, .3);
         }
