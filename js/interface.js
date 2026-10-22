@@ -1107,9 +1107,9 @@
         c.restore();
       } else if (charging) {
         // Antes de la marca, la linea es solo una pista tenue.
-        c.globalAlpha = 0.13 + 0.11 * Math.abs(Math.sin(line.time * 10));
+        c.globalAlpha = 0.26 + 0.16 * Math.abs(Math.sin(line.time * 10));
         c.strokeStyle = '#e8e2d2';
-        c.lineWidth = line.willFire ? 2 : 1.5;
+        c.lineWidth = line.willFire ? 2.5 : 1.5;
         const t = (line.time % line.charge) / line.charge;
         const px = line.x + Math.cos(line.angle) * line.length * t;
         const py = line.y + Math.sin(line.angle) * line.length * t;
@@ -1129,7 +1129,7 @@
       // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
       const left = mark.warn - mark.t;
       const real = mark.real;
-      const imminent = real && left <= 0.18;
+      const imminent = real && left <= 0.45;
       c.save();
       c.globalAlpha = imminent ? .9 : .42;
       c.strokeStyle = imminent ? '#ad7150' : '#9ca9b4';
