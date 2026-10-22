@@ -1002,6 +1002,9 @@
     }
   }
 
+  // Ventana de reaccion antes de que dispare el laser de calibracion.
+  const CALIBRATION_MARK = 0.45;
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -1068,25 +1071,33 @@
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
       const progress = line.time / line.life;
-      // La linea que va a disparar se marca en cobre 0,18 s antes: ese es el
-      // instante de reaccion que el jugador tiene para moverse.
-      const marked = charging && line.willFire && (line.charge - line.time) <= 0.18;
+      // La linea real se separa del disparo: 0,45 s de ventana real. Antes
+      // eran 0,18 s, que es un aviso, no una decision.
+      const marked = charging && line.willFire && (line.charge - line.time) <= CALIBRATION_MARK;
       c.save();
       c.beginPath();
       c.moveTo(line.x, line.y);
       c.lineTo(line.endX, line.endY);
       if (firing) {
-        c.globalAlpha = 0.75;
+        c.globalAlpha = 0.82;
         c.strokeStyle = '#c66c68';
-        c.lineWidth = line.width;
+        c.lineWidth = line.width + 2;
       } else if (marked) {
-        c.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(line.time * 22));
+        // La real: cobre grueso, latiendo, con la franja interior marcada.
+        c.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(line.time * 20));
         c.strokeStyle = '#ad7150';
-        c.lineWidth = 5;
+        c.lineWidth = 6;
+        c.save();
+        c.translate(line.x, line.y);
+        c.rotate(Math.atan2(line.endY - line.y, line.endX - line.x));
+        c.fillStyle = 'rgba(173,113,80,.3)';
+        c.fillRect(0, -line.width * .5, Math.hypot(line.endX - line.x, line.endY - line.y), line.width);
+        c.restore();
       } else if (charging) {
-        c.globalAlpha = 0.22 + 0.30 * Math.abs(Math.sin(line.time * 12));
+        // Antes de la marca, la linea es solo una pista tenue.
+        c.globalAlpha = 0.13 + 0.11 * Math.abs(Math.sin(line.time * 10));
         c.strokeStyle = '#e8e2d2';
-        c.lineWidth = line.willFire ? 3 : 2;
+        c.lineWidth = line.willFire ? 2 : 1.5;
         const t = (line.time % line.charge) / line.charge;
         const px = line.x + Math.cos(line.angle) * line.length * t;
         const py = line.y + Math.sin(line.angle) * line.length * t;
@@ -1480,6 +1491,17 @@
       const st = state;
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+    const graze = byId('hud-graze');
+    if (graze) {
+      const count = st.graze || 0;
+      graze.textContent = 'GRAZE ' + count;
+      const mult = byId('hud-graze-mult');
+      if (mult) {
+        const value = Math.min(2.5, 1 + Math.floor(count / 20) * .1);
+        mult.textContent = 'x' + value.toFixed(1).replace('.', ',');
+        mult.style.color = count >= 60 ? '#78d8c2' : '#9ca9b4';
+      }
+    }
     const timer = byId('hud-timer');
     if (timer) {
       const total = Math.max(0, Math.floor(st.elapsed || 0));

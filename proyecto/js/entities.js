@@ -1744,6 +1744,40 @@
         continue;
       }
 
+      // GRAZE: pasar rozando un proyectil sin que te toque es la habilidad que
+      // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
+      if (state.mode === 'playing' && !b.grazed && state.player) {
+        const hitR = state.player.r + (b.r || 5);
+        const grazeR = hitR + 22;
+        const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
+        if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
+          b.grazed = true;
+          state.graze = (state.graze || 0) + 1;
+          state.grazeFlash = .25;
+          if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
+          NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
+          if (state.graze % 60 === 0) {
+            // Cada 60 roces: un escudo extra o la purga de pantalla.
+            if (state.player.shield < state.maxShield) {
+              state.player.shield += 1;
+              if (NK.ui) NK.ui.showToast('GRAZE - ESCUDO REFORJADO', 'loot');
+            } else {
+              state.purgeReady = true;
+              if (NK.ui) NK.ui.showToast('GRAZE - PURGA CARGADA', 'loot');
+            }
+          }
+          if (state.graze % 200 === 0) {
+            // La purga: la camara se limpia sola de proyectiles.
+            const cleared = state.enemyBullets.length;
+            state.enemyBullets.length = 0;
+            state.purgeReady = false;
+            state.flash = Math.max(state.flash, .5);
+            A.sfxEMP();
+            if (NK.ui) NK.ui.showToast('PURGA - ' + cleared + ' PROYECTILES BORRADOS', 'memory');
+          }
+        }
+      }
+
       if (state.invuln <= 0 && state.mode === 'playing') {
         if (state.buffs.nacre > 0 && state.nacreCharges > 0 && U.dist2(b.x, b.y, state.player.x, state.player.y) < (state.player.r + 28 + b.r) ** 2) {
           state.enemyBullets.splice(i, 1);

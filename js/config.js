@@ -521,16 +521,16 @@
   NK.FAREWELLS = {
     1: [
       { name: 'EL JUICIO', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .38, width: 18, spread: 1.2 },
+        { type: 'beam_calibration', lines: 6, shots: 3, charge: .8, active: .38, width: 18, spread: 1.2 },
         { type: 'ring', count: 22, speed: 205, tone: 1 },
-        { type: 'beam_calibration', lines: 9, shots: 5, charge: .7, active: .36, width: 16, spread: 1.5 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .7, active: .36, width: 16, spread: 1.5 },
         { type: 'aimed', count: 7, spread: .1, speed: 265, tone: 1 },
       ] },
       { name: 'LA SENTENCIA', at: .25, tell: 1.1, gap: .55, pattern: [
         { type: 'beam_calibration', lines: 9, shots: 6, charge: .7, active: .36, width: 16, spread: 1.6 },
         { type: 'ring', count: 26, speed: 215, tone: 2 },
         { type: 'signal', marks: 6, warn: .9, effect: 'eruption', count: 18, speed: 215, radius: 46 },
-        { type: 'beam_calibration', lines: 11, shots: 7, charge: .6, active: .34, width: 15, spread: 1.8 },
+        { type: 'beam_calibration', lines: 6, shots: 4, charge: .6, active: .34, width: 15, spread: 1.8 },
       ] },
     ],
     2: [
@@ -587,14 +587,14 @@
     ],
     6: [
       { name: 'LA CRUZ', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 8, shots: 5, charge: .8, active: .36, width: 18, spread: 1.4 },
+        { type: 'beam_calibration', lines: 6, shots: 4, charge: .8, active: .36, width: 18, spread: 1.4 },
         { type: 'aimed', count: 9, spread: .08, speed: 270, tone: 1 },
-        { type: 'beam_calibration', lines: 10, shots: 6, charge: .7, active: .34, width: 17, spread: 1.7 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .7, active: .34, width: 17, spread: 1.7 },
       ] },
       { name: 'UN SOLO NUCLEO', at: .25, tell: 1.1, gap: .55, pattern: [
         { type: 'beam_calibration', lines: 10, shots: 7, charge: .7, active: .34, width: 17, spread: 1.8 },
         { type: 'ring', count: 24, speed: 210, tone: 2 },
-        { type: 'beam_calibration', lines: 12, shots: 8, charge: .6, active: .32, width: 16, spread: 2 },
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .6, active: .32, width: 16, spread: 2 },
         { type: 'aimed', count: 12, spread: .07, speed: 280, tone: 1 },
       ] },
     ],
@@ -626,14 +626,14 @@
     ],
     9: [
       { name: 'LA RAMA', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 9, shots: 5, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
         { type: 'ring', count: 22, speed: 205, tone: 2 },
         { type: 'beam_calibration', lines: 11, shots: 6, charge: .7, active: .34, width: 17, spread: 1.8, predict: 1.2 },
       ] },
       { name: 'LO QUE VAS A SER', at: .25, tell: 1.1, gap: .5, pattern: [
         { type: 'beam_calibration', lines: 12, shots: 7, charge: .7, active: .34, width: 17, spread: 1.9, predict: 1.2 },
         { type: 'aimed', count: 13, spread: .07, speed: 280, tone: 1 },
-        { type: 'beam_calibration', lines: 14, shots: 8, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
         { type: 'ring', count: 28, speed: 220, tone: 2 },
       ] },
     ],
@@ -645,7 +645,7 @@
       ] },
       { name: 'LA CAMARA SE VACIA', at: .25, tell: 1.2, gap: .45, pattern: [
         { type: 'tentacle_close' },
-        { type: 'beam_calibration', lines: 12, shots: 8, charge: .7, active: .34, width: 17, spread: 2 },
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .7, active: .34, width: 17, spread: 2 },
         { type: 'tentacle_close' },
         { type: 'fan', count: 21, gap: 2, shift: 7, speed: 265, tone: 2 },
         { type: 'slag', count: 15 },
@@ -731,7 +731,7 @@
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 4, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
           { type: 'blink', delay: 5.2, interval: 12.0, charge: 0.8, count: 7, spread: 0.34, speed: 235, tone: 1 },
         ],
       ],
@@ -843,12 +843,12 @@
         [
           { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
           { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 200, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 3, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 270, tone: 1 },
           { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 200, arms: 2, step: 0.34, tone: 2 },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 3, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 5, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
         ],
       ],
     },
@@ -915,13 +915,13 @@
         [
           { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2, lectura: 0.5 },
           { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 212, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4, predict: 1.2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4, predict: 1.2 },
         ],
         [
           { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 205, arms: 2, step: 0.36, tone: 2 },
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1, lectura: 0.5 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 2, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
         ],
       ],
     },

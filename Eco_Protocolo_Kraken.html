@@ -243,7 +243,7 @@ html,body{background:#080d1a;color:var(--text)}
   <header class="hud" id="hud" hidden>
     <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
     <div class="hud-card hud-campaign"><div class="hud-campaign-top"><span id="hud-node">SECTOR 5 - NODO 01</span><span id="hud-difficulty">NORMAL</span></div><div class="threat-track"><i id="threat-fill"></i></div><div class="hud-campaign-bottom"><span>AMENAZA</span><span id="threat-label">0 / 50</span></div></div>
-    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div></div>
+    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div></div>
   </header>
 
   <div class="hud-corner">
@@ -813,16 +813,16 @@ html,body{background:#080d1a;color:var(--text)}
   NK.FAREWELLS = {
     1: [
       { name: 'EL JUICIO', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .38, width: 18, spread: 1.2 },
+        { type: 'beam_calibration', lines: 6, shots: 3, charge: .8, active: .38, width: 18, spread: 1.2 },
         { type: 'ring', count: 22, speed: 205, tone: 1 },
-        { type: 'beam_calibration', lines: 9, shots: 5, charge: .7, active: .36, width: 16, spread: 1.5 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .7, active: .36, width: 16, spread: 1.5 },
         { type: 'aimed', count: 7, spread: .1, speed: 265, tone: 1 },
       ] },
       { name: 'LA SENTENCIA', at: .25, tell: 1.1, gap: .55, pattern: [
         { type: 'beam_calibration', lines: 9, shots: 6, charge: .7, active: .36, width: 16, spread: 1.6 },
         { type: 'ring', count: 26, speed: 215, tone: 2 },
         { type: 'signal', marks: 6, warn: .9, effect: 'eruption', count: 18, speed: 215, radius: 46 },
-        { type: 'beam_calibration', lines: 11, shots: 7, charge: .6, active: .34, width: 15, spread: 1.8 },
+        { type: 'beam_calibration', lines: 6, shots: 4, charge: .6, active: .34, width: 15, spread: 1.8 },
       ] },
     ],
     2: [
@@ -879,14 +879,14 @@ html,body{background:#080d1a;color:var(--text)}
     ],
     6: [
       { name: 'LA CRUZ', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 8, shots: 5, charge: .8, active: .36, width: 18, spread: 1.4 },
+        { type: 'beam_calibration', lines: 6, shots: 4, charge: .8, active: .36, width: 18, spread: 1.4 },
         { type: 'aimed', count: 9, spread: .08, speed: 270, tone: 1 },
-        { type: 'beam_calibration', lines: 10, shots: 6, charge: .7, active: .34, width: 17, spread: 1.7 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .7, active: .34, width: 17, spread: 1.7 },
       ] },
       { name: 'UN SOLO NUCLEO', at: .25, tell: 1.1, gap: .55, pattern: [
         { type: 'beam_calibration', lines: 10, shots: 7, charge: .7, active: .34, width: 17, spread: 1.8 },
         { type: 'ring', count: 24, speed: 210, tone: 2 },
-        { type: 'beam_calibration', lines: 12, shots: 8, charge: .6, active: .32, width: 16, spread: 2 },
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .6, active: .32, width: 16, spread: 2 },
         { type: 'aimed', count: 12, spread: .07, speed: 280, tone: 1 },
       ] },
     ],
@@ -918,14 +918,14 @@ html,body{background:#080d1a;color:var(--text)}
     ],
     9: [
       { name: 'LA RAMA', at: .5, tell: 1.2, gap: .7, pattern: [
-        { type: 'beam_calibration', lines: 9, shots: 5, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
         { type: 'ring', count: 22, speed: 205, tone: 2 },
         { type: 'beam_calibration', lines: 11, shots: 6, charge: .7, active: .34, width: 17, spread: 1.8, predict: 1.2 },
       ] },
       { name: 'LO QUE VAS A SER', at: .25, tell: 1.1, gap: .5, pattern: [
         { type: 'beam_calibration', lines: 12, shots: 7, charge: .7, active: .34, width: 17, spread: 1.9, predict: 1.2 },
         { type: 'aimed', count: 13, spread: .07, speed: 280, tone: 1 },
-        { type: 'beam_calibration', lines: 14, shots: 8, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
         { type: 'ring', count: 28, speed: 220, tone: 2 },
       ] },
     ],
@@ -937,7 +937,7 @@ html,body{background:#080d1a;color:var(--text)}
       ] },
       { name: 'LA CAMARA SE VACIA', at: .25, tell: 1.2, gap: .45, pattern: [
         { type: 'tentacle_close' },
-        { type: 'beam_calibration', lines: 12, shots: 8, charge: .7, active: .34, width: 17, spread: 2 },
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .7, active: .34, width: 17, spread: 2 },
         { type: 'tentacle_close' },
         { type: 'fan', count: 21, gap: 2, shift: 7, speed: 265, tone: 2 },
         { type: 'slag', count: 15 },
@@ -1023,7 +1023,7 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
           { type: 'ring', delay: 2.6, interval: 3.4, count: 9, speed: 175, tone: 1 },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.5, lines: 4, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 },
           { type: 'blink', delay: 5.2, interval: 12.0, charge: 0.8, count: 7, spread: 0.34, speed: 235, tone: 1 },
         ],
       ],
@@ -1135,12 +1135,12 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
           { type: 'ring', delay: 2.4, interval: 3.3, count: 10, speed: 200, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 3, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 22, charge: 0.90, active: 0.40, spread: 0.95 },
         ],
         [
           { type: 'aimed', delay: 0.9, interval: 1.2, count: 2, spread: 0.08, speed: 270, tone: 1 },
           { type: 'spiral', delay: 1.8, interval: 0.26, rate: 0.52, speed: 200, arms: 2, step: 0.34, tone: 2 },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 3, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 5, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.5 },
         ],
       ],
     },
@@ -1207,13 +1207,13 @@ html,body{background:#080d1a;color:var(--text)}
         [
           { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2, lectura: 0.5 },
           { type: 'ring', delay: 2.4, interval: 3.4, count: 12, speed: 212, tone: 2 },
-          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 6, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4, predict: 1.2 },
+          { type: 'beam_calibration', delay: 3.5, interval: 8.0, lines: 5, shots: 2, width: 20, charge: 0.85, active: 0.40, spread: 1.05, rotate: 0.4, predict: 1.2 },
         ],
         [
           { type: 'spiral', delay: 1.4, interval: 0.22, rate: 0.46, speed: 205, arms: 2, step: 0.36, tone: 2 },
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1, lectura: 0.5 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
-          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 7, shots: 3, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
+          { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 2, width: 18, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
         ],
       ],
     },
@@ -2433,6 +2433,9 @@ html,body{background:#080d1a;color:var(--text)}
     broodKills: 0,
     synapseKills: 0,
     bossCadenceTimer: 0,
+    graze: 0,
+    grazeFlash: 0,
+    purgeReady: false,
     lastDamageSource: 'contacto',
     lastDamageDetail: null,
     dodgeHabit: 0,
@@ -4310,6 +4313,40 @@ html,body{background:#080d1a;color:var(--text)}
       if (b.x < -40 || b.x > state.W + 40 || b.y < -40 || b.y > state.H + 40) {
         state.enemyBullets.splice(i, 1);
         continue;
+      }
+
+      // GRAZE: pasar rozando un proyectil sin que te toque es la habilidad que
+      // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
+      if (state.mode === 'playing' && !b.grazed && state.player) {
+        const hitR = state.player.r + (b.r || 5);
+        const grazeR = hitR + 22;
+        const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
+        if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
+          b.grazed = true;
+          state.graze = (state.graze || 0) + 1;
+          state.grazeFlash = .25;
+          if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
+          NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
+          if (state.graze % 60 === 0) {
+            // Cada 60 roces: un escudo extra o la purga de pantalla.
+            if (state.player.shield < state.maxShield) {
+              state.player.shield += 1;
+              if (NK.ui) NK.ui.showToast('GRAZE - ESCUDO REFORJADO', 'loot');
+            } else {
+              state.purgeReady = true;
+              if (NK.ui) NK.ui.showToast('GRAZE - PURGA CARGADA', 'loot');
+            }
+          }
+          if (state.graze % 200 === 0) {
+            // La purga: la camara se limpia sola de proyectiles.
+            const cleared = state.enemyBullets.length;
+            state.enemyBullets.length = 0;
+            state.purgeReady = false;
+            state.flash = Math.max(state.flash, .5);
+            A.sfxEMP();
+            if (NK.ui) NK.ui.showToast('PURGA - ' + cleared + ' PROYECTILES BORRADOS', 'memory');
+          }
+        }
       }
 
       if (state.invuln <= 0 && state.mode === 'playing') {
@@ -6209,6 +6246,9 @@ html,body{background:#080d1a;color:var(--text)}
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.graze = 0;
+    state.grazeFlash = 0;
+    state.purgeReady = false;
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
     state.chainIndex = 0;
     state.chainTimer = state.runMode === 'descarga' ? 1.2 : 0;
@@ -6292,7 +6332,9 @@ html,body{background:#080d1a;color:var(--text)}
 
   function addScore(base, x, y, colorOverride) {
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
-    const amount = Math.round(base * state.diff.score * multiplier);
+    // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
+    const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');
@@ -7920,6 +7962,9 @@ html,body{background:#080d1a;color:var(--text)}
     }
   }
 
+  // Ventana de reaccion antes de que dispare el laser de calibracion.
+  const CALIBRATION_MARK = 0.45;
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -7986,25 +8031,33 @@ html,body{background:#080d1a;color:var(--text)}
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
       const progress = line.time / line.life;
-      // La linea que va a disparar se marca en cobre 0,18 s antes: ese es el
-      // instante de reaccion que el jugador tiene para moverse.
-      const marked = charging && line.willFire && (line.charge - line.time) <= 0.18;
+      // La linea real se separa del disparo: 0,45 s de ventana real. Antes
+      // eran 0,18 s, que es un aviso, no una decision.
+      const marked = charging && line.willFire && (line.charge - line.time) <= CALIBRATION_MARK;
       c.save();
       c.beginPath();
       c.moveTo(line.x, line.y);
       c.lineTo(line.endX, line.endY);
       if (firing) {
-        c.globalAlpha = 0.75;
+        c.globalAlpha = 0.82;
         c.strokeStyle = '#c66c68';
-        c.lineWidth = line.width;
+        c.lineWidth = line.width + 2;
       } else if (marked) {
-        c.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(line.time * 22));
+        // La real: cobre grueso, latiendo, con la franja interior marcada.
+        c.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(line.time * 20));
         c.strokeStyle = '#ad7150';
-        c.lineWidth = 5;
+        c.lineWidth = 6;
+        c.save();
+        c.translate(line.x, line.y);
+        c.rotate(Math.atan2(line.endY - line.y, line.endX - line.x));
+        c.fillStyle = 'rgba(173,113,80,.3)';
+        c.fillRect(0, -line.width * .5, Math.hypot(line.endX - line.x, line.endY - line.y), line.width);
+        c.restore();
       } else if (charging) {
-        c.globalAlpha = 0.22 + 0.30 * Math.abs(Math.sin(line.time * 12));
+        // Antes de la marca, la linea es solo una pista tenue.
+        c.globalAlpha = 0.13 + 0.11 * Math.abs(Math.sin(line.time * 10));
         c.strokeStyle = '#e8e2d2';
-        c.lineWidth = line.willFire ? 3 : 2;
+        c.lineWidth = line.willFire ? 2 : 1.5;
         const t = (line.time % line.charge) / line.charge;
         const px = line.x + Math.cos(line.angle) * line.length * t;
         const py = line.y + Math.sin(line.angle) * line.length * t;
@@ -8398,6 +8451,17 @@ html,body{background:#080d1a;color:var(--text)}
       const st = state;
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+    const graze = byId('hud-graze');
+    if (graze) {
+      const count = st.graze || 0;
+      graze.textContent = 'GRAZE ' + count;
+      const mult = byId('hud-graze-mult');
+      if (mult) {
+        const value = Math.min(2.5, 1 + Math.floor(count / 20) * .1);
+        mult.textContent = 'x' + value.toFixed(1).replace('.', ',');
+        mult.style.color = count >= 60 ? '#78d8c2' : '#9ca9b4';
+      }
+    }
     const timer = byId('hud-timer');
     if (timer) {
       const total = Math.max(0, Math.floor(st.elapsed || 0));

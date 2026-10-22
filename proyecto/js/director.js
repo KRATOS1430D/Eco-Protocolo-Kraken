@@ -59,6 +59,9 @@
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.graze = 0;
+    state.grazeFlash = 0;
+    state.purgeReady = false;
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
     state.chainIndex = 0;
     state.chainTimer = state.runMode === 'descarga' ? 1.2 : 0;
@@ -142,7 +145,9 @@
 
   function addScore(base, x, y, colorOverride) {
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
-    const amount = Math.round(base * state.diff.score * multiplier);
+    // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
+    const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');
