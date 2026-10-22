@@ -222,6 +222,8 @@
       aura: !!(tier && tier.aura),
       habitTimer: 5,
       habitShot: false,
+      calibCycle: 0,
+      habitCount: 0,
       curveClosed: 0,
       pendingMissiles: null,
       blinkSpec: null,
@@ -693,7 +695,7 @@
     const cycles = NK.CALIBRATION_CYCLES[boss.def.id];
     let fireIndices;
     if (cycles && cycles.length) {
-      const cycle = cycles[boss.calibCycle % cycles.length];
+      const cycle = cycles[(boss.calibCycle || 0) % cycles.length];
       boss.calibCycle = (boss.calibCycle || 0) + 1;
       fireIndices = new Set(cycle.filter((index) => index < count));
       if (!fireIndices.size) fireIndices.add(0);
@@ -1011,14 +1013,7 @@
 
     // Habito leido: la camara prepara un disparo desviado hacia el lado por el
     // que el piloto suele esquivar. Solo cuando el habito esta establecido.
-    // El habito se lee en un ataque fijo de cada tres: el momento es
-    // aprendible, el lado es el que el piloto ya ha revelado.
-    boss.habitCount = (boss.habitCount || 0) + 1;
-    if (boss.habitCount % 3 === 0) {
-      if (state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
-        boss.habitShot = true;
-      }
-    }
+
 
     // Canal continuo: la espiral de fondo no consume el aviso de los ataques
     // discretos. Emite por su cuenta y no desplaza a los demas patrones.
@@ -1106,6 +1101,13 @@
         boss.tellDuration = boss.tellTimer - .07;
         boss.tellType = spec.type;
         boss.attackGap = BOSS_MIN_GAP;
+        // El habito se lee en un ataque fijo de cada tres: el momento es
+        // aprendible y el lado es el que el piloto ya ha revelado.
+        boss.habitCount = (boss.habitCount || 0) + 1;
+        if (boss.habitCount % 3 === 0
+          && state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
+          boss.habitShot = true;
+        }
       }
       }
     }
