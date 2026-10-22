@@ -56,6 +56,8 @@
     state.pendingRoute = null;
     state.activeRoute = null;
     state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    state.sealed = ((options && options.sealMode) || save.data.settings.sealMode || 'off') === 'sellado';
+    state.sealBroken = false;
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
@@ -147,7 +149,8 @@
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
     const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
-    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
+    const sealMult = state.sealed ? 2 : 1;
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult * sealMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');

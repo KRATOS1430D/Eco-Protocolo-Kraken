@@ -218,8 +218,11 @@ html,body{background:#080d1a;color:var(--text)}
 .hud-corner .hud-sound,.hud-corner .pause-button{position:static;inset:auto;transform:none;min-width:46px;height:38px;display:grid;place-items:center;font:700 10px var(--mono);letter-spacing:.1em}
 .hud-corner .pause-button[hidden]{display:none}
 .hud-score-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}
+.hud-seal{padding:2px 6px;border:1px solid rgba(173,113,80,.55);border-radius:4px;color:#ad7150;font:9px var(--mono);letter-spacing:.1em}
+.hud-seal.broken{border-color:rgba(198,68,64,.7);color:#c66c68}
+.hud-seal[hidden]{display:none}
 .hud-timer{font:11px var(--mono);letter-spacing:.1em;color:#9ca9b4;font-variant-numeric:tabular-nums}
-.farewell{position:fixed;z-index:4;left:50%;top:18%;transform:translateX(-50%);padding:9px 22px;border:1px solid rgba(198,68,64,.6);border-radius:8px;background:rgba(40,10,16,.82);font:700 13px var(--mono);letter-spacing:.22em;color:#e8e2d2;text-align:center;pointer-events:none;box-shadow:0 0 40px rgba(198,68,64,.3)}
+.farewell{position:fixed;z-index:4;left:50%;top:18%;transform:translateX(-50%);padding:9px 22px;border:1px solid rgba(173,113,80,.6);border-radius:8px;background:rgba(20,14,10,.86);font:700 13px var(--mono);letter-spacing:.22em;color:#e8e2d2;text-align:center;pointer-events:none;box-shadow:0 0 34px rgba(173,113,80,.22)}
 .farewell[hidden]{display:none}
 .onboarding-hint{position:fixed;z-index:6;left:50%;bottom:112px;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;max-width:min(460px,86vw);padding:9px 14px;border:1px solid rgba(120,216,194,.32);border-radius:10px;background:rgba(8,13,26,.42);backdrop-filter:blur(3px);color:var(--text);font:11px/1.35 var(--mono);letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease}
 .onboarding-hint.show{opacity:1;transform:translate(-50%,0)}
@@ -241,7 +244,7 @@ html,body{background:#080d1a;color:var(--text)}
   <canvas id="game" aria-label="Juego de naves. Muevete con las flechas o WASD, dispara con espacio o Z y evade tocando dos veces espacio."></canvas>
 
   <header class="hud" id="hud" hidden>
-    <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
+    <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span><span id="hud-seal" class="hud-seal" hidden>SELLO INTACTO</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
     <div class="hud-card hud-campaign"><div class="hud-campaign-top"><span id="hud-node">SECTOR 5 - NODO 01</span><span id="hud-difficulty">NORMAL</span></div><div class="threat-track"><i id="threat-fill"></i></div><div class="hud-campaign-bottom"><span>AMENAZA</span><span id="threat-label">0 / 50</span></div></div>
     <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div></div>
   </header>
@@ -946,6 +949,22 @@ html,body{background:#080d1a;color:var(--text)}
     ],
   };
 
+  /* ---------- el sello ---------- */
+  /* Un impacto rompe el sello y la incursion se cierra. La dificultad viene de
+     la precision, no de la velocidad: mas telegrafia y menos patrones. */
+  NK.SEAL_MODES = {
+    off: {
+      key: 'off', label: 'SIN SELLO',
+      desc: 'El modo normal: un impacto cuesta un escudo o una vida.',
+      multiplier: 1, corridor: 110, tell: 0, patterns: 0,
+    },
+    sellado: {
+      key: 'sellado', label: 'SELLADO',
+      desc: 'Un impacto rompe el sello y la incursion acaba. A cambio: puntos x2, mas telegrafia y menos patrones, que se pueden aprender.',
+      multiplier: 2, corridor: 135, tell: .15, patterns: 3,
+    },
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {
@@ -1380,6 +1399,7 @@ html,body{background:#080d1a;color:var(--text)}
         ship: 'vega',
         difficulty: 'contencion',
         runMode: 'campana',
+        sealMode: 'off',
         chainTier: 'contenida',
         tutorialSeen: false,
         kit: 'none',
@@ -2434,6 +2454,8 @@ html,body{background:#080d1a;color:var(--text)}
     synapseKills: 0,
     bossCadenceTimer: 0,
     graze: 0,
+    sealed: false,
+    sealBroken: false,
     grazeFlash: 0,
     purgeReady: false,
     lastDamageSource: 'contacto',
@@ -3096,6 +3118,21 @@ html,body{background:#080d1a;color:var(--text)}
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
+    // El sello: un solo impacto rompe la incursion. En Cero anula la reapertura.
+    if (state.sealed && !state.sealBroken) {
+      state.sealBroken = true;
+      state.lives = 0;
+      state.flash = 1;
+      state.shake = 24;
+      burst(player.x, player.y, 34, '#ad7150', 320, 3, .7);
+      A.sfxExplosion(true);
+      if (NK.ui) {
+        NK.ui.showBanner('EL SELLO SE ROMPE');
+        NK.ui.showToast('UN IMPACTO Y SE ACABO - LA CAMARA TE HABIA MEDIDO', 'memory');
+      }
+      if (NK.director && NK.director.playerDied) NK.director.playerDied();
+      return;
+    }
     if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
@@ -4592,7 +4629,7 @@ html,body{background:#080d1a;color:var(--text)}
   /* ---------------- cobertura de peligro ---------------- */
   /* Registro de que zonas ocupa ahora mismo un ataque. Sirve para garantizar
      que siempre queda un corredor libre: ningun ataque puede cerrar la pantalla. */
-  const HAZARD_MIN_CORRIDOR = 110;
+  const hazardCorridor = () => (state.sealed ? 135 : 110);
 
   function hazardReset() {
     state.hazard = { lanes: [], strips: [] };
@@ -4658,7 +4695,7 @@ html,body{background:#080d1a;color:var(--text)}
       cursor = Math.max(cursor, bEnd);
     }
     best = Math.max(best, state.W - cursor);
-    return best >= HAZARD_MIN_CORRIDOR;
+    return best >= hazardCorridor();
   }
 
   // Un haz vertical solo es legal si no apaga el ultimo corredor.
@@ -4680,7 +4717,7 @@ html,body{background:#080d1a;color:var(--text)}
       cursor = Math.max(cursor, bEnd);
     }
     best = Math.max(best, state.W - cursor);
-    return best >= HAZARD_MIN_CORRIDOR;
+    return best >= hazardCorridor();
   }
 
   /* ---------------- senal de organo ---------------- */
@@ -4947,7 +4984,7 @@ html,body{background:#080d1a;color:var(--text)}
     scent_mark: 1.20,
     plate_wall: 1.50,
   };
-  const minTellFor = (type) => BOSS_MIN_TELL[type] || 0.55;
+  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55) + (state.sealed ? 0.15 : 0);
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -5241,6 +5278,9 @@ html,body{background:#080d1a;color:var(--text)}
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
     boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
     boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
+    // Con sello quedan solo tres patrones: menos cosas que no controlas y mas
+    // densas. Lo que se repite, se aprende.
+    if (state.sealed && boss.attacks.length > 3) boss.attacks = boss.attacks.slice(0, 3);
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
     boss.attackGap = 0;
     boss.spiralAngle = 0;
@@ -6243,6 +6283,8 @@ html,body{background:#080d1a;color:var(--text)}
     state.pendingRoute = null;
     state.activeRoute = null;
     state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    state.sealed = ((options && options.sealMode) || save.data.settings.sealMode || 'off') === 'sellado';
+    state.sealBroken = false;
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
@@ -6334,7 +6376,8 @@ html,body{background:#080d1a;color:var(--text)}
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
     const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
-    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
+    const sealMult = state.sealed ? 2 : 1;
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult * sealMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');
@@ -8073,16 +8116,6 @@ html,body{background:#080d1a;color:var(--text)}
       c.stroke();
       c.restore();
     }
-    // La despedida: la camara se tensa mientras el organo recita.
-    if (st.boss && st.boss.farewell) {
-      const f = st.boss.farewell;
-      const pulse = .5 + .5 * Math.sin(st.time * 9);
-      c.save();
-      c.globalAlpha = f.stage === 'tell' ? .16 + pulse * .12 : .08;
-      c.fillStyle = '#8e2f3c';
-      c.fillRect(0, 0, st.W, st.H);
-      c.restore();
-    }
     for (const mark of st.signalMarks) {
       // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
       const left = mark.warn - mark.t;
@@ -8451,6 +8484,15 @@ html,body{background:#080d1a;color:var(--text)}
       const st = state;
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+    const seal = byId('hud-seal');
+    if (seal) {
+      const on = !!st.sealed;
+      seal.hidden = !on;
+      if (on) {
+        seal.textContent = st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO';
+        seal.classList.toggle('broken', !!st.sealBroken);
+      }
+    }
     const graze = byId('hud-graze');
     if (graze) {
       const count = st.graze || 0;
@@ -8624,6 +8666,7 @@ html,body{background:#080d1a;color:var(--text)}
     const diff = NK.DIFFICULTIES[save.settings.difficulty] || NK.DIFFICULTIES.contencion;
     const runMode = NK.RUN_MODES[save.settings.runMode] || NK.RUN_MODES.campana;
     const chainTier = NK.CHAIN_TIERS[save.settings.chainTier] || NK.CHAIN_TIERS.contenida;
+    const sealMode = NK.SEAL_MODES[save.settings.sealMode] || NK.SEAL_MODES.off;
     const record = NK.save.record(diff.key);
     const shipButtons = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
@@ -8647,7 +8690,7 @@ html,body{background:#080d1a;color:var(--text)}
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(paint.name) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div></div>' +
-      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
+      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Sello</span><select class="select-control" id="seal-mode">' + Object.keys(NK.SEAL_MODES).map((key) => '<option value="' + key + '" ' + (key === sealMode.key ? 'selected' : '') + '>' + escapeHtml(NK.SEAL_MODES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="seal-mode-desc">' + escapeHtml(sealMode.desc) + '</p><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(paint.name) + '</span><h3>Tu nave en el Sector 5</h3><p>El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div></div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
       '<div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div>' +
       '<div class="action-row"><button class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
@@ -9135,6 +9178,7 @@ html,body{background:#080d1a;color:var(--text)}
     if (event.target.id === 'difficulty') setSetting('difficulty', event.target.value);
     if (event.target.id === 'run-mode') setSetting('runMode', event.target.value);
     if (event.target.id === 'chain-tier') setSetting('chainTier', event.target.value);
+    if (event.target.id === 'seal-mode') setSetting('sealMode', event.target.value);
     if (event.target.id === 'volume') NK.audio.setVolume(event.target.value, true);
   });
   panel.addEventListener('input', (event) => {

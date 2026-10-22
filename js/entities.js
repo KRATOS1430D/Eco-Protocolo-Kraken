@@ -525,6 +525,21 @@
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
+    // El sello: un solo impacto rompe la incursion. En Cero anula la reapertura.
+    if (state.sealed && !state.sealBroken) {
+      state.sealBroken = true;
+      state.lives = 0;
+      state.flash = 1;
+      state.shake = 24;
+      burst(player.x, player.y, 34, '#ad7150', 320, 3, .7);
+      A.sfxExplosion(true);
+      if (NK.ui) {
+        NK.ui.showBanner('EL SELLO SE ROMPE');
+        NK.ui.showToast('UN IMPACTO Y SE ACABO - LA CAMARA TE HABIA MEDIDO', 'memory');
+      }
+      if (NK.director && NK.director.playerDied) NK.director.playerDied();
+      return;
+    }
     if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
@@ -2021,7 +2036,7 @@
   /* ---------------- cobertura de peligro ---------------- */
   /* Registro de que zonas ocupa ahora mismo un ataque. Sirve para garantizar
      que siempre queda un corredor libre: ningun ataque puede cerrar la pantalla. */
-  const HAZARD_MIN_CORRIDOR = 110;
+  const hazardCorridor = () => (state.sealed ? 135 : 110);
 
   function hazardReset() {
     state.hazard = { lanes: [], strips: [] };
@@ -2087,7 +2102,7 @@
       cursor = Math.max(cursor, bEnd);
     }
     best = Math.max(best, state.W - cursor);
-    return best >= HAZARD_MIN_CORRIDOR;
+    return best >= hazardCorridor();
   }
 
   // Un haz vertical solo es legal si no apaga el ultimo corredor.
@@ -2109,7 +2124,7 @@
       cursor = Math.max(cursor, bEnd);
     }
     best = Math.max(best, state.W - cursor);
-    return best >= HAZARD_MIN_CORRIDOR;
+    return best >= hazardCorridor();
   }
 
   /* ---------------- senal de organo ---------------- */

@@ -654,6 +654,22 @@
     ],
   };
 
+  /* ---------- el sello ---------- */
+  /* Un impacto rompe el sello y la incursion se cierra. La dificultad viene de
+     la precision, no de la velocidad: mas telegrafia y menos patrones. */
+  NK.SEAL_MODES = {
+    off: {
+      key: 'off', label: 'SIN SELLO',
+      desc: 'El modo normal: un impacto cuesta un escudo o una vida.',
+      multiplier: 1, corridor: 110, tell: 0, patterns: 0,
+    },
+    sellado: {
+      key: 'sellado', label: 'SELLADO',
+      desc: 'Un impacto rompe el sello y la incursion acaba. A cambio: puntos x2, mas telegrafia y menos patrones, que se pueden aprender.',
+      multiplier: 2, corridor: 135, tell: .15, patterns: 3,
+    },
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {
