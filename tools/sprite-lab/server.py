@@ -346,5 +346,175 @@ def listar_sprites() -> dict:
     return {"fuente": fuentes, "atlases": atlas, "carpeta_fuente": str(SOURCE.relative_to(ROOT))}
 
 
+# ------------------------------------------------------- las naves del juego
+
+def _siluetas() -> dict:
+    """Las siluetas que el juego ya define en js/interface.js. Se leen del
+    propio codigo para que el sprite y la nave nunca se separen."""
+    import re
+    archivo = ROOT / "js" / "interface.js"
+    if not archivo.exists():
+        raise ValueError("no se encuentra js/interface.js")
+    texto = archivo.read_text(encoding="utf-8", errors="ignore")
+    bloque = re.search(r"const silhouettes = \{(.*?)\n\s*\};", texto, re.S)
+    if not bloque:
+        raise ValueError("no se encuentra la tabla de siluetas")
+    salida = {}
+    for nombre, puntos in re.findall(r"(\w+):\s*(\[\[.*?\]\])", bloque.group(1)):
+        salida[nombre] = [(float(x), float(y)) for x, y in
+                           re.findall(r"\[(-?[\d.]+),\s*(-?[\d.]+)\]", puntos)]
+    if not salida:
+        raise ValueError("la tabla de siluetas esta vacia")
+    return salida
+
+
+def _naves() -> dict:
+    """Los datos de las naves: color, color2, radio y escala (js/config.js)."""
+    import re
+    archivo = ROOT / "js" / "config.js"
+    if not archivo.exists():
+        raise ValueError("no se encuentra js/config.js")
+    texto = archivo.read_text(encoding="utf-8", errors="ignore")
+    bloque = re.search(r"NK\.SHIPS = \{(.*?)\n  \};", texto, re.S)
+    if not bloque:
+        raise ValueError("no se encuentra NK.SHIPS")
+    cuerpo = bloque.group(1)
+    salida = {}
+    for clave in re.findall(r"key: '(\w+)'", cuerpo):
+        inicio = cuerpo.find("key: '%s'" % clave)
+        if inicio < 0:
+            continue
+        trozo = cuerpo[inicio:inicio + 900]
+        def buscar(campo, defecto):
+            encontrado = re.search(campo + r":\s*'?([#][0-9a-fA-F]{6}|[-\d.]+)'?", trozo)
+            return encontrado.group(1) if encontrado else defecto
+        salida[clave] = {
+            "color": buscar("color", "#78869a"),
+            "color2": buscar("color2", "#394355"),
+            "radio": float(buscar("radius", "15") or 15),
+            "escala": float(buscar("scale", "1") or 1),
+        }
+    return salida
+
+
+def _mezclar(uno, otro, factor: float) -> tuple:
+    return tuple(int(uno[i] + (otro[i] - uno[i]) * factor) for i in range(3))
+
+
+# La receta de cada nave: donde va el nucleo, donde los motores y cuantos
+# nervios de cobre lleva. Las medidas van en unidades de radio del casco.
+RECETAS = {
+    "vega":    {"nucleo": (0.00, -0.30, 0.26), "motores": [(-0.20, 0.58), (0.20, 0.58)], "nervios": 2},
+    "titan":   {"nucleo": (0.00, -0.36, 0.19), "motores": [(-0.44, 0.50), (0.44, 0.50)], "nervios": 3},
+    "specter": {"nucleo": (0.00, -0.42, 0.15), "motores": [(-0.13, 0.52), (0.13, 0.52)], "nervios": 1},
+    "aurora":  {"nucleo": (0.00, -0.26, 0.30), "motores": [(-0.20, 0.30), (0.20, 0.30)], "nervios": 2},
+    "quasar":  {"nucleo": (0.00, -0.44, 0.17), "motores": [(-0.26, 0.46), (0.26, 0.46)], "nervios": 3},
+    "nova":    {"nucleo": (0.00, -0.40, 0.16), "motores": [(-0.16, 0.56), (0.16, 0.56)], "nervios": 2},
+}
+
+
+def _dibujar_nave(clave: str, color_luz: str = "#e8e2d2", color_estructura: str = "#d19a62",
+                  color_nucleo: str = "#78d8c2", tamano: int = 32) -> Image.Image:
+    """Construye la nave: silueta, volumen, nucleo, motores y nervios."""
+    siluetas = _siluetas()
+    naves = _naves()
+    if clave not in siluetas or clave not in naves:
+        raise ValueError("nave desconocida: %s" % clave)
+    receta = RECETAS.get(clave, RECETAS["vega"])
+    puntos = siluetas[clave]
+    datos = naves[clave]
+    lienzo = Image.new("RGBA", (tamano, tamano), (0, 0, 0, 0))
+    centro = (tamano / 2 - 0.5, tamano / 2)
+    radio = tamano * 0.30
+    color_sombra = _color(datos["color2"])[:3]
+    color_luz = _color(color_luz)[:3]
+    color_estructura = _color(color_estructura)[:3]
+    color_nucleo = _color(color_nucleo)[:3]
+
+    def proyectar(puntos, factor=1.0):
+        return [(centro[0] + p[0] * radio * factor, centro[1] + p[1] * radio * factor)
+                for p in puntos]
+
+    # El contorno: la silueta un poco mayor, en negro de casco.
+    ImageDraw.Draw(lienzo).polygon(proyectar(puntos, 1.16), fill=(7, 11, 20, 255))
+    mascara = Image.new("L", (tamano, tamano), 0)
+    ImageDraw.Draw(mascara).polygon(proyectar(puntos), fill=255)
+    pixeles_mascara = mascara.load()
+
+    # El casco con volumen: luz desde arriba a la izquierda, sombra abajo a la derecha.
+    pixeles = lienzo.load()
+    for y in range(tamano):
+        for x in range(tamano):
+            if not pixeles_mascara[x, y]:
+                continue
+            vertical = y / max(1, tamano - 1)
+            horizontal = x / max(1, tamano - 1)
+            tinte = min(1.0, vertical * 0.75 + horizontal * 0.35)
+            base = _mezclar(color_luz, color_sombra, min(1.0, 0.10 + tinte * 0.85))
+            pixeles[x, y] = (base[0], base[1], base[2], 255)
+
+    dibujo = ImageDraw.Draw(lienzo)
+
+    def dentro(x, y):
+        return 0 <= int(y) < tamano and 0 <= int(x) < tamano and pixeles_mascara[int(x), int(y)]
+
+    # La espina de cobre: una linea central, recortada al casco.
+    for y in range(int(centro[1] - radio * 1.05), int(centro[1] + radio * 0.85)):
+        if dentro(centro[0], y):
+            dibujo.point((centro[0], y), fill=color_estructura + (255,))
+
+    # La cabina: el cristal, arriba, en hueso.
+    cabina_y = centro[1] - radio * 0.62
+    dibujo.polygon([(centro[0], cabina_y - radio * 0.30),
+                    (centro[0] + radio * 0.22, cabina_y + radio * 0.16),
+                    (centro[0], cabina_y + radio * 0.30),
+                    (centro[0] - radio * 0.22, cabina_y + radio * 0.16)],
+                   fill=color_luz + (255,))
+
+    # El nucleo: una ranura, no un ojo. AURORA si lo lleva redondo: es su dron.
+    nx, ny, nr = receta["nucleo"]
+    cx = centro[0] + nx * radio
+    cy = centro[1] + ny * radio
+    cr = radio * nr
+    if clave == "aurora":
+        dibujo.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=color_nucleo + (255,))
+        dibujo.ellipse([cx - cr * 0.45, cy - cr * 0.55, cx + cr * 0.1, cy + cr * 0.05],
+                       fill=color_luz + (255,))
+    else:
+        dibujo.rectangle([cx - cr, cy - cr * 0.55, cx + cr, cy + cr * 0.55],
+                         fill=color_nucleo + (255,))
+        dibujo.rectangle([cx - cr * 0.6, cy - cr * 0.2, cx + cr * 0.2, cy + cr * 0.2],
+                         fill=color_luz + (255,))
+
+    # Los motores: toberas estrechas en la cola, nunca sueltas.
+    for mx, my in receta["motores"]:
+        ex = centro[0] + mx * radio
+        ey = centro[1] + my * radio
+        while not dentro(ex, ey) and my < 0.9:
+            my += 0.05
+            ey = centro[1] + my * radio
+        dibujo.rectangle([ex - 1.1, ey - 1.3, ex + 1.1, ey + 1.3], fill=color_nucleo + (255,))
+        dibujo.rectangle([ex - 0.5, ey - 0.8, ex + 0.5, ey + 0.8], fill=color_luz + (255,))
+    return lienzo
+
+
+@server.tool()
+def dibujar_nave(clave: str, carpeta: str = "nuevos_sprites/naves_revisar",
+                 tamano: int = 40) -> list[TextContent | ImageContent]:
+    """Dibuja la nave completa tal y como la define el juego.
+
+    clave: vega, titan, specter, aurora, quasar o nova.
+    La silueta y la librea se leen del propio juego (js/interface.js y
+    js/config.js), asi que el sprite y la nave no pueden separarse.
+    carpeta: donde se guarda (por defecto, la carpeta de revision).
+    """
+    imagen = _dibujar_nave(clave, tamano=tamano)
+    destino = ROOT / carpeta
+    destino.mkdir(parents=True, exist_ok=True)
+    ruta = destino / ("nave_%s.png" % clave)
+    imagen.save(ruta)
+    return [str(ruta.relative_to(ROOT))] + _devolver(imagen, 8, clave)
+
+
 if __name__ == "__main__":
     server.run()
