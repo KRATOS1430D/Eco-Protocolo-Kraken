@@ -12,6 +12,8 @@
   const BOSS_MIN_GAP = 0.35;
   // Multiplicador global de intervalo: los organos responden mas a menudo.
   const BOSS_INTERVAL_SCALE = 0.88;
+  // Presion de ocupacion: tras un ataque, el siguiente esta casi listo.
+  const BOSS_REPRESSURE = 0.9;
   // Aviso minimo por tipo de peligro. Ningun patron puede ser telegrafiado
   // por debajo de su limite: la dificultad viene de la reaccion, no del azar.
   const BOSS_MIN_TELL = {
@@ -506,8 +508,8 @@
   /* Canal continuo de espiral: emite por su cuenta y no consume el aviso de los
      ataques discretos, de modo que un patron rapido no desplaza al resto. */
   function emitSpiral(boss, spec, angle, speedScale) {
-    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
-    if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
+    // Brazos fijos por fase: la densidad no puede cambiar a mitad de combate.
+    const arms = Math.max(1, Math.min(5, spec.arms || 2));
     const speed = bulletSpeed(spec.speed || 175) * (speedScale || 1);
     for (let i = 0; i < arms; i++) {
       const a = angle + (i / arms) * Math.PI * 2;
@@ -562,9 +564,12 @@
   function fireLaneChoreography(boss) {
     const laneWidth = state.W / 3;
     const memory = boss.def.id === 10 && boss.phase === 3 ? boss.memoryPattern : null;
+    const laneSequence = NK.SAFE_LANE_SEQUENCES[boss.def.id];
     let safeLane = memory
       ? memory.lanes[memory.step++ % memory.lanes.length]
-      : boss.lanePatternStep % 3;
+      : (laneSequence && laneSequence.length
+        ? laneSequence[boss.lanePatternStep % laneSequence.length]
+        : boss.lanePatternStep % 3);
     // Techo de cobertura: el carril seguro nunca puede estar ya tapado por un
     // haz vertical o por otra coreografia. Sin esta comprobacion, FORJA
     // encadenaba un haz de un tercio con otro de dos tercios sin salida.
@@ -684,9 +689,19 @@
       angles[Math.floor(count / 2)] = future;
     }
 
-    const fireIndices = new Set();
-    while (fireIndices.size < Math.min(shots, count)) {
-      fireIndices.add(Math.floor(Math.random() * count));
+    // Sin azar: el ciclo de vectores que dispara es fijo por jefe.
+    const cycles = NK.CALIBRATION_CYCLES[boss.def.id];
+    let fireIndices;
+    if (cycles && cycles.length) {
+      const cycle = cycles[boss.calibCycle % cycles.length];
+      boss.calibCycle = (boss.calibCycle || 0) + 1;
+      fireIndices = new Set(cycle.filter((index) => index < count));
+      if (!fireIndices.size) fireIndices.add(0);
+    } else {
+      fireIndices = new Set();
+      while (fireIndices.size < Math.min(shots, count)) {
+        fireIndices.add(Math.floor(Math.random() * count));
+      }
     }
 
     // Un unico volley para toda la descarga: solo puede tocar una vez.
@@ -996,9 +1011,10 @@
 
     // Habito leido: la camara prepara un disparo desviado hacia el lado por el
     // que el piloto suele esquivar. Solo cuando el habito esta establecido.
-    boss.habitTimer -= sdt;
-    if (boss.habitTimer <= 0) {
-      boss.habitTimer = 7 + Math.random() * 2;
+    // El habito se lee en un ataque fijo de cada tres: el momento es
+    // aprendible, el lado es el que el piloto ya ha revelado.
+    boss.habitCount = (boss.habitCount || 0) + 1;
+    if (boss.habitCount % 3 === 0) {
       if (state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
         boss.habitShot = true;
       }
@@ -1080,6 +1096,11 @@
       if (best >= 0 && boss.attackGap <= 0) {
         const spec = boss.attacks[best];
         boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
+        // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
+        // que no exista un hueco muerto donde el jugador se pueda quedar.
+        for (let i = 0; i < boss.timers.length; i++) {
+          if (i !== best) boss.timers[i] = Math.min(boss.timers[i], BOSS_REPRESSURE);
+        }
         boss.tellSpec = spec;
         boss.tellTimer = Math.max(.55, minTellFor(spec.type));
         boss.tellDuration = boss.tellTimer - .07;

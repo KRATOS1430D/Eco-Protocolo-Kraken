@@ -692,6 +692,7 @@
       t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
       tellX: state.player.x, tellY: state.player.y, rotation: 0,
       duetStep: 0, duetPending: 0, duetGap: 5, duetPhase: 0,
+      comboQueue: [], comboTimer: 0, activePattern: null,
       vestigialWindow: -1, vestigialNext: 0, vestigialShots: 0,
     };
     state.bossActive = true;
@@ -709,13 +710,14 @@
     const def = mini.def;
     // El guardian es mas rapido que el resto: su archivo reproduce patrones
     // con la presion de un organo ya aprendido.
-    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
+    const pattern = mini.activePattern || def.pattern;
+    const baseSpeed = pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
     const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
       r: 5, tone: 2, color: def.color,
     });
-    if (def.pattern === 'hatch') {
+    if (pattern === 'hatch') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
       for (let i = 0; i < 16; i++) {
         const angle = i * Math.PI * 2 / 16 + mini.t * .08;
@@ -724,7 +726,7 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .92);
       }
-    } else if (def.pattern === 'spiral') {
+    } else if (pattern === 'spiral') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
       for (let i = 0; i < 9; i++) {
         const angle = mini.rotation + i * Math.PI * 2 / 9;
@@ -734,13 +736,15 @@
         if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .86);
       }
       mini.rotation += .58;
-    } else if (def.pattern === 'duet') {
+    } else if (pattern === 'duet') {
       // Pulso partido: una linea horizontal de once proyectiles con un hueco de
       // dos posiciones. La segunda descarga desplaza el hueco, de modo que
       // seguir el primer pulso lleva al piloto justo donde llega el segundo.
       const count = 11;
       if (mini.duetStep === undefined) mini.duetStep = 0;
-      const gap = 2 + ((mini.duetStep * 3) % 8);
+      // Hueco de una sola posicion: 170 px, alcanzable en el tiempo disponible.
+      // Avanza una posicion por pulso y nunca cae en el borde.
+      const gap = 1 + ((mini.duetStep * 1) % (count - 3));
       mini.duetGap = gap;
       for (let i = 0; i < count; i++) {
         if (i === gap || i === gap + 1) continue;
@@ -757,18 +761,70 @@
       } else {
         mini.duetPhase = 0;
       }
-    } else if (def.pattern === 'gate') {
+    } else if (pattern === 'gate') {
       for (let i = -4; i <= 4; i++) {
         const x = mini.x + i * 42;
         if (x < 24 || x > state.W - 24 || Math.abs(x - mini.tellX) < 52) continue;
         make(x, mini.y + mini.r * .45, Math.PI / 2, speed * .92);
       }
-    } else if (def.pattern !== 'vestigial') {
+    } else if (pattern !== 'vestigial') {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
       for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
     }
 
-    if (def.pattern === 'vestigial') {
+    if (pattern === 'net') {
+      // RED: anillo con hueco que se cierra en espiral, dos vueltas.
+      const count = 16;
+      const gapAngle = mini.t * 1.6;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + mini.t * .9;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .5) continue;
+        make(mini.x, mini.y, a, speed * .78);
+      }
+    } else if (pattern === 'swarm') {
+      // ENJAMBRE: espiral rapida con el hueco girando al reves.
+      const count = 12;
+      const gapAngle = -mini.t * 2.1;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + mini.t * 1.4;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .42) continue;
+        make(mini.x, mini.y, a, speed * 1.05);
+      }
+    } else if (pattern === 'lance') {
+      // LANZA: tres tiros dirigidos en secuencia, con la intencion por delante.
+      for (let i = 0; i < 3; i++) {
+        const lead = .45 + i * .12;
+        const tx = state.player.x + (state.player.vx || 0) * lead;
+        const ty = state.player.y + (state.player.vy || 0) * lead;
+        const a = Math.atan2(ty - mini.y, tx - mini.x);
+        make(mini.x, mini.y, a, speed * (1.15 - i * .08));
+      }
+    } else if (pattern === 'pulse') {
+      // ONDA: frente expansivo con hueco, y la presion te devuelve hacia el.
+      const count = 20;
+      const gapAngle = Math.atan2(state.player.y - mini.y, state.player.x - mini.x) + .5;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .42) continue;
+        make(mini.x, mini.y, a, speed * .62);
+      }
+      const dx = mini.x - state.player.x;
+      const dy = mini.y - state.player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      state.player.x += (dx / dist) * 26;
+      state.player.y += (dy / dist) * 12;
+    }
+
+    if (pattern === 'vestigial') {
       // CAMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
       if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
@@ -823,7 +879,11 @@
         mini.tellTimer -= dt;
         if (mini.tellTimer <= 0) {
           fireMiniBossPattern(mini);
-          mini.attackTimer = mini.def.pattern === 'duet' ? 1.7 : mini.def.pattern === 'vestigial' ? 2.2 : 1.5;
+          // La combinacion: el resto de patrones entra cada 0,35 s y se solapa
+          // con el anterior. No hay hueco donde quedarse.
+          mini.comboQueue = (mini.def.patterns || []).slice(1);
+          mini.comboTimer = 0.35;
+          mini.attackTimer = mini.def.pattern === 'vestigial' ? 1.6 : 1.1;
         }
       } else {
         mini.attackTimer -= dt;
@@ -833,6 +893,16 @@
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
           mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
+        }
+      }
+      // La combinacion del guardian: cada patron entra encima del anterior.
+      if (mini.comboTimer > 0) {
+        mini.comboTimer -= dt;
+        if (mini.comboTimer <= 0 && mini.comboQueue.length) {
+          mini.activePattern = mini.comboQueue.shift();
+          mini.comboTimer = 0.35;
+          fireMiniBossPattern(mini);
+          mini.activePattern = null;
         }
       }
       // Segundo pulso de SINCRO: el hueco ya se desplazo y hay que recolocarse.

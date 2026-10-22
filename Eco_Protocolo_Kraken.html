@@ -783,6 +783,26 @@ html,body{background:#080d1a;color:var(--text)}
     },
   };
 
+  /* ---------- patrones deterministas ---------- */
+  /* Sin azar: cada jefe tiene un ciclo fijo de vectores que dispara y una
+     secuencia fija de carriles libres. Lo que se repite se aprende. */
+  NK.CALIBRATION_CYCLES = {
+    1: [[0, 2], [1, 3], [0, 3], [1, 2]],
+    6: [[0, 2, 4], [1, 3, 5], [0, 3, 5], [1, 2, 4]],
+    9: [[0, 3, 6], [1, 4], [2, 5], [0, 4, 6]],
+  };
+  /* El carril seguro no vuelve atras: la secuencia esta fijada por organo. */
+  NK.SAFE_LANE_SEQUENCES = {
+    3: [1, 2, 0, 2, 1, 0],
+    4: [0, 2, 1, 0, 2, 1],
+    5: [2, 0, 1, 1, 0, 2],
+    6: [1, 0, 2, 0, 1, 2],
+    7: [0, 1, 2, 1, 2, 0],
+    8: [2, 1, 0, 1, 2, 0],
+    9: [1, 2, 0, 2, 1, 0],
+    10: [0, 2, 1, 1, 2, 0],
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {
@@ -830,12 +850,12 @@ html,body{background:#080d1a;color:var(--text)}
 
   /* ---------- guardianes menores de camara ---------- */
   NK.MINIBOSSES = [
-    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 28, radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
-    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 32, radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
-    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 40, radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
-    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 40, radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
-    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 46, radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 78, radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 56, patterns: ['hatch', 'net', 'swarm'], radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
+    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 64, patterns: ['spiral', 'lance', 'net'], radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 80, patterns: ['duet', 'lance', 'pulse'], radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
+    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 80, patterns: ['gate', 'net', 'lance'], radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
+    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 92, patterns: ['predict', 'lance', 'swarm'], radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
+    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 156, patterns: ['vestigial', 'pulse', 'net'], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -3064,6 +3084,7 @@ html,body{background:#080d1a;color:var(--text)}
       t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
       tellX: state.player.x, tellY: state.player.y, rotation: 0,
       duetStep: 0, duetPending: 0, duetGap: 5, duetPhase: 0,
+      comboQueue: [], comboTimer: 0, activePattern: null,
       vestigialWindow: -1, vestigialNext: 0, vestigialShots: 0,
     };
     state.bossActive = true;
@@ -3081,13 +3102,14 @@ html,body{background:#080d1a;color:var(--text)}
     const def = mini.def;
     // El guardian es mas rapido que el resto: su archivo reproduce patrones
     // con la presion de un organo ya aprendido.
-    const baseSpeed = def.pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
+    const pattern = mini.activePattern || def.pattern;
+    const baseSpeed = pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
     const speed = baseSpeed * state.diff.bullet;
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
       r: 5, tone: 2, color: def.color,
     });
-    if (def.pattern === 'hatch') {
+    if (pattern === 'hatch') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
       for (let i = 0; i < 16; i++) {
         const angle = i * Math.PI * 2 / 16 + mini.t * .08;
@@ -3096,7 +3118,7 @@ html,body{background:#080d1a;color:var(--text)}
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) > .34) make(mini.x, mini.y, angle, speed * .92);
       }
-    } else if (def.pattern === 'spiral') {
+    } else if (pattern === 'spiral') {
       const gap = Math.atan2(state.player.y - mini.y, state.player.x - mini.x);
       for (let i = 0; i < 9; i++) {
         const angle = mini.rotation + i * Math.PI * 2 / 9;
@@ -3106,13 +3128,15 @@ html,body{background:#080d1a;color:var(--text)}
         if (Math.abs(diff) > .26) make(mini.x, mini.y, angle, speed * .86);
       }
       mini.rotation += .58;
-    } else if (def.pattern === 'duet') {
+    } else if (pattern === 'duet') {
       // Pulso partido: una linea horizontal de once proyectiles con un hueco de
       // dos posiciones. La segunda descarga desplaza el hueco, de modo que
       // seguir el primer pulso lleva al piloto justo donde llega el segundo.
       const count = 11;
       if (mini.duetStep === undefined) mini.duetStep = 0;
-      const gap = 2 + ((mini.duetStep * 3) % 8);
+      // Hueco de una sola posicion: 170 px, alcanzable en el tiempo disponible.
+      // Avanza una posicion por pulso y nunca cae en el borde.
+      const gap = 1 + ((mini.duetStep * 1) % (count - 3));
       mini.duetGap = gap;
       for (let i = 0; i < count; i++) {
         if (i === gap || i === gap + 1) continue;
@@ -3129,18 +3153,70 @@ html,body{background:#080d1a;color:var(--text)}
       } else {
         mini.duetPhase = 0;
       }
-    } else if (def.pattern === 'gate') {
+    } else if (pattern === 'gate') {
       for (let i = -4; i <= 4; i++) {
         const x = mini.x + i * 42;
         if (x < 24 || x > state.W - 24 || Math.abs(x - mini.tellX) < 52) continue;
         make(x, mini.y + mini.r * .45, Math.PI / 2, speed * .92);
       }
-    } else if (def.pattern !== 'vestigial') {
+    } else if (pattern !== 'vestigial') {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
       for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
     }
 
-    if (def.pattern === 'vestigial') {
+    if (pattern === 'net') {
+      // RED: anillo con hueco que se cierra en espiral, dos vueltas.
+      const count = 16;
+      const gapAngle = mini.t * 1.6;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + mini.t * .9;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .5) continue;
+        make(mini.x, mini.y, a, speed * .78);
+      }
+    } else if (pattern === 'swarm') {
+      // ENJAMBRE: espiral rapida con el hueco girando al reves.
+      const count = 12;
+      const gapAngle = -mini.t * 2.1;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + mini.t * 1.4;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .42) continue;
+        make(mini.x, mini.y, a, speed * 1.05);
+      }
+    } else if (pattern === 'lance') {
+      // LANZA: tres tiros dirigidos en secuencia, con la intencion por delante.
+      for (let i = 0; i < 3; i++) {
+        const lead = .45 + i * .12;
+        const tx = state.player.x + (state.player.vx || 0) * lead;
+        const ty = state.player.y + (state.player.vy || 0) * lead;
+        const a = Math.atan2(ty - mini.y, tx - mini.x);
+        make(mini.x, mini.y, a, speed * (1.15 - i * .08));
+      }
+    } else if (pattern === 'pulse') {
+      // ONDA: frente expansivo con hueco, y la presion te devuelve hacia el.
+      const count = 20;
+      const gapAngle = Math.atan2(state.player.y - mini.y, state.player.x - mini.x) + .5;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        let diff = a - gapAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < .42) continue;
+        make(mini.x, mini.y, a, speed * .62);
+      }
+      const dx = mini.x - state.player.x;
+      const dy = mini.y - state.player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      state.player.x += (dx / dist) * 26;
+      state.player.y += (dy / dist) * 12;
+    }
+
+    if (pattern === 'vestigial') {
       // CAMARA VESTIGIAL: alterna dos ventanas. Solo una esta abierta a la vez.
       // La ventana que se anuncia primero es la que dispara; la otra permanece cerrada.
       if (mini.vestigialWindow === undefined) { mini.vestigialWindow = -1; mini.vestigialNext = 0; }
@@ -3195,7 +3271,11 @@ html,body{background:#080d1a;color:var(--text)}
         mini.tellTimer -= dt;
         if (mini.tellTimer <= 0) {
           fireMiniBossPattern(mini);
-          mini.attackTimer = mini.def.pattern === 'duet' ? 1.7 : mini.def.pattern === 'vestigial' ? 2.2 : 1.5;
+          // La combinacion: el resto de patrones entra cada 0,35 s y se solapa
+          // con el anterior. No hay hueco donde quedarse.
+          mini.comboQueue = (mini.def.patterns || []).slice(1);
+          mini.comboTimer = 0.35;
+          mini.attackTimer = mini.def.pattern === 'vestigial' ? 1.6 : 1.1;
         }
       } else {
         mini.attackTimer -= dt;
@@ -3205,6 +3285,16 @@ html,body{background:#080d1a;color:var(--text)}
             : U.clamp(state.player.x + (state.player.vx || 0) * .28, 26, state.W - 26);
           mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * .18, 90, state.H - 30);
           mini.tellTimer = mini.def.pattern === 'vestigial' ? .70 : .82;
+        }
+      }
+      // La combinacion del guardian: cada patron entra encima del anterior.
+      if (mini.comboTimer > 0) {
+        mini.comboTimer -= dt;
+        if (mini.comboTimer <= 0 && mini.comboQueue.length) {
+          mini.activePattern = mini.comboQueue.shift();
+          mini.comboTimer = 0.35;
+          fireMiniBossPattern(mini);
+          mini.activePattern = null;
         }
       }
       // Segundo pulso de SINCRO: el hueco ya se desplazo y hay que recolocarse.
@@ -4573,6 +4663,8 @@ html,body{background:#080d1a;color:var(--text)}
   const BOSS_MIN_GAP = 0.35;
   // Multiplicador global de intervalo: los organos responden mas a menudo.
   const BOSS_INTERVAL_SCALE = 0.88;
+  // Presion de ocupacion: tras un ataque, el siguiente esta casi listo.
+  const BOSS_REPRESSURE = 0.9;
   // Aviso minimo por tipo de peligro. Ningun patron puede ser telegrafiado
   // por debajo de su limite: la dificultad viene de la reaccion, no del azar.
   const BOSS_MIN_TELL = {
@@ -5067,8 +5159,8 @@ html,body{background:#080d1a;color:var(--text)}
   /* Canal continuo de espiral: emite por su cuenta y no consume el aviso de los
      ataques discretos, de modo que un patron rapido no desplaza al resto. */
   function emitSpiral(boss, spec, angle, speedScale) {
-    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
-    if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
+    // Brazos fijos por fase: la densidad no puede cambiar a mitad de combate.
+    const arms = Math.max(1, Math.min(5, spec.arms || 2));
     const speed = bulletSpeed(spec.speed || 175) * (speedScale || 1);
     for (let i = 0; i < arms; i++) {
       const a = angle + (i / arms) * Math.PI * 2;
@@ -5123,9 +5215,12 @@ html,body{background:#080d1a;color:var(--text)}
   function fireLaneChoreography(boss) {
     const laneWidth = state.W / 3;
     const memory = boss.def.id === 10 && boss.phase === 3 ? boss.memoryPattern : null;
+    const laneSequence = NK.SAFE_LANE_SEQUENCES[boss.def.id];
     let safeLane = memory
       ? memory.lanes[memory.step++ % memory.lanes.length]
-      : boss.lanePatternStep % 3;
+      : (laneSequence && laneSequence.length
+        ? laneSequence[boss.lanePatternStep % laneSequence.length]
+        : boss.lanePatternStep % 3);
     // Techo de cobertura: el carril seguro nunca puede estar ya tapado por un
     // haz vertical o por otra coreografia. Sin esta comprobacion, FORJA
     // encadenaba un haz de un tercio con otro de dos tercios sin salida.
@@ -5245,9 +5340,19 @@ html,body{background:#080d1a;color:var(--text)}
       angles[Math.floor(count / 2)] = future;
     }
 
-    const fireIndices = new Set();
-    while (fireIndices.size < Math.min(shots, count)) {
-      fireIndices.add(Math.floor(Math.random() * count));
+    // Sin azar: el ciclo de vectores que dispara es fijo por jefe.
+    const cycles = NK.CALIBRATION_CYCLES[boss.def.id];
+    let fireIndices;
+    if (cycles && cycles.length) {
+      const cycle = cycles[boss.calibCycle % cycles.length];
+      boss.calibCycle = (boss.calibCycle || 0) + 1;
+      fireIndices = new Set(cycle.filter((index) => index < count));
+      if (!fireIndices.size) fireIndices.add(0);
+    } else {
+      fireIndices = new Set();
+      while (fireIndices.size < Math.min(shots, count)) {
+        fireIndices.add(Math.floor(Math.random() * count));
+      }
     }
 
     // Un unico volley para toda la descarga: solo puede tocar una vez.
@@ -5557,9 +5662,10 @@ html,body{background:#080d1a;color:var(--text)}
 
     // Habito leido: la camara prepara un disparo desviado hacia el lado por el
     // que el piloto suele esquivar. Solo cuando el habito esta establecido.
-    boss.habitTimer -= sdt;
-    if (boss.habitTimer <= 0) {
-      boss.habitTimer = 7 + Math.random() * 2;
+    // El habito se lee en un ataque fijo de cada tres: el momento es
+    // aprendible, el lado es el que el piloto ya ha revelado.
+    boss.habitCount = (boss.habitCount || 0) + 1;
+    if (boss.habitCount % 3 === 0) {
       if (state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
         boss.habitShot = true;
       }
@@ -5641,6 +5747,11 @@ html,body{background:#080d1a;color:var(--text)}
       if (best >= 0 && boss.attackGap <= 0) {
         const spec = boss.attacks[best];
         boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
+        // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
+        // que no exista un hueco muerto donde el jugador se pueda quedar.
+        for (let i = 0; i < boss.timers.length; i++) {
+          if (i !== best) boss.timers[i] = Math.min(boss.timers[i], BOSS_REPRESSURE);
+        }
         boss.tellSpec = spec;
         boss.tellTimer = Math.max(.55, minTellFor(spec.type));
         boss.tellDuration = boss.tellTimer - .07;
