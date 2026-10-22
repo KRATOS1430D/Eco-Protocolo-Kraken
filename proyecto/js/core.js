@@ -82,6 +82,7 @@
         ship: 'vega',
         difficulty: 'contencion',
         runMode: 'campana',
+        sealMode: 'off',
         chainTier: 'contenida',
         tutorialSeen: false,
         kit: 'none',
@@ -1077,6 +1078,9 @@
     mode: 'menu',
     W: 0,
     H: 0,
+    viewW: 0,
+    viewH: 0,
+    camX: 0,
     DPR: 1,
     canvas: null,
     ctx: null,
@@ -1136,6 +1140,8 @@
     synapseKills: 0,
     bossCadenceTimer: 0,
     graze: 0,
+    sealed: false,
+    sealBroken: false,
     grazeFlash: 0,
     purgeReady: false,
     lastDamageSource: 'contacto',
@@ -1249,15 +1255,18 @@
     },
     resize() {
       const st = NK.state;
-      st.W = Math.max(320, window.innerWidth);
-      st.H = Math.max(320, window.innerHeight);
+      // Mundo y vista: el lienzo es la pantalla, el mundo es mas ancho.
+      st.viewW = Math.max(320, window.innerWidth);
+      st.viewH = Math.max(320, window.innerHeight);
+      st.W = Math.round(st.viewW * NK.WORLD_SCALE);
+      st.H = st.viewH;
       st.DPR = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = st.canvas;
       if (!canvas) return;
-      canvas.width = Math.round(st.W * st.DPR);
-      canvas.height = Math.round(st.H * st.DPR);
-      canvas.style.width = st.W + 'px';
-      canvas.style.height = st.H + 'px';
+      canvas.width = Math.round(st.viewW * st.DPR);
+      canvas.height = Math.round(st.viewH * st.DPR);
+      canvas.style.width = st.viewW + 'px';
+      canvas.style.height = st.viewH + 'px';
       if (NK.render && NK.render.buildBackground) NK.render.buildBackground();
       if (NK.render && NK.render.makeStars) NK.render.makeStars();
       if (st.player) {

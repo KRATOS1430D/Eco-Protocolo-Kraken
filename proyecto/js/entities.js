@@ -594,7 +594,11 @@
     if (!cfg) return null;
     const opts = options || {};
     const margin = 54;
-    const x = opts.x !== undefined ? opts.x : U.rand(margin, Math.max(margin + 1, state.W - margin));
+    // Los enemigos aparecen dentro de la zona visible: con la camara, un
+    // enemigo nacido fuera del encuadre caeria del cielo sin avisar.
+    const viewLeft = (state.camX || 0) - 30;
+    const viewRight = viewLeft + (state.viewW || state.W) + 60;
+    const x = opts.x !== undefined ? opts.x : U.rand(viewLeft, Math.max(viewLeft + 1, viewRight));
     const elite = !!opts.elite;
     const baseHp = scaleEnemyHp(cfg.hp);
     const hp = elite ? Math.ceil(baseHp * 1.6) : baseHp;

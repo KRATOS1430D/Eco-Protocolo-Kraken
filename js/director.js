@@ -61,6 +61,8 @@
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.camX = 0;
+    state.camInit = false;
     state.recital = null;
     state.recitalPending = 0;
     if (state.runMode === 'recitados') {

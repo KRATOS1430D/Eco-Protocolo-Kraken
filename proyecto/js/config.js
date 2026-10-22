@@ -9,6 +9,9 @@
 
   NK.VERSION = '3.0.0';
   NK.MAX_LIVES = 5;
+  /* El mundo es mas ancho que la pantalla: la camara lo recorre. Solo en
+     horizontal, porque el encuadre vertical (jefe arriba, piloto abajo) no se toca. */
+  NK.WORLD_SCALE = 1.5;
   NK.MAX_CYCLE = 99;
 
   /* ---------- campana / amenaza ---------- */

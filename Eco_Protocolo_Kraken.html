@@ -304,6 +304,9 @@ html,body{background:#080d1a;color:var(--text)}
 
   NK.VERSION = '3.0.0';
   NK.MAX_LIVES = 5;
+  /* El mundo es mas ancho que la pantalla: la camara lo recorre. Solo en
+     horizontal, porque el encuadre vertical (jefe arriba, piloto abajo) no se toca. */
+  NK.WORLD_SCALE = 1.5;
   NK.MAX_CYCLE = 99;
 
   /* ---------- campana / amenaza ---------- */
@@ -2413,6 +2416,9 @@ html,body{background:#080d1a;color:var(--text)}
     mode: 'menu',
     W: 0,
     H: 0,
+    viewW: 0,
+    viewH: 0,
+    camX: 0,
     DPR: 1,
     canvas: null,
     ctx: null,
@@ -2587,15 +2593,18 @@ html,body{background:#080d1a;color:var(--text)}
     },
     resize() {
       const st = NK.state;
-      st.W = Math.max(320, window.innerWidth);
-      st.H = Math.max(320, window.innerHeight);
+      // Mundo y vista: el lienzo es la pantalla, el mundo es mas ancho.
+      st.viewW = Math.max(320, window.innerWidth);
+      st.viewH = Math.max(320, window.innerHeight);
+      st.W = Math.round(st.viewW * NK.WORLD_SCALE);
+      st.H = st.viewH;
       st.DPR = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = st.canvas;
       if (!canvas) return;
-      canvas.width = Math.round(st.W * st.DPR);
-      canvas.height = Math.round(st.H * st.DPR);
-      canvas.style.width = st.W + 'px';
-      canvas.style.height = st.H + 'px';
+      canvas.width = Math.round(st.viewW * st.DPR);
+      canvas.height = Math.round(st.viewH * st.DPR);
+      canvas.style.width = st.viewW + 'px';
+      canvas.style.height = st.viewH + 'px';
       if (NK.render && NK.render.buildBackground) NK.render.buildBackground();
       if (NK.render && NK.render.makeStars) NK.render.makeStars();
       if (st.player) {
@@ -3205,7 +3214,11 @@ html,body{background:#080d1a;color:var(--text)}
     if (!cfg) return null;
     const opts = options || {};
     const margin = 54;
-    const x = opts.x !== undefined ? opts.x : U.rand(margin, Math.max(margin + 1, state.W - margin));
+    // Los enemigos aparecen dentro de la zona visible: con la camara, un
+    // enemigo nacido fuera del encuadre caeria del cielo sin avisar.
+    const viewLeft = (state.camX || 0) - 30;
+    const viewRight = viewLeft + (state.viewW || state.W) + 60;
+    const x = opts.x !== undefined ? opts.x : U.rand(viewLeft, Math.max(viewLeft + 1, viewRight));
     const elite = !!opts.elite;
     const baseHp = scaleEnemyHp(cfg.hp);
     const hp = elite ? Math.ceil(baseHp * 1.6) : baseHp;
@@ -6308,6 +6321,8 @@ html,body{background:#080d1a;color:var(--text)}
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.camX = 0;
+    state.camInit = false;
     state.recital = null;
     state.recitalPending = 0;
     if (state.runMode === 'recitados') {
@@ -8094,6 +8109,18 @@ html,body{background:#080d1a;color:var(--text)}
   // Ventana de reaccion antes de que dispare el laser de calibracion.
   const CALIBRATION_MARK = 0.45;
 
+  /* La camara recorre el mundo: encuadra al piloto y al jefe a la vez, para
+     que ninguno de los dos se salga de la pantalla. */
+  function updateCamera(dt) {
+    const st = state;
+    if (!st.player) return;
+    const view = st.viewW || st.W;
+    const target = (st.boss && st.bossActive) ? (st.player.x + st.boss.x) / 2 : st.player.x;
+    const wanted = U.clamp(target - view / 2, 0, Math.max(0, st.W - view));
+    if (!st.camInit) { st.camX = wanted; st.camInit = true; return; }
+    st.camX += (wanted - st.camX) * Math.min(1, dt * 3.4);
+  }
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -8457,17 +8484,19 @@ html,body{background:#080d1a;color:var(--text)}
     // Renderizar a resolucion completa del lienzo evita que las formas se fundan
     // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
     const pixelStep = 1;
-    const sceneWidth = Math.max(160, Math.ceil(state.W / pixelStep));
-    const sceneHeight = Math.max(160, Math.ceil(state.H / pixelStep));
+    // El lienzo es la pantalla; el mundo es mas ancho y la camara lo recorre.
+    const sceneWidth = Math.max(160, Math.ceil((state.viewW || state.W) / pixelStep));
+    const sceneHeight = Math.max(160, Math.ceil((state.viewH || state.H) / pixelStep));
     if (sceneCanvas.width !== sceneWidth || sceneCanvas.height !== sceneHeight) {
       sceneCanvas.width = sceneWidth;
       sceneCanvas.height = sceneHeight;
     }
     const c = ctx;
     c.imageSmoothingEnabled = false;
-    c.setTransform(sceneWidth / state.W, 0, 0, sceneHeight / state.H, 0, 0);
+    const worldScale = sceneWidth / state.W;
+    c.setTransform(worldScale, 0, 0, sceneHeight / state.H, -(state.camX || 0) * worldScale, 0);
     const shake = state.shake > 0 ? NK.utils.rand(-state.shake, state.shake) : 0;
-    c.save(); c.translate(shake, shake); drawWorld(); c.restore();
+    c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
     displayCtx.imageSmoothingEnabled = false;
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
     displayCtx.clearRect(0, 0, canvas.width, canvas.height);
@@ -8666,6 +8695,7 @@ html,body{background:#080d1a;color:var(--text)}
       byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
     },
     hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    updateCamera,
     showFarewell(name) {
       const banner = document.getElementById('farewell');
       if (!banner) return;
@@ -9370,6 +9400,7 @@ html,body{background:#080d1a;color:var(--text)}
         NK.director.update(dt);
         ui.updateDodge();
       }
+      updateCamera(dt);
       drawFrame();
     } catch (error) {
       frameFault = true;

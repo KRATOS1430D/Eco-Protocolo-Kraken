@@ -1005,6 +1005,18 @@
   // Ventana de reaccion antes de que dispare el laser de calibracion.
   const CALIBRATION_MARK = 0.45;
 
+  /* La camara recorre el mundo: encuadra al piloto y al jefe a la vez, para
+     que ninguno de los dos se salga de la pantalla. */
+  function updateCamera(dt) {
+    const st = state;
+    if (!st.player) return;
+    const view = st.viewW || st.W;
+    const target = (st.boss && st.bossActive) ? (st.player.x + st.boss.x) / 2 : st.player.x;
+    const wanted = U.clamp(target - view / 2, 0, Math.max(0, st.W - view));
+    if (!st.camInit) { st.camX = wanted; st.camInit = true; return; }
+    st.camX += (wanted - st.camX) * Math.min(1, dt * 3.4);
+  }
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -1368,17 +1380,19 @@
     // Renderizar a resolucion completa del lienzo evita que las formas se fundan
     // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
     const pixelStep = 1;
-    const sceneWidth = Math.max(160, Math.ceil(state.W / pixelStep));
-    const sceneHeight = Math.max(160, Math.ceil(state.H / pixelStep));
+    // El lienzo es la pantalla; el mundo es mas ancho y la camara lo recorre.
+    const sceneWidth = Math.max(160, Math.ceil((state.viewW || state.W) / pixelStep));
+    const sceneHeight = Math.max(160, Math.ceil((state.viewH || state.H) / pixelStep));
     if (sceneCanvas.width !== sceneWidth || sceneCanvas.height !== sceneHeight) {
       sceneCanvas.width = sceneWidth;
       sceneCanvas.height = sceneHeight;
     }
     const c = ctx;
     c.imageSmoothingEnabled = false;
-    c.setTransform(sceneWidth / state.W, 0, 0, sceneHeight / state.H, 0, 0);
+    const worldScale = sceneWidth / state.W;
+    c.setTransform(worldScale, 0, 0, sceneHeight / state.H, -(state.camX || 0) * worldScale, 0);
     const shake = state.shake > 0 ? NK.utils.rand(-state.shake, state.shake) : 0;
-    c.save(); c.translate(shake, shake); drawWorld(); c.restore();
+    c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
     displayCtx.imageSmoothingEnabled = false;
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
     displayCtx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1577,6 +1591,7 @@
       byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
     },
     hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    updateCamera,
     showFarewell(name) {
       const banner = document.getElementById('farewell');
       if (!banner) return;
@@ -2281,6 +2296,7 @@
         NK.director.update(dt);
         ui.updateDodge();
       }
+      updateCamera(dt);
       drawFrame();
     } catch (error) {
       frameFault = true;
