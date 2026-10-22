@@ -1015,10 +1015,47 @@
     const st = state;
     if (!st.player) return;
     const view = st.viewW || st.W;
+    const maxCam = Math.max(0, st.W - view);
     const target = (st.boss && st.bossActive) ? (st.player.x + st.boss.x) / 2 : st.player.x;
-    const wanted = U.clamp(target - view / 2, 0, Math.max(0, st.W - view));
+    let wanted = U.clamp(target - view / 2, 0, maxCam);
+    // El piloto nunca se sale de la pantalla: la camara cede al organo, nunca
+    // a costa del que tiene que esquivar.
+    const lo = U.clamp(st.player.x - view + 60, 0, maxCam);
+    const hi = U.clamp(st.player.x - 60, 0, maxCam);
+    wanted = U.clamp(wanted, Math.min(lo, hi), Math.max(lo, hi));
     if (!st.camInit) { st.camX = wanted; st.camInit = true; return; }
     st.camX += (wanted - st.camX) * Math.min(1, dt * 3.4);
+  }
+
+  /* El organo puede quedar fuera del encuadre si el piloto se va al borde
+     contrario. Una flecha en el borde de la pantalla lo senala: nunca se
+     ataca a ciegas. */
+  function drawBossPointer(c, w, h) {
+    const st = state;
+    const boss = st.boss;
+    if (!boss || !st.bossActive) return;
+    const sx = boss.x - (st.camX || 0);
+    if (sx > 44 && sx < w - 44) return;
+    const left = sx <= 44;
+    const x = left ? 30 : w - 30;
+    const y = U.clamp(boss.y, 96, h - 96);
+    c.save();
+    c.globalAlpha = .78;
+    c.fillStyle = '#d19a62';
+    c.beginPath();
+    c.moveTo(x + (left ? 15 : -15), y);
+    c.lineTo(x + (left ? -11 : 11), y - 12);
+    c.lineTo(x + (left ? -11 : 11), y + 12);
+    c.closePath();
+    c.fill();
+    c.globalAlpha = .5;
+    c.strokeStyle = '#ad7150';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + (left ? -22 : 22), y);
+    c.stroke();
+    c.restore();
   }
 
   function drawWorld() {
@@ -1418,10 +1455,19 @@
     }
     const c = ctx;
     c.imageSmoothingEnabled = false;
-    const worldScale = sceneWidth / state.W;
-    c.setTransform(worldScale, 0, 0, sceneHeight / state.H, -(state.camX || 0) * worldScale, 0);
+    // El mundo se dibuja a escala 1:1. Es mas ancho que la pantalla, asi que la
+    // camara lo recorre en horizontal; el alto del mundo es exactamente el de la
+    // vista, de modo que en vertical el encuadre no cambia. Si el mundo se
+    // escalase para caber entero, la camara no tendria nada que recorrer y
+    // todas las formas saldrian aplastadas.
+    const worldScale = 1;
+    const worldHeightScale = sceneHeight / state.H;
+    c.setTransform(worldScale, 0, 0, worldHeightScale, -(state.camX || 0) * worldScale, 0);
     const shake = state.shake > 0 ? NK.utils.rand(-state.shake, state.shake) : 0;
     c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
+    // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    drawBossPointer(c, sceneWidth, sceneHeight);
     displayCtx.imageSmoothingEnabled = false;
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
     displayCtx.clearRect(0, 0, canvas.width, canvas.height);

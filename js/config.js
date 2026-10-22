@@ -763,7 +763,7 @@
       intro: 'VIGIA ha fijado su mirada en ti.',
       hp: 900, phases: 1, module: 'aim',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
-      move: { pattern: 'sweep', amp: 0.24, speed: 0.55, vertical: 8 },
+      move: { pattern: 'sweep', reach: 1, speed: 0.5, vertical: 8, depth: 'fondo' },
       attacks: [
         [
           { type: 'aimed', delay: 1.2, interval: 1.6, count: 3, spread: 0.14, speed: 215, tone: 1 },
@@ -781,7 +781,7 @@
       intro: 'Los panales de COLMENA se estan abriendo.',
       hp: 1580, phases: 2, module: 'drone',
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#c66c68', core: '#e8e2d2', core2: '#a84e58' },
-      move: { pattern: 'drift', amp: 0.2, speed: 0.72, vertical: 13 },
+      move: { pattern: 'drift', reach: 1, speed: 0.62, vertical: 13, depth: 'avance', depthAmount: 0.22, depthSpeed: 0.3 },
       attacks: [
         [
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
@@ -805,7 +805,7 @@
       intro: 'TALADRO esta cargando el haz de perforacion.',
       hp: 1900, phases: 2, module: 'laser',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
-      move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
+      move: { pattern: 'lane', reach: 1, hold: 3.2, run: 430, vertical: 5, depth: 'fondo' },
       attacks: [
         [
           { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.55, width: 46, atPlayer: false, sweep: 210 },
@@ -827,7 +827,7 @@
       intro: 'ESPIRAL esta dibujando una trampa a tu alrededor.',
       hp: 2240, phases: 2, module: 'chain',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2' },
-      move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
+      move: { pattern: 'orbit', reach: 1, speed: 0.62, vertical: 15, depth: 'avance', depthAmount: 0.12, depthSpeed: 0.26 },
       attacks: [
         [
           { type: 'spiral', delay: 1.4, interval: 0.24, rate: 0.5, speed: 195, arms: 2, step: 0.32, tone: 2 },
@@ -850,7 +850,7 @@
       intro: 'CARRONERO ha activado el campo tractor.',
       hp: 2580, phases: 2, module: 'magnet',
       palette: { hull: '#e8e2d2', hull2: '#7a634b', hull3: '#302733', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d4e68a', core2: '#78d8c2' },
-      move: { pattern: 'hunt', amp: 0.28, speed: 0.65, vertical: 8 },
+      move: { pattern: 'hunt', reach: 1, speed: 0.65, vertical: 8, depth: 'avance', depthAmount: 0.2, depthSpeed: 0.34 },
       attacks: [
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
@@ -875,7 +875,7 @@
       intro: 'GEMINIS ha sincronizado sus dos nucleos.',
       hp: 3000, phases: 2, module: 'mirror',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#705a4d', dark: '#111728', wing: '#352c38', accent: '#e8e2d2', core: '#ffffff', core2: '#a84e58' },
-      move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
+      move: { pattern: 'split', reach: 1, speed: 0.55, vertical: 12, depth: 'medio' },
       attacks: [
         [
           { type: 'aimed', delay: 1.0, interval: 1.5, count: 2, spread: 0.10, speed: 258, tone: 1 },
@@ -897,7 +897,7 @@
       intro: 'FORJA esta templando su blindaje.',
       hp: 3450, phases: 2, module: 'overdrive', armor: 0.12,
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#e8e2d2', core2: '#a84e58' },
-      move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
+      move: { pattern: 'anchor', reach: 1, marchSpeed: 185, hold: 2.6, vertical: 6, depth: 'fondo' },
       attacks: [
         [
           { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 205, tone: 1 },
@@ -921,7 +921,7 @@
       intro: 'CANCERBERO ha detectado tu firma termica.',
       hp: 3800, phases: 2, module: 'homing',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
-      move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
+      move: { pattern: 'intercept', reach: 1, speed: 0.85, vertical: 12, depth: 'avance', depthAmount: 0.24, depthSpeed: 0.4 },
       attacks: [
         [
           { type: 'homing', delay: 1.4, interval: 3.8, count: 4, speed: 190, homing: 3.2, tone: 3 },
@@ -947,7 +947,7 @@
       intro: 'ORACULO ya ha visto el final de esta pelea.',
       hp: 4260, phases: 2, module: 'slow',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78869a', core: '#ffffff', core2: '#78d8c2' },
-      move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
+      move: { pattern: 'predict', reach: 1, speed: 0.5, vertical: 10, depth: 'fondo' },
       attacks: [
         [
           { type: 'predict', delay: 1.2, interval: 2.0, count: 4, spread: 0.10, speed: 268, lead: 0.55, tone: 2, lectura: 0.5 },
@@ -970,7 +970,7 @@
       intro: 'La defensa terminal de KRAKEN emerge de la camara.',
       hp: 5660, phases: 3, module: 'singularity',
       palette: { hull: '#524550', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#a84e58' },
-      move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
+      move: { pattern: 'throb', reach: 1, speed: 0.72, vertical: 12, depth: 'avance', depthAmount: 0.26, depthSpeed: 0.22 },
       attacks: [
         [
           { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 258, tone: 1 },

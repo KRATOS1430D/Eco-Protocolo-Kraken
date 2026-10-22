@@ -1078,38 +1078,100 @@
       }
     }
 
-    const move = boss.def.move || { amp: 0.3, speed: 0.6, vertical: 9 };
-    const center = state.W / 2;
-    const amplitude = Math.min(state.W * move.amp, 300) * (move.pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
-    const phase = boss.t * move.speed;
+    /* EL RECORRIDO DEL ORGANO.
+       La camara es mas ancha que la pantalla: cada jefe la usa a su manera y
+       ninguno se queda quieto en el centro. La profundidad tambien es propia:
+       hay organos que se quedan en el fondo y organos que avanzan hacia el
+       piloto y luego se retiran. Todo es telegrafiado por el movimiento. */
+    const move = boss.def.move || {};
+    const pattern = move.pattern || 'sweep';
+    const phase = boss.t * (move.speed || 0.6);
+    // El margen es el ancho del organo: puede llegar casi al borde sin salirse.
+    const margin = 104 * boss.scale;
+    const left = margin;
+    const right = state.W - margin;
+    const span = Math.max(180, right - left);
+    const center = (left + right) / 2;
+    const reach = move.reach == null ? 1 : move.reach;
+    const amplitude = span * .5 * reach * (pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
     let targetX = center + Math.sin(phase) * amplitude;
     let bob = Math.sin(phase * 1.8) * (move.vertical || 9);
-    if (move.pattern === 'lane') targetX = center + Math.asin(Math.sin(phase)) / (Math.PI / 2) * amplitude;
-    if (move.pattern === 'drift') {
-      targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .43 + 1.2) * amplitude * .18;
+    let depthY = 0;
+    let follow = 5.5;
+
+    if (pattern === 'drift') {
+      // La colmena va a su aire: deriva y se balancea, pero ocupa la camara entera.
+      targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .43 + 1.2) * amplitude * .12;
       bob = Math.sin(phase * 1.25) * (move.vertical || 9);
-    }
-    if (move.pattern === 'orbit') {
+      follow = 3.6;
+    } else if (pattern === 'lane') {
+      // El taladro trabaja por carriles: llega a un borde, se detiene y cruza.
+      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = right; }
+      boss.laneHold -= sdt;
+      if (boss.laneHold <= 0) {
+        boss.laneSide = -boss.laneSide;
+        boss.laneX = boss.laneSide > 0 ? right : left;
+        boss.laneHold = (move.hold || 3);
+      }
+      const laneDist = boss.laneX - boss.x;
+      const laneStep = (move.run || 420) * sdt;
+      boss.x += Math.abs(laneDist) <= laneStep ? laneDist : Math.sign(laneDist) * laneStep;
+      targetX = boss.x;
+      bob *= .5;
+    } else if (pattern === 'orbit') {
+      // La espiral describe una elipse: cruza la camara y sale del fondo al borde.
       targetX = center + Math.sin(phase) * amplitude;
       bob = Math.cos(phase) * (move.vertical || 9) + Math.sin(phase * 2) * 4;
-    }
-    if (move.pattern === 'split') {
+      depthY = Math.cos(phase) * state.H * .1;
+      follow = 3.4;
+    } else if (pattern === 'split') {
+      // El gemelo cruza la camara de lado a lado sin apartarse de su mitad.
       targetX = center + Math.sin(phase * .72) * amplitude;
       bob = Math.cos(phase * .72) * (move.vertical || 9) * .65;
+      follow = 4.2;
+    } else if (pattern === 'anchor') {
+      // La forja no orbita: marcha por puntos y se detiene a media camara.
+      const WAY = [left, center, right, center];
+      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = left; boss.marchTravel = true; }
+      if (boss.marchTravel) {
+        const dist = boss.marchX - boss.x;
+        const step = (move.marchSpeed || 180) * sdt;
+        if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6); }
+        else boss.x += Math.sign(dist) * step;
+      } else {
+        boss.marchWait -= sdt;
+        if (boss.marchWait <= 0) {
+          boss.marchStep = (boss.marchStep + 1) % WAY.length;
+          boss.marchX = WAY[boss.marchStep];
+          boss.marchTravel = true;
+        }
+      }
+      targetX = boss.x;
+      bob *= .35;
+    } else if (pattern === 'hunt' || pattern === 'intercept') {
+      // El carronero y el cancerbero persiguen al piloto por toda la camara.
+      const lead = pattern === 'intercept' ? .45 : .2;
+      targetX = U.clamp(state.player.x + state.player.vx * lead, left, right);
+      follow = pattern === 'hunt' ? 2.6 : 4.4;
+    } else if (pattern === 'predict') {
+      // El oraculo lee tu recorrido anterior y barre la camara con el.
+      targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .47) * amplitude * .12;
+      follow = 4.2;
     }
-    if (move.pattern === 'anchor') {
-      targetX = center + Math.sin(phase * .55) * amplitude;
-      bob *= .45;
+
+    if (pattern !== 'lane' && pattern !== 'anchor') boss.x = U.lerp(boss.x, targetX, Math.min(1, dt * follow));
+
+    /* LA PROFUNDIDAD. Cada organo decide cuanto se acerca al piloto. */
+    const depth = move.depth || 'fondo';
+    if (depth === 'medio') depthY += state.H * .14;
+    else if (depth === 'avance') {
+      // Avanza, espera y se retira: el avance es el aviso.
+      const cycle = (boss.t * (move.depthSpeed || .32)) % 1;
+      const adv = cycle < .34 ? cycle / .34 : cycle < .48 ? 1 : cycle < .82 ? 1 - (cycle - .48) / .34 : 0;
+      depthY += adv * state.H * (move.depthAmount || .24);
     }
-    if (move.pattern === 'hunt' || move.pattern === 'intercept') {
-      const lead = move.pattern === 'intercept' ? .45 : .2;
-      const intercept = U.clamp(state.player.x + state.player.vx * lead, 90 * boss.scale, state.W - 90 * boss.scale);
-      targetX = U.lerp(boss.x, intercept, Math.min(1, dt * (move.pattern === 'intercept' ? 1.35 : .72)));
-    }
-    if (move.pattern === 'predict') targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .47) * amplitude * .22;
-    boss.x = U.lerp(boss.x, targetX, Math.min(1, dt * (move.pattern === 'hunt' ? 3.2 : move.pattern === 'intercept' ? 4.4 : 5.5)));
-    boss.y = boss.baseY + bob;
-    boss.x = U.clamp(boss.x, 84 * boss.scale, state.W - 84 * boss.scale);
+    boss.y = U.clamp(boss.baseY + depthY + bob, 96, state.H * .66);
+    boss.x = U.clamp(boss.x, margin, state.W - margin);
 
     if (boss.lanePatternTimer > 0) {
       boss.lanePatternTimer -= sdt;
