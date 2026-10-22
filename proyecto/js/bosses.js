@@ -24,7 +24,7 @@
     scent_mark: 1.20,
     plate_wall: 1.50,
   };
-  const minTellFor = (type) => BOSS_MIN_TELL[type] || 0.55;
+  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55) + (state.sealed ? 0.15 : 0);
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -318,6 +318,9 @@
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
     boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
     boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
+    // Con sello quedan solo tres patrones: menos cosas que no controlas y mas
+    // densas. Lo que se repite, se aprende.
+    if (state.sealed && boss.attacks.length > 3) boss.attacks = boss.attacks.slice(0, 3);
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
     boss.attackGap = 0;
     boss.spiralAngle = 0;
@@ -398,6 +401,8 @@
 
   function damage(amount, projectile) {
     if (!isHittable()) return false;
+    // En un recitado el organo no se mata: se sobrevive al tiempo.
+    if (state.boss && state.boss.recital) return false;
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
@@ -1193,7 +1198,7 @@
       }
       if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
-        boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
+        boss.timers[best] = (boss.attackInterval || spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
         // que no exista un hueco muerto donde el jugador se pueda quedar.
         for (let i = 0; i < boss.timers.length; i++) {

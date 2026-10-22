@@ -401,6 +401,8 @@
 
   function damage(amount, projectile) {
     if (!isHittable()) return false;
+    // En un recitado el organo no se mata: se sobrevive al tiempo.
+    if (state.boss && state.boss.recital) return false;
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
@@ -1196,7 +1198,7 @@
       }
       if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
-        boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
+        boss.timers[best] = (boss.attackInterval || spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
         // que no exista un hueco muerto donde el jugador se pueda quedar.
         for (let i = 0; i < boss.timers.length; i++) {

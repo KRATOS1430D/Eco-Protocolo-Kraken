@@ -726,6 +726,10 @@ html,body{background:#080d1a;color:var(--text)}
       key: 'campana', label: 'CAMPANA',
       desc: 'La incursion de siempre: la amenaza marca el ritmo y eliges ruta entre Nodos.',
     },
+    recitados: {
+      key: 'recitados', label: 'CAMARA DE RECITADOS',
+      desc: 'Ocho organos recitan un patron fijo. No hay que matarlos: hay que sobrevivir al recitado. El graze es la puntuacion.',
+    },
     descarga: {
       key: 'descarga', label: 'CONTINUA',
       desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
@@ -964,6 +968,20 @@ html,body{background:#080d1a;color:var(--text)}
       multiplier: 2, corridor: 135, tell: .15, patterns: 3,
     },
   };
+
+  /* ---------- los recitados ---------- */
+  /* Seccion de danmaku: ocho organos que recitan un patron fijo. No se matan
+     al jefe: se sobrevive al recitado entero. El graze es la puntuacion. */
+  NK.RECITADOS = [
+    { name: 'LECTURA DEL OJO', boss: 1, duration: 30, reward: 3000, interval: 2.2, attack: { type: 'beam_calibration', lines: 6, shots: 3, charge: .9, active: .38, width: 18, spread: 1.2 } },
+    { name: 'VOZ DE LA COLMENA', boss: 2, duration: 35, reward: 3500, interval: 2.6, attack: { type: 'signal', marks: 5, warn: 1, effect: 'eruption', count: 14, speed: 205, radius: 52 } },
+    { name: 'EL NUDO', boss: 4, duration: 40, reward: 4000, interval: 2.4, attack: { type: 'spiral', arms: 3, speed: 195, tone: 2 } },
+    { name: 'CORONA DE FORJA', boss: 7, duration: 40, reward: 4200, interval: 2.4, attack: { type: 'beam', charge: .8, active: .5, width: 50, sweep: 240 } },
+    { name: 'RASTRO', boss: 5, duration: 40, reward: 4400, interval: 2.2, attack: { type: 'fan', count: 15, gap: 2, shift: 4, speed: 240, tone: 1 } },
+    { name: 'OJO QUE CALCULA', boss: 9, duration: 45, reward: 5000, interval: 2.2, attack: { type: 'beam_calibration', lines: 7, shots: 3, charge: .85, active: .36, width: 17, spread: 1.4, predict: 1.2 } },
+    { name: 'RED Y LENTE', boss: 3, duration: 45, reward: 5200, interval: 2.4, attack: { type: 'homing', count: 5, speed: 205, homing: 3.2, tone: 3 } },
+    { name: 'CIERRE', boss: 10, duration: 60, reward: 8000, interval: 2.2, attack: { type: 'tentacle_close' } },
+  ];
 
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
@@ -5361,6 +5379,8 @@ html,body{background:#080d1a;color:var(--text)}
 
   function damage(amount, projectile) {
     if (!isHittable()) return false;
+    // En un recitado el organo no se mata: se sobrevive al tiempo.
+    if (state.boss && state.boss.recital) return false;
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
@@ -6156,7 +6176,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
       if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
-        boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
+        boss.timers[best] = (boss.attackInterval || spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
         // que no exista un hueco muerto donde el jugador se pueda quedar.
         for (let i = 0; i < boss.timers.length; i++) {
@@ -6288,6 +6308,12 @@ html,body{background:#080d1a;color:var(--text)}
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.recital = null;
+    state.recitalPending = 0;
+    if (state.runMode === 'recitados') {
+      state.recital = { index: 0, timer: 0, clean: true, total: 0, done: 0, cleanCount: 0 };
+      startRecital(0);
+    }
     state.graze = 0;
     state.grazeFlash = 0;
     state.purgeReady = false;
@@ -6557,6 +6583,57 @@ html,body{background:#080d1a;color:var(--text)}
     state.echoEvent = { key: record.key, frames, from, to, elapsed: 0, duration: 8.5 };
     NK.save.registerEcho(record.key);
     if (NK.ui) NK.ui.showToast('ECO REIMPRIME - ' + record.name.toUpperCase(), 'memory');
+  }
+
+  /* ---------------- la camara de recitados ---------------- */
+  function startRecital(index) {
+    const entry = NK.RECITADOS[index];
+    if (!entry) return;
+    state.nodeIndex = entry.boss - 1;
+    state.bossCooldown = 0;
+    NK.bosses.spawn();
+    const boss = state.boss;
+    if (!boss) return;
+    // El organo no se mata: recita. Se sobrevive al tiempo.
+    boss.recital = true;
+    boss.attacks = [entry.attack];
+    boss.timers = [1.4];
+    boss.attackInterval = entry.interval;
+    boss.farewells = [];
+    state.recital = { index: index, timer: entry.duration, clean: true, total: entry.duration };
+    if (NK.ui) {
+      NK.ui.hideThreat(true);
+      NK.ui.showBanner('RECITADO ' + (index + 1) + ' / ' + NK.RECITADOS.length + ' - ' + entry.name);
+    }
+  }
+
+  function updateRecital(dt) {
+    const recital = state.recital;
+    if (!recital) return;
+    if (recital.timer > 0) {
+      recital.timer -= dt;
+      if (recital.timer > 0) return;
+    }
+    // El recitado termina: se paga y empieza el siguiente.
+    const entry = NK.RECITADOS[recital.index];
+    const reward = recital.clean ? entry.reward : Math.round(entry.reward * .4);
+    if (recital.clean) state.recital.cleanCount = (state.recital.cleanCount || 0) + 1;
+    state.recital.done = (state.recital.done || 0) + 1;
+    addScore(reward, state.W / 2, state.H * .3);
+    if (NK.ui) {
+      NK.ui.showBanner((recital.clean ? 'RECITADO LIMPIO - ' : 'RECITADO SUPERADO - ') + entry.name);
+      NK.ui.showToast((recital.clean ? 'SIN UN SOLO IMPACTO - ' : 'CON IMPACTOS - ') + NK.utils.formatScore(reward), 'memory');
+    }
+    if (state.boss) { state.boss = null; state.bossActive = false; state.enemyBullets = []; }
+    const next = recital.index + 1;
+    if (next >= NK.RECITADOS.length) {
+      endRunVictory();
+      return;
+    }
+    state.recital.timer = 0;
+    state.bossCooldown = 1.6;
+    state.spawnTimer = 1.6;
+    state.recitalPending = 1.8;
   }
 
   function startBoss() {
@@ -6953,6 +7030,13 @@ html,body{background:#080d1a;color:var(--text)}
     NK.entities.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
+    if (state.runMode === 'recitados') {
+      if (state.recitalPending > 0) {
+        state.recitalPending -= dt;
+        if (state.recitalPending <= 0 && state.recital) startRecital(state.recital.index + 1);
+      }
+      updateRecital(dt);
+    }
     if (state.runMode === 'descarga' && state.chainTimer > 0) {
       state.chainTimer -= dt;
       if (state.chainTimer <= 0 && !state.boss && !state.miniboss) {
@@ -6996,6 +7080,8 @@ html,body{background:#080d1a;color:var(--text)}
     chooseRoute,
     tryReopenAfterDeath,
     currentNodeKey,
+    startRecital,
+    updateRecital,
   };
 })(window.NK = window.NK || {});
 
@@ -8555,6 +8641,15 @@ html,body{background:#080d1a;color:var(--text)}
     },
     updateThreat() {
       const index = Math.min(state.nodeIndex || 0, NK.BOSSES.length - 1);
+      if (state.runMode === 'recitados') {
+        const recital = state.recital;
+        const step = recital ? recital.index + 1 : 1;
+        const left = recital ? Math.max(0, Math.ceil(recital.timer)) : 0;
+        byId('threat-fill').style.width = (step / NK.RECITADOS.length * 100) + '%';
+        byId('threat-label').textContent = 'RECITAL ' + (step < 10 ? '0' : '') + step + ' / 0'
+          + NK.RECITADOS.length + '  ' + left + 's';
+        return;
+      }
       if (state.runMode === 'descarga') {
         // En descarga la barra es la cadena: un organo tras otro, sin descanso.
         const step = Math.min(index + 1, NK.BOSSES.length);
@@ -9064,7 +9159,11 @@ html,body{background:#080d1a;color:var(--text)}
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
     const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursion&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + witnessBlock + rescueCard + actionRow;
+    const recitalLine = state.runMode === 'recitados' && state.recital
+      ? '<br>RECITADOS SUPERADOS: ' + (state.recital.done || 0) + ' / ' + NK.RECITADOS.length
+        + ' - LIMPIOS: ' + (state.recital.cleanCount || 0)
+      : '';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + witnessBlock + rescueCard + actionRow;
   }
 
   function renderScreen(view, run) {

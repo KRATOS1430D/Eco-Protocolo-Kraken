@@ -431,6 +431,10 @@
       key: 'campana', label: 'CAMPANA',
       desc: 'La incursion de siempre: la amenaza marca el ritmo y eliges ruta entre Nodos.',
     },
+    recitados: {
+      key: 'recitados', label: 'CAMARA DE RECITADOS',
+      desc: 'Ocho organos recitan un patron fijo. No hay que matarlos: hay que sobrevivir al recitado. El graze es la puntuacion.',
+    },
     descarga: {
       key: 'descarga', label: 'CONTINUA',
       desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
@@ -669,6 +673,20 @@
       multiplier: 2, corridor: 135, tell: .15, patterns: 3,
     },
   };
+
+  /* ---------- los recitados ---------- */
+  /* Seccion de danmaku: ocho organos que recitan un patron fijo. No se matan
+     al jefe: se sobrevive al recitado entero. El graze es la puntuacion. */
+  NK.RECITADOS = [
+    { name: 'LECTURA DEL OJO', boss: 1, duration: 30, reward: 3000, interval: 2.2, attack: { type: 'beam_calibration', lines: 6, shots: 3, charge: .9, active: .38, width: 18, spread: 1.2 } },
+    { name: 'VOZ DE LA COLMENA', boss: 2, duration: 35, reward: 3500, interval: 2.6, attack: { type: 'signal', marks: 5, warn: 1, effect: 'eruption', count: 14, speed: 205, radius: 52 } },
+    { name: 'EL NUDO', boss: 4, duration: 40, reward: 4000, interval: 2.4, attack: { type: 'spiral', arms: 3, speed: 195, tone: 2 } },
+    { name: 'CORONA DE FORJA', boss: 7, duration: 40, reward: 4200, interval: 2.4, attack: { type: 'beam', charge: .8, active: .5, width: 50, sweep: 240 } },
+    { name: 'RASTRO', boss: 5, duration: 40, reward: 4400, interval: 2.2, attack: { type: 'fan', count: 15, gap: 2, shift: 4, speed: 240, tone: 1 } },
+    { name: 'OJO QUE CALCULA', boss: 9, duration: 45, reward: 5000, interval: 2.2, attack: { type: 'beam_calibration', lines: 7, shots: 3, charge: .85, active: .36, width: 17, spread: 1.4, predict: 1.2 } },
+    { name: 'RED Y LENTE', boss: 3, duration: 45, reward: 5200, interval: 2.4, attack: { type: 'homing', count: 5, speed: 205, homing: 3.2, tone: 3 } },
+    { name: 'CIERRE', boss: 10, duration: 60, reward: 8000, interval: 2.2, attack: { type: 'tentacle_close' } },
+  ];
 
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {

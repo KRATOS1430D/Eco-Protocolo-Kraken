@@ -61,6 +61,12 @@
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
+    state.recital = null;
+    state.recitalPending = 0;
+    if (state.runMode === 'recitados') {
+      state.recital = { index: 0, timer: 0, clean: true, total: 0, done: 0, cleanCount: 0 };
+      startRecital(0);
+    }
     state.graze = 0;
     state.grazeFlash = 0;
     state.purgeReady = false;
@@ -330,6 +336,57 @@
     state.echoEvent = { key: record.key, frames, from, to, elapsed: 0, duration: 8.5 };
     NK.save.registerEcho(record.key);
     if (NK.ui) NK.ui.showToast('ECO REIMPRIME - ' + record.name.toUpperCase(), 'memory');
+  }
+
+  /* ---------------- la camara de recitados ---------------- */
+  function startRecital(index) {
+    const entry = NK.RECITADOS[index];
+    if (!entry) return;
+    state.nodeIndex = entry.boss - 1;
+    state.bossCooldown = 0;
+    NK.bosses.spawn();
+    const boss = state.boss;
+    if (!boss) return;
+    // El organo no se mata: recita. Se sobrevive al tiempo.
+    boss.recital = true;
+    boss.attacks = [entry.attack];
+    boss.timers = [1.4];
+    boss.attackInterval = entry.interval;
+    boss.farewells = [];
+    state.recital = { index: index, timer: entry.duration, clean: true, total: entry.duration };
+    if (NK.ui) {
+      NK.ui.hideThreat(true);
+      NK.ui.showBanner('RECITADO ' + (index + 1) + ' / ' + NK.RECITADOS.length + ' - ' + entry.name);
+    }
+  }
+
+  function updateRecital(dt) {
+    const recital = state.recital;
+    if (!recital) return;
+    if (recital.timer > 0) {
+      recital.timer -= dt;
+      if (recital.timer > 0) return;
+    }
+    // El recitado termina: se paga y empieza el siguiente.
+    const entry = NK.RECITADOS[recital.index];
+    const reward = recital.clean ? entry.reward : Math.round(entry.reward * .4);
+    if (recital.clean) state.recital.cleanCount = (state.recital.cleanCount || 0) + 1;
+    state.recital.done = (state.recital.done || 0) + 1;
+    addScore(reward, state.W / 2, state.H * .3);
+    if (NK.ui) {
+      NK.ui.showBanner((recital.clean ? 'RECITADO LIMPIO - ' : 'RECITADO SUPERADO - ') + entry.name);
+      NK.ui.showToast((recital.clean ? 'SIN UN SOLO IMPACTO - ' : 'CON IMPACTOS - ') + NK.utils.formatScore(reward), 'memory');
+    }
+    if (state.boss) { state.boss = null; state.bossActive = false; state.enemyBullets = []; }
+    const next = recital.index + 1;
+    if (next >= NK.RECITADOS.length) {
+      endRunVictory();
+      return;
+    }
+    state.recital.timer = 0;
+    state.bossCooldown = 1.6;
+    state.spawnTimer = 1.6;
+    state.recitalPending = 1.8;
   }
 
   function startBoss() {
@@ -726,6 +783,13 @@
     NK.entities.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
+    if (state.runMode === 'recitados') {
+      if (state.recitalPending > 0) {
+        state.recitalPending -= dt;
+        if (state.recitalPending <= 0 && state.recital) startRecital(state.recital.index + 1);
+      }
+      updateRecital(dt);
+    }
     if (state.runMode === 'descarga' && state.chainTimer > 0) {
       state.chainTimer -= dt;
       if (state.chainTimer <= 0 && !state.boss && !state.miniboss) {
@@ -769,5 +833,7 @@
     chooseRoute,
     tryReopenAfterDeath,
     currentNodeKey,
+    startRecital,
+    updateRecital,
   };
 })(window.NK = window.NK || {});
