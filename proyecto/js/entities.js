@@ -124,6 +124,24 @@
     const ship = state.ship;
 
     const move = NK.input.movement();
+    // FOCO: mantener la tecla concentra al piloto. Cambia la musica, el graze
+    // y el multiplicador. Es la mecanica central del Bullet Hell.
+    const focusOn = state.mode === 'playing' && NK.input.isFocus();
+    if (focusOn !== state.focus) {
+      state.focus = focusOn;
+      if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(focusOn);
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    }
+    // Casco de supervivencia: sin dano, el escudo se reforja solo.
+    if (state.mode === 'playing' && state.player && state.diff && state.diff.key !== 'cero' && state.player.shield < state.maxShield) {
+      state.safeTime = (state.safeTime || 0) + dt;
+      if (state.safeTime >= 25) {
+        state.safeTime = 0;
+        state.player.shield += 1;
+        if (NK.ui) NK.ui.showToast('ESCUDO REFORJADO - CASCO ESTABLE', 'loot');
+        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      }
+    }
     state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
     if (state.dodgeTap) {
       state.dodgeTap = false;
@@ -132,9 +150,9 @@
         player.dodgeX = length > 0.08 ? move.x / length : (Math.abs(player.vx) > 25 ? Math.sign(player.vx) : 0);
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
-        player.dodgeTime = .20;
-        state.dodgeCooldown = 2.3;
-        state.invuln = Math.max(state.invuln, .42);
+        player.dodgeTime = .24;
+        state.dodgeCooldown = 1.9;
+        state.invuln = Math.max(state.invuln, .52);
         // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
         if (player.dodgeX < -0.25) {
           state.dodgeHabit = -1;
@@ -162,9 +180,11 @@
       player.y += player.vy * dt;
     } else {
       const swimBoost = state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1;
-      const navigation = 1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03;
-      player.vx += (move.x * ship.speed * swimBoost * navigation - player.vx) * smooth;
-      player.vy += (move.y * ship.speed * swimBoost * navigation - player.vy) * smooth;
+      const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
+      // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
+      const focusSpeed = state.focus ? .45 : 1;
+      player.vx += (move.x * ship.speed * swimBoost * navigation * focusSpeed - player.vx) * smooth;
+      player.vy += (move.y * ship.speed * swimBoost * navigation * focusSpeed - player.vy) * smooth;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     }
@@ -226,7 +246,9 @@
     const color = ship.color;
     const overdrive = state.buffs.overdrive > 0;
     const overdriveRank = state.buffRanks.overdrive || 0;
-    const damage = ship.damage + (overdrive ? (overdriveRank >= 2 ? 2 : 1) : 0);
+    // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
+    const lastLife = state.lives === 1 ? 1.4 : 1;
+    const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
     const pierce = (ship.key === 'quasar' ? 1 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
     const y = player.y - 14 * s;
@@ -520,6 +542,8 @@
      patron mato al piloto para poder repetirlo en la siguiente incursion. */
   function damagePlayer(source, detail) {
     if (state.mode !== 'playing' || state.invuln > 0) return;
+    // El casco solo se reforja si el piloto lleva un rato sin recibir dano.
+    state.safeTime = 0;
     const player = state.player;
     if (!player) return;
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
@@ -1771,7 +1795,8 @@
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
-          state.graze = (state.graze || 0) + 1;
+          // En FOCO el roce vale doble: acercar la nave al proyectil renta.
+          state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
           state.grazeFlash = .25;
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
@@ -1802,7 +1827,7 @@
           state.enemyBullets.splice(i, 1);
           state.nacreCharges -= 1;
           const angle = -Math.PI / 2 + U.rand(-.12, .12);
-          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 1, color: '#d4d1c4', homing: true, homingLife: 1.3 });
+          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 10, color: '#d4d1c4', homing: true, homingLife: 1.3 });
           burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
           continue;
         }

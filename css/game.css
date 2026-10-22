@@ -113,7 +113,10 @@ html,body{background:#080d1a;color:var(--text)}
 .bestiary-card{border-color:#30364a;background:#171e30}.bestiary-model svg,.bestiary-model canvas{border-color:#30364a}.bestiary-copy h3{color:#e8e2d2}.bestiary-copy p{color:#bac6c5}.bestiary-stats{color:#9ca9b4}
 .dodge-button{position:fixed;z-index:4;right:22px;bottom:22px;display:grid;place-content:center;gap:3px;width:82px;height:68px;border:1px solid rgba(120,216,194,.55);background:linear-gradient(to top,rgba(120,216,194,.16) var(--cooldown,0%),rgba(17,23,40,.5) var(--cooldown,0%));color:#e8e2d2;cursor:pointer;font:700 10px var(--mono);letter-spacing:.08em;touch-action:manipulation}
 .dodge-button[hidden]{display:none}.dodge-button small{color:#78d8c2;font:8px var(--mono)}.dodge-button.cooling{border-color:#526176;color:#9ca9b4}.dodge-button.cooling small{color:#9ca9b4}
-@media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,13,26,.96),rgba(8,13,26,.77) 62%,rgba(8,13,26,.28)),linear-gradient(0deg,rgba(8,13,26,.88),transparent 60%)}.dodge-button{right:14px;bottom:16px;width:74px;height:62px}.touch-hint{bottom:90px;background:rgba(8,13,26,.94)}}
+.focus-button{position:fixed;z-index:4;left:22px;bottom:22px;display:grid;place-content:center;gap:3px;width:82px;height:68px;border:1px solid rgba(209,154,98,.45);background:rgba(17,23,40,.5);color:#9ca9b4;cursor:pointer;font:700 10px var(--mono);letter-spacing:.08em;touch-action:none;user-select:none}
+.focus-button[hidden]{display:none}.focus-button small{color:#7d6a58;font:8px var(--mono)}.focus-button.on{border-color:#d19a62;color:#f0e6d8;background:rgba(209,154,98,.14);box-shadow:0 0 18px rgba(209,154,98,.25)}
+.hud-focus{color:#6f7a86}.hud-focus.on{color:#d19a62;text-shadow:0 0 10px rgba(209,154,98,.55)}
+@media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,13,26,.96),rgba(8,13,26,.77) 62%,rgba(8,13,26,.28)),linear-gradient(0deg,rgba(8,13,26,.88),transparent 60%)}.dodge-button{right:14px;bottom:16px;width:74px;height:62px}.focus-button{left:14px;bottom:16px;width:74px;height:62px}.touch-hint{bottom:90px;background:rgba(8,13,26,.94)}}
 
 /* Puntuacion legible y acabados de casco archivados por ECO. */
 .hud-card.hud-score{position:relative;overflow:hidden;border-color:rgba(120,216,194,.32);background:linear-gradient(132deg,rgba(17,23,40,.5),rgba(10,15,31,.42) 68%);box-shadow:none}

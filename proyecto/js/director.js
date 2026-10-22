@@ -156,7 +156,8 @@
   function addScore(base, x, y, colorOverride) {
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
-    const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
+    // En FOCO la puntuacion del roce se multiplica: la concentracion renta.
+    const grazeMult = Math.min(2.5, (1 + Math.floor((state.graze || 0) / 20) * .1) * (state.focus ? 1.3 : 1));
     const sealMult = state.sealed ? 2 : 1;
     const amount = Math.round(base * state.diff.score * multiplier * grazeMult * sealMult);
     state.score += amount;

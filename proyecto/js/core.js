@@ -645,6 +645,15 @@
       hit: true, hitEvery: 4, hitVol: .07, hitCut: 2300,
       bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
     },
+    /* FOCO: el piloto se concentra. El mundo se aleja y solo queda la respiracion. */
+    foco: {
+      bpm: 72,
+      pad: ['A2', 'E3'], padEvery: 1, padDur: 2.6, padVol: .05, padType: 'sine', padCut: 460,
+      bass: ['A1'], bassEvery: 4, bassDur: 1.1, bassVol: .07, bassCut: 180,
+      motif: ['E4', 'B4', 'E5'], motifEvery: 4, motifDur: .8, motifVol: .05, motifType: 'sine', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 0, 1],
+      bell: ['A4', 'E5'], bellEvery: 8,
+      echo: [4, .02],
+    },
   };
 
   NK.audio = {
@@ -815,8 +824,31 @@
        El tema cambia con el momento de la incursion. */
     music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54 },
 
+    /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
+       anterior al soltar. El cambio de tema es la senal de que el modo esta
+       activo: el agua se detiene un momento. */
+    focusMusic(on) {
+      if (!this.music) return;
+      if (on) {
+        if (this.music.focusLock) return;
+        this.music.focusLock = true;
+        this.music.focusReturn = this.music.scene === 'foco' ? (this.music.focusReturn || 'combate') : this.music.scene;
+        this.musicScene('foco');
+      } else {
+        if (!this.music.focusLock) return;
+        this.music.focusLock = false;
+        this.musicScene(this.music.focusReturn || 'combate');
+      }
+    },
+
     musicScene(name) {
       if (!this.music) return;
+      // Con el FOCO activo la musica se queda en su tema. Cualquier cambio de
+      // escena se guarda para cuando el piloto suelte la concentracion.
+      if (this.music.focusLock && name !== 'foco') {
+        if (name === 'hangar' || name === 'portada') this.music.focusLock = false;
+        else { this.music.focusReturn = name; return; }
+      }
       if (this.music.scene === name) return;
       const scene = MUSIC_SCENES[name];
       this.music.scene = name;
@@ -1140,6 +1172,9 @@
     synapseKills: 0,
     bossCadenceTimer: 0,
     graze: 0,
+    focus: false,
+    focusTouch: false,
+    safeTime: 0,
     sealed: false,
     sealBroken: false,
     grazeFlash: 0,
@@ -1217,6 +1252,10 @@
   NK.input = {
     isFiring() {
       return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active);
+    },
+    /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */
+    isFocus() {
+      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch);
     },
     movement() {
       let x = 0;

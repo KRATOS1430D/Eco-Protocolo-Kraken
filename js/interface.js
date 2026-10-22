@@ -123,10 +123,14 @@
       onboarding.step = 3;
       showOnboardingHint(touch ? 'EVADIR' : 'DOBLE ESPACIO',
         touch ? 'BOTON INFERIOR - TE HACE INTANGIBLE' : 'EVADE Y DESPEJA PROYECTILES');
-    } else if (onboarding.step === 3 && bossTell) {
+    } else if (onboarding.step === 3 && state.time > 14) {
       onboarding.step = 4;
+      showOnboardingHint(touch ? 'FOCO' : 'MAYUS',
+        touch ? 'BOTON IZQUIERDA - ROZAR CUENTA DOBLE' : 'CONCENTRATE - ROZAR CUENTA DOBLE');
+    } else if (onboarding.step === 4 && bossTell) {
+      onboarding.step = 5;
       showOnboardingHint('AVISO', 'EL HUECO MENTA ES LA SALIDA', 5000);
-    } else if (onboarding.step === 4 && !bossTell) {
+    } else if (onboarding.step === 5 && !bossTell) {
       onboarding.active = false;
     }
   }
@@ -1274,6 +1278,20 @@
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
       const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
+      // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
+      if (st.focus && st.player) {
+        const fd = Math.hypot(b.x - st.player.x, b.y - st.player.y);
+        if (fd < 160) {
+          c.save();
+          c.globalAlpha = .55 * (1 - fd / 160);
+          c.strokeStyle = '#d19a62';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(b.x, b.y, size * 2, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+      }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
       const speed = Math.hypot(b.vx || 0, b.vy || 0);
       if (speed > 300) {
@@ -1368,6 +1386,17 @@
           const angle = st.time * 2.2 + plate * Math.PI * 2 / Math.max(3, st.nacreCharges);
           c.fillRect(Math.round(st.player.x + Math.cos(angle) * (st.player.r + 20) - 3), Math.round(st.player.y + Math.sin(angle) * (st.player.r + 20) - 3), 6, 6);
         }
+      }
+      if (st.focus) {
+        // El anillo de concentracion: mientras esta activo, la nave lee distinto.
+        c.save();
+        c.globalAlpha = .5 + Math.sin(st.time * 6) * .12;
+        c.strokeStyle = '#d19a62';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, st.player.r + 13 + Math.sin(st.time * 3) * 1.5, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
@@ -1472,6 +1501,8 @@
       byId('hud').hidden = !show;
       byId('pause-button').hidden = !show;
       byId('dodge-button').hidden = !show;
+      const focusButton = byId('focus-button');
+      if (focusButton) focusButton.hidden = !show;
       byId('touch-hint').hidden = !show || !('ontouchstart' in window);
     },
     setScoreNeon(color) {
@@ -1510,10 +1541,17 @@
       graze.textContent = 'GRAZE ' + count;
       const mult = byId('hud-graze-mult');
       if (mult) {
-        const value = Math.min(2.5, 1 + Math.floor(count / 20) * .1);
+        const value = Math.min(2.5, (1 + Math.floor(count / 20) * .1) * (st.focus ? 1.3 : 1));
         mult.textContent = 'x' + value.toFixed(1).replace('.', ',');
-        mult.style.color = count >= 60 ? '#78d8c2' : '#9ca9b4';
+        mult.style.color = st.focus ? '#d19a62' : (count >= 60 ? '#78d8c2' : '#9ca9b4');
       }
+    }
+    const focusTag = byId('hud-focus');
+    if (focusTag) {
+      focusTag.classList.toggle('on', !!st.focus);
+      focusTag.textContent = st.focus ? 'FOCO x1,3' : 'FOCO';
+      const focusButton = byId('focus-button');
+      if (focusButton) focusButton.classList.toggle('on', !!st.focus);
     }
     const timer = byId('hud-timer');
     if (timer) {
@@ -2275,6 +2313,16 @@
     state.touch.y = event.clientY - rect.top;
   });
   const releasePointer = () => { state.touch.active = false; };
+  // Boton de FOCO para tactil: se mantiene pulsado mientras se concentra.
+  const focusButton = byId('focus-button');
+  if (focusButton) {
+    const focusOn = (event) => { event.preventDefault(); state.focusTouch = true; };
+    const focusOff = () => { state.focusTouch = false; };
+    focusButton.addEventListener('pointerdown', focusOn);
+    focusButton.addEventListener('pointerup', focusOff);
+    focusButton.addEventListener('pointercancel', focusOff);
+    focusButton.addEventListener('pointerleave', focusOff);
+  }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   window.addEventListener('resize', () => NK.canvas.resize());

@@ -405,11 +405,12 @@
     if (state.boss && state.boss.recital) return false;
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
-    const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
+    // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1));
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
-    boss.damagePopups.push({ value, weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
+    boss.damagePopups.push({ value: Math.round(value), weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
     if (boss.damagePopups.length > 9) boss.damagePopups.shift();
     if (weakHit) {
       boss.weakFlash = .22;

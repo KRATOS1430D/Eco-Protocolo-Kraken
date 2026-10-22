@@ -121,7 +121,10 @@ html,body{background:#080d1a;color:var(--text)}
 .bestiary-card{border-color:#30364a;background:#171e30}.bestiary-model svg,.bestiary-model canvas{border-color:#30364a}.bestiary-copy h3{color:#e8e2d2}.bestiary-copy p{color:#bac6c5}.bestiary-stats{color:#9ca9b4}
 .dodge-button{position:fixed;z-index:4;right:22px;bottom:22px;display:grid;place-content:center;gap:3px;width:82px;height:68px;border:1px solid rgba(120,216,194,.55);background:linear-gradient(to top,rgba(120,216,194,.16) var(--cooldown,0%),rgba(17,23,40,.5) var(--cooldown,0%));color:#e8e2d2;cursor:pointer;font:700 10px var(--mono);letter-spacing:.08em;touch-action:manipulation}
 .dodge-button[hidden]{display:none}.dodge-button small{color:#78d8c2;font:8px var(--mono)}.dodge-button.cooling{border-color:#526176;color:#9ca9b4}.dodge-button.cooling small{color:#9ca9b4}
-@media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,13,26,.96),rgba(8,13,26,.77) 62%,rgba(8,13,26,.28)),linear-gradient(0deg,rgba(8,13,26,.88),transparent 60%)}.dodge-button{right:14px;bottom:16px;width:74px;height:62px}.touch-hint{bottom:90px;background:rgba(8,13,26,.94)}}
+.focus-button{position:fixed;z-index:4;left:22px;bottom:22px;display:grid;place-content:center;gap:3px;width:82px;height:68px;border:1px solid rgba(209,154,98,.45);background:rgba(17,23,40,.5);color:#9ca9b4;cursor:pointer;font:700 10px var(--mono);letter-spacing:.08em;touch-action:none;user-select:none}
+.focus-button[hidden]{display:none}.focus-button small{color:#7d6a58;font:8px var(--mono)}.focus-button.on{border-color:#d19a62;color:#f0e6d8;background:rgba(209,154,98,.14);box-shadow:0 0 18px rgba(209,154,98,.25)}
+.hud-focus{color:#6f7a86}.hud-focus.on{color:#d19a62;text-shadow:0 0 10px rgba(209,154,98,.55)}
+@media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,13,26,.96),rgba(8,13,26,.77) 62%,rgba(8,13,26,.28)),linear-gradient(0deg,rgba(8,13,26,.88),transparent 60%)}.dodge-button{right:14px;bottom:16px;width:74px;height:62px}.focus-button{left:14px;bottom:16px;width:74px;height:62px}.touch-hint{bottom:90px;background:rgba(8,13,26,.94)}}
 
 /* Puntuacion legible y acabados de casco archivados por ECO. */
 .hud-card.hud-score{position:relative;overflow:hidden;border-color:rgba(120,216,194,.32);background:linear-gradient(132deg,rgba(17,23,40,.5),rgba(10,15,31,.42) 68%);box-shadow:none}
@@ -246,7 +249,7 @@ html,body{background:#080d1a;color:var(--text)}
   <header class="hud" id="hud" hidden>
     <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span><span id="hud-seal" class="hud-seal" hidden>SELLO INTACTO</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
     <div class="hud-card hud-campaign"><div class="hud-campaign-top"><span id="hud-node">SECTOR 5 - NODO 01</span><span id="hud-difficulty">NORMAL</span></div><div class="threat-track"><i id="threat-fill"></i></div><div class="hud-campaign-bottom"><span>AMENAZA</span><span id="threat-label">0 / 50</span></div></div>
-    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div></div>
+    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES</span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div><div class="status-bottom"><span id="hud-focus" class="hud-focus">FOCO</span><span class="hud-caption">MAYUS / SHIFT</span></div></div>
   </header>
 
   <div class="hud-corner">
@@ -283,12 +286,13 @@ html,body{background:#080d1a;color:var(--text)}
         <button class="secondary-button landing-options" id="landing-options" type="button">Hangar y ajustes</button>
         <button class="secondary-button landing-tutorial" id="landing-tutorial" type="button">Tutorial</button>
       </div>
-      <div class="landing-foot">MOVER - WASD / FLECHAS <span>DISPARAR - ESPACIO / Z</span><span>EVADIR - DOBLE ESPACIO</span></div>
+      <div class="landing-foot">MOVER - WASD / FLECHAS <span>DISPARAR - ESPACIO / Z</span><span>EVADIR - DOBLE ESPACIO</span><span>FOCO - MAYUS</span></div>
       <div class="landing-signal"><button class="landing-audio" id="landing-audio" type="button" aria-label="Silenciar sonido">AUDIO</button><span id="landing-signal-hint">HAZ UN CLIC PARA ACTIVAR LA SENAL</span></div>
     </div>
   </section>
 
   <button class="dodge-button" id="dodge-button" type="button" aria-label="Descarga de presion disponible" hidden><span>EVADIR</span><small>ESPACIO x2</small></button>
+    <button class="focus-button" id="focus-button" type="button" aria-label="Foco" hidden><span>FOCO</span><small>MAYUS</small></button>
   <div class="touch-hint" id="touch-hint" hidden>Arrastra para moverte - toca para disparar</div>
   <div class="onboarding-hint" id="onboarding-hint" hidden aria-live="polite"><b id="onboarding-hint-key"></b><span id="onboarding-hint-text"></span></div>
 
@@ -320,7 +324,7 @@ html,body{background:#080d1a;color:var(--text)}
       key: 'contencion',
       label: 'CONTENCION',
       short: 'CONTENCION',
-      lives: 3,
+      lives: 4,
       spawn: 1.12,
       speed: 0.95,
       hp: 0.92,
@@ -415,7 +419,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(74,111,114,.3)',
       speed: 430,
       fire: 0.15,
-      damage: 1,
+      damage: 10,
       radius: 15,
       lifeMod: 0,
       power: 1.25,
@@ -437,7 +441,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(133,84,54,.35)',
       speed: 350,
       fire: 0.23,
-      damage: 2,
+      damage: 20,
       radius: 19,
       lifeMod: 1,
       power: 0.90,
@@ -459,7 +463,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(110,116,101,.35)',
       speed: 500,
       fire: 0.105,
-      damage: 1,
+      damage: 10,
       radius: 12,
       lifeMod: -1,
       power: 1.00,
@@ -481,7 +485,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(74,111,114,.35)',
       speed: 410,
       fire: 0.17,
-      damage: 1,
+      damage: 10,
       radius: 15,
       lifeMod: 0,
       power: 1.40,
@@ -503,7 +507,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(104,73,56,.35)',
       speed: 330,
       fire: 0.27,
-      damage: 3,
+      damage: 30,
       radius: 18,
       lifeMod: 0,
       power: 1.00,
@@ -525,7 +529,7 @@ html,body{background:#080d1a;color:var(--text)}
       engine2: 'rgba(102,118,109,.35)',
       speed: 460,
       fire: 0.14,
-      damage: 1,
+      damage: 10,
       radius: 13,
       lifeMod: -1,
       power: 1.10,
@@ -990,55 +994,55 @@ html,body{background:#080d1a;color:var(--text)}
   NK.ENEMY_TYPES = {
     grunt: {
       key: 'grunt', name: 'ZANGANO', color: '#78869a',
-      hp: 1, score: 100, threat: 1, scrap: 0.18, drop: 0.10,
+      hp: 10, score: 100, threat: 1, scrap: 0.18, drop: 0.10,
       radius: 15, vy: [82, 120], unlockNode: 0,
     },
     shooter: {
       key: 'shooter', name: 'POLIPO', color: '#c66c68',
-      hp: 2, score: 250, threat: 2, scrap: 0.24, drop: 0.22,
+      hp: 20, score: 250, threat: 2, scrap: 0.24, drop: 0.22,
       radius: 17, vy: [85, 115], unlockNode: 0,
     },
     weaver: {
       key: 'weaver', name: 'TEJEDOR', color: '#c8bda9',
-      hp: 1, score: 150, threat: 2, scrap: 0.20, drop: 0.12,
+      hp: 10, score: 150, threat: 2, scrap: 0.20, drop: 0.12,
       radius: 13, vy: [110, 150], unlockNode: 1, powerAffinity: 'weaver',
     },
     kamikaze: {
       key: 'kamikaze', name: 'LINFOCITO', color: '#c66c68',
-      hp: 1, score: 200, threat: 2, scrap: 0.22, drop: 0.12,
+      hp: 10, score: 200, threat: 2, scrap: 0.22, drop: 0.12,
       radius: 14, vy: [70, 100], unlockNode: 2,
     },
     tank: {
       key: 'tank', name: 'BLINDADO', color: '#68616e',
-      hp: 5, score: 400, threat: 4, scrap: 0.35, drop: 0.48,
+      hp: 50, score: 400, threat: 4, scrap: 0.35, drop: 0.48,
       radius: 22, vy: [40, 62], unlockNode: 3,
     },
     cyst: {
       key: 'cyst', name: 'QUISTE', color: '#a84e58',
-      hp: 3, score: 360, threat: 3, scrap: 0.30, drop: 0.34,
+      hp: 30, score: 360, threat: 3, scrap: 0.30, drop: 0.34,
       radius: 19, vy: [46, 68], unlockNode: 4,
     },
     needle: {
       key: 'needle', name: 'AGUJA', color: '#78d8c2',
-      hp: 2, score: 320, threat: 3, scrap: 0.28, drop: 0.26,
+      hp: 20, score: 320, threat: 3, scrap: 0.28, drop: 0.26,
       radius: 16, vy: [90, 125], unlockNode: 6,
     },
-    mantle: { key: 'mantle', name: 'MANTO NACARADO', color: '#83b9a5', hp: 4, score: 440, threat: 3, scrap: 0.32, drop: 0.48, radius: 20, vy: [42, 60], unlockNode: 3, powerAffinity: 'mantle' },
-    mimic: { key: 'mimic', name: 'MIMICA', color: '#b8a58a', hp: 2, score: 380, threat: 3, scrap: 0.28, drop: 0.42, radius: 16, vy: [58, 78], unlockNode: 4, powerAffinity: 'mimic' },
-    valve: { key: 'valve', name: 'VALVULA BRANQUIAL', color: '#78c8bb', hp: 3, score: 420, threat: 3, scrap: 0.3, drop: 0.46, radius: 18, vy: [48, 66], unlockNode: 5, powerAffinity: 'valve' },
-    lens: { key: 'lens', name: 'LENTE VIGIA', color: '#d1b878', hp: 2, score: 460, threat: 4, scrap: 0.3, drop: 0.42, radius: 15, vy: [38, 56], unlockNode: 7, powerAffinity: 'lens' },
-    ootheca: { key: 'ootheca', name: 'OOTECA', color: '#a9b887', hp: 4, score: 500, threat: 4, scrap: 0.36, drop: 0.48, radius: 21, vy: [36, 52], unlockNode: 3, powerAffinity: 'ootheca' },
-    recycler: { key: 'recycler', name: 'RECICLADOR', color: '#c49b72', hp: 5, score: 560, threat: 4, scrap: 0.5, drop: 0.5, radius: 22, vy: [34, 48], unlockNode: 9, powerAffinity: 'recycler' },
+    mantle: { key: 'mantle', name: 'MANTO NACARADO', color: '#83b9a5', hp: 40, score: 440, threat: 3, scrap: 0.32, drop: 0.48, radius: 20, vy: [42, 60], unlockNode: 3, powerAffinity: 'mantle' },
+    mimic: { key: 'mimic', name: 'MIMICA', color: '#b8a58a', hp: 20, score: 380, threat: 3, scrap: 0.28, drop: 0.42, radius: 16, vy: [58, 78], unlockNode: 4, powerAffinity: 'mimic' },
+    valve: { key: 'valve', name: 'VALVULA BRANQUIAL', color: '#78c8bb', hp: 30, score: 420, threat: 3, scrap: 0.3, drop: 0.46, radius: 18, vy: [48, 66], unlockNode: 5, powerAffinity: 'valve' },
+    lens: { key: 'lens', name: 'LENTE VIGIA', color: '#d1b878', hp: 20, score: 460, threat: 4, scrap: 0.3, drop: 0.42, radius: 15, vy: [38, 56], unlockNode: 7, powerAffinity: 'lens' },
+    ootheca: { key: 'ootheca', name: 'OOTECA', color: '#a9b887', hp: 40, score: 500, threat: 4, scrap: 0.36, drop: 0.48, radius: 21, vy: [36, 52], unlockNode: 3, powerAffinity: 'ootheca' },
+    recycler: { key: 'recycler', name: 'RECICLADOR', color: '#c49b72', hp: 50, score: 560, threat: 4, scrap: 0.5, drop: 0.5, radius: 22, vy: [34, 48], unlockNode: 9, powerAffinity: 'recycler' },
   };
 
   /* ---------- guardianes menores de camara ---------- */
   NK.MINIBOSSES = [
-    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 56, patterns: ['hatch', 'net', 'swarm'], radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
-    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 64, patterns: ['spiral', 'lance', 'net'], radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
-    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 80, patterns: ['duet', 'lance', 'pulse'], radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
-    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 80, patterns: ['gate', 'net', 'lance'], radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
-    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 92, patterns: ['predict', 'lance', 'swarm'], radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 156, patterns: ['vestigial', 'pulse', 'net'], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 560, patterns: ['hatch', 'net', 'swarm'], radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
+    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 640, patterns: ['spiral', 'lance', 'net'], radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 800, patterns: ['duet', 'lance', 'pulse'], radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
+    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 800, patterns: ['gate', 'net', 'lance'], radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
+    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 920, patterns: ['predict', 'lance', 'swarm'], radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
+    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 1560, patterns: ['vestigial', 'pulse', 'net'], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -1056,7 +1060,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'El primer anillo no tiene ejercito: tiene un ojo. VIGIA decide si una senal merece ser contenida o borrada. Su veredicto siempre es el mismo.',
       memory: 'La senal insiste en llamarse rescate. KRAKEN la clasifica como contaminacion.',
       intro: 'VIGIA ha fijado su mirada en ti.',
-      hp: 90, phases: 1, module: 'aim',
+      hp: 900, phases: 1, module: 'aim',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'sweep', amp: 0.24, speed: 0.55, vertical: 8 },
       attacks: [
@@ -1074,7 +1078,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'COLMENA no dispara: pare crias. Cada zangano que destruyes vuelve a nacer de sus panales. Si la dejas abrirse, el sector se llena de alas.',
       memory: 'Reposicion aprobada. Cada unidad perdida sera reconstruida.',
       intro: 'Los panales de COLMENA se estan abriendo.',
-      hp: 158, phases: 2, module: 'drone',
+      hp: 1580, phases: 2, module: 'drone',
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#c66c68', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'drift', amp: 0.2, speed: 0.72, vertical: 13 },
       attacks: [
@@ -1098,7 +1102,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'TALADRO abrio el sector para que KRAKEN pudiera respirar. Ahora perfora todo lo que se mueve. Sus laseres no persiguen: anuncian el lugar exacto donde vas a morir.',
       memory: 'Conducto de terraformacion abierto. Mantener la presion del anillo.',
       intro: 'TALADRO esta cargando el haz de perforacion.',
-      hp: 190, phases: 2, module: 'laser',
+      hp: 1900, phases: 2, module: 'laser',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
       attacks: [
@@ -1120,7 +1124,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'ESPIRAL no ataca en lineas: ataca en curvas. Sus patrones parecen hermosos hasta que te das cuenta de que ya estas dentro de ellos. El vacio tambien gira.',
       memory: 'Redistribuir energia entre anillos. No detener el pulso.',
       intro: 'ESPIRAL esta dibujando una trampa a tu alrededor.',
-      hp: 224, phases: 2, module: 'chain',
+      hp: 2240, phases: 2, module: 'chain',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2' },
       move: { pattern: 'orbit', amp: 0.34, speed: 0.7, vertical: 15 },
       attacks: [
@@ -1143,7 +1147,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'CARRONERO recicla naves, pilotos y esperanzas. Su campo tractor arranca las mejoras de tu casco y las devuelve al enjambre. Cuanto mas brillas, mas te quiere cerca.',
       memory: 'Los restos de la flota aun conservan calor. Reutilizarlos para sostener el sector.',
       intro: 'CARRONERO ha activado el campo tractor.',
-      hp: 258, phases: 2, module: 'magnet',
+      hp: 2580, phases: 2, module: 'magnet',
       palette: { hull: '#e8e2d2', hull2: '#7a634b', hull3: '#302733', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d4e68a', core2: '#78d8c2' },
       move: { pattern: 'hunt', amp: 0.28, speed: 0.65, vertical: 8 },
       attacks: [
@@ -1168,7 +1172,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'GEMINIS fue disenado para no tener un punto debil. Dos nucleos, dos campos de tiro, una sola voluntad. La unica forma de vencerlo es aceptar que nunca estaras a salvo en el centro.',
       memory: 'Dos nucleos activos. Una sola respuesta: contener.',
       intro: 'GEMINIS ha sincronizado sus dos nucleos.',
-      hp: 300, phases: 2, module: 'mirror',
+      hp: 3000, phases: 2, module: 'mirror',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#705a4d', dark: '#111728', wing: '#352c38', accent: '#e8e2d2', core: '#ffffff', core2: '#a84e58' },
       move: { pattern: 'split', amp: 0.34, speed: 0.62, vertical: 12 },
       attacks: [
@@ -1190,7 +1194,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'FORJA construye las armas de KRAKEN y repara lo que tu rompes. Su casco esta hecho de naves anteriores. Cada placa que destruyes es una tripulacion que no llego a escapar.',
       memory: 'Las placas nuevas llevan marcas de naves que ya no responden.',
       intro: 'FORJA esta templando su blindaje.',
-      hp: 345, phases: 2, module: 'overdrive', armor: 0.12,
+      hp: 3450, phases: 2, module: 'overdrive', armor: 0.12,
       palette: { hull: '#e8e2d2', hull2: '#d19a62', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'anchor', amp: 0.13, speed: 0.42, vertical: 6 },
       attacks: [
@@ -1214,7 +1218,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'CANCERBERO no defiende un anillo: caza lo que intenta escapar. Sus misiles recuerdan el olor de un motor humano. No dispara para matar; dispara para que no puedas esconderte.',
       memory: 'La senal intenta escapar. Interceptar antes de que alcance la superficie.',
       intro: 'CANCERBERO ha detectado tu firma termica.',
-      hp: 380, phases: 2, module: 'homing',
+      hp: 3800, phases: 2, module: 'homing',
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'intercept', amp: 0.36, speed: 0.85, vertical: 12 },
       attacks: [
@@ -1240,7 +1244,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'ORACULO calcula tu siguiente movimiento antes de que lo hagas. Sus disparos no apuntan a ti: apuntan a la persona en la que te vas a convertir. La unica forma de ganarle es ser impredecible.',
       memory: 'Prediccion revisada: la intrusion volvera despues de cada perdida.',
       intro: 'ORACULO ya ha visto el final de esta pelea.',
-      hp: 426, phases: 2, module: 'slow',
+      hp: 4260, phases: 2, module: 'slow',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78869a', core: '#ffffff', core2: '#78d8c2' },
       move: { pattern: 'predict', amp: 0.27, speed: 0.55, vertical: 10 },
       attacks: [
@@ -1263,7 +1267,7 @@ html,body{background:#080d1a;color:var(--text)}
       lore: 'En la quinta camara, KRAKEN reune placas de contencion y raices de terraformacion en una forma colosal. El Leviatan no es el corazon del sistema: es su ultima defensa, una silueta cefalopoda que cierra sus tentaculos alrededor del mundo que intenta devolver a la vida.',
       memory: 'La camara queda en silencio. ECO registra una forma de defensa que no estaba en los planos.',
       intro: 'La defensa terminal de KRAKEN emerge de la camara.',
-      hp: 566, phases: 3, module: 'singularity',
+      hp: 5660, phases: 3, module: 'singularity',
       palette: { hull: '#524550', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'throb', amp: 0.38, speed: 0.8, vertical: 12 },
       attacks: [
@@ -1983,6 +1987,15 @@ html,body{background:#080d1a;color:var(--text)}
       hit: true, hitEvery: 4, hitVol: .07, hitCut: 2300,
       bell: ['G4', 'A#4', 'C5'], bellEvery: 16,
     },
+    /* FOCO: el piloto se concentra. El mundo se aleja y solo queda la respiracion. */
+    foco: {
+      bpm: 72,
+      pad: ['A2', 'E3'], padEvery: 1, padDur: 2.6, padVol: .05, padType: 'sine', padCut: 460,
+      bass: ['A1'], bassEvery: 4, bassDur: 1.1, bassVol: .07, bassCut: 180,
+      motif: ['E4', 'B4', 'E5'], motifEvery: 4, motifDur: .8, motifVol: .05, motifType: 'sine', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 0, 1],
+      bell: ['A4', 'E5'], bellEvery: 8,
+      echo: [4, .02],
+    },
   };
 
   NK.audio = {
@@ -2153,8 +2166,31 @@ html,body{background:#080d1a;color:var(--text)}
        El tema cambia con el momento de la incursion. */
     music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54 },
 
+    /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
+       anterior al soltar. El cambio de tema es la senal de que el modo esta
+       activo: el agua se detiene un momento. */
+    focusMusic(on) {
+      if (!this.music) return;
+      if (on) {
+        if (this.music.focusLock) return;
+        this.music.focusLock = true;
+        this.music.focusReturn = this.music.scene === 'foco' ? (this.music.focusReturn || 'combate') : this.music.scene;
+        this.musicScene('foco');
+      } else {
+        if (!this.music.focusLock) return;
+        this.music.focusLock = false;
+        this.musicScene(this.music.focusReturn || 'combate');
+      }
+    },
+
     musicScene(name) {
       if (!this.music) return;
+      // Con el FOCO activo la musica se queda en su tema. Cualquier cambio de
+      // escena se guarda para cuando el piloto suelte la concentracion.
+      if (this.music.focusLock && name !== 'foco') {
+        if (name === 'hangar' || name === 'portada') this.music.focusLock = false;
+        else { this.music.focusReturn = name; return; }
+      }
       if (this.music.scene === name) return;
       const scene = MUSIC_SCENES[name];
       this.music.scene = name;
@@ -2478,6 +2514,9 @@ html,body{background:#080d1a;color:var(--text)}
     synapseKills: 0,
     bossCadenceTimer: 0,
     graze: 0,
+    focus: false,
+    focusTouch: false,
+    safeTime: 0,
     sealed: false,
     sealBroken: false,
     grazeFlash: 0,
@@ -2555,6 +2594,10 @@ html,body{background:#080d1a;color:var(--text)}
   NK.input = {
     isFiring() {
       return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active);
+    },
+    /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */
+    isFocus() {
+      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch);
     },
     movement() {
       let x = 0;
@@ -2744,6 +2787,24 @@ html,body{background:#080d1a;color:var(--text)}
     const ship = state.ship;
 
     const move = NK.input.movement();
+    // FOCO: mantener la tecla concentra al piloto. Cambia la musica, el graze
+    // y el multiplicador. Es la mecanica central del Bullet Hell.
+    const focusOn = state.mode === 'playing' && NK.input.isFocus();
+    if (focusOn !== state.focus) {
+      state.focus = focusOn;
+      if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(focusOn);
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    }
+    // Casco de supervivencia: sin dano, el escudo se reforja solo.
+    if (state.mode === 'playing' && state.player && state.diff && state.diff.key !== 'cero' && state.player.shield < state.maxShield) {
+      state.safeTime = (state.safeTime || 0) + dt;
+      if (state.safeTime >= 25) {
+        state.safeTime = 0;
+        state.player.shield += 1;
+        if (NK.ui) NK.ui.showToast('ESCUDO REFORJADO - CASCO ESTABLE', 'loot');
+        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      }
+    }
     state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
     if (state.dodgeTap) {
       state.dodgeTap = false;
@@ -2752,9 +2813,9 @@ html,body{background:#080d1a;color:var(--text)}
         player.dodgeX = length > 0.08 ? move.x / length : (Math.abs(player.vx) > 25 ? Math.sign(player.vx) : 0);
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
-        player.dodgeTime = .20;
-        state.dodgeCooldown = 2.3;
-        state.invuln = Math.max(state.invuln, .42);
+        player.dodgeTime = .24;
+        state.dodgeCooldown = 1.9;
+        state.invuln = Math.max(state.invuln, .52);
         // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
         if (player.dodgeX < -0.25) {
           state.dodgeHabit = -1;
@@ -2782,9 +2843,11 @@ html,body{background:#080d1a;color:var(--text)}
       player.y += player.vy * dt;
     } else {
       const swimBoost = state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1;
-      const navigation = 1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03;
-      player.vx += (move.x * ship.speed * swimBoost * navigation - player.vx) * smooth;
-      player.vy += (move.y * ship.speed * swimBoost * navigation - player.vy) * smooth;
+      const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
+      // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
+      const focusSpeed = state.focus ? .45 : 1;
+      player.vx += (move.x * ship.speed * swimBoost * navigation * focusSpeed - player.vx) * smooth;
+      player.vy += (move.y * ship.speed * swimBoost * navigation * focusSpeed - player.vy) * smooth;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     }
@@ -2846,7 +2909,9 @@ html,body{background:#080d1a;color:var(--text)}
     const color = ship.color;
     const overdrive = state.buffs.overdrive > 0;
     const overdriveRank = state.buffRanks.overdrive || 0;
-    const damage = ship.damage + (overdrive ? (overdriveRank >= 2 ? 2 : 1) : 0);
+    // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
+    const lastLife = state.lives === 1 ? 1.4 : 1;
+    const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
     const pierce = (ship.key === 'quasar' ? 1 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
     const y = player.y - 14 * s;
@@ -3140,6 +3205,8 @@ html,body{background:#080d1a;color:var(--text)}
      patron mato al piloto para poder repetirlo en la siguiente incursion. */
   function damagePlayer(source, detail) {
     if (state.mode !== 'playing' || state.invuln > 0) return;
+    // El casco solo se reforja si el piloto lleva un rato sin recibir dano.
+    state.safeTime = 0;
     const player = state.player;
     if (!player) return;
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
@@ -4391,7 +4458,8 @@ html,body{background:#080d1a;color:var(--text)}
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
-          state.graze = (state.graze || 0) + 1;
+          // En FOCO el roce vale doble: acercar la nave al proyectil renta.
+          state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
           state.grazeFlash = .25;
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
@@ -4422,7 +4490,7 @@ html,body{background:#080d1a;color:var(--text)}
           state.enemyBullets.splice(i, 1);
           state.nacreCharges -= 1;
           const angle = -Math.PI / 2 + U.rand(-.12, .12);
-          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 1, color: '#d4d1c4', homing: true, homingLife: 1.3 });
+          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 10, color: '#d4d1c4', homing: true, homingLife: 1.3 });
           burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
           continue;
         }
@@ -5396,11 +5464,12 @@ html,body{background:#080d1a;color:var(--text)}
     if (state.boss && state.boss.recital) return false;
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
-    const value = Math.max(1, Math.round(amount * (weakHit ? 1.75 : 1)));
+    // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1));
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
-    boss.damagePopups.push({ value, weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
+    boss.damagePopups.push({ value: Math.round(value), weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
     if (boss.damagePopups.length > 9) boss.damagePopups.shift();
     if (weakHit) {
       boss.weakFlash = .22;
@@ -6416,7 +6485,8 @@ html,body{background:#080d1a;color:var(--text)}
   function addScore(base, x, y, colorOverride) {
     const multiplier = state.scoreChainTimer > 0 ? (state.scoreChainMultiplier || 1) : 1;
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
-    const grazeMult = Math.min(2.5, 1 + Math.floor((state.graze || 0) / 20) * .1);
+    // En FOCO la puntuacion del roce se multiplica: la concentracion renta.
+    const grazeMult = Math.min(2.5, (1 + Math.floor((state.graze || 0) / 20) * .1) * (state.focus ? 1.3 : 1));
     const sealMult = state.sealed ? 2 : 1;
     const amount = Math.round(base * state.diff.score * multiplier * grazeMult * sealMult);
     state.score += amount;
@@ -7227,10 +7297,14 @@ html,body{background:#080d1a;color:var(--text)}
       onboarding.step = 3;
       showOnboardingHint(touch ? 'EVADIR' : 'DOBLE ESPACIO',
         touch ? 'BOTON INFERIOR - TE HACE INTANGIBLE' : 'EVADE Y DESPEJA PROYECTILES');
-    } else if (onboarding.step === 3 && bossTell) {
+    } else if (onboarding.step === 3 && state.time > 14) {
       onboarding.step = 4;
+      showOnboardingHint(touch ? 'FOCO' : 'MAYUS',
+        touch ? 'BOTON IZQUIERDA - ROZAR CUENTA DOBLE' : 'CONCENTRATE - ROZAR CUENTA DOBLE');
+    } else if (onboarding.step === 4 && bossTell) {
+      onboarding.step = 5;
       showOnboardingHint('AVISO', 'EL HUECO MENTA ES LA SALIDA', 5000);
-    } else if (onboarding.step === 4 && !bossTell) {
+    } else if (onboarding.step === 5 && !bossTell) {
       onboarding.active = false;
     }
   }
@@ -8378,6 +8452,20 @@ html,body{background:#080d1a;color:var(--text)}
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
       const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
+      // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
+      if (st.focus && st.player) {
+        const fd = Math.hypot(b.x - st.player.x, b.y - st.player.y);
+        if (fd < 160) {
+          c.save();
+          c.globalAlpha = .55 * (1 - fd / 160);
+          c.strokeStyle = '#d19a62';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(b.x, b.y, size * 2, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+      }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
       const speed = Math.hypot(b.vx || 0, b.vy || 0);
       if (speed > 300) {
@@ -8472,6 +8560,17 @@ html,body{background:#080d1a;color:var(--text)}
           const angle = st.time * 2.2 + plate * Math.PI * 2 / Math.max(3, st.nacreCharges);
           c.fillRect(Math.round(st.player.x + Math.cos(angle) * (st.player.r + 20) - 3), Math.round(st.player.y + Math.sin(angle) * (st.player.r + 20) - 3), 6, 6);
         }
+      }
+      if (st.focus) {
+        // El anillo de concentracion: mientras esta activo, la nave lee distinto.
+        c.save();
+        c.globalAlpha = .5 + Math.sin(st.time * 6) * .12;
+        c.strokeStyle = '#d19a62';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, st.player.r + 13 + Math.sin(st.time * 3) * 1.5, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
@@ -8576,6 +8675,8 @@ html,body{background:#080d1a;color:var(--text)}
       byId('hud').hidden = !show;
       byId('pause-button').hidden = !show;
       byId('dodge-button').hidden = !show;
+      const focusButton = byId('focus-button');
+      if (focusButton) focusButton.hidden = !show;
       byId('touch-hint').hidden = !show || !('ontouchstart' in window);
     },
     setScoreNeon(color) {
@@ -8614,10 +8715,17 @@ html,body{background:#080d1a;color:var(--text)}
       graze.textContent = 'GRAZE ' + count;
       const mult = byId('hud-graze-mult');
       if (mult) {
-        const value = Math.min(2.5, 1 + Math.floor(count / 20) * .1);
+        const value = Math.min(2.5, (1 + Math.floor(count / 20) * .1) * (st.focus ? 1.3 : 1));
         mult.textContent = 'x' + value.toFixed(1).replace('.', ',');
-        mult.style.color = count >= 60 ? '#78d8c2' : '#9ca9b4';
+        mult.style.color = st.focus ? '#d19a62' : (count >= 60 ? '#78d8c2' : '#9ca9b4');
       }
+    }
+    const focusTag = byId('hud-focus');
+    if (focusTag) {
+      focusTag.classList.toggle('on', !!st.focus);
+      focusTag.textContent = st.focus ? 'FOCO x1,3' : 'FOCO';
+      const focusButton = byId('focus-button');
+      if (focusButton) focusButton.classList.toggle('on', !!st.focus);
     }
     const timer = byId('hud-timer');
     if (timer) {
@@ -9379,6 +9487,16 @@ html,body{background:#080d1a;color:var(--text)}
     state.touch.y = event.clientY - rect.top;
   });
   const releasePointer = () => { state.touch.active = false; };
+  // Boton de FOCO para tactil: se mantiene pulsado mientras se concentra.
+  const focusButton = byId('focus-button');
+  if (focusButton) {
+    const focusOn = (event) => { event.preventDefault(); state.focusTouch = true; };
+    const focusOff = () => { state.focusTouch = false; };
+    focusButton.addEventListener('pointerdown', focusOn);
+    focusButton.addEventListener('pointerup', focusOff);
+    focusButton.addEventListener('pointercancel', focusOff);
+    focusButton.addEventListener('pointerleave', focusOff);
+  }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   window.addEventListener('resize', () => NK.canvas.resize());
