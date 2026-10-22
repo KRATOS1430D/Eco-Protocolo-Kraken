@@ -18,3 +18,7 @@ backup-*/
 # salida del MCP de Playwright (capturas y trazas)
 .playwright-mcp/
 mcp-*.png
+
+# python
+__pycache__/
+*.pyc
