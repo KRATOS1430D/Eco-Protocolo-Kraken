@@ -245,3 +245,70 @@ vida, cadencia, anchura de corredor. Ningun cambio de patron.
 | **T4** | Pulido de los diez jefes | T0-T2 | Alto |
 | **T5** | Camara y mapa +50 % | T0 | Alto |
 | **T6** | Calibracion | todos | Bajo |
+
+---
+
+## T0bis - Correccion de fondo: la vida no es la palanca, el ataque si
+
+Revision pendiente tras jugar. Lo que se vio: **con todos los cambios de vida, los
+jefes seguirian bien de vida y los ataques seguirian siendo debiles.** Multiplicar
+la vida solo alarga elancedo: no crea dificultad, crea espera. La dificultad real
+de un bullet hell no es la vida ni la velocidad: es **cuanto espacio queda libre**.
+
+### La metrica: ocupacion
+
+Un ataque es bueno cuando **niega un area**, no una linea. Tres reglas:
+
+1. **Toda amenaza ocupa espacio 2D.** Una linea horizontal de proyectiles deja
+   libre todo el ancho de la arena por encima y por debajo. Un anillo deja libre
+   el interior. Un patron que solo barre una dimension se esquiva quedandose
+   quieto.
+2. **Los ataques encadenados se solapan en el tiempo.** Si el siguiente ataque
+   empieza 1,8 s despues, el jugador vuelve a su esquina y espera. Si empieza
+   0,3 s despues y en otra region, no haydonde estar.
+3. **El area segura no supera el 25 % de la arena** mas de 1,2 s seguidos.
+
+### La garantia tecnica: mapa de negacion
+
+`state.hazard` ya registra carriles y franjas. Se amplia a un **mapa de negacion**
+por region (banda superior, inferior, izquierda, derecha, centro) y cada ataque
+declara la region que niega:
+
+- Al terminar un ataque, el planificador **inicia otro en 0,3 s** en una region
+  distinta.
+- Si la region libre supera el 25 %, el ataque se **amplia** o se encadena otro.
+- El corredor minimo sube de 110 px a 135 px en modo SELLO (ya previsto).
+
+### Casos concretos
+
+**SINCRO (Pulso partido).** Correcciones:
+- Hueco de **1 posicion** (170 px), no 2.
+- El hueco avanza **1 posicion** por pulso (170 px), no 3: se puede seguir.
+- El indice del hueco se acota a `count - 2` (nunca 9).
+- La linea deja de ir sola: **el segundo pulso se combina con una onda** (`pulse`)
+  cuyo hueco esta en el mismo sitio, de modo que hay que sostener la posicion y no
+  basta con=colarse en el hueco.
+- Entre pulso y pulso no hay descanso: el intervalo baja de 1,8 s a 0,9 s.
+
+**TALADRO.** Sus tres ataques (haz al jugador, dirigido, escoria) no se solapan y
+cada uno se esquiva solo. Propuesta: el haz deja de ser una columna fija y **barre la
+arena en diagonal**; la escoria se queda **en el suelo** formando un campo de
+escombros que la dirijida tiene que esquivar; el haz y la escoria coinciden en el
+tiempo.
+
+**CARRONERO.** Los misiles son lentos y pocos. Propuesta: **6 misiles rapidos en
+abanico desde dos sectores**, y el campo tractor los arrastra hacia ti, de modo que
+el organo te trae a la linea de fuego. El tiempo de evasion pasa a ser una decision.
+
+### Revision de los guardianes
+
+La vida al doble sigue en el plan, pero como consecuencia, no como herramienta de
+dificultad. Lo que cambia de verdad:
+
+- Cada guardian **dispara sus tres patrones a la vez**, no en rotacion. La
+  ocupacion es la union de los tres, no el ultimo que ha sonado.
+- Entre combinaciones hay **0,6 s**, no 1,8 s.
+- La **zona segura nunca supera el 25 %** de la arena.
+
+**Criterio de salida:** quieto en una esquina, ningun guardian ni jefe te puede
+alcanzar en dos minutos de observacion.
