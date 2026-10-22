@@ -91,7 +91,7 @@ fue porque leíste mal.
 
 ## T2 - Los guardianes dejan de ser un trámite
 
-Ahora mismo un guardian es un定格 de dos segundos y una bolsa de chatarra. propuesta:
+Ahora mismo un guardian es unmaximo de dos segundos y una bolsa de chatarra. propuesta:
 **mas vida, tres patrones y lectura clara**, en todos los modos.
 
 ### T2.1 Vida al doble
@@ -167,7 +167,7 @@ mismo motor de buses de la tanda T4).
 - **Fase 2 del jefe**: el tema anade la capa de percusion y el tempo sube un 4 %.
 - **Sello roto**: el tema se desafina medio tono. Se oye que lo has roto.
 - **Cadena**: cada eslabon encadenado sube la intensidad un punto (el ultimo es
- 最大值).
+ maximo).
 
 ### T3.3 Stingers
 
