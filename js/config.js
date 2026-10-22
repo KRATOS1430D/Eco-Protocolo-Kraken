@@ -629,12 +629,12 @@
       move: { pattern: 'lane', amp: 0.32, speed: 0.38, vertical: 5 },
       attacks: [
         [
-          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.42, width: 46, atPlayer: true },
+          { type: 'beam', delay: 2.0, interval: 4.0, charge: 0.9, active: 0.55, width: 46, atPlayer: false, sweep: 210 },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 2 },
           { type: 'slag', delay: 3.5, interval: 10.0, count: 9 },
         ],
         [
-          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.46, width: 58, atPlayer: true },
+          { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.6, width: 58, atPlayer: false, sweep: -240 },
           { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 218, tone: 2 },
           { type: 'slag', delay: 3.0, interval: 9.0, count: 9 },
         ],
@@ -675,11 +675,13 @@
       attacks: [
         [
           { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
+          { type: 'fan', delay: 2.4, interval: 6.5, count: 13, gap: 2, shift: 3, speed: 240, tone: 1 },
           { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 200, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
         ],
         [
-          { type: 'homing', delay: 1.4, interval: 4.2, count: 4, speed: 190, homing: 3.2, tone: 3, echoSalvo: 1.1 },
+          { type: 'homing', delay: 1.4, interval: 4.2, count: 6, speed: 210, homing: 3.2, tone: 3, echoSalvo: 1.1 },
+          { type: 'fan', delay: 3.0, interval: 7.0, count: 13, gap: 2, shift: 3, speed: 250, tone: 1 },
           { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 240, spread: 0.24 },
           { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 252, tone: 1 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },

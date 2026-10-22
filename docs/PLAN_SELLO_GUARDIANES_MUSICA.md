@@ -312,3 +312,30 @@ dificultad. Lo que cambia de verdad:
 
 **Criterio de salida:** quieto en una esquina, ningun guardian ni jefe te puede
 alcanzar en dos minutos de observacion.
+
+---
+
+## T7 - El sonido se apaga cuando no miras la partida
+
+Tarea anadida por el jugador. El juego seguia sonando al cambiar de pestana o al
+salir de la ventana, lo que hacia que la musica se acumulara en segundo plano.
+
+- `visibilitychange`: si la pestana se oculta, el `AudioContext` se suspende.
+- `blur` / `focus`: idem con la ventana, por si el jugador sale a otra aplicacion sin
+  cambiar de pestana.
+- `pagehide`: la musica se detiene del todo.
+- Al volver, el sonido se reanuda **solo si el jugador no lo habia silenciado**.
+
+Implementado con `NK.audio.suspendForBackground()`, `resumeFromBackground()` y
+`stopEverything()`.
+
+## T8 - La musica no puede ser un bip constante
+
+Feedback: los temas que se repiten nota a nota en un bucle se vuelven ruido de fondo
+a los dos minutos. El motor de musica gana tres parametros:
+
+- `motifRest`: silencios dentro de la frase (sincopa y respiracion).
+- `stepShift`: la frase avanza nota a nota, en vez de repetir la misma.
+- `phraseShift`: cada frase se desplaza un grado, asi que la melodia se mueve.
+
+Los tres se aplicaron a los cuatro temas base y a los diez temas de jefe.

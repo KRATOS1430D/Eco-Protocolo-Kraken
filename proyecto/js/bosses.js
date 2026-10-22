@@ -524,14 +524,14 @@
 
   function fireHoming(spec) {
     const boss = state.boss;
-    const speed = bulletSpeed(spec.speed || 190);
+    const speed = bulletSpeed(spec.speed || 210);
     const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8) ? Math.max(1, spec.count - 1) : spec.count;
     for (let i = 0; i < count; i++) {
       const side = (i % 2 === 0 ? -1 : 1);
       addBullet(
-        boss.x + side * 40 * boss.scale,
+        boss.x + side * 72 * boss.scale,
         boss.y + 34 * boss.scale,
-        side * 60,
+        side * 90,
         speed,
         3,
         6
@@ -559,8 +559,34 @@
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
     const charge = Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
     const active = spec.active || 0.42;
-    NK.entities.spawnBossBeam(x, width, charge, active);
-    NK.entities.hazardClaimStrip(x, width / 2, charge + active);
+    const sweep = spec.sweep || 0;
+    NK.entities.spawnBossBeam(x, width, charge, active, sweep);
+    // El haz que barre ocupa todo su recorrido: nadie se mete debajo.
+    const end = x + sweep * active;
+    const center = (x + end) / 2;
+    const half = Math.max(width / 2, Math.abs(end - x) / 2);
+    NK.entities.hazardClaimStrip(center, half, charge + active);
+  }
+
+  /* ABANICO: una cortina ancha que solo deja una franja, y esa franja se mueve. */
+  function fireFan(spec) {
+    const boss = state.boss;
+    const count = spec.count || 11;
+    const speed = bulletSpeed(spec.speed || 240);
+    const gap = spec.gap === undefined ? 2 : spec.gap;
+    const shift = spec.shift === undefined ? 2 : spec.shift;
+    const offset = (boss.fanStep || 0) % count;
+    for (let i = 0; i < count; i++) {
+      const slot = (i + offset) % count;
+      if (slot < gap || slot >= count - gap) continue;
+      const t = slot / (count - 1);
+      const x = 20 + t * (state.W - 40);
+      const a = Math.atan2(state.player.y - boss.y, state.player.x - x) * .35 + Math.PI / 2;
+      addBullet(x, boss.y + 10 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5);
+    }
+    boss.fanStep = (boss.fanStep || 0) + shift;
+    NK.entities.burst(boss.x, boss.y + 10, 6, boss.def.palette.accent, 120, 2, 0.3);
+    A.sfxEnemyShoot();
   }
 
   function fireLaneChoreography(boss) {
@@ -652,6 +678,7 @@
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'missiles') fireMissiles(spec);
+    else if (spec.type === 'fan') fireFan(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);

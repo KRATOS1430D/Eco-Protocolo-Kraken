@@ -512,7 +512,7 @@
       bpm: 96,
       pad: ['A3', 'E4'], padEvery: 2, padDur: 3.4, padVol: .05, padType: 'sine', padCut: 1200,
       bass: ['A1'], bassEvery: 8, bassDur: 1.6, bassVol: .07, bassCut: 200,
-      motif: ['A4', 'E5', 'D5', 'E5'], motifEvery: 8, motifDur: 1.1, motifVol: .055, motifType: 'sine',
+      motif: ['A4', 'E5', 'D5', 'E5'], motifEvery: 8, motifDur: 1.1, motifVol: .055, motifType: 'sine', stepShift: 1, phraseShift: 2, motifRest: [1, 0, 0, 1],
       riser: .6,
     },
     'jefe-2': {
@@ -520,7 +520,7 @@
       bpm: 158,
       pad: ['E2', 'B2'], padEvery: 1, padDur: 1.1, padVol: .04, padType: 'sawtooth', padCut: 700,
       bass: ['E2', 'E2', 'B2', 'E2'], bassEvery: 2, bassDur: .22, bassVol: .085, bassCut: 300,
-      motif: ['E4', 'G4', 'B4', 'G4', 'D5', 'B4', 'G4', 'E4'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square',
+      motif: ['E4', 'G4', 'B4', 'G4', 'D5', 'B4', 'G4', 'E4'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 0, 1, 1, 0, 1, 0],
       canon: [3, .024],
       hit: true, hitEvery: 4, hitVol: .055, hitCut: 2200,
       riser: .7,
@@ -531,7 +531,7 @@
       pad: ['A1'], padEvery: 1, padDur: 1.0, padVol: .05, padType: 'sawtooth', padCut: 500,
       bass: ['A2', 'G2', 'F2', 'E2', 'D2', 'C2', 'B1', 'A1'], bassEvery: 2, bassDur: .24, bassVol: .09, bassCut: 320,
       descend: true,
-      motif: ['A3', 'E3', 'A2', 'E3'], motifEvery: 2, motifDur: .14, motifVol: .03, motifType: 'square',
+      motif: ['A3', 'E3', 'A2', 'E3'], motifEvery: 2, motifDur: .14, motifVol: .03, motifType: 'square', stepShift: 1, phraseShift: 1, motifRest: [1, 1, 0, 1],
       hit: true, hitEvery: 2, hitVol: .05, hitCut: 1200,
       filterClose: true,
       riser: .7,
@@ -541,7 +541,7 @@
       bpm: 144,
       pad: ['B1', 'F#2'], padEvery: 1, padDur: 1.1, padVol: .04, padType: 'triangle', padCut: 620,
       bass: ['B1'], bassEvery: 4, bassDur: .5, bassVol: .08, bassCut: 260,
-      motif: ['B4', 'D5', 'C#5', 'D5', 'F#5', 'D5', 'C#5', 'B4'], motifEvery: 2, motifDur: .16, motifVol: .034, motifType: 'square', shift: 2,
+      motif: ['B4', 'D5', 'C#5', 'D5', 'F#5', 'D5', 'C#5', 'B4'], motifEvery: 2, motifDur: .16, motifVol: .034, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 0, 1, 1, 0, 1, 1],
       hit: true, hitEvery: 8, hitVol: .05, hitCut: 2600,
       riser: .8,
     },
@@ -550,7 +550,7 @@
       bpm: 130,
       pad: ['D2', 'A2'], padEvery: 1, padDur: 1.2, padVol: .04, padType: 'sawtooth', padCut: 560,
       bass: ['D2', 'D2', 'A2', 'D2', 'F2', 'A2', 'C3', 'A2'], bassEvery: 2, bassDur: .24, bassVol: .085, bassCut: 300,
-      motif: ['A4', 'C5', 'A4', 'G4', 'A4', 'E4'], motifEvery: 1, motifDur: .07, motifVol: .03, motifType: 'square',
+      motif: ['A4', 'C5', 'A4', 'G4', 'A4', 'E4'], motifEvery: 1, motifDur: .07, motifVol: .03, motifType: 'square', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 1, 1, 0, 1],
       echo: [2, .022],
       hit: true, hitEvery: 4, hitVol: .05, hitCut: 1700,
       riser: .6,
@@ -560,7 +560,7 @@
       bpm: 148,
       pad: ['C#2', 'G#2'], padEvery: 1, padDur: 1.0, padVol: .04, padType: 'sawtooth', padCut: 700,
       bass: ['C#2', 'C#2', 'G#2', 'C#2'], bassEvery: 2, bassDur: .2, bassVol: .085, bassCut: 320,
-      motif: ['C#5', 'E5', 'G#5', 'E5', 'B4', 'E5', 'G#5', 'B5'], motifEvery: 1, motifDur: .1, motifVol: .032, motifType: 'square',
+      motif: ['C#5', 'E5', 'G#5', 'E5', 'B4', 'E5', 'G#5', 'B5'], motifEvery: 1, motifDur: .1, motifVol: .032, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 1, 0, 1, 1, 0, 1],
       canon: [3, .026],
       hit: true, hitEvery: 4, hitVol: .055, hitCut: 2400,
       riser: .8,
@@ -570,7 +570,7 @@
       bpm: 134,
       pad: ['D1', 'D2'], padEvery: 1, padDur: 1.4, padVol: .055, padType: 'sawtooth', padCut: 420,
       bass: ['D1', 'D1', 'A1', 'D1'], bassEvery: 4, bassDur: .7, bassVol: .095, bassCut: 220,
-      motif: ['D4', 'A4', 'D5', 'F5'], motifEvery: 4, motifDur: .2, motifVol: .038, motifType: 'triangle',
+      motif: ['D4', 'A4', 'D5', 'F5'], motifEvery: 4, motifDur: .2, motifVol: .038, motifType: 'triangle', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 1, 0],
       hit: true, hitEvery: 4, hitVol: .08, hitCut: 700,
       riser: .8,
     },
@@ -579,7 +579,7 @@
       bpm: 154,
       pad: ['F2'], padEvery: 1, padDur: .9, padVol: .04, padType: 'sawtooth', padCut: 640,
       bass: ['F2', 'G2', 'A2', 'Bb2', 'C3', 'D3', 'Eb3', 'F3'], bassEvery: 2, bassDur: .2, bassVol: .09, bassCut: 330, ascend: true,
-      motif: ['C5', 'D5', 'Eb5', 'C5', 'G4', 'C5', 'D5', 'F5'], motifEvery: 1, motifDur: .09, motifVol: .033, motifType: 'square',
+      motif: ['C5', 'D5', 'Eb5', 'C5', 'G4', 'C5', 'D5', 'F5'], motifEvery: 1, motifDur: .09, motifVol: .033, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 0, 1, 1, 1, 0, 1],
       hit: true, hitEvery: 2, hitVol: .05, hitCut: 2800,
       riser: .7,
     },
@@ -588,7 +588,7 @@
       bpm: 122,
       pad: ['Ab2', 'Eb3'], padEvery: 2, padDur: 2.2, padVol: .05, padType: 'sine', padCut: 900,
       bass: ['Ab1', 'Ab1', 'Gb1', 'Ab1'], bassEvery: 4, bassDur: .8, bassVol: .075, bassCut: 190,
-      motif: ['Ab4', 'C5', 'Ab4', 'G4', 'Eb4', 'G4'], motifEvery: 3, motifDur: .22, motifVol: .04, motifType: 'triangle', anticipate: true,
+      motif: ['Ab4', 'C5', 'Ab4', 'G4', 'Eb4', 'G4'], motifEvery: 3, motifDur: .22, motifVol: .04, motifType: 'triangle', anticipate: true, stepShift: 1, phraseShift: 1, motifRest: [1, 0, 1, 0],
       bell: ['Eb5', 'C5'], bellEvery: 8,
       riser: 1.0,
     },
@@ -597,7 +597,7 @@
       bpm: 158,
       pad: ['C2', 'C3', 'G3', 'C4'], padEvery: 1, padDur: 1.2, padVol: .05, padType: 'sawtooth', padCut: 760,
       bass: ['C2', 'C2', 'G2', 'C2', 'Ab2', 'C2', 'G2', 'C3'], bassEvery: 1, bassDur: .2, bassVol: .1, bassCut: 340,
-      motif: ['C5', 'G5', 'Ab5', 'G5', 'F5', 'Eb5', 'G5', 'C6'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square',
+      motif: ['C5', 'G5', 'Ab5', 'G5', 'F5', 'Eb5', 'G5', 'C6'], motifEvery: 1, motifDur: .1, motifVol: .034, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 1, 1, 0, 1, 1, 0],
       hit: true, hitEvery: 1, hitVol: .06, hitCut: 1500,
       bell: ['C5', 'Eb5', 'G5'], bellEvery: 8,
       riser: 1.2,
@@ -608,7 +608,7 @@
       bpm: 62,
       pad: ['A1', 'A2', 'E3'], padEvery: 2, padDur: 4.2, padVol: .05, padType: 'sawtooth', padCut: 420,
       bass: ['A1', 'A1', 'F1', 'G1'], bassEvery: 8, bassDur: 1.6, bassVol: .085, bassCut: 200,
-      motif: ['E4', 'F4', 'E4', 'D4', 'C4', 'D4', 'E4', 'A4'], motifEvery: 4, motifDur: .55, motifVol: .042, motifType: 'sine',
+      motif: ['E4', 'F4', 'E4', 'D4', 'C4', 'D4', 'E4', 'A4'], motifEvery: 4, motifDur: .55, motifVol: .042, motifType: 'sine', stepShift: 1, phraseShift: 2, motifRest: [1, 0, 1, 0],
       echo: [6, .021],
       bell: ['A4', 'E5'], bellEvery: 16,
       riser: .8,
@@ -619,7 +619,7 @@
       bpm: 84,
       pad: ['D2', 'A2', 'D3'], padEvery: 1, padDur: 2.4, padVol: .042, padType: 'triangle', padCut: 620,
       bass: ['D2', 'D2', 'A2', 'F2'], bassEvery: 4, bassDur: .44, bassVol: .075, bassCut: 300,
-      motif: ['A4', 'D5', 'C5', 'A4', 'F4', 'A4', 'D5', 'F5'], motifEvery: 2, motifDur: .3, motifVol: .04, motifType: 'triangle',
+      motif: ['A4', 'D5', 'C5', 'A4', 'F4', 'A4', 'D5', 'F5'], motifEvery: 2, motifDur: .3, motifVol: .04, motifType: 'triangle', stepShift: 1, phraseShift: 1, motifRest: [1, 1, 0, 1, 1, 0, 1, 0],
       canon: [4, .022],
       pulse: 'D2', pulseEvery: 8, pulseVol: .05,
     },
@@ -629,7 +629,7 @@
       bpm: 146,
       pad: ['E2', 'E3', 'B3'], padEvery: 1, padDur: 1.3, padVol: .036, padType: 'sawtooth', padCut: 520,
       bass: ['E2', 'E2', 'B2', 'E2', 'G2', 'E2', 'B2', 'E3'], bassEvery: 2, bassDur: .26, bassVol: .095, bassCut: 340,
-      motif: ['E5', 'D5', 'B4', 'E5', 'G5', 'F#5', 'E5', 'B4'], motifEvery: 2, motifDur: .17, motifVol: .044, motifType: 'sawtooth', shift: 1,
+      motif: ['E5', 'D5', 'B4', 'E5', 'G5', 'F#5', 'E5', 'B4'], motifEvery: 2, motifDur: .17, motifVol: .044, motifType: 'sawtooth', stepShift: 1, phraseShift: 2, motifRest: [1, 0, 1, 1, 0, 1, 0, 0],
       canon: [2, .026],
       pulse: 'E1', pulseEvery: 2, pulseVol: .085,
       hit: true, hitEvery: 4, hitVol: .07, hitCut: 2100,
@@ -688,6 +688,23 @@
       if (persist) NK.save.persist();
       this.applyGain();
       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
+    },
+
+    // El sonido se apaga cuando la pesta?a deja de verse o la ventana pierde
+    // el foco, y vuelve solo si el jugador lo dejo sonando.
+    suspendForBackground() {
+      if (!this.ctx || this.muted) return;
+      this.backgrounded = true;
+      if (this.ctx.state === 'running') this.ctx.suspend();
+    },
+    resumeFromBackground() {
+      if (!this.ctx || this.muted || !this.backgrounded) return;
+      this.backgrounded = false;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    stopEverything() {
+      this.musicStop();
+      if (this.ctx && this.ctx.state === 'running') this.ctx.suspend();
     },
 
     unlockAudio() {
@@ -1019,8 +1036,15 @@
       // anticipada, un paso antes de donde el oyente la espera.
       if (scene.motif && scene.motifEvery) {
         const offset = scene.anticipate ? scene.motifEvery - 1 : 0;
-        if (s % scene.motifEvery === offset) {
-          const index = norm(Math.floor(step / scene.motifEvery) * (scene.shift || 0), scene.motif.length);
+        const slot = Math.floor(step / scene.motifEvery);
+        // Silencios dentro de la frase: la melodica respira y no es un bip.
+        const rests = scene.motifRest;
+        const plays = !rests || rests[slot % rests.length] !== 0;
+        if (s % scene.motifEvery === offset && plays) {
+          // La frase avanza nota a nota y se desplaza en cada frase: el motivo
+          // se mueve y no se repite como un bip constante.
+          const phrase = Math.floor(step / (scene.motifEvery * (scene.motifSteps || scene.motif.length)));
+          const index = norm(phrase * (scene.phraseShift || 0) + slot * (scene.stepShift || scene.shift || 0), scene.motif.length);
           const note = scene.motif[index];
           const dur = scene.motifDur || 0.16;
           this.musicPluck(H(note), at, dur, scene.motifVol || 0.034, scene.motifType || 'square');

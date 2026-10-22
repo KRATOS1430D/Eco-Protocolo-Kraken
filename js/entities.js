@@ -1763,12 +1763,15 @@
   }
 
   /* ---------------- laseres y efectos ---------------- */
-  function spawnBossBeam(x, width, charge, active) {
+  function spawnBossBeam(x, width, charge, active, sweep) {
     state.bossBeams.push({
       x,
       width,
       charge,
       active,
+      // Un haz que barre: durante la descarga avanza lateralmente y denies
+      // espacio en movimiento, no una columna quieta.
+      sweep: sweep || 0,
       time: 0,
       life: charge + active + 0.05,
       hit: false,
@@ -1807,6 +1810,7 @@
       const beam = state.bossBeams[i];
       beam.time += dt;
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+      if (firing && beam.sweep) beam.x += beam.sweep * dt;
       if (firing && state.mode === 'playing' && state.invuln <= 0) {
         if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
           damagePlayer('haz', { x: beam.x, y: state.player.y });

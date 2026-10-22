@@ -2228,6 +2228,14 @@
   };
   window.addEventListener('pointerdown', unlockAudio);
   window.addEventListener('keydown', unlockAudio);
+  // La senal se apaga en cuanto dejas de mirar la partida.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) NK.audio.suspendForBackground();
+    else NK.audio.resumeFromBackground();
+  });
+  window.addEventListener('blur', () => NK.audio.suspendForBackground());
+  window.addEventListener('focus', () => NK.audio.resumeFromBackground());
+  window.addEventListener('pagehide', () => NK.audio.stopEverything());
   window.requestAnimationFrame(frame);
 })(window.NK);
 
