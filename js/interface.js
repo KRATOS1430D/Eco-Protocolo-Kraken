@@ -1734,6 +1734,7 @@
     showRouteChoice(route) { overlay.hidden = false; ui.showHUD(false); renderScreen('route', route); },
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
+  ui.clearRenderFault = clearRenderFault;
   NK.ui = ui;
 
   function setSetting(key, value) {
@@ -2217,6 +2218,8 @@
   }
 
   function startRun(options) {
+    // Una incursion nueva siempre parte de un lienzo sano.
+    clearRenderFault();
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     const opts = options || {};
     if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
@@ -2375,12 +2378,19 @@
 
   let previous = NK.utils.now();
   let frameFault = false;
+  let faultRetry = 0;
   function frame(now) {
     // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
     // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
     // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
     window.requestAnimationFrame(frame);
-    if (frameFault) return;
+    if (frameFault) {
+      // Un fallo puntual no puede matar la partida: se reintenta cada dos
+      // segundos y, sobre todo, una incursion nueva limpia el estado.
+      faultRetry -= .016;
+      if (faultRetry <= 0) { faultRetry = 2; frameFault = false; }
+      return;
+    }
     const dt = Math.min(.04, Math.max(0, (now - previous) / 1000));
     previous = now;
     try {
@@ -2394,11 +2404,15 @@
       drawFrame();
     } catch (error) {
       frameFault = true;
+      faultRetry = 2;
       console.error('La senal de renderizado se interrumpio:', error);
       if (state.mode === 'playing') pauseRun();
-      ui.showToast('La senal se interrumpio; la partida quedo pausada. Recarga para volver a descender.', 'memory');
+      ui.showToast('La senal se interrumpio; la partida quedo pausada. Vuelve a descender para continuar.', 'memory');
     }
   }
+  // Una incursion nueva limpia el fallo de render: el jugador nunca se queda
+  // pegado en un estado del que no puede salir.
+  function clearRenderFault() { frameFault = false; faultRetry = 0; }
 
   NK.save.load();
   NK.audio.setVolume(NK.save.data.settings.volume, false);

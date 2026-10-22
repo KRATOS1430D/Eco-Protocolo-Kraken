@@ -67,6 +67,8 @@
     state.recitalPending = 0;
     // La nave se crea antes que cualquier organo: los jefes y los recitados
     // leen su posicion nada mas aparecer en escena.
+    // Si el lienzo se habia roto, la incursion nueva lo arregla.
+    if (NK.ui && NK.ui.clearRenderFault) NK.ui.clearRenderFault();
     NK.resetBuffs();
     NK.entities.startPlayer();
     if (state.runMode === 'recitados') {
