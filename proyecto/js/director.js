@@ -69,6 +69,7 @@
     state.bossBeams = [];
     state.calibrationLines = [];
     state.bossCysts = [];
+    state.signalMarks = [];
     state.bossRocks = [];
     state.bossHooks = [];
     state.bossWalls = [];

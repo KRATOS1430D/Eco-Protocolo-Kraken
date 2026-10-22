@@ -568,6 +568,28 @@
     NK.entities.hazardClaimStrip(center, half, charge + active);
   }
 
+  /* SENAL: el organo marca varias opciones en el suelo y solo una es real.
+     La real se marca en cobre 0,18 s antes de estallar: hay que leer. */
+  function fireSignal(spec) {
+    const boss = state.boss;
+    const count = spec.marks || 4;
+    // La opcion real rota en cada descarga: el se?uelo obliga a leer cada vez.
+    boss.signalReal = ((boss.signalReal || 0) + 1) % count;
+    const realIndex = spec.real === undefined ? boss.signalReal : spec.real % count;
+    const marks = [];
+    for (let i = 0; i < count; i++) {
+      const t = (i + (boss.signalStep || 0)) / count;
+      marks.push({
+        x: state.W * (spec.across ? (0.16 + t * 0.68) : (0.2 + ((i * 0.37) % 0.6))),
+        y: spec.across ? state.H * (0.42 + ((i * 0.23) % 0.32)) : state.H * (0.46 + ((i * 0.29) % 0.3)),
+        r: spec.radius || 52,
+      });
+    }
+    boss.signalStep = (boss.signalStep || 0) + (spec.shift === undefined ? 1 : spec.shift);
+    NK.entities.spawnSignalMarks(Object.assign({}, spec, { real: realIndex }), marks);
+    if (NK.ui) NK.ui.showBanner(spec.banner || 'SENAL - UNA SOLO ES REAL');
+  }
+
   /* ABANICO: una cortina ancha que solo deja una franja, y esa franja se mueve. */
   function fireFan(spec) {
     const boss = state.boss;
@@ -679,6 +701,7 @@
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'fan') fireFan(spec);
+    else if (spec.type === 'signal') fireSignal(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);

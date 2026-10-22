@@ -2078,6 +2078,58 @@
     return best >= HAZARD_MIN_CORRIDOR;
   }
 
+  /* ---------------- senal de organo ---------------- */
+  /* El organo presenta varias opciones y solo una es real. El jugador tiene que
+     leer, no solo esquivar. La real se marca un instante antes de dispararse. */
+  function spawnSignalMarks(spec, marks) {
+    const real = (spec.real === undefined ? 0 : spec.real) % marks.length;
+    state.signalMarks = marks.map((mark, index) => ({
+      x: mark.x, y: mark.y, r: mark.r || 46,
+      real: index === real,
+      warn: spec.warn || 1.1,
+      effect: spec.effect || 'eruption',
+      speed: spec.speed || 200,
+      count: spec.count || 10,
+      t: 0,
+      done: false,
+    }));
+  }
+
+  function updateSignalMarks(dt) {
+    for (let i = state.signalMarks.length - 1; i >= 0; i--) {
+      const mark = state.signalMarks[i];
+      mark.t += dt;
+      if (mark.t < mark.warn) continue;
+      if (mark.real && !mark.done) {
+        mark.done = true;
+        // La real estalla: el resto eran se?uelos.
+        if (mark.effect === 'wall') {
+          state.bossWalls.push({ x: mark.x, width: mark.r * 2, life: 3.5, hatch: 0, active: true, gapX: mark.x });
+        } else if (mark.effect === 'missiles') {
+          for (let k = 0; k < 3; k++) {
+            state.enemyBullets.push({
+              x: mark.x + (k - 1) * 18, y: mark.y,
+              vx: (k - 1) * 70, vy: 180,
+              r: 6, tone: 3, color: '#d1745a',
+            });
+          }
+        } else {
+          for (let k = 0; k < mark.count; k++) {
+            const a = (k / mark.count) * Math.PI * 2;
+            state.enemyBullets.push({
+              x: mark.x, y: mark.y,
+              vx: Math.cos(a) * mark.speed, vy: Math.sin(a) * mark.speed,
+              r: 5, tone: 1, color: '#e8e2d2',
+            });
+          }
+          burst(mark.x, mark.y, 10, '#c66c68', 170, 2, 0.4);
+        }
+        A.sfxEnemyShoot();
+      }
+      if (mark.t >= mark.warn + 0.35) state.signalMarks.splice(i, 1);
+    }
+  }
+
   function updateHazard() {
     hazardPrune();
   }
@@ -2096,6 +2148,7 @@
     updateBossWalls(dt);
     updateBossTentacles(dt);
     updateHazard();
+    updateSignalMarks(dt);
   }
 
   function spawnShockwave(x, y, max, color) {
@@ -2240,6 +2293,8 @@
     updateEffects,
     spawnBossBeam,
     spawnCalibrationLine,
+    spawnSignalMarks,
+    updateSignalMarks,
     hazardReset,
     hazardPrune,
     hazardClaimLane,

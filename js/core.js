@@ -1116,6 +1116,7 @@
     bossBeams: [],
     calibrationLines: [],
     bossCysts: [],
+    signalMarks: [],
     bossRocks: [],
     bossHooks: [],
     bossWalls: [],

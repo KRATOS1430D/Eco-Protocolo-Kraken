@@ -1102,6 +1102,29 @@
       c.stroke();
       c.restore();
     }
+    for (const mark of st.signalMarks) {
+      // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
+      const left = mark.warn - mark.t;
+      const real = mark.real;
+      const imminent = real && left <= 0.18;
+      c.save();
+      c.globalAlpha = imminent ? .9 : .42;
+      c.strokeStyle = imminent ? '#ad7150' : '#9ca9b4';
+      c.lineWidth = imminent ? 3 : 1.5;
+      c.setLineDash(imminent ? [] : [6, 6]);
+      c.beginPath();
+      c.ellipse(mark.x, mark.y, mark.r, mark.r * 0.42, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+      if (imminent) {
+        c.globalAlpha = .5;
+        c.fillStyle = '#c66c68';
+        c.beginPath();
+        c.ellipse(mark.x, mark.y, mark.r * .5, mark.r * .21, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
     for (const cyst of st.bossCysts) {
       if (!cyst.alive) continue;
       // El panel se contrae mientras espera: la eclosion se lee sin texto.

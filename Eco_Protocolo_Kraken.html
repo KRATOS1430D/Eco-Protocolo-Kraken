@@ -899,11 +899,13 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'minions', delay: 1.8, interval: 5.2, count: 2, kinds: ['grunt', 'weaver'] },
           { type: 'aimed', delay: 1.4, interval: 2.0, count: 3, spread: 0.16, speed: 235, tone: 1 },
           { type: 'cysts', delay: 3.0, interval: 9.0, count: 6, radius: 56 },
+          { type: 'signal', delay: 4.6, interval: 9.5, marks: 4, warn: 1.15, effect: 'eruption', count: 12, speed: 195, radius: 54, banner: 'COLMENA - UNA CELDA VA A ECLOSIONAR' },
         ],
         [
           { type: 'ring', delay: 1.2, interval: 2.8, count: 12, speed: 200, tone: 1 },
           { type: 'minions', delay: 2.5, interval: 4.2, count: 3, kinds: ['grunt', 'weaver', 'grunt'] },
           { type: 'cysts', delay: 2.5, interval: 8.0, count: 7, radius: 50 },
+          { type: 'signal', delay: 4.0, interval: 8.5, marks: 5, warn: 1.15, effect: 'eruption', count: 14, speed: 205, radius: 50, banner: 'COLMENA - UNA CELDA VA A ECLOSIONAR' },
         ],
       ],
     },
@@ -1013,11 +1015,13 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 205, tone: 1 },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 1 },
           { type: 'plate_wall', delay: 4.0, interval: 11.0 },
+          { type: 'signal', delay: 5.2, interval: 11.0, marks: 4, warn: 1.25, effect: 'wall', radius: 58, banner: 'FORJA - UNA PLANCHA VA A CERRARSE' },
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.4, charge: 0.9, active: 0.46, width: 64, atPlayer: true },
           { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
           { type: 'plate_wall', delay: 3.5, interval: 10.0 },
+          { type: 'signal', delay: 4.6, interval: 10.0, marks: 5, warn: 1.25, effect: 'wall', radius: 54, banner: 'FORJA - UNA PLANCHA VA A CERRARSE' },
         ],
       ],
     },
@@ -1036,12 +1040,14 @@ html,body{background:#080d1a;color:var(--text)}
           { type: 'missiles', delay: 2.8, interval: 6.5, count: 3, speed: 240, spread: 0.24 },
           { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 258, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0 },
+          { type: 'signal', delay: 5.4, interval: 10.5, marks: 4, warn: 1.1, effect: 'missiles', radius: 46, banner: 'CANCERBERO - UN RASTRO TIENE OLOR' },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
           { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 250, spread: 0.24 },
           { type: 'ring', delay: 1.6, interval: 2.8, count: 16, speed: 212, tone: 2 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0 },
+          { type: 'signal', delay: 4.8, interval: 9.5, marks: 5, warn: 1.1, effect: 'missiles', radius: 44, banner: 'CANCERBERO - UN RASTRO TIENE OLOR' },
         ],
       ],
     },
@@ -2265,6 +2271,7 @@ html,body{background:#080d1a;color:var(--text)}
     bossBeams: [],
     calibrationLines: [],
     bossCysts: [],
+    signalMarks: [],
     bossRocks: [],
     bossHooks: [],
     bossWalls: [],
@@ -4496,6 +4503,58 @@ html,body{background:#080d1a;color:var(--text)}
     return best >= HAZARD_MIN_CORRIDOR;
   }
 
+  /* ---------------- senal de organo ---------------- */
+  /* El organo presenta varias opciones y solo una es real. El jugador tiene que
+     leer, no solo esquivar. La real se marca un instante antes de dispararse. */
+  function spawnSignalMarks(spec, marks) {
+    const real = (spec.real === undefined ? 0 : spec.real) % marks.length;
+    state.signalMarks = marks.map((mark, index) => ({
+      x: mark.x, y: mark.y, r: mark.r || 46,
+      real: index === real,
+      warn: spec.warn || 1.1,
+      effect: spec.effect || 'eruption',
+      speed: spec.speed || 200,
+      count: spec.count || 10,
+      t: 0,
+      done: false,
+    }));
+  }
+
+  function updateSignalMarks(dt) {
+    for (let i = state.signalMarks.length - 1; i >= 0; i--) {
+      const mark = state.signalMarks[i];
+      mark.t += dt;
+      if (mark.t < mark.warn) continue;
+      if (mark.real && !mark.done) {
+        mark.done = true;
+        // La real estalla: el resto eran se?uelos.
+        if (mark.effect === 'wall') {
+          state.bossWalls.push({ x: mark.x, width: mark.r * 2, life: 3.5, hatch: 0, active: true, gapX: mark.x });
+        } else if (mark.effect === 'missiles') {
+          for (let k = 0; k < 3; k++) {
+            state.enemyBullets.push({
+              x: mark.x + (k - 1) * 18, y: mark.y,
+              vx: (k - 1) * 70, vy: 180,
+              r: 6, tone: 3, color: '#d1745a',
+            });
+          }
+        } else {
+          for (let k = 0; k < mark.count; k++) {
+            const a = (k / mark.count) * Math.PI * 2;
+            state.enemyBullets.push({
+              x: mark.x, y: mark.y,
+              vx: Math.cos(a) * mark.speed, vy: Math.sin(a) * mark.speed,
+              r: 5, tone: 1, color: '#e8e2d2',
+            });
+          }
+          burst(mark.x, mark.y, 10, '#c66c68', 170, 2, 0.4);
+        }
+        A.sfxEnemyShoot();
+      }
+      if (mark.t >= mark.warn + 0.35) state.signalMarks.splice(i, 1);
+    }
+  }
+
   function updateHazard() {
     hazardPrune();
   }
@@ -4514,6 +4573,7 @@ html,body{background:#080d1a;color:var(--text)}
     updateBossWalls(dt);
     updateBossTentacles(dt);
     updateHazard();
+    updateSignalMarks(dt);
   }
 
   function spawnShockwave(x, y, max, color) {
@@ -4658,6 +4718,8 @@ html,body{background:#080d1a;color:var(--text)}
     updateEffects,
     spawnBossBeam,
     spawnCalibrationLine,
+    spawnSignalMarks,
+    updateSignalMarks,
     hazardReset,
     hazardPrune,
     hazardClaimLane,
@@ -5249,6 +5311,28 @@ html,body{background:#080d1a;color:var(--text)}
     NK.entities.hazardClaimStrip(center, half, charge + active);
   }
 
+  /* SENAL: el organo marca varias opciones en el suelo y solo una es real.
+     La real se marca en cobre 0,18 s antes de estallar: hay que leer. */
+  function fireSignal(spec) {
+    const boss = state.boss;
+    const count = spec.marks || 4;
+    // La opcion real rota en cada descarga: el se?uelo obliga a leer cada vez.
+    boss.signalReal = ((boss.signalReal || 0) + 1) % count;
+    const realIndex = spec.real === undefined ? boss.signalReal : spec.real % count;
+    const marks = [];
+    for (let i = 0; i < count; i++) {
+      const t = (i + (boss.signalStep || 0)) / count;
+      marks.push({
+        x: state.W * (spec.across ? (0.16 + t * 0.68) : (0.2 + ((i * 0.37) % 0.6))),
+        y: spec.across ? state.H * (0.42 + ((i * 0.23) % 0.32)) : state.H * (0.46 + ((i * 0.29) % 0.3)),
+        r: spec.radius || 52,
+      });
+    }
+    boss.signalStep = (boss.signalStep || 0) + (spec.shift === undefined ? 1 : spec.shift);
+    NK.entities.spawnSignalMarks(Object.assign({}, spec, { real: realIndex }), marks);
+    if (NK.ui) NK.ui.showBanner(spec.banner || 'SENAL - UNA SOLO ES REAL');
+  }
+
   /* ABANICO: una cortina ancha que solo deja una franja, y esa franja se mueve. */
   function fireFan(spec) {
     const boss = state.boss;
@@ -5360,6 +5444,7 @@ html,body{background:#080d1a;color:var(--text)}
     else if (spec.type === 'homing') fireHoming(spec);
     else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'fan') fireFan(spec);
+    else if (spec.type === 'signal') fireSignal(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -5938,6 +6023,7 @@ html,body{background:#080d1a;color:var(--text)}
     state.bossBeams = [];
     state.calibrationLines = [];
     state.bossCysts = [];
+    state.signalMarks = [];
     state.bossRocks = [];
     state.bossHooks = [];
     state.bossWalls = [];
@@ -7736,6 +7822,29 @@ html,body{background:#080d1a;color:var(--text)}
         c.lineWidth = 2;
       }
       c.stroke();
+      c.restore();
+    }
+    for (const mark of st.signalMarks) {
+      // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
+      const left = mark.warn - mark.t;
+      const real = mark.real;
+      const imminent = real && left <= 0.18;
+      c.save();
+      c.globalAlpha = imminent ? .9 : .42;
+      c.strokeStyle = imminent ? '#ad7150' : '#9ca9b4';
+      c.lineWidth = imminent ? 3 : 1.5;
+      c.setLineDash(imminent ? [] : [6, 6]);
+      c.beginPath();
+      c.ellipse(mark.x, mark.y, mark.r, mark.r * 0.42, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+      if (imminent) {
+        c.globalAlpha = .5;
+        c.fillStyle = '#c66c68';
+        c.beginPath();
+        c.ellipse(mark.x, mark.y, mark.r * .5, mark.r * .21, 0, 0, Math.PI * 2);
+        c.fill();
+      }
       c.restore();
     }
     for (const cyst of st.bossCysts) {
