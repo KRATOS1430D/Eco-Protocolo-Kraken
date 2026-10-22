@@ -30,6 +30,14 @@
         "command": [
           "C:\\Users\\ANDRES ESTEBAN\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\mcp-server-fetch.exe"
         ]
+      },
+      "sprite-lab": {
+        "type": "local",
+        "command": [
+          "py",
+          "tools/sprite-lab/server.py"
+        ],
+        "cwd": "."
       }
     }
   }
