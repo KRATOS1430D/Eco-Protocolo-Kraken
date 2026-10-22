@@ -514,6 +514,146 @@
     10: [0, 2, 1, 1, 2, 0],
   };
 
+  /* ---------- despedidas ---------- */
+  /* Cada organo, al entrar en su ultimo tramo, ejecuta un recitado final: un
+     patron fijo, inevitable en apariencia, con un hueco unico y learnable.
+     La primera vez se muere; la segunda se atraviesa. */
+  NK.FAREWELLS = {
+    1: [
+      { name: 'EL JUICIO', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .38, width: 18, spread: 1.2 },
+        { type: 'ring', count: 22, speed: 205, tone: 1 },
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .7, active: .36, width: 16, spread: 1.5 },
+        { type: 'aimed', count: 7, spread: .1, speed: 265, tone: 1 },
+      ] },
+      { name: 'LA SENTENCIA', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam_calibration', lines: 9, shots: 6, charge: .7, active: .36, width: 16, spread: 1.6 },
+        { type: 'ring', count: 26, speed: 215, tone: 2 },
+        { type: 'signal', marks: 6, warn: .9, effect: 'eruption', count: 18, speed: 215, radius: 46 },
+        { type: 'beam_calibration', lines: 11, shots: 7, charge: .6, active: .34, width: 15, spread: 1.8 },
+      ] },
+    ],
+    2: [
+      { name: 'LA ECLOSION GENERAL', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'signal', marks: 5, warn: .8, effect: 'eruption', count: 16, speed: 205, radius: 52 },
+        { type: 'ring', count: 20, speed: 195, tone: 1 },
+        { type: 'signal', marks: 6, warn: .7, effect: 'eruption', count: 18, speed: 215, radius: 48 },
+      ] },
+      { name: 'LA NODRIZA VACIA', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'ring', count: 24, speed: 205, tone: 2 },
+        { type: 'signal', marks: 7, warn: .7, effect: 'eruption', count: 20, speed: 225, radius: 44 },
+        { type: 'ring', count: 28, speed: 215, tone: 2 },
+        { type: 'aimed', count: 9, spread: .09, speed: 270, tone: 1 },
+      ] },
+    ],
+    3: [
+      { name: 'PERFORACION EN CRUZ', at: .5, tell: 1.2, gap: .8, pattern: [
+        { type: 'beam', charge: .8, active: .5, width: 46, sweep: 240 },
+        { type: 'slag', count: 11 },
+        { type: 'beam', charge: .8, active: .5, width: 46, sweep: -240 },
+      ] },
+      { name: 'EL ULTIMO CONDUCTO', at: .25, tell: 1.1, gap: .6, pattern: [
+        { type: 'beam', charge: .7, active: .5, width: 52, sweep: 300 },
+        { type: 'signal', marks: 5, warn: .8, effect: 'eruption', count: 16, speed: 215, radius: 50 },
+        { type: 'beam', charge: .7, active: .5, width: 52, sweep: -300 },
+        { type: 'slag', count: 13 },
+      ] },
+    ],
+    4: [
+      { name: 'EL NUDO', at: .5, tell: 1.2, gap: .8, pattern: [
+        { type: 'spiral', arms: 3, speed: 190, tone: 2 },
+        { type: 'ring', count: 20, speed: 200, tone: 2 },
+        { type: 'spiral', arms: 4, speed: 200, tone: 2 },
+      ] },
+      { name: 'EL NUDO INFINITO', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'spiral', arms: 4, speed: 205, tone: 2 },
+        { type: 'ring', count: 24, speed: 215, tone: 2 },
+        { type: 'spiral', arms: 5, speed: 215, tone: 2 },
+        { type: 'ring', count: 28, speed: 225, tone: 2 },
+      ] },
+    ],
+    5: [
+      { name: 'LA RECOLECCION', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'fan', count: 15, gap: 2, shift: 4, speed: 235, tone: 1 },
+        { type: 'homing', count: 6, speed: 200, homing: 3.2, tone: 3 },
+        { type: 'fan', count: 17, gap: 2, shift: 5, speed: 245, tone: 1 },
+      ] },
+      { name: 'LO QUE NO SOLTAS', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'homing', count: 8, speed: 215, homing: 3.4, tone: 3 },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 255, tone: 1 },
+        { type: 'homing', count: 8, speed: 225, homing: 3.4, tone: 3 },
+        { type: 'aimed', count: 11, spread: .08, speed: 275, tone: 1 },
+      ] },
+    ],
+    6: [
+      { name: 'LA CRUZ', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .8, active: .36, width: 18, spread: 1.4 },
+        { type: 'aimed', count: 9, spread: .08, speed: 270, tone: 1 },
+        { type: 'beam_calibration', lines: 10, shots: 6, charge: .7, active: .34, width: 17, spread: 1.7 },
+      ] },
+      { name: 'UN SOLO NUCLEO', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam_calibration', lines: 10, shots: 7, charge: .7, active: .34, width: 17, spread: 1.8 },
+        { type: 'ring', count: 24, speed: 210, tone: 2 },
+        { type: 'beam_calibration', lines: 12, shots: 8, charge: .6, active: .32, width: 16, spread: 2 },
+        { type: 'aimed', count: 12, spread: .07, speed: 280, tone: 1 },
+      ] },
+    ],
+    7: [
+      { name: 'EL MARTILLAZO', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam', charge: .8, active: .5, width: 58, sweep: 220 },
+        { type: 'signal', marks: 5, warn: .8, effect: 'wall', radius: 56 },
+        { type: 'beam', charge: .8, active: .5, width: 58, sweep: -220 },
+      ] },
+      { name: 'EL YUNQUE', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam', charge: .7, active: .5, width: 64, sweep: 280 },
+        { type: 'signal', marks: 6, warn: .7, effect: 'wall', radius: 54 },
+        { type: 'beam', charge: .7, active: .5, width: 64, sweep: -280 },
+        { type: 'fan', count: 17, gap: 2, shift: 5, speed: 250, tone: 1 },
+      ] },
+    ],
+    8: [
+      { name: 'LA JAURIA', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'homing', count: 7, speed: 210, homing: 3.2, tone: 3 },
+        { type: 'fan', count: 15, gap: 2, shift: 4, speed: 240, tone: 1 },
+        { type: 'homing', count: 7, speed: 220, homing: 3.2, tone: 3 },
+      ] },
+      { name: 'EL RASTRO FINAL', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'signal', marks: 7, warn: .7, effect: 'missiles', radius: 44 },
+        { type: 'homing', count: 9, speed: 235, homing: 3.4, tone: 3 },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 260, tone: 1 },
+        { type: 'aimed', count: 12, spread: .07, speed: 285, tone: 1 },
+      ] },
+    ],
+    9: [
+      { name: 'LA RAMA', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
+        { type: 'ring', count: 22, speed: 205, tone: 2 },
+        { type: 'beam_calibration', lines: 11, shots: 6, charge: .7, active: .34, width: 17, spread: 1.8, predict: 1.2 },
+      ] },
+      { name: 'LO QUE VAS A SER', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'beam_calibration', lines: 12, shots: 7, charge: .7, active: .34, width: 17, spread: 1.9, predict: 1.2 },
+        { type: 'aimed', count: 13, spread: .07, speed: 280, tone: 1 },
+        { type: 'beam_calibration', lines: 14, shots: 8, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
+        { type: 'ring', count: 28, speed: 220, tone: 2 },
+      ] },
+    ],
+    10: [
+      { name: 'EL CIERRE', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'tentacle_close' },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 255, tone: 2 },
+        { type: 'tentacle_close' },
+      ] },
+      { name: 'LA CAMARA SE VACIA', at: .25, tell: 1.2, gap: .45, pattern: [
+        { type: 'tentacle_close' },
+        { type: 'beam_calibration', lines: 12, shots: 8, charge: .7, active: .34, width: 17, spread: 2 },
+        { type: 'tentacle_close' },
+        { type: 'fan', count: 21, gap: 2, shift: 7, speed: 265, tone: 2 },
+        { type: 'slag', count: 15 },
+        { type: 'ring', count: 30, speed: 225, tone: 2 },
+      ] },
+    ],
+  };
+
   /* ---------- enemigos ---------- */
   NK.ENEMY_TYPES = {
     grunt: {

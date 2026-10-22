@@ -219,6 +219,8 @@ html,body{background:#080d1a;color:var(--text)}
 .hud-corner .pause-button[hidden]{display:none}
 .hud-score-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}
 .hud-timer{font:11px var(--mono);letter-spacing:.1em;color:#9ca9b4;font-variant-numeric:tabular-nums}
+.farewell{position:fixed;z-index:4;left:50%;top:18%;transform:translateX(-50%);padding:9px 22px;border:1px solid rgba(198,68,64,.6);border-radius:8px;background:rgba(40,10,16,.82);font:700 13px var(--mono);letter-spacing:.22em;color:#e8e2d2;text-align:center;pointer-events:none;box-shadow:0 0 40px rgba(198,68,64,.3)}
+.farewell[hidden]{display:none}
 .onboarding-hint{position:fixed;z-index:6;left:50%;bottom:112px;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;max-width:min(460px,86vw);padding:9px 14px;border:1px solid rgba(120,216,194,.32);border-radius:10px;background:rgba(8,13,26,.42);backdrop-filter:blur(3px);color:var(--text);font:11px/1.35 var(--mono);letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease}
 .onboarding-hint.show{opacity:1;transform:translate(-50%,0)}
 .onboarding-hint[hidden]{display:none}
@@ -255,6 +257,7 @@ html,body{background:#080d1a;color:var(--text)}
   </section>
   <div class="buffs" id="buffs" aria-live="polite"></div>
   <div class="banner" id="banner" aria-live="polite"></div>
+  <div class="farewell" id="farewell" aria-live="polite" hidden></div>
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
   <main class="overlay" id="overlay">
@@ -801,6 +804,146 @@ html,body{background:#080d1a;color:var(--text)}
     8: [2, 1, 0, 1, 2, 0],
     9: [1, 2, 0, 2, 1, 0],
     10: [0, 2, 1, 1, 2, 0],
+  };
+
+  /* ---------- despedidas ---------- */
+  /* Cada organo, al entrar en su ultimo tramo, ejecuta un recitado final: un
+     patron fijo, inevitable en apariencia, con un hueco unico y learnable.
+     La primera vez se muere; la segunda se atraviesa. */
+  NK.FAREWELLS = {
+    1: [
+      { name: 'EL JUICIO', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 7, shots: 4, charge: .8, active: .38, width: 18, spread: 1.2 },
+        { type: 'ring', count: 22, speed: 205, tone: 1 },
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .7, active: .36, width: 16, spread: 1.5 },
+        { type: 'aimed', count: 7, spread: .1, speed: 265, tone: 1 },
+      ] },
+      { name: 'LA SENTENCIA', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam_calibration', lines: 9, shots: 6, charge: .7, active: .36, width: 16, spread: 1.6 },
+        { type: 'ring', count: 26, speed: 215, tone: 2 },
+        { type: 'signal', marks: 6, warn: .9, effect: 'eruption', count: 18, speed: 215, radius: 46 },
+        { type: 'beam_calibration', lines: 11, shots: 7, charge: .6, active: .34, width: 15, spread: 1.8 },
+      ] },
+    ],
+    2: [
+      { name: 'LA ECLOSION GENERAL', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'signal', marks: 5, warn: .8, effect: 'eruption', count: 16, speed: 205, radius: 52 },
+        { type: 'ring', count: 20, speed: 195, tone: 1 },
+        { type: 'signal', marks: 6, warn: .7, effect: 'eruption', count: 18, speed: 215, radius: 48 },
+      ] },
+      { name: 'LA NODRIZA VACIA', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'ring', count: 24, speed: 205, tone: 2 },
+        { type: 'signal', marks: 7, warn: .7, effect: 'eruption', count: 20, speed: 225, radius: 44 },
+        { type: 'ring', count: 28, speed: 215, tone: 2 },
+        { type: 'aimed', count: 9, spread: .09, speed: 270, tone: 1 },
+      ] },
+    ],
+    3: [
+      { name: 'PERFORACION EN CRUZ', at: .5, tell: 1.2, gap: .8, pattern: [
+        { type: 'beam', charge: .8, active: .5, width: 46, sweep: 240 },
+        { type: 'slag', count: 11 },
+        { type: 'beam', charge: .8, active: .5, width: 46, sweep: -240 },
+      ] },
+      { name: 'EL ULTIMO CONDUCTO', at: .25, tell: 1.1, gap: .6, pattern: [
+        { type: 'beam', charge: .7, active: .5, width: 52, sweep: 300 },
+        { type: 'signal', marks: 5, warn: .8, effect: 'eruption', count: 16, speed: 215, radius: 50 },
+        { type: 'beam', charge: .7, active: .5, width: 52, sweep: -300 },
+        { type: 'slag', count: 13 },
+      ] },
+    ],
+    4: [
+      { name: 'EL NUDO', at: .5, tell: 1.2, gap: .8, pattern: [
+        { type: 'spiral', arms: 3, speed: 190, tone: 2 },
+        { type: 'ring', count: 20, speed: 200, tone: 2 },
+        { type: 'spiral', arms: 4, speed: 200, tone: 2 },
+      ] },
+      { name: 'EL NUDO INFINITO', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'spiral', arms: 4, speed: 205, tone: 2 },
+        { type: 'ring', count: 24, speed: 215, tone: 2 },
+        { type: 'spiral', arms: 5, speed: 215, tone: 2 },
+        { type: 'ring', count: 28, speed: 225, tone: 2 },
+      ] },
+    ],
+    5: [
+      { name: 'LA RECOLECCION', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'fan', count: 15, gap: 2, shift: 4, speed: 235, tone: 1 },
+        { type: 'homing', count: 6, speed: 200, homing: 3.2, tone: 3 },
+        { type: 'fan', count: 17, gap: 2, shift: 5, speed: 245, tone: 1 },
+      ] },
+      { name: 'LO QUE NO SOLTAS', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'homing', count: 8, speed: 215, homing: 3.4, tone: 3 },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 255, tone: 1 },
+        { type: 'homing', count: 8, speed: 225, homing: 3.4, tone: 3 },
+        { type: 'aimed', count: 11, spread: .08, speed: 275, tone: 1 },
+      ] },
+    ],
+    6: [
+      { name: 'LA CRUZ', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 8, shots: 5, charge: .8, active: .36, width: 18, spread: 1.4 },
+        { type: 'aimed', count: 9, spread: .08, speed: 270, tone: 1 },
+        { type: 'beam_calibration', lines: 10, shots: 6, charge: .7, active: .34, width: 17, spread: 1.7 },
+      ] },
+      { name: 'UN SOLO NUCLEO', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam_calibration', lines: 10, shots: 7, charge: .7, active: .34, width: 17, spread: 1.8 },
+        { type: 'ring', count: 24, speed: 210, tone: 2 },
+        { type: 'beam_calibration', lines: 12, shots: 8, charge: .6, active: .32, width: 16, spread: 2 },
+        { type: 'aimed', count: 12, spread: .07, speed: 280, tone: 1 },
+      ] },
+    ],
+    7: [
+      { name: 'EL MARTILLAZO', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam', charge: .8, active: .5, width: 58, sweep: 220 },
+        { type: 'signal', marks: 5, warn: .8, effect: 'wall', radius: 56 },
+        { type: 'beam', charge: .8, active: .5, width: 58, sweep: -220 },
+      ] },
+      { name: 'EL YUNQUE', at: .25, tell: 1.1, gap: .55, pattern: [
+        { type: 'beam', charge: .7, active: .5, width: 64, sweep: 280 },
+        { type: 'signal', marks: 6, warn: .7, effect: 'wall', radius: 54 },
+        { type: 'beam', charge: .7, active: .5, width: 64, sweep: -280 },
+        { type: 'fan', count: 17, gap: 2, shift: 5, speed: 250, tone: 1 },
+      ] },
+    ],
+    8: [
+      { name: 'LA JAURIA', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'homing', count: 7, speed: 210, homing: 3.2, tone: 3 },
+        { type: 'fan', count: 15, gap: 2, shift: 4, speed: 240, tone: 1 },
+        { type: 'homing', count: 7, speed: 220, homing: 3.2, tone: 3 },
+      ] },
+      { name: 'EL RASTRO FINAL', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'signal', marks: 7, warn: .7, effect: 'missiles', radius: 44 },
+        { type: 'homing', count: 9, speed: 235, homing: 3.4, tone: 3 },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 260, tone: 1 },
+        { type: 'aimed', count: 12, spread: .07, speed: 285, tone: 1 },
+      ] },
+    ],
+    9: [
+      { name: 'LA RAMA', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'beam_calibration', lines: 9, shots: 5, charge: .8, active: .36, width: 18, spread: 1.5, predict: 1.2 },
+        { type: 'ring', count: 22, speed: 205, tone: 2 },
+        { type: 'beam_calibration', lines: 11, shots: 6, charge: .7, active: .34, width: 17, spread: 1.8, predict: 1.2 },
+      ] },
+      { name: 'LO QUE VAS A SER', at: .25, tell: 1.1, gap: .5, pattern: [
+        { type: 'beam_calibration', lines: 12, shots: 7, charge: .7, active: .34, width: 17, spread: 1.9, predict: 1.2 },
+        { type: 'aimed', count: 13, spread: .07, speed: 280, tone: 1 },
+        { type: 'beam_calibration', lines: 14, shots: 8, charge: .6, active: .32, width: 16, spread: 2.1, predict: 1.2 },
+        { type: 'ring', count: 28, speed: 220, tone: 2 },
+      ] },
+    ],
+    10: [
+      { name: 'EL CIERRE', at: .5, tell: 1.2, gap: .7, pattern: [
+        { type: 'tentacle_close' },
+        { type: 'fan', count: 19, gap: 2, shift: 6, speed: 255, tone: 2 },
+        { type: 'tentacle_close' },
+      ] },
+      { name: 'LA CAMARA SE VACIA', at: .25, tell: 1.2, gap: .45, pattern: [
+        { type: 'tentacle_close' },
+        { type: 'beam_calibration', lines: 12, shots: 8, charge: .7, active: .34, width: 17, spread: 2 },
+        { type: 'tentacle_close' },
+        { type: 'fan', count: 21, gap: 2, shift: 7, speed: 265, tone: 2 },
+        { type: 'slag', count: 15 },
+        { type: 'ring', count: 30, speed: 225, tone: 2 },
+      ] },
+    ],
   };
 
   /* ---------- enemigos ---------- */
@@ -4919,6 +5062,53 @@ html,body{background:#080d1a;color:var(--text)}
     return !!b && !b.entering && !b.dying && b.transition <= 0;
   }
 
+  /* DESPEDIDA: el organo ejecuta su recitado final. Es un patron fijo, con un
+     hueco unico. Inevitable en apariencia, aprendible en la practica. */
+  function startFarewell(boss, entry) {
+    const item = entry.item;
+    boss.farewell = { entry: entry, index: 0, timer: item.tell || 1.2, stage: 'tell' };
+    boss.tellTimer = 0;
+    boss.tellSpec = null;
+    if (NK.ui) {
+      NK.ui.showBanner('DESPEDIDA - ' + item.name);
+      NK.ui.showFarewell(item.name);
+    }
+    A.sfxBossAlert();
+  }
+
+  function updateFarewell(boss, dt) {
+    const f = boss.farewell;
+    if (!f) return;
+    if (f.stage === 'tell') {
+      f.timer -= dt;
+      if (f.timer <= 0) { f.stage = 'run'; f.timer = 0; }
+      return;
+    }
+    f.timer -= dt;
+    if (f.timer > 0) return;
+    const pattern = f.entry.item.pattern || [];
+    if (f.index >= pattern.length) {
+      boss.farewell = null;
+      boss.timers = boss.attacks.map((spec) => Math.min(spec.delay || 1, 0.7));
+      if (NK.ui) NK.ui.hideFarewell();
+      return;
+    }
+    const spec = pattern[f.index++];
+    executeAttack(spec);
+    f.timer = f.entry.item.gap === undefined ? 0.7 : f.entry.item.gap;
+  }
+
+  function checkFarewell(boss) {
+    if (!boss.farewells || !boss.farewells.length) return;
+    const ratio = boss.hp / boss.maxHp;
+    for (const entry of boss.farewells) {
+      if (entry.done || ratio > entry.item.at) continue;
+      entry.done = true;
+      startFarewell(boss, entry);
+      return;
+    }
+  }
+
   function spawnBoss() {
     const def = currentDef();
     const scale = U.clamp(Math.min(state.W, state.H) / 800, 0.7, 1.1) * (def.size || 1);
@@ -5025,6 +5215,9 @@ html,body{background:#080d1a;color:var(--text)}
     boss.reverseTell = 0;
     boss.tellTimer = 0;
     boss.tellSpec = null;
+    // Despedidas: dos por jefe, una al 50 % y otra al 25 % de vida.
+    boss.farewells = (NK.FAREWELLS[boss.def.id] || []).map((item) => ({ item: item, done: false }));
+    boss.farewell = null;
     boss.signatureTell = 0;
     boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
     boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
@@ -5445,6 +5638,7 @@ html,body{background:#080d1a;color:var(--text)}
     else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'fan') fireFan(spec);
     else if (spec.type === 'signal') fireSignal(spec);
+    else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -5803,6 +5997,8 @@ html,body{background:#080d1a;color:var(--text)}
     }
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
     if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
+    checkFarewell(boss);
+    if (boss.farewell) updateFarewell(boss, dt);
 
     // Habito leido: la camara prepara un disparo desviado hacia el lado por el
     // que el piloto suele esquivar. Solo cuando el habito esta establecido.
@@ -5881,7 +6077,7 @@ html,body{background:#080d1a;color:var(--text)}
           bestTime = boss.timers[i];
         }
       }
-      if (best >= 0 && boss.attackGap <= 0) {
+      if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
         boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
@@ -7824,6 +8020,16 @@ html,body{background:#080d1a;color:var(--text)}
       c.stroke();
       c.restore();
     }
+    // La despedida: la camara se tensa mientras el organo recita.
+    if (st.boss && st.boss.farewell) {
+      const f = st.boss.farewell;
+      const pulse = .5 + .5 * Math.sin(st.time * 9);
+      c.save();
+      c.globalAlpha = f.stage === 'tell' ? .16 + pulse * .12 : .08;
+      c.fillStyle = '#8e2f3c';
+      c.fillRect(0, 0, st.W, st.H);
+      c.restore();
+    }
     for (const mark of st.signalMarks) {
       // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
       const left = mark.warn - mark.t;
@@ -8259,6 +8465,16 @@ html,body{background:#080d1a;color:var(--text)}
       byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
     },
     hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    showFarewell(name) {
+      const banner = document.getElementById('farewell');
+      if (!banner) return;
+      banner.textContent = name;
+      banner.hidden = false;
+    },
+    hideFarewell() {
+      const banner = byId('farewell');
+      if (banner) banner.hidden = true;
+    },
     showBossBar(boss) { byId('boss-hud').hidden = false; this.updateBossBar(boss); },
     showMiniBossBar(mini) { byId('boss-hud').hidden = false; this.updateMiniBossBar(mini); },
     updateMiniBossBar(mini) {

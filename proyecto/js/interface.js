@@ -1102,6 +1102,16 @@
       c.stroke();
       c.restore();
     }
+    // La despedida: la camara se tensa mientras el organo recita.
+    if (st.boss && st.boss.farewell) {
+      const f = st.boss.farewell;
+      const pulse = .5 + .5 * Math.sin(st.time * 9);
+      c.save();
+      c.globalAlpha = f.stage === 'tell' ? .16 + pulse * .12 : .08;
+      c.fillStyle = '#8e2f3c';
+      c.fillRect(0, 0, st.W, st.H);
+      c.restore();
+    }
     for (const mark of st.signalMarks) {
       // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
       const left = mark.warn - mark.t;
@@ -1537,6 +1547,16 @@
       byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
     },
     hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    showFarewell(name) {
+      const banner = document.getElementById('farewell');
+      if (!banner) return;
+      banner.textContent = name;
+      banner.hidden = false;
+    },
+    hideFarewell() {
+      const banner = byId('farewell');
+      if (banner) banner.hidden = true;
+    },
     showBossBar(boss) { byId('boss-hud').hidden = false; this.updateBossBar(boss); },
     showMiniBossBar(mini) { byId('boss-hud').hidden = false; this.updateMiniBossBar(mini); },
     updateMiniBossBar(mini) {

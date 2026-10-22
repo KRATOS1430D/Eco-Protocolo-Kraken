@@ -176,6 +176,53 @@
     return !!b && !b.entering && !b.dying && b.transition <= 0;
   }
 
+  /* DESPEDIDA: el organo ejecuta su recitado final. Es un patron fijo, con un
+     hueco unico. Inevitable en apariencia, aprendible en la practica. */
+  function startFarewell(boss, entry) {
+    const item = entry.item;
+    boss.farewell = { entry: entry, index: 0, timer: item.tell || 1.2, stage: 'tell' };
+    boss.tellTimer = 0;
+    boss.tellSpec = null;
+    if (NK.ui) {
+      NK.ui.showBanner('DESPEDIDA - ' + item.name);
+      NK.ui.showFarewell(item.name);
+    }
+    A.sfxBossAlert();
+  }
+
+  function updateFarewell(boss, dt) {
+    const f = boss.farewell;
+    if (!f) return;
+    if (f.stage === 'tell') {
+      f.timer -= dt;
+      if (f.timer <= 0) { f.stage = 'run'; f.timer = 0; }
+      return;
+    }
+    f.timer -= dt;
+    if (f.timer > 0) return;
+    const pattern = f.entry.item.pattern || [];
+    if (f.index >= pattern.length) {
+      boss.farewell = null;
+      boss.timers = boss.attacks.map((spec) => Math.min(spec.delay || 1, 0.7));
+      if (NK.ui) NK.ui.hideFarewell();
+      return;
+    }
+    const spec = pattern[f.index++];
+    executeAttack(spec);
+    f.timer = f.entry.item.gap === undefined ? 0.7 : f.entry.item.gap;
+  }
+
+  function checkFarewell(boss) {
+    if (!boss.farewells || !boss.farewells.length) return;
+    const ratio = boss.hp / boss.maxHp;
+    for (const entry of boss.farewells) {
+      if (entry.done || ratio > entry.item.at) continue;
+      entry.done = true;
+      startFarewell(boss, entry);
+      return;
+    }
+  }
+
   function spawnBoss() {
     const def = currentDef();
     const scale = U.clamp(Math.min(state.W, state.H) / 800, 0.7, 1.1) * (def.size || 1);
@@ -282,6 +329,9 @@
     boss.reverseTell = 0;
     boss.tellTimer = 0;
     boss.tellSpec = null;
+    // Despedidas: dos por jefe, una al 50 % y otra al 25 % de vida.
+    boss.farewells = (NK.FAREWELLS[boss.def.id] || []).map((item) => ({ item: item, done: false }));
+    boss.farewell = null;
     boss.signatureTell = 0;
     boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
     boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
@@ -702,6 +752,7 @@
     else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'fan') fireFan(spec);
     else if (spec.type === 'signal') fireSignal(spec);
+    else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -1060,6 +1111,8 @@
     }
     if (boss.lanePatternLock > 0) boss.lanePatternLock = Math.max(0, boss.lanePatternLock - dt);
     if (boss.attackGap > 0) boss.attackGap = Math.max(0, boss.attackGap - dt);
+    checkFarewell(boss);
+    if (boss.farewell) updateFarewell(boss, dt);
 
     // Habito leido: la camara prepara un disparo desviado hacia el lado por el
     // que el piloto suele esquivar. Solo cuando el habito esta establecido.
@@ -1138,7 +1191,7 @@
           bestTime = boss.timers[i];
         }
       }
-      if (best >= 0 && boss.attackGap <= 0) {
+      if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
         boss.timers[best] = (spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
