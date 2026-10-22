@@ -240,6 +240,17 @@
     }
   }
 
+  /* EL RADIO DE IMPACTO.
+     En FOCO la nave se encoge: es la mecanica clasica del bullet hell y cada
+     nave lo hace a su manera (una fortaleza se encoge mas que una sombra). */
+  function hitRadius() {
+    const p = state.player;
+    if (!p) return 0;
+    if (!state.focus) return p.r;
+    const shrink = state.ship && state.ship.focusShrink ? state.ship.focusShrink : 0.75;
+    return p.r * shrink;
+  }
+
   function fire() {
     const player = state.player;
     const ship = state.ship;
@@ -251,7 +262,9 @@
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
     // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
-    const shadow = ship.key === 'specter' && !!state.focus;
+    // ESPECTRO: sus disparos siempre derivan; en FOCO la curva es certera.
+    const shadow = ship.key === 'specter';
+    const sombraCierta = shadow && !!state.focus;
     // QUASAR: el canon de asedio atraviesa todo lo que finds.
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
@@ -274,7 +287,7 @@
         siege,
         // ESPECTRO: en FOCO el disparo busca al enemigo.
         homing: opts.homing || shadow,
-        homingLife: opts.homingLife != null ? opts.homingLife : (shadow ? .55 : undefined),
+        homingLife: opts.homingLife != null ? opts.homingLife : (sombraCierta ? .55 : (shadow ? .3 : undefined)),
         ...opts,
       });
     };
@@ -386,7 +399,8 @@
     if (state.ship && state.ship.key === 'aurora') {
       state.dronePulse = (state.dronePulse || 0) - dt;
       if (state.dronePulse <= 0) {
-        state.dronePulse = 2.5;
+        // AURORA: en FOCO el dron vigila el doble.
+        state.dronePulse = state.focus ? 1.25 : 2.5;
         const pos = dronePosition(0);
         let rozados = 0;
         for (const b of state.enemyBullets) {
@@ -483,7 +497,8 @@
     }
     state.missileTimer -= dt;
     if (state.missileTimer <= 0) {
-      state.missileTimer = nova ? 3.5 : 0.72;
+      // NOVA: en FOCO la prediccion se acelera.
+      state.missileTimer = nova ? (state.focus ? 1.6 : 3.5) : 0.72;
       launchMissiles(nova ? 1 : 2, nova ? 26 : undefined, nova ? { blast: true } : null);
     }
   }
@@ -586,7 +601,8 @@
     // estaban a punto de rematarte.
     if (state.ship && state.ship.key === 'titan' && state.titanWave <= 0) {
       state.titanWave = 5;
-      const waveRadius = 155;
+      // TITAN: en FOCO el yunque golpea el doble de lejos.
+      const waveRadius = 155 * (state.focus ? 2 : 1);
       for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const b = state.enemyBullets[i];
         if (U.dist2(b.x, b.y, player.x, player.y) < waveRadius * waveRadius) state.enemyBullets.splice(i, 1);
@@ -1008,7 +1024,7 @@
       }
     }
     if (state.invuln <= 0) {
-      const rr = mini.r * .58 + state.player.r - 1;
+      const rr = mini.r * .58 + hitRadius() - 1;
       if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer('contacto', { x: mini.x, y: mini.y });
     }
     if (NK.ui) NK.ui.updateMiniBossBar(mini);
@@ -1278,7 +1294,7 @@
       }
 
       if (state.invuln <= 0 && state.mode === 'playing') {
-        const rr = e.r + state.player.r - 1;
+        const rr = e.r + hitRadius() - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
           killEnemy(i, false);
           damagePlayer('contacto', { x: e.x, y: e.y });
@@ -1861,7 +1877,9 @@
       if (state.mode === 'playing' && !b.grazed && state.player) {
         const hitR = state.player.r + (b.r || 5);
         // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
-        const grazeR = hitR + (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22);
+        // VEGA: en FOCO la ventana de roce se abre un 50% mas.
+        const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 : 1);
+        const grazeR = hitR + ventana;
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
@@ -1901,7 +1919,7 @@
           burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
           continue;
         }
-        const rr = b.r + state.player.r - 2;
+        const rr = b.r + hitRadius() - 2;
         if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
           state.enemyBullets.splice(i, 1);
           damagePlayer(b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
@@ -1960,7 +1978,7 @@
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       if (firing && beam.sweep) beam.x += beam.sweep * dt;
       if (firing && state.mode === 'playing' && state.invuln <= 0) {
-        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
+        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + hitRadius() * 0.6) {
           damagePlayer('haz', { x: beam.x, y: state.player.y });
         }
       }
@@ -1987,7 +2005,7 @@
           state.player.x, state.player.y,
           line.x, line.y, line.endX, line.endY
         );
-        if (d < line.width / 2 + state.player.r * 0.6) {
+        if (d < line.width / 2 + hitRadius() * 0.6) {
           damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
@@ -2417,6 +2435,7 @@
     burst,
     popText,
     startPlayer,
+    hitRadius,
     updatePlayer,
     fire,
     damagePlayer,

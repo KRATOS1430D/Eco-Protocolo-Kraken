@@ -407,7 +407,9 @@
     const weakHit = !!(projectile && projectile.weakHit);
     // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
     // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * (projectile && projectile.siege ? 1.5 : 1));
+    // QUASAR: el asedio solo duele el doble cuando el piloto se concentra.
+    const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio);
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -1320,7 +1322,7 @@
     }
 
     if (state.invuln <= 0) {
-      const rr = boss.r + state.player.r - 8;
+      const rr = boss.r + (NK.entities.hitRadius ? NK.entities.hitRadius() : state.player.r) - 8;
       if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
         NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
       }

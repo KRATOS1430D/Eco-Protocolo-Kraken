@@ -1433,6 +1433,20 @@
         c.beginPath();
         c.arc(st.player.x, st.player.y, st.player.r + 13 + Math.sin(st.time * 3) * 1.5, 0, Math.PI * 2);
         c.stroke();
+        // El punto blanco es el impacto real: en FOCO la nave se encoge y se
+        // ve exactamente donde te puede tocar.
+        const hr = NK.entities.hitRadius ? NK.entities.hitRadius() : st.player.r;
+        c.globalAlpha = .9;
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, Math.max(2, hr * .28), 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = .45;
+        c.strokeStyle = '#d19a62';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, hr, 0, Math.PI * 2);
+        c.stroke();
         c.restore();
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
@@ -1595,7 +1609,8 @@
     const focusTag = byId('hud-focus');
     if (focusTag) {
       focusTag.classList.toggle('on', !!st.focus);
-      focusTag.textContent = st.focus ? 'FOCO x1,3' : 'FOCO';
+      const skill = st.ship && st.ship.focusSkill ? st.ship.focusSkill : '';
+      focusTag.textContent = st.focus ? ('FOCO ' + skill) : 'FOCO';
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.classList.toggle('on', !!st.focus);
     }

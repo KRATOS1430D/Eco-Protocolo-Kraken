@@ -426,7 +426,9 @@ html,body{background:#080d1a;color:var(--text)}
       wing: 7,
       scale: 1,
       grazeWindow: 32,
-      passive: 'Su ventana de roce es un 45% mas ancha: puedes aprender rozando.',
+      focusShrink: 0.85,
+      focusSkill: 'LECTURA',
+      passive: 'Su ventana de roce es un 45% mas ancha y en FOCO se abre un 50% mas: puedes aprender rozando.',
       desc: 'La nave insignia del Protocolo Navecitas. No es la mas rapida ni la mas dura: es la que perdona. Su casco abierto aceita el roce y lo convierte en puntos.',
       stats: [3, 3, 3],
     },
@@ -448,7 +450,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 0.90,
       wing: 9,
       scale: 1.18,
-      passive: '+1 vida y canones de 2 danos. Al recibir un impacto suelta una onda que borra los proyectiles.',
+      focusShrink: 0.55,
+      focusSkill: 'YUNQUE',
+      passive: '+1 vida y canones de 2 danos. Al recibir un impacto suelta una onda que borra los proyectiles; en FOCO la onda sale el doble de ancha.',
       desc: 'Blindaje recuperado del Nodo Colmena. Su hitbox es enorme y su castigo tambien: cuando la golpean, el casco revienta hacia fuera y despeja la sala.',
       stats: [2, 2, 5],
     },
@@ -470,7 +474,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.00,
       wing: 6,
       scale: 0.88,
-      passive: 'Velocidad y cadencia extremas. En FOCO sus disparos se curvan hacia el enemigo mas cercano.',
+      focusShrink: 0.70,
+      focusSkill: 'VER',
+      passive: 'Velocidad y cadencia extremas. Sus disparos siempre derivan hacia el enemigo; en FOCO la curva se vuelve certera.',
       desc: 'Tecnologia de sigilo del Nodo Espiral. Su modo de concentracion no es solo para esquivar: al mirar de cerca, la sombra ve a donde disparar.',
       stats: [5, 5, 1],
     },
@@ -492,7 +498,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.40,
       wing: 7,
       scale: 1.02,
-      passive: 'Su dron es permanente y cada 2,5 s su pulso roza los proyectiles cercanos por ti. Sus mejoras duran un 40% mas.',
+      focusShrink: 0.80,
+      focusSkill: 'VIGIA',
+      passive: 'Su dron es permanente y su pulso roza los proyectiles cercanos por ti; en FOCO el pulso se dispara el doble de rapido. Sus mejoras duran un 40% mas.',
       desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. No protege:cea. Sus dron trabaja por ella y le roza las balas al enemigo.',
       stats: [4, 3, 3],
     },
@@ -514,7 +522,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.00,
       wing: 10,
       scale: 1.12,
-      passive: 'Su canon atraviesa todo lo que finds y hace un 50% mas de dano contra los jefes. Muy lenta, pero devastadora.',
+      focusShrink: 0.60,
+      focusSkill: 'ASEDIO',
+      passive: 'Su canon atraviesa todo lo que finds. En FOCO hace ademas un 50% mas de dano contra los jefes. Muy lenta, pero devastadora.',
       desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. El disparo no se detiene en el primer muro: lo atraviesa todo y sigue pegando.',
       stats: [1, 1, 4],
     },
@@ -536,7 +546,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.10,
       wing: 7,
       scale: 0.92,
-      passive: 'Lanza un misil teledirigido cada 3,5 s que detona al impactar. Fragil y explosiva.',
+      focusShrink: 0.70,
+      focusSkill: 'PREDICT',
+      passive: 'Lanza un misil teledirigido que detona al impactar; en FOCO los lanza el doble de rapido y con mas radio. Fragil y explosiva.',
       desc: 'Prototipo de asalto del Nodo Oraculo. No dispara a la linea: dispara al objetivo y trusts en que la explosion hara el resto.',
       stats: [4, 4, 2],
     },
@@ -2926,6 +2938,17 @@ html,body{background:#080d1a;color:var(--text)}
     }
   }
 
+  /* EL RADIO DE IMPACTO.
+     En FOCO la nave se encoge: es la mecanica clasica del bullet hell y cada
+     nave lo hace a su manera (una fortaleza se encoge mas que una sombra). */
+  function hitRadius() {
+    const p = state.player;
+    if (!p) return 0;
+    if (!state.focus) return p.r;
+    const shrink = state.ship && state.ship.focusShrink ? state.ship.focusShrink : 0.75;
+    return p.r * shrink;
+  }
+
   function fire() {
     const player = state.player;
     const ship = state.ship;
@@ -2937,7 +2960,9 @@ html,body{background:#080d1a;color:var(--text)}
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
     // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
-    const shadow = ship.key === 'specter' && !!state.focus;
+    // ESPECTRO: sus disparos siempre derivan; en FOCO la curva es certera.
+    const shadow = ship.key === 'specter';
+    const sombraCierta = shadow && !!state.focus;
     // QUASAR: el canon de asedio atraviesa todo lo que finds.
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
@@ -2960,7 +2985,7 @@ html,body{background:#080d1a;color:var(--text)}
         siege,
         // ESPECTRO: en FOCO el disparo busca al enemigo.
         homing: opts.homing || shadow,
-        homingLife: opts.homingLife != null ? opts.homingLife : (shadow ? .55 : undefined),
+        homingLife: opts.homingLife != null ? opts.homingLife : (sombraCierta ? .55 : (shadow ? .3 : undefined)),
         ...opts,
       });
     };
@@ -3072,7 +3097,8 @@ html,body{background:#080d1a;color:var(--text)}
     if (state.ship && state.ship.key === 'aurora') {
       state.dronePulse = (state.dronePulse || 0) - dt;
       if (state.dronePulse <= 0) {
-        state.dronePulse = 2.5;
+        // AURORA: en FOCO el dron vigila el doble.
+        state.dronePulse = state.focus ? 1.25 : 2.5;
         const pos = dronePosition(0);
         let rozados = 0;
         for (const b of state.enemyBullets) {
@@ -3169,7 +3195,8 @@ html,body{background:#080d1a;color:var(--text)}
     }
     state.missileTimer -= dt;
     if (state.missileTimer <= 0) {
-      state.missileTimer = nova ? 3.5 : 0.72;
+      // NOVA: en FOCO la prediccion se acelera.
+      state.missileTimer = nova ? (state.focus ? 1.6 : 3.5) : 0.72;
       launchMissiles(nova ? 1 : 2, nova ? 26 : undefined, nova ? { blast: true } : null);
     }
   }
@@ -3272,7 +3299,8 @@ html,body{background:#080d1a;color:var(--text)}
     // estaban a punto de rematarte.
     if (state.ship && state.ship.key === 'titan' && state.titanWave <= 0) {
       state.titanWave = 5;
-      const waveRadius = 155;
+      // TITAN: en FOCO el yunque golpea el doble de lejos.
+      const waveRadius = 155 * (state.focus ? 2 : 1);
       for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const b = state.enemyBullets[i];
         if (U.dist2(b.x, b.y, player.x, player.y) < waveRadius * waveRadius) state.enemyBullets.splice(i, 1);
@@ -3694,7 +3722,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
     }
     if (state.invuln <= 0) {
-      const rr = mini.r * .58 + state.player.r - 1;
+      const rr = mini.r * .58 + hitRadius() - 1;
       if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer('contacto', { x: mini.x, y: mini.y });
     }
     if (NK.ui) NK.ui.updateMiniBossBar(mini);
@@ -3964,7 +3992,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
 
       if (state.invuln <= 0 && state.mode === 'playing') {
-        const rr = e.r + state.player.r - 1;
+        const rr = e.r + hitRadius() - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
           killEnemy(i, false);
           damagePlayer('contacto', { x: e.x, y: e.y });
@@ -4547,7 +4575,9 @@ html,body{background:#080d1a;color:var(--text)}
       if (state.mode === 'playing' && !b.grazed && state.player) {
         const hitR = state.player.r + (b.r || 5);
         // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
-        const grazeR = hitR + (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22);
+        // VEGA: en FOCO la ventana de roce se abre un 50% mas.
+        const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 : 1);
+        const grazeR = hitR + ventana;
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
@@ -4587,7 +4617,7 @@ html,body{background:#080d1a;color:var(--text)}
           burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
           continue;
         }
-        const rr = b.r + state.player.r - 2;
+        const rr = b.r + hitRadius() - 2;
         if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
           state.enemyBullets.splice(i, 1);
           damagePlayer(b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
@@ -4646,7 +4676,7 @@ html,body{background:#080d1a;color:var(--text)}
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       if (firing && beam.sweep) beam.x += beam.sweep * dt;
       if (firing && state.mode === 'playing' && state.invuln <= 0) {
-        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + state.player.r * 0.6) {
+        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + hitRadius() * 0.6) {
           damagePlayer('haz', { x: beam.x, y: state.player.y });
         }
       }
@@ -4673,7 +4703,7 @@ html,body{background:#080d1a;color:var(--text)}
           state.player.x, state.player.y,
           line.x, line.y, line.endX, line.endY
         );
-        if (d < line.width / 2 + state.player.r * 0.6) {
+        if (d < line.width / 2 + hitRadius() * 0.6) {
           damagePlayer('calibracion', { x: line.x, y: line.y });
           line.fired = true;
           // Una descarga completa no puede encadenar impactos: el aviso y el
@@ -5103,6 +5133,7 @@ html,body{background:#080d1a;color:var(--text)}
     burst,
     popText,
     startPlayer,
+    hitRadius,
     updatePlayer,
     fire,
     damagePlayer,
@@ -5559,7 +5590,9 @@ html,body{background:#080d1a;color:var(--text)}
     const weakHit = !!(projectile && projectile.weakHit);
     // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
     // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * (projectile && projectile.siege ? 1.5 : 1));
+    // QUASAR: el asedio solo duele el doble cuando el piloto se concentra.
+    const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio);
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -6472,7 +6505,7 @@ html,body{background:#080d1a;color:var(--text)}
     }
 
     if (state.invuln <= 0) {
-      const rr = boss.r + state.player.r - 8;
+      const rr = boss.r + (NK.entities.hitRadius ? NK.entities.hitRadius() : state.player.r) - 8;
       if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
         NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
       }
@@ -8788,6 +8821,20 @@ html,body{background:#080d1a;color:var(--text)}
         c.beginPath();
         c.arc(st.player.x, st.player.y, st.player.r + 13 + Math.sin(st.time * 3) * 1.5, 0, Math.PI * 2);
         c.stroke();
+        // El punto blanco es el impacto real: en FOCO la nave se encoge y se
+        // ve exactamente donde te puede tocar.
+        const hr = NK.entities.hitRadius ? NK.entities.hitRadius() : st.player.r;
+        c.globalAlpha = .9;
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, Math.max(2, hr * .28), 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = .45;
+        c.strokeStyle = '#d19a62';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(st.player.x, st.player.y, hr, 0, Math.PI * 2);
+        c.stroke();
         c.restore();
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
@@ -8950,7 +8997,8 @@ html,body{background:#080d1a;color:var(--text)}
     const focusTag = byId('hud-focus');
     if (focusTag) {
       focusTag.classList.toggle('on', !!st.focus);
-      focusTag.textContent = st.focus ? 'FOCO x1,3' : 'FOCO';
+      const skill = st.ship && st.ship.focusSkill ? st.ship.focusSkill : '';
+      focusTag.textContent = st.focus ? ('FOCO ' + skill) : 'FOCO';
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.classList.toggle('on', !!st.focus);
     }
