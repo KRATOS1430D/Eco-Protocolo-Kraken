@@ -126,8 +126,9 @@
       power: 1.25,
       wing: 7,
       scale: 1,
-      passive: 'Las mejoras duran un 25% mas.',
-      desc: 'La nave insignia del Protocolo Navecitas. Equilibrada, fiable y con mejoras mas duraderas.',
+      grazeWindow: 32,
+      passive: 'Su ventana de roce es un 45% mas ancha: puedes aprender rozando.',
+      desc: 'La nave insignia del Protocolo Navecitas. No es la mas rapida ni la mas dura: es la que perdona. Su casco abierto aceita el roce y lo convierte en puntos.',
       stats: [3, 3, 3],
     },
     titan: {
@@ -148,8 +149,8 @@
       power: 0.90,
       wing: 9,
       scale: 1.18,
-      passive: '+1 vida y canones de 2 danos. Mas lenta y facil de alcanzar.',
-      desc: 'Blindaje recuperado del Nodo Colmena. Un martillo lento, pesado y dificil de tumbar.',
+      passive: '+1 vida y canones de 2 danos. Al recibir un impacto suelta una onda que borra los proyectiles.',
+      desc: 'Blindaje recuperado del Nodo Colmena. Su hitbox es enorme y su castigo tambien: cuando la golpean, el casco revienta hacia fuera y despeja la sala.',
       stats: [2, 2, 5],
     },
     specter: {
@@ -170,8 +171,8 @@
       power: 1.00,
       wing: 6,
       scale: 0.88,
-      passive: 'Velocidad y cadencia extremas. Una vida menos y un perfil muy dificil de tocar.',
-      desc: 'Tecnologia de sigilo del Nodo Espiral. Una sombra que dispara antes de que puedas verla.',
+      passive: 'Velocidad y cadencia extremas. En FOCO sus disparos se curvan hacia el enemigo mas cercano.',
+      desc: 'Tecnologia de sigilo del Nodo Espiral. Su modo de concentracion no es solo para esquivar: al mirar de cerca, la sombra ve a donde disparar.',
       stats: [5, 5, 1],
     },
     aurora: {
@@ -192,8 +193,8 @@
       power: 1.40,
       wing: 7,
       scale: 1.02,
-      passive: 'Entra en combate con un dron aliado durante 8 s. Sus mejoras duran un 40% mas.',
-      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. Su dron compra tiempo.',
+      passive: 'Su dron es permanente y cada 2,5 s su pulso roza los proyectiles cercanos por ti. Sus mejoras duran un 40% mas.',
+      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. No protege:cea. Sus dron trabaja por ella y le roza las balas al enemigo.',
       stats: [4, 3, 3],
     },
     quasar: {
@@ -214,8 +215,8 @@
       power: 1.00,
       wing: 10,
       scale: 1.12,
-      passive: 'Sus disparos perforan a un enemigo adicional. Muy lenta, pero devastadora.',
-      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. Un disparo, una linea de escombros.',
+      passive: 'Su canon atraviesa todo lo que finds y hace un 50% mas de dano contra los jefes. Muy lenta, pero devastadora.',
+      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. El disparo no se detiene en el primer muro: lo atraviesa todo y sigue pegando.',
       stats: [1, 1, 4],
     },
     nova: {
@@ -236,12 +237,21 @@
       power: 1.10,
       wing: 7,
       scale: 0.92,
-      passive: 'Lanza un misil teledirigido cada 3.5 s. Fragil y explosiva.',
-      desc: 'Prototipo de asalto del Nodo Oraculo. Predice el futuro a base de misiles.',
+      passive: 'Lanza un misil teledirigido cada 3,5 s que detona al impactar. Fragil y explosiva.',
+      desc: 'Prototipo de asalto del Nodo Oraculo. No dispara a la linea: dispara al objetivo y trusts en que la explosion hara el resto.',
       stats: [4, 4, 2],
     },
   };
   NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+
+  /* TUNEO DEL RECORRIDO DE LOS ORGANOS.
+     La velocidad de desplazamiento baja un 20 % y el alcance crece con la fase:
+     en la primera fase el organo no se sale del centro (sus patrones se leen),
+     en la ultima barre la camara entera. Ningun organo empieza en una esquina. */
+  NK.BOSS_MOVEMENT = {
+    speed: 0.8,
+    reachByPhase: [0.46, 0.74, 1],
+  };
 
   /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
   /* Las llaves son el ID del Nodo derrotado. AURORA, QUASAR y NOVA son

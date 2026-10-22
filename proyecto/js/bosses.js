@@ -406,7 +406,8 @@
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1));
+    // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * (projectile && projectile.siege ? 1.5 : 1));
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -1085,15 +1086,23 @@
        piloto y luego se retiran. Todo es telegrafiado por el movimiento. */
     const move = boss.def.move || {};
     const pattern = move.pattern || 'sweep';
-    const phase = boss.t * (move.speed || 0.6);
+    const tune = NK.BOSS_MOVEMENT || { speed: 1, reachByPhase: [1] };
+    const phase = boss.t * (move.speed || 0.6) * (tune.speed == null ? 1 : tune.speed);
     // El margen es el ancho del organo: puede llegar casi al borde sin salirse.
     const margin = 104 * boss.scale;
     const left = margin;
     const right = state.W - margin;
     const span = Math.max(180, right - left);
     const center = (left + right) / 2;
-    const reach = move.reach == null ? 1 : move.reach;
+    // El alcance depende de la fase: en la primera el organo trabaja en el
+    // centro y solo al final de la pelea ocupa la camara entera.
+    const reachTable = tune.reachByPhase || [1];
+    const reachIndex = Math.min(reachTable.length - 1, Math.max(0, (boss.phase || 1) - 1));
+    const reach = (move.reach == null ? 1 : move.reach) * reachTable[reachIndex];
     const amplitude = span * .5 * reach * (pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
+    // Los extremos del recorrido tambien dependen de la fase.
+    const farLeft = center - amplitude;
+    const farRight = center + amplitude;
     let targetX = center + Math.sin(phase) * amplitude;
     let bob = Math.sin(phase * 1.8) * (move.vertical || 9);
     let depthY = 0;
@@ -1106,15 +1115,15 @@
       follow = 3.6;
     } else if (pattern === 'lane') {
       // El taladro trabaja por carriles: llega a un borde, se detiene y cruza.
-      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = right; }
+      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = center; }
       boss.laneHold -= sdt;
       if (boss.laneHold <= 0) {
         boss.laneSide = -boss.laneSide;
-        boss.laneX = boss.laneSide > 0 ? right : left;
+        boss.laneX = boss.laneSide > 0 ? farRight : farLeft;
         boss.laneHold = (move.hold || 3);
       }
       const laneDist = boss.laneX - boss.x;
-      const laneStep = (move.run || 420) * sdt;
+      const laneStep = (move.run || 420) * (tune.speed == null ? 1 : tune.speed) * sdt;
       boss.x += Math.abs(laneDist) <= laneStep ? laneDist : Math.sign(laneDist) * laneStep;
       targetX = boss.x;
       bob *= .5;
@@ -1131,11 +1140,11 @@
       follow = 4.2;
     } else if (pattern === 'anchor') {
       // La forja no orbita: marcha por puntos y se detiene a media camara.
-      const WAY = [left, center, right, center];
-      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = left; boss.marchTravel = true; }
+      const WAY = [center, farRight, center, farLeft];
+      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = center; boss.marchTravel = true; }
       if (boss.marchTravel) {
         const dist = boss.marchX - boss.x;
-        const step = (move.marchSpeed || 180) * sdt;
+        const step = (move.marchSpeed || 180) * (tune.speed == null ? 1 : tune.speed) * sdt;
         if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6); }
         else boss.x += Math.sign(dist) * step;
       } else {

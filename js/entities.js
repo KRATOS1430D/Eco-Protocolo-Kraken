@@ -143,6 +143,7 @@
       }
     }
     state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
+    state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
       state.dodgeTap = false;
       if (state.dodgeCooldown <= 0) {
@@ -249,11 +250,16 @@
     // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
-    const pierce = (ship.key === 'quasar' ? 1 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
+    // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
+    const shadow = ship.key === 'specter' && !!state.focus;
+    // QUASAR: el canon de asedio atraviesa todo lo que finds.
+    const siege = ship.key === 'quasar';
+    const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
     const y = player.y - 14 * s;
     const firstShot = state.bullets.length;
     const shot = (x, vx, vy, extra) => {
+      const opts = extra || {};
       state.bullets.push({
         x, y,
         vx, vy,
@@ -264,7 +270,12 @@
         aim: state.buffs.aim > 0,
         pierce,
         hitTargets: pierce > 1 ? new Set() : null,
-        ...(extra || {}),
+        // QUASAR: la bala de asedio no pierde fuerza al atravesar.
+        siege,
+        // ESPECTRO: en FOCO el disparo busca al enemigo.
+        homing: opts.homing || shadow,
+        homingLife: opts.homingLife != null ? opts.homingLife : (shadow ? .55 : undefined),
+        ...opts,
       });
     };
 
@@ -329,11 +340,12 @@
     A.sfxShoot();
   }
 
-  function launchMissiles(count, damageOverride) {
+  function launchMissiles(count, damageOverride, options) {
     const player = state.player;
     const ship = state.ship;
     const s = player.r / 15;
     const n = count || 2;
+    const opts = options || {};
     for (let i = 0; i < n; i++) {
       const side = n === 1 ? 0 : (i % 2 === 0 ? -1 : 1);
       state.bullets.push({
@@ -348,6 +360,7 @@
         homing: true,
         homingLife: 3,
         wide: true,
+        blast: opts.blast || false,
       });
     }
     burst(player.x, player.y - 12, 4, '#d19a62', 90, 1.7, 0.3);
@@ -363,9 +376,29 @@
   }
 
   function updateDrone(dt) {
+    // AURORA: su dron no se acaba. Es la nodriza: el dron trabaja mientras ella exista.
+    if (state.ship && state.ship.key === 'aurora') state.buffs.drone = Math.max(state.buffs.drone, 1);
     if (state.buffs.drone <= 0) {
       state.droneFire = 0;
       return;
+    }
+    // El pulso del dron roza por el piloto los proyectiles que se le acercan.
+    if (state.ship && state.ship.key === 'aurora') {
+      state.dronePulse = (state.dronePulse || 0) - dt;
+      if (state.dronePulse <= 0) {
+        state.dronePulse = 2.5;
+        const pos = dronePosition(0);
+        let rozados = 0;
+        for (const b of state.enemyBullets) {
+          if (b.grazed) continue;
+          if (U.dist2(b.x, b.y, pos.x, pos.y) < 74 * 74) { b.grazed = true; rozados++; }
+        }
+        if (rozados > 0) {
+          state.graze = (state.graze || 0) + rozados;
+          if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+          burst(pos.x, pos.y, 5, '#78d8c2', 70, 1.4, .3);
+        }
+      }
     }
     state.droneFire -= dt;
     if (state.droneFire > 0) return;
@@ -441,14 +474,17 @@
   }
 
   function updateHomingBuffs(dt) {
+    // NOVA: su misil es innato. Lanza uno cada 3,5 s y detona al impactar.
+    const nova = state.ship && state.ship.key === 'nova';
+    if (nova) state.buffs.homing = Math.max(state.buffs.homing, 1);
     if (state.buffs.homing <= 0) {
       state.missileTimer = 0;
       return;
     }
     state.missileTimer -= dt;
     if (state.missileTimer <= 0) {
-      state.missileTimer = 0.72;
-      launchMissiles(2);
+      state.missileTimer = nova ? 3.5 : 0.72;
+      launchMissiles(nova ? 1 : 2, nova ? 26 : undefined, nova ? { blast: true } : null);
     }
   }
 
@@ -546,6 +582,19 @@
     state.safeTime = 0;
     const player = state.player;
     if (!player) return;
+    // TITAN: el casco castiga el impacto. Una onda despeja los proyectiles que
+    // estaban a punto de rematarte.
+    if (state.ship && state.ship.key === 'titan' && state.titanWave <= 0) {
+      state.titanWave = 5;
+      const waveRadius = 155;
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const b = state.enemyBullets[i];
+        if (U.dist2(b.x, b.y, player.x, player.y) < waveRadius * waveRadius) state.enemyBullets.splice(i, 1);
+      }
+      state.shockwaves.push({ x: player.x, y: player.y, r: 20, max: waveRadius, life: .34, maxLife: .34, color: '#d19a62' });
+      burst(player.x, player.y, 18, '#d19a62', 230, 2.6, .5);
+      A.sfxShield();
+    }
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
@@ -1647,6 +1696,24 @@
   }
 
   /* ---------------- proyectiles ---------------- */
+  /* La detonacion del misil de NOVA: el impacto se convierte en un area. */
+  function explodeBlast(x, y, radius, damage) {
+    const r2 = radius * radius;
+    for (let j = state.enemies.length - 1; j >= 0; j--) {
+      const e = state.enemies[j];
+      if (U.dist2(e.x, e.y, x, y) < r2) {
+        e.hp -= damage;
+        e.flash = .09;
+        if (e.hp <= 0) killEnemy(j, true);
+      }
+    }
+    if (state.miniboss && U.dist2(state.miniboss.x, state.miniboss.y, x, y) < r2) damageMiniBoss(damage);
+    if (NK.bosses && NK.bosses.isHittable && NK.bosses.isHittable() && state.boss
+      && U.dist2(state.boss.x, state.boss.y, x, y) < (radius + state.boss.r) ** 2) NK.bosses.damage(damage);
+    state.shockwaves.push({ x, y, r: 12, max: radius, life: .3, maxLife: .3, color: '#ad7150' });
+    burst(x, y, 16, '#ad7150', 210, 2.5, .45);
+  }
+
   function updateBullets(dt) {
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
@@ -1701,6 +1768,7 @@
         addImpactSprite(b.x, b.y, 1, 7, .19);
         burst(b.x, b.y, 4, '#ffffff', 140, 1.8, 0.25);
         burst(b.x, b.y, 3, '#d19a62', 120, 2, 0.3);
+        if (b.blast) explodeBlast(b.x, b.y, 78, damage);
         state.bullets.splice(i, 1);
         continue;
       }
@@ -1708,7 +1776,7 @@
       if (state.miniboss && U.dist2(state.miniboss.x, state.miniboss.y, b.x, b.y) < (state.miniboss.r + (b.r || 3)) ** 2) {
         damageMiniBoss(b.damage || 1);
         addImpactSprite(b.x, b.y, 0, 6, .16);
-        if (b.pierce > 0) { b.pierce -= 1; b.damage = Math.max(1, Math.floor((b.damage || 1) * .8)); }
+        if (b.pierce > 0) { b.pierce -= 1; if (!b.siege) b.damage = Math.max(1, Math.floor((b.damage || 1) * .8)); }
         else state.bullets.splice(i, 1);
         continue;
       }
@@ -1722,6 +1790,7 @@
           if (b.hitTargets) b.hitTargets.add(e.uid);
           const damage = b.damage || 1;
           e.hp -= damage;
+          if (b.blast) explodeBlast(b.x, b.y, 78, damage);
           e.flash = 0.09;
           addImpactSprite(b.x, b.y, 0, 5, .15);
           burst(b.x, b.y, 4, '#ffffff', 130, 1.7, 0.25);
@@ -1748,7 +1817,7 @@
 
           if (b.pierce > 0) {
             b.pierce -= 1;
-            b.damage = Math.max(1, Math.floor(b.damage * 0.8));
+            if (!b.siege) b.damage = Math.max(1, Math.floor(b.damage * 0.8));
           } else {
             state.bullets.splice(i, 1);
             removed = true;
@@ -1791,7 +1860,8 @@
       // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
       if (state.mode === 'playing' && !b.grazed && state.player) {
         const hitR = state.player.r + (b.r || 5);
-        const grazeR = hitR + 22;
+        // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
+        const grazeR = hitR + (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22);
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;

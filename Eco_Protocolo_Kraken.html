@@ -425,8 +425,9 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.25,
       wing: 7,
       scale: 1,
-      passive: 'Las mejoras duran un 25% mas.',
-      desc: 'La nave insignia del Protocolo Navecitas. Equilibrada, fiable y con mejoras mas duraderas.',
+      grazeWindow: 32,
+      passive: 'Su ventana de roce es un 45% mas ancha: puedes aprender rozando.',
+      desc: 'La nave insignia del Protocolo Navecitas. No es la mas rapida ni la mas dura: es la que perdona. Su casco abierto aceita el roce y lo convierte en puntos.',
       stats: [3, 3, 3],
     },
     titan: {
@@ -447,8 +448,8 @@ html,body{background:#080d1a;color:var(--text)}
       power: 0.90,
       wing: 9,
       scale: 1.18,
-      passive: '+1 vida y canones de 2 danos. Mas lenta y facil de alcanzar.',
-      desc: 'Blindaje recuperado del Nodo Colmena. Un martillo lento, pesado y dificil de tumbar.',
+      passive: '+1 vida y canones de 2 danos. Al recibir un impacto suelta una onda que borra los proyectiles.',
+      desc: 'Blindaje recuperado del Nodo Colmena. Su hitbox es enorme y su castigo tambien: cuando la golpean, el casco revienta hacia fuera y despeja la sala.',
       stats: [2, 2, 5],
     },
     specter: {
@@ -469,8 +470,8 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.00,
       wing: 6,
       scale: 0.88,
-      passive: 'Velocidad y cadencia extremas. Una vida menos y un perfil muy dificil de tocar.',
-      desc: 'Tecnologia de sigilo del Nodo Espiral. Una sombra que dispara antes de que puedas verla.',
+      passive: 'Velocidad y cadencia extremas. En FOCO sus disparos se curvan hacia el enemigo mas cercano.',
+      desc: 'Tecnologia de sigilo del Nodo Espiral. Su modo de concentracion no es solo para esquivar: al mirar de cerca, la sombra ve a donde disparar.',
       stats: [5, 5, 1],
     },
     aurora: {
@@ -491,8 +492,8 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.40,
       wing: 7,
       scale: 1.02,
-      passive: 'Entra en combate con un dron aliado durante 8 s. Sus mejoras duran un 40% mas.',
-      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. Su dron compra tiempo.',
+      passive: 'Su dron es permanente y cada 2,5 s su pulso roza los proyectiles cercanos por ti. Sus mejoras duran un 40% mas.',
+      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. No protege:cea. Sus dron trabaja por ella y le roza las balas al enemigo.',
       stats: [4, 3, 3],
     },
     quasar: {
@@ -513,8 +514,8 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.00,
       wing: 10,
       scale: 1.12,
-      passive: 'Sus disparos perforan a un enemigo adicional. Muy lenta, pero devastadora.',
-      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. Un disparo, una linea de escombros.',
+      passive: 'Su canon atraviesa todo lo que finds y hace un 50% mas de dano contra los jefes. Muy lenta, pero devastadora.',
+      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. El disparo no se detiene en el primer muro: lo atraviesa todo y sigue pegando.',
       stats: [1, 1, 4],
     },
     nova: {
@@ -535,12 +536,21 @@ html,body{background:#080d1a;color:var(--text)}
       power: 1.10,
       wing: 7,
       scale: 0.92,
-      passive: 'Lanza un misil teledirigido cada 3.5 s. Fragil y explosiva.',
-      desc: 'Prototipo de asalto del Nodo Oraculo. Predice el futuro a base de misiles.',
+      passive: 'Lanza un misil teledirigido cada 3,5 s que detona al impactar. Fragil y explosiva.',
+      desc: 'Prototipo de asalto del Nodo Oraculo. No dispara a la linea: dispara al objetivo y trusts en que la explosion hara el resto.',
       stats: [4, 4, 2],
     },
   };
   NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+
+  /* TUNEO DEL RECORRIDO DE LOS ORGANOS.
+     La velocidad de desplazamiento baja un 20 % y el alcance crece con la fase:
+     en la primera fase el organo no se sale del centro (sus patrones se leen),
+     en la ultima barre la camara entera. Ningun organo empieza en una esquina. */
+  NK.BOSS_MOVEMENT = {
+    speed: 0.8,
+    reachByPhase: [0.46, 0.74, 1],
+  };
 
   /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
   /* Las llaves son el ID del Nodo derrotado. AURORA, QUASAR y NOVA son
@@ -2806,6 +2816,7 @@ html,body{background:#080d1a;color:var(--text)}
       }
     }
     state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
+    state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
       state.dodgeTap = false;
       if (state.dodgeCooldown <= 0) {
@@ -2912,11 +2923,16 @@ html,body{background:#080d1a;color:var(--text)}
     // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
-    const pierce = (ship.key === 'quasar' ? 1 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
+    // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
+    const shadow = ship.key === 'specter' && !!state.focus;
+    // QUASAR: el canon de asedio atraviesa todo lo que finds.
+    const siege = ship.key === 'quasar';
+    const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
     const y = player.y - 14 * s;
     const firstShot = state.bullets.length;
     const shot = (x, vx, vy, extra) => {
+      const opts = extra || {};
       state.bullets.push({
         x, y,
         vx, vy,
@@ -2927,7 +2943,12 @@ html,body{background:#080d1a;color:var(--text)}
         aim: state.buffs.aim > 0,
         pierce,
         hitTargets: pierce > 1 ? new Set() : null,
-        ...(extra || {}),
+        // QUASAR: la bala de asedio no pierde fuerza al atravesar.
+        siege,
+        // ESPECTRO: en FOCO el disparo busca al enemigo.
+        homing: opts.homing || shadow,
+        homingLife: opts.homingLife != null ? opts.homingLife : (shadow ? .55 : undefined),
+        ...opts,
       });
     };
 
@@ -2992,11 +3013,12 @@ html,body{background:#080d1a;color:var(--text)}
     A.sfxShoot();
   }
 
-  function launchMissiles(count, damageOverride) {
+  function launchMissiles(count, damageOverride, options) {
     const player = state.player;
     const ship = state.ship;
     const s = player.r / 15;
     const n = count || 2;
+    const opts = options || {};
     for (let i = 0; i < n; i++) {
       const side = n === 1 ? 0 : (i % 2 === 0 ? -1 : 1);
       state.bullets.push({
@@ -3011,6 +3033,7 @@ html,body{background:#080d1a;color:var(--text)}
         homing: true,
         homingLife: 3,
         wide: true,
+        blast: opts.blast || false,
       });
     }
     burst(player.x, player.y - 12, 4, '#d19a62', 90, 1.7, 0.3);
@@ -3026,9 +3049,29 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function updateDrone(dt) {
+    // AURORA: su dron no se acaba. Es la nodriza: el dron trabaja mientras ella exista.
+    if (state.ship && state.ship.key === 'aurora') state.buffs.drone = Math.max(state.buffs.drone, 1);
     if (state.buffs.drone <= 0) {
       state.droneFire = 0;
       return;
+    }
+    // El pulso del dron roza por el piloto los proyectiles que se le acercan.
+    if (state.ship && state.ship.key === 'aurora') {
+      state.dronePulse = (state.dronePulse || 0) - dt;
+      if (state.dronePulse <= 0) {
+        state.dronePulse = 2.5;
+        const pos = dronePosition(0);
+        let rozados = 0;
+        for (const b of state.enemyBullets) {
+          if (b.grazed) continue;
+          if (U.dist2(b.x, b.y, pos.x, pos.y) < 74 * 74) { b.grazed = true; rozados++; }
+        }
+        if (rozados > 0) {
+          state.graze = (state.graze || 0) + rozados;
+          if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+          burst(pos.x, pos.y, 5, '#78d8c2', 70, 1.4, .3);
+        }
+      }
     }
     state.droneFire -= dt;
     if (state.droneFire > 0) return;
@@ -3104,14 +3147,17 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   function updateHomingBuffs(dt) {
+    // NOVA: su misil es innato. Lanza uno cada 3,5 s y detona al impactar.
+    const nova = state.ship && state.ship.key === 'nova';
+    if (nova) state.buffs.homing = Math.max(state.buffs.homing, 1);
     if (state.buffs.homing <= 0) {
       state.missileTimer = 0;
       return;
     }
     state.missileTimer -= dt;
     if (state.missileTimer <= 0) {
-      state.missileTimer = 0.72;
-      launchMissiles(2);
+      state.missileTimer = nova ? 3.5 : 0.72;
+      launchMissiles(nova ? 1 : 2, nova ? 26 : undefined, nova ? { blast: true } : null);
     }
   }
 
@@ -3209,6 +3255,19 @@ html,body{background:#080d1a;color:var(--text)}
     state.safeTime = 0;
     const player = state.player;
     if (!player) return;
+    // TITAN: el casco castiga el impacto. Una onda despeja los proyectiles que
+    // estaban a punto de rematarte.
+    if (state.ship && state.ship.key === 'titan' && state.titanWave <= 0) {
+      state.titanWave = 5;
+      const waveRadius = 155;
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const b = state.enemyBullets[i];
+        if (U.dist2(b.x, b.y, player.x, player.y) < waveRadius * waveRadius) state.enemyBullets.splice(i, 1);
+      }
+      state.shockwaves.push({ x: player.x, y: player.y, r: 20, max: waveRadius, life: .34, maxLife: .34, color: '#d19a62' });
+      burst(player.x, player.y, 18, '#d19a62', 230, 2.6, .5);
+      A.sfxShield();
+    }
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
@@ -4310,6 +4369,24 @@ html,body{background:#080d1a;color:var(--text)}
   }
 
   /* ---------------- proyectiles ---------------- */
+  /* La detonacion del misil de NOVA: el impacto se convierte en un area. */
+  function explodeBlast(x, y, radius, damage) {
+    const r2 = radius * radius;
+    for (let j = state.enemies.length - 1; j >= 0; j--) {
+      const e = state.enemies[j];
+      if (U.dist2(e.x, e.y, x, y) < r2) {
+        e.hp -= damage;
+        e.flash = .09;
+        if (e.hp <= 0) killEnemy(j, true);
+      }
+    }
+    if (state.miniboss && U.dist2(state.miniboss.x, state.miniboss.y, x, y) < r2) damageMiniBoss(damage);
+    if (NK.bosses && NK.bosses.isHittable && NK.bosses.isHittable() && state.boss
+      && U.dist2(state.boss.x, state.boss.y, x, y) < (radius + state.boss.r) ** 2) NK.bosses.damage(damage);
+    state.shockwaves.push({ x, y, r: 12, max: radius, life: .3, maxLife: .3, color: '#ad7150' });
+    burst(x, y, 16, '#ad7150', 210, 2.5, .45);
+  }
+
   function updateBullets(dt) {
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
@@ -4364,6 +4441,7 @@ html,body{background:#080d1a;color:var(--text)}
         addImpactSprite(b.x, b.y, 1, 7, .19);
         burst(b.x, b.y, 4, '#ffffff', 140, 1.8, 0.25);
         burst(b.x, b.y, 3, '#d19a62', 120, 2, 0.3);
+        if (b.blast) explodeBlast(b.x, b.y, 78, damage);
         state.bullets.splice(i, 1);
         continue;
       }
@@ -4371,7 +4449,7 @@ html,body{background:#080d1a;color:var(--text)}
       if (state.miniboss && U.dist2(state.miniboss.x, state.miniboss.y, b.x, b.y) < (state.miniboss.r + (b.r || 3)) ** 2) {
         damageMiniBoss(b.damage || 1);
         addImpactSprite(b.x, b.y, 0, 6, .16);
-        if (b.pierce > 0) { b.pierce -= 1; b.damage = Math.max(1, Math.floor((b.damage || 1) * .8)); }
+        if (b.pierce > 0) { b.pierce -= 1; if (!b.siege) b.damage = Math.max(1, Math.floor((b.damage || 1) * .8)); }
         else state.bullets.splice(i, 1);
         continue;
       }
@@ -4385,6 +4463,7 @@ html,body{background:#080d1a;color:var(--text)}
           if (b.hitTargets) b.hitTargets.add(e.uid);
           const damage = b.damage || 1;
           e.hp -= damage;
+          if (b.blast) explodeBlast(b.x, b.y, 78, damage);
           e.flash = 0.09;
           addImpactSprite(b.x, b.y, 0, 5, .15);
           burst(b.x, b.y, 4, '#ffffff', 130, 1.7, 0.25);
@@ -4411,7 +4490,7 @@ html,body{background:#080d1a;color:var(--text)}
 
           if (b.pierce > 0) {
             b.pierce -= 1;
-            b.damage = Math.max(1, Math.floor(b.damage * 0.8));
+            if (!b.siege) b.damage = Math.max(1, Math.floor(b.damage * 0.8));
           } else {
             state.bullets.splice(i, 1);
             removed = true;
@@ -4454,7 +4533,8 @@ html,body{background:#080d1a;color:var(--text)}
       // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
       if (state.mode === 'playing' && !b.grazed && state.player) {
         const hitR = state.player.r + (b.r || 5);
-        const grazeR = hitR + 22;
+        // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
+        const grazeR = hitR + (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22);
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
@@ -5465,7 +5545,8 @@ html,body{background:#080d1a;color:var(--text)}
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1));
+    // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * (projectile && projectile.siege ? 1.5 : 1));
     boss.hp -= value;
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -6144,15 +6225,23 @@ html,body{background:#080d1a;color:var(--text)}
        piloto y luego se retiran. Todo es telegrafiado por el movimiento. */
     const move = boss.def.move || {};
     const pattern = move.pattern || 'sweep';
-    const phase = boss.t * (move.speed || 0.6);
+    const tune = NK.BOSS_MOVEMENT || { speed: 1, reachByPhase: [1] };
+    const phase = boss.t * (move.speed || 0.6) * (tune.speed == null ? 1 : tune.speed);
     // El margen es el ancho del organo: puede llegar casi al borde sin salirse.
     const margin = 104 * boss.scale;
     const left = margin;
     const right = state.W - margin;
     const span = Math.max(180, right - left);
     const center = (left + right) / 2;
-    const reach = move.reach == null ? 1 : move.reach;
+    // El alcance depende de la fase: en la primera el organo trabaja en el
+    // centro y solo al final de la pelea ocupa la camara entera.
+    const reachTable = tune.reachByPhase || [1];
+    const reachIndex = Math.min(reachTable.length - 1, Math.max(0, (boss.phase || 1) - 1));
+    const reach = (move.reach == null ? 1 : move.reach) * reachTable[reachIndex];
     const amplitude = span * .5 * reach * (pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
+    // Los extremos del recorrido tambien dependen de la fase.
+    const farLeft = center - amplitude;
+    const farRight = center + amplitude;
     let targetX = center + Math.sin(phase) * amplitude;
     let bob = Math.sin(phase * 1.8) * (move.vertical || 9);
     let depthY = 0;
@@ -6165,15 +6254,15 @@ html,body{background:#080d1a;color:var(--text)}
       follow = 3.6;
     } else if (pattern === 'lane') {
       // El taladro trabaja por carriles: llega a un borde, se detiene y cruza.
-      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = right; }
+      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = center; }
       boss.laneHold -= sdt;
       if (boss.laneHold <= 0) {
         boss.laneSide = -boss.laneSide;
-        boss.laneX = boss.laneSide > 0 ? right : left;
+        boss.laneX = boss.laneSide > 0 ? farRight : farLeft;
         boss.laneHold = (move.hold || 3);
       }
       const laneDist = boss.laneX - boss.x;
-      const laneStep = (move.run || 420) * sdt;
+      const laneStep = (move.run || 420) * (tune.speed == null ? 1 : tune.speed) * sdt;
       boss.x += Math.abs(laneDist) <= laneStep ? laneDist : Math.sign(laneDist) * laneStep;
       targetX = boss.x;
       bob *= .5;
@@ -6190,11 +6279,11 @@ html,body{background:#080d1a;color:var(--text)}
       follow = 4.2;
     } else if (pattern === 'anchor') {
       // La forja no orbita: marcha por puntos y se detiene a media camara.
-      const WAY = [left, center, right, center];
-      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = left; boss.marchTravel = true; }
+      const WAY = [center, farRight, center, farLeft];
+      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = center; boss.marchTravel = true; }
       if (boss.marchTravel) {
         const dist = boss.marchX - boss.x;
-        const step = (move.marchSpeed || 180) * sdt;
+        const step = (move.marchSpeed || 180) * (tune.speed == null ? 1 : tune.speed) * sdt;
         if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6); }
         else boss.x += Math.sign(dist) * step;
       } else {
