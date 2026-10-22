@@ -9,19 +9,32 @@ El MCP vive en `tools/sprite-lab/server.py` y esta registrado en
 
 ## Por que no Aseprite
 
-Aseprite es de pago. Las alternativas libres son:
+Aseprite **no es de codigo abierto**. Su codigo esta en GitHub, pero en agosto
+de 2016 la licencia paso de GPLv2 a una EULA propietaria: es *source-available*,
+no open source. Compilarlo desde el codigo es gratis para uso propio (y sus
+assets pueden ser comerciales), pero exige Visual Studio, CMake, vcpkg y
+**Skia** (el motor de render): son horas de compilacion y puntos de fallo, para
+un resultado que aqui no aporta nada (los atlas del juego son imagenes fijas, sin
+animacion).
 
-| Opcion | Licencia | Sirve para |
-|---|---|---|
-| **Sprite Lab (este)** | MIT | Dibujar y exportar atlas desde el chat |
-| **LibreSprite** | GPL | Editor de pixel art libre (el ancestro de Aseprite) |
-| **Pixelorama** | MIT | Editor de pixel art libre, en Godot |
-| **GIMP** | GPL | Retoque general; tiene modo batch por script |
+Lo que hay en esta maquina, todo libre:
+
+| Herramienta | Licencia | Estado | Para que |
+|---|---|---|---|
+| **Sprite Lab** (este MCP) | MIT | instalado, en el repo | que el agente dibuje y exporte atlas |
+| **GIMP 3.2** | GPL | ya estaba instalado | retoque general; trae consola de scripting |
+| **Pixelorama 1.2.3** | MIT | instalado con winget | editor de pixel art libre, el mas parecido a Aseprite |
+| Aseprite | EULA propietaria | no instalado | innecesario |
+
+Rutas:
+
+- GIMP: `%LOCALAPPDATA%\Programs\GIMP 3\bin\gimp-3.2.exe`
+- Pixelorama: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\OramaInteractive.Pixelorama_...`
 
 La combinacion que funciona: **yo dibujo, tu retocas**. Los PNG que genera
-Sprite Lab son PNG normales: los abres en LibreSprite o Pixelorama, los
-retocas a mano y los vuelves a meter. Y al revés: si me pasas un PNG editado,
-lo empaqueto en el atlas que el juego lee.
+Sprite Lab son PNG normales: los abres en Pixelorama o GIMP, los retocas a mano
+y los vuelves a meter. Y al revés: si me pasas un PNG editado, lo empaqueto en
+el atlas que el juego lee.
 
 ## Herramientas
 
