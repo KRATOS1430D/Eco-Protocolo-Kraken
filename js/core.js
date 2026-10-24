@@ -50,13 +50,67 @@
   const LEGACY_OLD_RECORD = 'navecitas.record.v1';
   const LEGACY_SHIP = 'navecitas.ship.v1';
 
+  function isNodeKey(key) {
+    return typeof key === 'string' && /^nodo-\d+$/.test(key)
+      && Array.isArray(NK.BOSSES) && NK.BOSSES.some((boss) => 'nodo-' + boss.id === key);
+  }
+
+  const GENOME_LIMIT = 12;
+  const GENOME_VECTOR_SIZE = 12;
+  const GENOME_POWER_KEYS = [
+    'rapid', 'triple', 'prism', 'pierce', 'aim', 'drone', 'laser', 'chain',
+    'magnet', 'mirror', 'overdrive', 'homing', 'slow', 'echo', 'mycelium',
+    'knot', 'mucus', 'decoy', 'branchia', 'thread', 'nacre', 'sentry', 'brood',
+    'oracleStep', 'synapse',
+  ];
+
+  function genomeByte(value) {
+    return Math.max(0, Math.min(255, Math.round(Number(value) || 0)));
+  }
+
+  function genomeHash(value) {
+    const text = String(value || '');
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0) % 255 + 1;
+  }
+
+  function sanitizeGenomeArchive(value) {
+    const empty = { runs: [], summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } };
+    if (!value || typeof value !== 'object') return empty;
+    const runs = Array.isArray(value.runs) ? value.runs.slice(-GENOME_LIMIT).filter((run) =>
+      run && Array.isArray(run.vector) && run.vector.length === GENOME_VECTOR_SIZE
+      && run.vector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255)
+    ).map((run) => ({
+      vector: run.vector.map(genomeByte),
+      victory: !!run.victory,
+      cause: typeof run.cause === 'string' ? run.cause.slice(0, 40) : 'desconocida',
+    })) : [];
+    const old = value.summary && typeof value.summary === 'object' ? value.summary : {};
+    return {
+      runs,
+      summary: {
+        total: Math.max(runs.length, Math.floor(Number(old.total) || 0)),
+        victories: Math.max(0, Math.floor(Number(old.victories) || 0)),
+        zones: Array.from({ length: 9 }, (_, i) => Math.max(0, Math.floor(Number(old.zones && old.zones[i]) || 0))),
+        causes: old.causes && typeof old.causes === 'object' ? Object.fromEntries(
+          Object.entries(old.causes).filter(([key, count]) => typeof key === 'string' && Number.isFinite(count))
+            .slice(0, 32).map(([key, count]) => [key.slice(0, 40), Math.max(0, Math.floor(count))])
+        ) : {},
+      },
+    };
+  }
+
   function defaultSave() {
     const records = {};
     for (const key of NK.DIFF_ORDER) {
       records[key] = { bestScore: 0, bestNode: 0, bestCycle: 1 };
     }
     return {
-      version: 8,
+      version: 10,
       scrap: 0,
       ships: ['vega'],
       blueprints: [],
@@ -69,9 +123,11 @@
       leviathanMemories: [],
       endings: [],
       echoTrace: null,
+      genomeArchive: { runs: [], summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } },
       deaths: {},
       witnesses: {},
       witnessLog: [],
+      countermeasures: { bait: false, blindNode: null },
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -125,6 +181,7 @@
           leviathanMemories: Array.isArray(loaded.leviathanMemories) ? [...new Set(loaded.leviathanMemories)] : [],
           endings: Array.isArray(loaded.endings) ? [...new Set(loaded.endings)] : [],
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
+          genomeArchive: sanitizeGenomeArchive(loaded.genomeArchive),
           deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
           witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
           witnessLog: Array.isArray(loaded.witnessLog) ? loaded.witnessLog.slice(-12) : [],
@@ -189,7 +246,9 @@
         this.data.echoTrace.frames = this.data.echoTrace.frames.filter((frame) => Array.isArray(frame) && frame.length >= 4 && frame.every(Number.isFinite)).slice(-240);
         if (this.data.echoTrace.frames.length < 4) this.data.echoTrace = null;
       }
-      this.data.version = 8;
+      const __cm = this.data.countermeasures && typeof this.data.countermeasures === 'object' ? this.data.countermeasures : {};
+      this.data.countermeasures = { bait: !!__cm.bait, blindNode: isNodeKey(__cm.blindNode) ? __cm.blindNode : null };
+      this.data.version = 10;
       for (const key of Object.keys(base.upgrades)) this.data.upgrades[key] = NK.utils.clamp(Math.floor(Number(this.data.upgrades[key]) || 0), 0, NK.SCRAP_UPGRADES[key].costs.length);
       for (const key of Object.keys(base.kits)) this.data.kits[key] = Math.max(0, Math.floor(Number(this.data.kits[key]) || 0));
       this.data.loreLogs = this.data.loreLogs.filter((key) => NK.ECO_LOGS.some((log) => log.key === key));
@@ -1252,6 +1311,109 @@
     echoActor: null,
   };
 
+  NK.genome = {
+    normalize(vector) {
+      const values = Array.isArray(vector) ? vector.slice(0, GENOME_VECTOR_SIZE) : [];
+      while (values.length < GENOME_VECTOR_SIZE) values.push(0);
+      return values.map(genomeByte);
+    },
+    active: null,
+    observe() {
+      const st = NK.state;
+      if (st.mode !== 'playing' || !st.player || !st.W || !st.H) return;
+      if (!this.active || this.active.runStart !== st.runStart) {
+        this.active = {
+          runStart: st.runStart, zones: Array(9).fill(0), samples: 0,
+          edgeTotal: 0, firing: 0, focus: 0, powers: Object.create(null),
+        };
+      }
+      const run = this.active;
+      const col = Math.min(2, Math.max(0, Math.floor(st.player.x / st.W * 3)));
+      const row = Math.min(2, Math.max(0, Math.floor(st.player.y / st.H * 3)));
+      run.zones[row * 3 + col] += 1;
+      run.samples += 1;
+      const edge = Math.min(st.player.x, st.W - st.player.x, st.player.y, st.H - st.player.y);
+      run.edgeTotal += Math.max(0, Math.min(1, edge / Math.max(1, Math.min(st.W / 2, st.H / 2))));
+      if (NK.input && NK.input.isFiring && NK.input.isFiring()) run.firing += 1;
+      if (NK.input && NK.input.isFocus && NK.input.isFocus()) run.focus += 1;
+      for (const key of GENOME_POWER_KEYS) {
+        if ((st.buffs && st.buffs[key] > 0) || (st.buffRanks && st.buffRanks[key] > 0)) run.powers[key] = true;
+      }
+    },
+    finish(lastRun, captured) {
+      const st = NK.state;
+      const run = captured || this.active;
+      if (!run) return false;
+      const zones = run.zones;
+      let zone = 0;
+      for (let i = 1; i < zones.length; i++) if (zones[i] > zones[zone]) zone = i;
+      const powerKeys = Object.keys(run.powers).sort();
+      const routes = Array.isArray(st.routeHistory) ? st.routeHistory.map((entry) => entry && entry.route).filter(Boolean) : [];
+      const victory = !!(lastRun && lastRun.victory);
+      const cause = victory ? 'victoria' : String(st.lastDamageSource || 'contacto');
+      const node = Math.max(0, Number(lastRun && lastRun.node) || Number(st.nodeIndex) || 0);
+      const samples = Math.max(1, run.samples);
+      const vector = this.normalize([
+        1,
+        zone,
+        Math.round((1 - run.edgeTotal / samples) * 255),
+        Math.round(run.firing / samples * 255),
+        Math.round(run.focus / samples * 255),
+        powerKeys.length,
+        powerKeys[0] ? genomeHash(powerKeys[0]) : 0,
+        powerKeys.length > 1 ? genomeHash(powerKeys.slice(1).join('|')) : 0,
+        routes.length ? genomeHash(routes.join('|')) : 0,
+        routes.length,
+        Math.round(node / Math.max(1, NK.BOSSES.length) * 255),
+        genomeHash(cause),
+      ]);
+      if (NK.save && NK.save.data) {
+        const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
+        archive.runs.push({ vector, victory, cause });
+        archive.runs = archive.runs.slice(-GENOME_LIMIT);
+        archive.summary.total += 1;
+        if (victory) archive.summary.victories += 1;
+        archive.summary.zones[zone] += 1;
+        archive.summary.causes[cause] = (archive.summary.causes[cause] || 0) + 1;
+        NK.save.data.genomeArchive = archive;
+        NK.save.persist();
+      }
+      if (this.active === run) this.active = null;
+      return true;
+    },
+  };
+
+  // La propiedad conserva su uso normal y archiva al cierre de la incursion.
+  // En modo normal espera la ventana de rescate antes de confirmar una derrota.
+  let lastRunValue = NK.state.lastRun;
+  let genomeFinishSerial = 0;
+  Object.defineProperty(NK.state, 'lastRun', {
+    configurable: true,
+    enumerable: true,
+    get() { return lastRunValue; },
+    set(value) {
+      lastRunValue = value;
+      genomeFinishSerial += 1;
+      const finishSerial = genomeFinishSerial;
+      if (!value || !NK.genome.active) return;
+      const run = NK.genome.active;
+      if (value.victory) {
+        NK.genome.finish(value, run);
+      } else {
+        const delay = NK.state.diff && NK.state.diff.oneLife ? 0 : 12000;
+        setTimeout(() => {
+          if (finishSerial !== genomeFinishSerial) return;
+          if (NK.state.mode === 'over' && (!NK.state.diff || NK.state.diff.oneLife || NK.state.rescueUsed)) {
+            NK.genome.finish(value, run);
+          } else if (NK.state.mode === 'over') {
+            // La ventana de rescate expiro; la muerte queda archivada.
+            NK.genome.finish(value, run);
+          }
+        }, delay);
+      }
+    },
+  });
+
   NK.input = {
     isFiring() {
       if (NK.state.mode !== 'playing') return false;
@@ -1266,6 +1428,7 @@
       return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
     movement() {
+      if (NK.genome) NK.genome.observe();
       let x = 0;
       let y = 0;
       const k = NK.state.keys;
