@@ -42,7 +42,8 @@
   };
   Object.entries(SPRITE_FILES).forEach(([key, path]) => {
     const image = key === 'boss-vigia' ? vigiaAtlas : new Image();
-    image.decoding = 'async'; image.src = path;
+    image.decoding = 'async';
+    trackSpriteImage(image, path);
     SPRITE_ATLASES[key] = image;
   });
   const ENEMY_ATLAS_ROWS = {
@@ -51,6 +52,30 @@
     mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
     vestigial: ['guardian-vestigial', 0],
   };
+  function trackSpriteImage(image, path) {
+    image.__krakenDecoded = false;
+    image.__krakenReadyCallbacks = [];
+    let decoding = false;
+    const notifyReady = () => {
+      image.__krakenDecoded = true;
+      const callbacks = image.__krakenReadyCallbacks.splice(0);
+      callbacks.forEach((callback) => callback());
+    };
+    const settle = () => {
+      if (decoding || !image.complete) return;
+      decoding = true;
+      if (!image.naturalWidth || typeof image.decode !== 'function') { notifyReady(); return; }
+      Promise.resolve().then(() => image.decode()).catch(() => {}).then(notifyReady);
+    };
+    image.addEventListener('load', settle);
+    image.addEventListener('error', settle);
+    image.src = path;
+    if (image.complete) settle();
+  }
+  function whenSpriteDecoded(image, callback) {
+    if (!image || image.__krakenDecoded !== false) { callback(); return; }
+    image.__krakenReadyCallbacks.push(callback);
+  }
   /* Filas reales de cada atlas: el guardian es una tira de 4 x 1, no de 4 x 4. */
   const ENEMY_ATLAS_ROWS_COUNT = {
     common: 4, resistant: 4, special: 5, 'guardian-vestigial': 1,
@@ -58,7 +83,7 @@
   let activeTab = 'jugar';
   let settingsReturnView = 'jugar';
   let settingsOpen = false;
-  let bossCodexAssetsReady = null;
+  let hangarPreviewToken = 0;
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
   let scoreAnimFrame = 0;
@@ -220,7 +245,7 @@
     const cacheKey = frameIndex + '|' + color + '|' + color2;
     if (shipPaintCache.has(cacheKey)) return shipPaintCache.get(cacheKey);
     const atlas = SPRITE_ATLASES.ships;
-    if (!atlas || !atlas.complete || !atlas.naturalWidth) return null;
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
     const canvas = document.createElement('canvas');
     canvas.width = 160; canvas.height = 160;
     const paint = canvas.getContext('2d');
@@ -254,7 +279,7 @@
     const c = targetContext || ctx;
     const shipFrame = SHIP_ATLAS_INDEX[model];
     const shipAtlas = SPRITE_ATLASES.ships;
-    if (shipAtlas && shipAtlas.complete && shipAtlas.naturalWidth && shipFrame !== undefined) {
+    if (shipAtlas && shipAtlas.complete && shipAtlas.naturalWidth && shipAtlas.__krakenDecoded !== false && shipFrame !== undefined) {
       const size = r * 3 * (scale || 1);
       // El casco de servicio conserva la librea original del sprite; las pinturas
       // compradas si repintan la nave con su rampa de color.
@@ -349,7 +374,7 @@
   };
 
   function drawAtlasCell(c, atlas, columns, rows, col, row, x, y, width, height, alpha) {
-    if (!atlas || !atlas.complete || !atlas.naturalWidth) return false;
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
     const frameW = atlas.naturalWidth / columns, frameH = atlas.naturalHeight / rows;
     c.save(); c.imageSmoothingEnabled = false;
     if (alpha != null) c.globalAlpha *= alpha;
@@ -530,7 +555,7 @@
     const key = BOSS_ATLAS_KEYS[boss.def.id];
     if (!key) return false;
     const atlas = SPRITE_ATLASES[key];
-    if (!atlas || !atlas.complete || !atlas.naturalWidth) return false;
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
     const health = boss.hp / Math.max(1, boss.maxHp);
     let row = 0, col = Math.floor(boss.t * 2.2) % 4;
     if (boss.dying > 0 || boss.spritePose === 'collapse') {
@@ -555,7 +580,7 @@
   }
 
   function drawVigiaAtlasFrame(boss, c, radius) {
-    if (!vigiaAtlas.complete || !vigiaAtlas.naturalWidth) return null;
+    if (!vigiaAtlas.complete || !vigiaAtlas.naturalWidth || vigiaAtlas.__krakenDecoded === false) return null;
     const layout = BOSS_ATLAS_LAYOUTS.vigia;
     const pose = boss.spritePose;
     const health = boss.hp / Math.max(1, boss.maxHp);
@@ -2063,39 +2088,12 @@
   }
 
   let bossCodexFrame = 0;
-  function ensureBossCodexAssets() {
-    if (bossCodexAssetsReady) return bossCodexAssetsReady;
-    const images = [vigiaAtlas].concat(Object.keys(BOSS_ATLAS_KEYS).map((id) => SPRITE_ATLASES[BOSS_ATLAS_KEYS[id]]));
-    bossCodexAssetsReady = Promise.all(images.map((image) => new Promise((resolve) => {
-      if (!image || image.complete) {
-        if (image && typeof image.decode === 'function') image.decode().catch(() => {}).then(resolve);
-        else resolve();
-        return;
-      }
-      const finish = () => {
-        image.removeEventListener('load', finish);
-        image.removeEventListener('error', finish);
-        if (typeof image.decode === 'function') image.decode().catch(() => {}).then(resolve);
-        else resolve();
-      };
-      image.addEventListener('load', finish, { once: true });
-      image.addEventListener('error', finish, { once: true });
-    })));
-    return bossCodexAssetsReady;
-  }
-
   function animateBossCodex() {
     if (bossCodexFrame) cancelAnimationFrame(bossCodexFrame);
     if (!panel.querySelector('.boss-preview-canvas')) { bossCodexFrame = 0; return; }
-    panel.querySelectorAll('.boss-preview-canvas').forEach((portrait) => {
-      const c = portrait.getContext('2d');
-      c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
-      c.fillStyle = '#9ca9b4'; c.font = '8px Cascadia Mono, Consolas, monospace';
-      c.textAlign = 'center'; c.fillText('LEYENDO ATLAS', portrait.width / 2, portrait.height / 2);
-    });
-    ensureBossCodexAssets().then(() => {
-      if (panel.querySelector('.boss-preview-canvas')) animateBossCodexFrame();
-    });
+    // Dibuja desde el primer cuadro con las formas de respaldo; cada atlas
+    // sustituye su forma en cuanto termina de cargar, sin bloquear los demas.
+    animateBossCodexFrame();
   }
 
   function animateBossCodexFrame() {
@@ -2124,11 +2122,32 @@
         tellTimer: pose === 'quiebre' && cycle < .56 ? .95 * (1 - cycle / .56) : 0,
         tellDuration: .95,
         tellSpec: pose === 'quiebre' && cycle < .56 ? { type: 'signature' } : null,
+    const token = ++hangarPreviewToken;
         spriteAttackTimer: pose === 'quiebre' && cycle >= .56 ? .48 * (1 - (cycle - .56) / .44) : 0,
         spriteAttackDuration: .48,
         dying, transition: 0,
       };
-      c.save(); c.translate(0, 3); drawBoss(boss, c); c.restore();
+      c.save(); c.translate(0, 3);
+      try {
+        drawBoss(boss, c);
+        c.restore();
+        delete portrait.dataset.drawFault;
+      } catch (error) {
+        // Reiniciar este lienzo suelta cualquier clip/save interno que haya
+        // quedado abierto y evita que una ficha corte las siguientes.
+        portrait.width = portrait.width;
+        c = portrait.getContext('2d');
+        c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
+        c.strokeStyle = (def.palette && def.palette.hull2) || '#c66c68'; c.lineWidth = 4;
+        c.beginPath(); c.arc(portrait.width / 2, 48, 22, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = (def.palette && def.palette.core) || '#e8e2d2';
+        c.fillRect(portrait.width / 2 - 5, 43, 10, 10);
+        if (!portrait.dataset.drawFault) {
+          portrait.dataset.drawFault = '1';
+          console.error('No se pudo dibujar el estado ' + pose + ' del Nodo ' + def.id + ':', error);
+        }
+        return;
+      }
       if (pose === 'latido') {
         // Un pulso lento conserva el reposo sin suplantar la senal de ataque.
         const pulse = (t * .42) % 1;
@@ -2141,6 +2160,10 @@
   }
 
   function enemySpriteSvg(type) {
+    const shipAtlas = SPRITE_ATLASES.ships;
+    whenSpriteDecoded(shipAtlas, () => {
+      if (token === hangarPreviewToken && panel.contains(preview) && shipAtlas && shipAtlas.naturalWidth) drawHangarPreview();
+    });
     return '<canvas class="bestiary-atlas-preview" width="72" height="72" data-enemy-sprite="' + escapeHtml(type) + '" aria-label="Sprite de ' + escapeHtml((NK.ENEMY_TYPES[type] || {}).name || type) + '"></canvas>';
   }
 
@@ -2222,7 +2245,7 @@
     if (!canvases.length) { encounterCodexFrame = 0; return; }
     const now = performance.now() / 1000;
     canvases.forEach((portrait) => {
-      const c = portrait.getContext('2d');
+      let c = portrait.getContext('2d');
       const kind = portrait.dataset.encounterKind, key = portrait.dataset.encounterKey;
       const pose = Number(portrait.dataset.encounterPose), t = now + pose * .61 + key.length * .2;
       c.imageSmoothingEnabled = false; c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
