@@ -90,8 +90,12 @@
       cause: typeof run.cause === 'string' ? run.cause.slice(0, 40) : 'desconocida',
     })) : [];
     const old = value.summary && typeof value.summary === 'object' ? value.summary : {};
+    const activeVector = value.active && Array.isArray(value.active.vector) ? value.active.vector : null;
     return {
       runs,
+      active: activeVector && activeVector.length === GENOME_VECTOR_SIZE
+        && activeVector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255)
+        ? { vector: activeVector.map(genomeByte), imported: !!value.active.imported } : null,
       summary: {
         total: Math.max(runs.length, Math.floor(Number(old.total) || 0)),
         victories: Math.max(0, Math.floor(Number(old.victories) || 0)),
@@ -123,7 +127,7 @@
       leviathanMemories: [],
       endings: [],
       echoTrace: null,
-      genomeArchive: { runs: [], summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } },
+      genomeArchive: { runs: [], active: null, summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } },
       deaths: {},
       witnesses: {},
       witnessLog: [],
@@ -1318,6 +1322,39 @@
       return values.map(genomeByte);
     },
     active: null,
+    current() {
+      const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
+      if (!archive) return null;
+      const valid = (vector) => Array.isArray(vector) && vector.length === GENOME_VECTOR_SIZE
+        && vector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255);
+      if (archive.active && valid(archive.active.vector)) return archive.active.vector.slice();
+      const runs = Array.isArray(archive.runs) ? archive.runs : [];
+      for (let i = runs.length - 1; i >= 0; i--) if (runs[i] && valid(runs[i].vector)) return runs[i].vector.slice();
+      return null;
+    },
+    exportText() {
+      const vector = this.current();
+      if (!vector) return '';
+      const payload = vector.map((value) => genomeByte(value).toString(16).padStart(2, '0')).join('').toUpperCase();
+      const checksum = vector.reduce((sum, value) => sum + genomeByte(value), 0) & 255;
+      return 'ECO1-' + payload + '-' + checksum.toString(16).padStart(2, '0').toUpperCase();
+    },
+    importText(text) {
+      const match = /^ECO1-([0-9A-F]{24})-([0-9A-F]{2})$/i.exec(String(text || '').trim());
+      if (!match) return { ok: false, reason: 'formato' };
+      const vector = [];
+      for (let i = 0; i < match[1].length; i += 2) vector.push(parseInt(match[1].slice(i, i + 2), 16));
+      if (vector.length !== GENOME_VECTOR_SIZE || vector.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+        || vector[0] !== 1 || vector[1] > 8 || vector[5] > GENOME_POWER_KEYS.length
+        || parseInt(match[2], 16) !== (vector.reduce((sum, value) => sum + value, 0) & 255)) {
+        return { ok: false, reason: 'integridad' };
+      }
+      const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
+      archive.active = { vector, imported: true };
+      NK.save.data.genomeArchive = archive;
+      NK.save.persist();
+      return { ok: true, vector: vector.slice() };
+    },
     observe() {
       const st = NK.state;
       if (st.mode !== 'playing' || !st.player || !st.W || !st.H) return;
@@ -1371,6 +1408,7 @@
         const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
         archive.runs.push({ vector, victory, cause });
         archive.runs = archive.runs.slice(-GENOME_LIMIT);
+        archive.active = null;
         archive.summary.total += 1;
         if (victory) archive.summary.victories += 1;
         archive.summary.zones[zone] += 1;

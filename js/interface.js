@@ -15,6 +15,8 @@
   const ctx = sceneCanvas.getContext('2d', { alpha: false });
   const overlay = byId('overlay');
   const landing = byId('landing-screen');
+  const landingArt = byId('landing-art');
+  const genomeCover = byId('genome-cover');
   const panel = byId('panel-content');
   const vigiaAtlas = new Image();
   vigiaAtlas.decoding = 'async';
@@ -670,7 +672,8 @@
         Math.max(2, radius * 0.035), 0, Math.PI * 2);
       c.fill();
     }
-    if (boss.def && boss.def.id === 10 && state.leviathanMemory) {
+    const savedMemories = NK.save && NK.save.data && NK.save.data.leviathanMemories;
+    if (boss.def && boss.def.id === 10 && (state.leviathanMemory || (Array.isArray(savedMemories) && savedMemories.length))) {
       c.globalAlpha = 0.22 + pulse * 0.14;
       c.strokeStyle = '#78d8c2';
       c.lineWidth = Math.max(3, radius * 0.045);
@@ -678,6 +681,80 @@
     }
     c.restore();
     return true;
+  }
+
+  function paintGenomeCover(targetContext, width, height, vector) {
+    if (!vector) return false;
+    const save = NK.save.data;
+    const radius = Math.min(width, height) * 0.22;
+    targetContext.save();
+    targetContext.globalCompositeOperation = 'screen';
+    targetContext.translate(width * 0.755, height * 0.52);
+    drawEcosystemState({ genomeVector: vector, t: 0, def: { id: 10 } }, { core2: '#78d8c2' }, radius, targetContext);
+    const scars = Math.min(10, Math.max(0, Number(save.stats && save.stats.bossesKilled) || 0));
+    targetContext.globalAlpha = 0.55;
+    targetContext.strokeStyle = '#c66c68';
+    targetContext.lineWidth = Math.max(2, radius * 0.035);
+    for (let i = 0; i < scars; i++) {
+      const angle = (vector[8] / 255) * Math.PI * 2 + i * Math.PI * 2 / Math.max(1, scars);
+      const inner = radius * (0.74 + (i % 3) * 0.035);
+      const outer = radius * (0.94 + (i % 2) * 0.035);
+      targetContext.beginPath();
+      targetContext.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner * 0.74);
+      targetContext.lineTo(Math.cos(angle + 0.045) * (inner + outer) * 0.5, Math.sin(angle + 0.045) * (inner + outer) * 0.37);
+      targetContext.lineTo(Math.cos(angle - 0.02) * outer, Math.sin(angle - 0.02) * outer * 0.74);
+      targetContext.stroke();
+    }
+    targetContext.restore();
+    return true;
+  }
+
+  function drawGenomeCover() {
+    if (!genomeCover) return false;
+    const rect = genomeCover.getBoundingClientRect();
+    const width = Math.max(1, rect.width || window.innerWidth);
+    const height = Math.max(1, rect.height || window.innerHeight);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    genomeCover.width = Math.round(width * ratio);
+    genomeCover.height = Math.round(height * ratio);
+    const c = genomeCover.getContext('2d');
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, width, height);
+    return paintGenomeCover(c, width, height, NK.genome && NK.genome.current ? NK.genome.current() : null);
+  }
+
+  function downloadGenomeCover() {
+    if (!landingArt || !landingArt.complete || !landingArt.naturalWidth) {
+      ui.showToast('PORTADA TODAVIA NO ESTA LISTA', 'memory');
+      return;
+    }
+    const vector = NK.genome && NK.genome.current ? NK.genome.current() : null;
+    if (!vector) { ui.showToast('AUN NO HAY HUELLA PARA EXPORTAR', 'memory'); return; }
+    const width = landingArt.naturalWidth, height = landingArt.naturalHeight;
+    const output = document.createElement('canvas');
+    output.width = width; output.height = height;
+    const c = output.getContext('2d');
+    c.drawImage(landingArt, 0, 0, width, height);
+    paintGenomeCover(c, width, height, vector);
+    const link = document.createElement('a');
+    link.download = 'eco-protocolo-kraken-portada.png';
+    link.href = output.toDataURL('image/png');
+    link.click();
+    ui.showToast('PORTADA DE ECO EXPORTADA', 'memory');
+  }
+
+  function genomeTransferMarkup() {
+    const archive = NK.save.data.genomeArchive || {};
+    const vector = NK.genome && NK.genome.current ? NK.genome.current() : null;
+    const text = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
+    const runs = Array.isArray(archive.runs) ? archive.runs.length : 0;
+    const activeLabel = archive.active && archive.active.imported ? 'HUELLA EXTERNA ACTIVA' : 'MEMORIA LOCAL';
+    const zoneLabels = ['ARRIBA IZQUIERDA', 'ARRIBA CENTRO', 'ARRIBA DERECHA', 'CENTRO IZQUIERDA', 'CENTRO', 'CENTRO DERECHA', 'ABAJO IZQUIERDA', 'ABAJO CENTRO', 'ABAJO DERECHA'];
+    const profile = vector ? zoneLabels[vector[1]] : 'SIN REGISTRO';
+    return '<section class="genome-transfer"><div class="section-head"><div><h2>Genoma de invasor</h2><p>Una huella local de tus habitos. Puedes copiarla o importar la de otra persona.</p></div><span class="tag">' + activeLabel + '</span></div>' +
+      '<div class="genome-summary"><span>INCURSIONES ARCHIVADAS</span><strong>' + format(archive.summary && archive.summary.total || 0) + '</strong><span>ZONA DOMINANTE - ' + profile + '</span></div>' +
+      '<label class="genome-label" for="genome-export-code">HUELLA PARA COPIAR Y PEGAR</label><div class="genome-code-row"><input id="genome-export-code" class="genome-code" type="text" readonly value="' + escapeHtml(text) + '" placeholder="Completa una incursion para crear tu huella"><button class="secondary-button" data-action="copy-genome" ' + (text ? '' : 'disabled') + '>Copiar</button></div>' +
+      '<label class="genome-label" for="genome-import-code">IMPORTAR HUELLA</label><textarea id="genome-import-code" class="genome-code genome-import" rows="2" maxlength="40" spellcheck="false" placeholder="Pega aqui un codigo ECO1 valido"></textarea><div class="genome-actions"><button class="primary-button" data-action="import-genome">Importar al Archivo</button><button class="secondary-button" data-action="download-genome-cover" ' + (text ? '' : 'disabled') + '>Exportar portada PNG</button><span class="genome-count">ULTIMAS ' + runs + ' / 12 MUESTRAS</span></div></section>';
   }
 
   function drawBossHalfState(boss, p, r, c) {
@@ -1713,6 +1790,14 @@
     }
       byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
+      const genomeArchive = NK.save.data.genomeArchive || {};
+      const memoryLabel = byId('hud-memory-label');
+      const memoryFill = byId('hud-memory-fill');
+      if (memoryLabel && memoryFill) {
+        const total = Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0);
+        memoryLabel.textContent = 'MEMORIA ECO ' + String(Math.min(12, total)).padStart(2, '0') + '/12';
+        memoryFill.style.width = Math.min(100, total / 12 * 100) + '%';
+      }
       const lives = byId('hud-lives');
       lives.innerHTML = '';
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
@@ -1977,6 +2062,7 @@
       const boss = {
         def, x: portrait.width / 2 + Math.sin(t * .8) * 1.4,
         y: 48 + Math.sin(t * .8) * 1.1, r: radius, scale: .25,
+        genomeVector: NK.genome && NK.genome.current ? NK.genome.current() : null,
         t, hp: pose === 'herida' || pose === 'quiebre' || pose === 'colapso' ? def.hp * .48 : def.hp,
         maxHp: def.hp, phase: cycle > .55 ? Math.min(def.phases, 2) : 1,
         phases: def.phases, flash: pose === 'herida' && cycle > .54 ? .045 : 0,
@@ -2166,7 +2252,7 @@
       const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
       return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div><div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">REGISTRO FORENSE DE ECO - ' + (Array.isArray(save.witnessLog) ? save.witnessLog.length : 0) + '</h3><div class="milestone-list">' + (forensic || '<div class="empty-state">Todavia no hay caidas registradas. La muestra testigo aparece en la pantalla de derrota.</div>') + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
+    return tabsMarkup() + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div>' + genomeTransferMarkup() + '<div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">REGISTRO FORENSE DE ECO - ' + (Array.isArray(save.witnessLog) ? save.witnessLog.length : 0) + '</h3><div class="milestone-list">' + (forensic || '<div class="empty-state">Todavia no hay caidas registradas. La muestra testigo aparece en la pantalla de derrota.</div>') + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + save.endings.length + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>');
   }
 
   function tutorialMarkup() {
@@ -2305,7 +2391,7 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
       return;
     }
-    if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); }
+    if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
     if (view === 'taller') panel.innerHTML = workshopMarkup();
     if (view === 'codice') { panel.innerHTML = codexMarkup(); animateBossCodex(); }
@@ -2390,6 +2476,26 @@
       case 'rescue': if (NK.director.rescueRun()) { overlay.hidden = true; ui.showHUD(true); } else NK.audio.sfxError(); break;
       case 'menu': openMenu('jugar'); break;
       case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
+      case 'copy-genome': {
+        const code = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
+        const input = byId('genome-export-code');
+        if (!code) { ui.showToast('AUN NO HAY HUELLA PARA COPIAR', 'memory'); break; }
+        const copyFallback = () => { if (input) { input.focus(); input.select(); document.execCommand('copy'); } ui.showToast('HUELLA LISTA PARA COPIAR', 'memory'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => ui.showToast('HUELLA COPIADA', 'memory'), copyFallback);
+        else copyFallback();
+        break;
+      }
+      case 'import-genome': {
+        const input = byId('genome-import-code');
+        const result = NK.genome && NK.genome.importText ? NK.genome.importText(input ? input.value : '') : { ok: false };
+        if (!result.ok) { ui.showToast('HUELLA INVALIDA - ARCHIVO SIN CAMBIOS', 'memory'); break; }
+        drawGenomeCover();
+        ui.showToast('HUELLA IMPORTADA - KRAKEN ADAPTA', 'memory');
+        renderScreen('archivo');
+        break;
+      }
+      case 'download-genome-cover': downloadGenomeCover(); break;
+  case 'copy-link': if (NK.ui && typeof NK.ui.copyRunLink === 'function') NK.ui.copyRunLink(); break;
     }
   });
 
@@ -2499,7 +2605,7 @@
   }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
-  window.addEventListener('resize', () => NK.canvas.resize());
+  window.addEventListener('resize', () => { NK.canvas.resize(); drawGenomeCover(); });
 
   let gamepadIndex = null;
   function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }
@@ -2618,6 +2724,7 @@
   function clearRenderFault() { frameFault = false; faultRetry = 0; }
 
   NK.save.load();
+  drawGenomeCover();
   NK.audio.setVolume(NK.save.data.settings.volume, false);
   NK.canvas.init();
   ui.syncSoundButton();

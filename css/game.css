@@ -232,3 +232,17 @@ html,body{background:#080d1a;color:var(--text)}
 .witness-copy .control-note{color:#768999}
 @media(max-width:700px){.witness-card{grid-template-columns:1fr}.witness-canvas{max-width:100%}}
 
+
+.genome-cover{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.landing-vignette{z-index:2}.landing-copy{z-index:3}
+.hud-memory{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;color:var(--muted);font:7px var(--mono);letter-spacing:.08em}
+.hud-memory i{display:block;flex:1;height:3px;overflow:hidden;border-radius:4px;background:rgba(140,176,181,.17)}
+.hud-memory b{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .3s ease}
+.genome-transfer{margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,26,.32)}
+.genome-summary,.genome-code-row,.genome-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.genome-summary{justify-content:space-between;margin:10px 0;color:var(--muted);font:8px var(--mono);letter-spacing:.08em}
+.genome-summary strong{color:var(--cyan);font-size:18px}
+.genome-label{display:block;margin:12px 0 5px;color:var(--muted);font:8px var(--mono);letter-spacing:.1em}
+.genome-code{box-sizing:border-box;min-width:0;flex:1;padding:9px;border:1px solid var(--line);border-radius:7px;background:#080d1a;color:var(--cyan);font:11px var(--mono);letter-spacing:.04em}
+.genome-import{width:100%;resize:vertical}
+.genome-actions{margin-top:8px}.genome-count{margin-left:auto;color:var(--muted);font:8px var(--mono)}

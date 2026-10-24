@@ -153,6 +153,7 @@
   }
 
   function lastGenomeVector() {
+    if (NK.genome && typeof NK.genome.current === 'function') return NK.genome.current();
     const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
     const runs = archive && Array.isArray(archive.runs) ? archive.runs : [];
     for (let i = runs.length - 1; i >= 0; i--) {
