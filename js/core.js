@@ -1254,7 +1254,8 @@
 
   NK.input = {
     isFiring() {
-      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire && NK.state.mode === 'playing') return true;
+      if (NK.state.mode !== 'playing') return false;
+      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire) return true;
       return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
     },
     /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */

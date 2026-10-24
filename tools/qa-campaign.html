@@ -1031,16 +1031,27 @@
         ['Accesibilidad: auto-fire usa el estado real sin lanzar', function () {
           const previous = NK.save.data.settings.autoFire;
           const previousMode = NK.state.mode;
+          const previousKeys = NK.state.keys;
+          const previousTouch = NK.state.touch.active;
+          const previousGamepad = NK.state.gamepad;
           NK.state.mode = 'playing';
           NK.save.data.settings.autoFire = true;
           assertEqual(NK.input.isFiring(), true, 'auto-fire debe disparar dentro de una partida');
+          NK.state.mode = 'paused';
+          assertEqual(NK.input.isFiring(), false, 'auto-fire no debe disparar en pausa');
           NK.save.data.settings.autoFire = false;
           NK.state.keys = Object.create(null);
+          NK.state.keys.Space = true;
           NK.state.touch.active = false;
           NK.state.gamepad = { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false };
-          assertEqual(NK.input.isFiring(), false, 'sin entrada y sin auto-fire no debe disparar');
+          assertEqual(NK.input.isFiring(), false, 'disparo manual no debe activarse en pausa');
+          NK.state.mode = 'playing';
+          assertEqual(NK.input.isFiring(), true, 'Space debe seguir disparando durante la partida');
           NK.save.data.settings.autoFire = previous;
           NK.state.mode = previousMode;
+          NK.state.keys = previousKeys;
+          NK.state.touch.active = previousTouch;
+          NK.state.gamepad = previousGamepad;
           return 'auto-fire consulta NK.state y no deja ReferenceError.';
         }],
         ['Mando: mezcla entradas y respeta deadzone', function () {
