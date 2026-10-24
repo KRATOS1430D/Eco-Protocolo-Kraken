@@ -593,6 +593,7 @@
      patron mato al piloto para poder repetirlo en la siguiente incursion. */
   function damagePlayer(source, detail) {
     if (state.mode !== 'playing' || state.invuln > 0) return;
+    if (state.runMode === 'recitados' && state.recital) state.recital.clean = false;
     // El casco solo se reforja si el piloto lleva un rato sin recibir dano.
     state.safeTime = 0;
     const player = state.player;
