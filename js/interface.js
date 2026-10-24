@@ -56,6 +56,9 @@
     common: 4, resistant: 4, special: 5, 'guardian-vestigial': 1,
   };
   let activeTab = 'jugar';
+  let settingsReturnView = 'jugar';
+  let settingsOpen = false;
+  let bossCodexAssetsReady = null;
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
   let scoreAnimFrame = 0;
@@ -1988,10 +1991,27 @@
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(paint.name) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div></div>' +
-      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Sello</span><select class="select-control" id="seal-mode">' + Object.keys(NK.SEAL_MODES).map((key) => '<option value="' + key + '" ' + (key === sealMode.key ? 'selected' : '') + '>' + escapeHtml(NK.SEAL_MODES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="seal-mode-desc">' + escapeHtml(sealMode.desc) + '</p><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p><label><span class="field-label">Volumen de senal</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.settings.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.settings.volume * 100) + '%</span></div></label><div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div></div>' +
-      '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(paint.name) + '</span><h3>Tu nave en el Sector 5</h3><p>El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div></div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
+      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Sello</span><select class="select-control" id="seal-mode">' + Object.keys(NK.SEAL_MODES).map((key) => '<option value="' + key + '" ' + (key === sealMode.key ? 'selected' : '') + '>' + escapeHtml(NK.SEAL_MODES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="seal-mode-desc">' + escapeHtml(sealMode.desc) + '</p><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p></div></div>' +
+            '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(paint.name) + '</span><h3>Tu nave en el Sector 5</h3><p>El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div></div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
       '<div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div>' +
-      '<div class="action-row"><button class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
+      '<div class="action-row"><button class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="daily">Calibracion de ECO (diaria)</button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
+  }
+
+
+  function settingsMarkup() {
+    const save = NK.save.data.settings;
+    const musicVolume = typeof save.musicVolume === 'number' ? save.musicVolume : 1;
+    const sfxVolume = typeof save.sfxVolume === 'number' ? save.sfxVolume : 1;
+    return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SENAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
+      '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
+      '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
+      '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
+      '<label><span class="field-label">Reducir movimiento</span><input class="check-control" id="reduce-motion" type="checkbox" ' + (save.reduceMotion ? 'checked' : '') + '></label>' +
+      '<label><span class="field-label">Alto contraste</span><input class="check-control" id="high-contrast" type="checkbox" ' + (save.highContrast ? 'checked' : '') + '></label>' +
+      '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
+      '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
+      '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
+      '<div class="action-row"><button class="primary-button" data-action="back-settings">' + (settingsReturnView === 'pause' ? 'Volver a la pausa' : 'Volver al Hangar') + '</button></div>';
   }
 
   function workshopMarkup() {
@@ -2043,8 +2063,42 @@
   }
 
   let bossCodexFrame = 0;
+  function ensureBossCodexAssets() {
+    if (bossCodexAssetsReady) return bossCodexAssetsReady;
+    const images = [vigiaAtlas].concat(Object.keys(BOSS_ATLAS_KEYS).map((id) => SPRITE_ATLASES[BOSS_ATLAS_KEYS[id]]));
+    bossCodexAssetsReady = Promise.all(images.map((image) => new Promise((resolve) => {
+      if (!image || image.complete) {
+        if (image && typeof image.decode === 'function') image.decode().catch(() => {}).then(resolve);
+        else resolve();
+        return;
+      }
+      const finish = () => {
+        image.removeEventListener('load', finish);
+        image.removeEventListener('error', finish);
+        if (typeof image.decode === 'function') image.decode().catch(() => {}).then(resolve);
+        else resolve();
+      };
+      image.addEventListener('load', finish, { once: true });
+      image.addEventListener('error', finish, { once: true });
+    })));
+    return bossCodexAssetsReady;
+  }
+
   function animateBossCodex() {
     if (bossCodexFrame) cancelAnimationFrame(bossCodexFrame);
+    if (!panel.querySelector('.boss-preview-canvas')) { bossCodexFrame = 0; return; }
+    panel.querySelectorAll('.boss-preview-canvas').forEach((portrait) => {
+      const c = portrait.getContext('2d');
+      c.fillStyle = '#111728'; c.fillRect(0, 0, portrait.width, portrait.height);
+      c.fillStyle = '#9ca9b4'; c.font = '8px Cascadia Mono, Consolas, monospace';
+      c.textAlign = 'center'; c.fillText('LEYENDO ATLAS', portrait.width / 2, portrait.height / 2);
+    });
+    ensureBossCodexAssets().then(() => {
+      if (panel.querySelector('.boss-preview-canvas')) animateBossCodexFrame();
+    });
+  }
+
+  function animateBossCodexFrame() {
     const canvases = panel.querySelectorAll('.boss-preview-canvas');
     if (!canvases.length) { bossCodexFrame = 0; return; }
     const now = performance.now() / 1000;
@@ -2083,7 +2137,7 @@
         c.beginPath(); c.arc(portrait.width / 2, 48, radius + 5 + pulse * 7, 0, Math.PI * 2); c.stroke(); c.restore();
       }
     });
-    bossCodexFrame = requestAnimationFrame(animateBossCodex);
+    bossCodexFrame = requestAnimationFrame(animateBossCodexFrame);
   }
 
   function enemySpriteSvg(type) {
@@ -2382,7 +2436,8 @@
       return;
     }
     if (view === 'pause') {
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      settingsOpen = false;
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
       return;
     }
     if (view === 'route') {
@@ -2391,6 +2446,7 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
       return;
     }
+    if (view === 'ajustes') { settingsOpen = true; panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return; }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
     if (view === 'taller') panel.innerHTML = workshopMarkup();
@@ -2403,6 +2459,7 @@
   function openMenu(tab) {
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
+    settingsOpen = false;
     activeTab = tab || 'jugar';
     overlay.hidden = false;
     ui.showHUD(false);
@@ -2469,6 +2526,8 @@
     const action = event.target.closest('[data-action]');
     if (!action) return;
     switch (action.dataset.action) {
+      case 'open-settings': settingsReturnView = state.mode === 'paused' ? 'pause' : 'jugar'; renderScreen('ajustes'); break;
+      case 'back-settings': settingsOpen = false; renderScreen(settingsReturnView); break;
       case 'start': startRun(); break;
       case 'start-guided': startRun({ confirmed: true, guided: true }); break;
       case 'skip-tutorial': startRun({ confirmed: true }); break;
@@ -2505,13 +2564,22 @@
     if (event.target.id === 'chain-tier') setSetting('chainTier', event.target.value);
     if (event.target.id === 'seal-mode') setSetting('sealMode', event.target.value);
     if (event.target.id === 'volume') NK.audio.setVolume(event.target.value, true);
+    if (event.target.id === 'volume-music') NK.audio.setMusicVolume(event.target.value, true);
+    if (event.target.id === 'volume-sfx') NK.audio.setSfxVolume(event.target.value, true);
+    if (event.target.id === 'reduce-motion') NK.save.saveSetting('reduceMotion', event.target.checked);
+    if (event.target.id === 'high-contrast') { NK.save.saveSetting('highContrast', event.target.checked); if (event.target.checked) document.body.classList.add('high-contrast'); else document.body.classList.remove('high-contrast'); }
+    if (event.target.id === 'focus-toggle') NK.save.saveSetting('focusToggle', event.target.checked);
+    if (event.target.id === 'auto-fire') NK.save.saveSetting('autoFire', event.target.checked);
   });
   panel.addEventListener('input', (event) => {
-    if (event.target.id === 'volume') {
-      NK.audio.setVolume(event.target.value, false);
-      const readout = byId('volume-readout');
-      if (readout) readout.textContent = Math.round(Number(event.target.value) * 100) + '%';
-    }
+    const id = event.target.id;
+    const volume = Number(event.target.value);
+    if (id === 'volume') NK.audio.setVolume(volume, false);
+    else if (id === 'volume-music') NK.audio.setMusicVolume(volume, false);
+    else if (id === 'volume-sfx') NK.audio.setSfxVolume(volume, false);
+    else return;
+    const readout = byId(id + '-readout');
+    if (readout) readout.textContent = Math.round(volume * 100) + '%';
   });
   byId('sound-button').addEventListener('click', () => NK.audio.toggleMute());
   byId('pause-button').addEventListener('click', pauseRun);
@@ -2540,6 +2608,7 @@
     if (key === 'Escape' || key === 'KeyP') {
       if (event.repeat) return;
       if (state.mode === 'playing') pauseRun();
+      else if (state.mode === 'paused' && settingsOpen) renderScreen('pause');
       else if (state.mode === 'paused') resumeRun();
       return;
     }

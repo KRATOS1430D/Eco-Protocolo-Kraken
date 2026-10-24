@@ -246,3 +246,6 @@ html,body{background:#080d1a;color:var(--text)}
 .genome-code{box-sizing:border-box;min-width:0;flex:1;padding:9px;border:1px solid var(--line);border-radius:7px;background:#080d1a;color:var(--cyan);font:11px var(--mono);letter-spacing:.04em}
 .genome-import{width:100%;resize:vertical}
 .genome-actions{margin-top:8px}.genome-count{margin-left:auto;color:var(--muted);font:8px var(--mono)}
+
+/* El brillo decorativo del hangar nunca debe bloquear la seleccion de nave. */
+.ship-card:after{pointer-events:none}
