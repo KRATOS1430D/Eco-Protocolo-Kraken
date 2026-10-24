@@ -123,7 +123,7 @@ Los guardianes son defensas auxiliares antes de ciertos Nodos, no nuevos Nodos n
 
 ## Estado de esta dirección
 
-Los diez atlas de jefes, seis atlas de guardianes y tres atlas de enemigos están integrados en la versión modular y en `Eco_Protocolo_Kraken.html`. La hoja de naves con identidades de color y silueta está en revisión en `assets/sprites/proposals/ships-enemies-v1/ships-3x2-v2.png`; no se activa hasta recibir visto bueno.
+Los diez atlas de jefes, seis atlas de guardianes, tres atlas de enemigos y las seis naves jugables están integrados en la versión modular y en `Eco_Protocolo_Kraken.html`. La hoja de origen aprobada se conserva en `assets/sprites/proposals/ships-enemies-v1/ships-3x2-v2.png`; su atlas activo es `assets/sprites/atlases/ships.png`, una cuadrícula 3x2 en el orden VEGA, TITAN, ESPECTRO, AURORA, QUASAR y NOVA.
 
 ## Sugerencias para las fases
 
