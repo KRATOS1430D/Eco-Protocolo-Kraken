@@ -1230,6 +1230,9 @@
 
     keys: Object.create(null),
     touch: { active: false, x: 0, y: 0 },
+    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
+    // y tactil sin borrar una pulsacion que sigue activa.
+    gamepad: { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false },
     dodgeTap: false,
     dodgeCooldown: 0,
 
@@ -1251,11 +1254,15 @@
 
   NK.input = {
     isFiring() {
-      return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active);
+      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire && NK.state.mode === 'playing') return true;
+      return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
     },
     /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */
     isFocus() {
-      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch);
+      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
+        return !!(NK.state.focusToggleLatch || NK.state.focusTouch);
+      }
+      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
     movement() {
       let x = 0;
@@ -1265,6 +1272,11 @@
       if (k.ArrowRight || k.KeyD) x += 1;
       if (k.ArrowUp || k.KeyW) y -= 1;
       if (k.ArrowDown || k.KeyS) y += 1;
+      const gp = NK.state.gamepad;
+      if (gp.left) x -= 1;
+      if (gp.right) x += 1;
+      if (gp.up) y -= 1;
+      if (gp.down) y += 1;
       if (NK.state.touch.active) {
         const dx = NK.state.touch.x - NK.state.player.x;
         const dy = NK.state.touch.y - NK.state.player.y;

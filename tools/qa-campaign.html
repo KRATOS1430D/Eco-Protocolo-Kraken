@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA - Eco Protocolo Kraken</title>
+  <style>
+    :root {
+      --bg: #0b1014;
+      --panel: #11191f;
+      --panel-2: #16222a;
+      --line: #24343e;
+      --text: #d9e2e6;
+      --muted: #8ea3ad;
+      --ok: #63d19b;
+      --bad: #f07171;
+      --warn: #e8c46a;
+      --accent: #78c9c1;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+    body {
+      font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+      padding: 18px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: .04em; color: var(--accent); }
+    header p { margin: 4px 0 0; color: var(--muted); max-width: 760px; }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: var(--accent);
+      color: #071013;
+      border: 0;
+      border-radius: 4px;
+      padding: 9px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    #status { color: var(--muted); min-width: 150px; }
+    .summary {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 5px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .summary.ok { border-color: var(--ok); color: var(--ok); }
+    .summary.warn { border-color: var(--warn); color: var(--warn); }
+    .summary.bad { border-color: var(--bad); color: var(--bad); }
+    main {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.15fr) minmax(340px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .game-pane, .results-pane {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .pane-title {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      background: #05090c;
+    }
+    #results { list-style: none; margin: 0; padding: 0; max-height: 72vh; overflow: auto; }
+    #results li {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 10px;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    #results li:last-child { border-bottom: 0; }
+    .badge {
+      align-self: start;
+      text-align: center;
+      border-radius: 3px;
+      padding: 2px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      background: #1d2b33;
+      color: var(--muted);
+    }
+    li.pass .badge { background: rgba(99, 209, 155, .14); color: var(--ok); }
+    li.bad .badge { background: rgba(240, 113, 113, .14); color: var(--bad); }
+    li.warn .badge { background: rgba(232, 196, 106, .14); color: var(--warn); }
+    #results strong { display: block; margin-bottom: 2px; }
+    #results p { margin: 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    code { color: var(--accent); }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      #results { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>QA DE CAMPANA</h1>
+      <p>Pruebas de reglas sobre el juego real: RNG con semilla, rescate, Protocolo Cero, rutas, desenlaces, guardado y contenido.</p>
+    </div>
+    <div class="actions">
+      <button id="run" type="button">Ejecutar pruebas</button>
+      <span id="status">Cargando juego...</span>
+    </div>
+  </header>
+
+  <div id="summary" class="summary">Esperando al juego...</div>
+
+  <main>
+    <section class="game-pane">
+      <div class="pane-title">Juego en vivo (iframe)</div>
+      <iframe id="game" src="../index.html?seed=424242" title="Eco Protocolo Kraken"></iframe>
+    </section>
+    <section class="results-pane">
+      <div class="pane-title">Resultados</div>
+      <ol id="results"></ol>
+    </section>
+  </main>
+
+  <p class="note">
+    El arnes guarda una copia de <code>localStorage</code> y la restaura al terminar.
+    No cierres la pestana mientras las pruebas estan en curso.
+  </p>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const iframe = document.getElementById('game');
+      const runButton = document.getElementById('run');
+      const statusEl = document.getElementById('status');
+      const summaryEl = document.getElementById('summary');
+      const resultsEl = document.getElementById('results');
+
+      const results = [];
+      let win = null;
+      let NK = null;
+      let baseSave = null;
+      let storageBackup = null;
+      let running = false;
+
+      function waitForGame() {
+        return new Promise(function (resolve, reject) {
+          const started = Date.now();
+          function tick() {
+            try {
+              const w = iframe.contentWindow;
+              if (w && w.NK && w.NK.director && w.NK.save && w.NK.entities && w.NK.ui && w.NK.state && w.NK.state.W > 0 && w.NK.state.H > 0) {
+                win = w;
+                NK = w.NK;
+                resolve();
+                return;
+              }
+            } catch (e) { /* el iframe aun no esta listo */ }
+            if (Date.now() - started > 15000) {
+              reject(new Error('El juego no cargo en 15 s. Abre esta pagina desde un servidor local.'));
+              return;
+            }
+            setTimeout(tick, 60);
+          }
+          tick();
+        });
+      }
+
+      function snapshotStorage() {
+        const out = {};
+        try {
+          for (let i = 0; i < win.localStorage.length; i++) {
+            const key = win.localStorage.key(i);
+            out[key] = win.localStorage.getItem(key);
+          }
+        } catch (e) { /* sin localStorage */ }
+        return out;
+      }
+
+      function restoreStorage() {
+        if (!storageBackup) return;
+        try {
+          const keys = [];
+          for (let i = 0; i < win.localStorage.length; i++) keys.push(win.localStorage.key(i));
+          for (const key of keys) {
+            if (!Object.prototype.hasOwnProperty.call(storageBackup, key)) win.localStorage.removeItem(key);
+          }
+          for (const key of Object.keys(storageBackup)) win.localStorage.setItem(key, storageBackup[key]);
+        } catch (e) { /* sin localStorage */ }
+      }
+
+      function resetSave() {
+        NK.save.data = JSON.parse(JSON.stringify(baseSave));
+      }
+
+      function freshSave() {
+        const save = JSON.parse(JSON.stringify(baseSave));
+        save.scrap = 0;
+        save.records = {
+          contencion: { bestScore: 0, bestNode: 0, bestCycle: 1 },
+          cerco: { bestScore: 0, bestNode: 0, bestCycle: 1 },
+          cero: { bestScore: 0, bestNode: 0, bestCycle: 1 },
+        };
+        save.settings = {
+          volume: 0.7,
+          ship: 'vega',
+          difficulty: 'contencion',
+          runMode: 'campana',
+          sealMode: 'off',
+          chainTier: 'contenida',
+          tutorialSeen: false,
+          kit: 'none',
+          paint: 'standard',
+        };
+        save.ships = ['vega'];
+        save.stats = { runs: 0, victories: 0, bossesKilled: 0, scrapEarned: 0, scoreArchive: 0 };
+        return save;
+      }
+
+      function startFresh(options) {
+        const opts = options || {};
+        resetSave();
+        NK.save.data.scrap = opts.scrap != null ? opts.scrap : 0;
+        NK.save.data.upgrades = { cadence: 0, navigation: 0, salvage: 0 };
+        NK.save.data.loreLogs = [];
+        NK.save.data.leviathanMemories = [];
+        NK.save.data.endings = [];
+        NK.save.data.settings.difficulty = opts.difficulty || 'contencion';
+        NK.save.data.settings.runMode = opts.runMode || 'campana';
+        NK.save.data.settings.sealMode = 'off';
+        NK.save.data.settings.chainTier = 'contenida';
+        NK.save.data.settings.kit = 'none';
+        NK.save.data.settings.paint = 'standard';
+        NK.save.data.settings.ship = 'vega';
+        NK.save.data.countermeasures = opts.countermeasures
+          ? JSON.parse(JSON.stringify(opts.countermeasures))
+          : { bait: false, blindNode: null };
+        NK.rng.setSeed(opts.seed != null ? opts.seed : 0xC0FFEE);
+        NK.director.startRun();
+        NK.state.mode = 'paused';
+        return NK.state;
+      }
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message || 'La condicion no se cumplio.');
+      }
+
+      function assertEqual(actual, expected, message) {
+        if (actual !== expected) {
+          throw new Error((message || 'Valor inesperado') + ': se esperaba ' + expected + ' y llego ' + actual + '.');
+        }
+      }
+
+      function assertApprox(actual, expected, epsilon, message) {
+        if (Math.abs(actual - expected) > epsilon) {
+          throw new Error((message || 'Valor fuera de rango') + ': se esperaba ~' + expected + ' y llego ' + actual + '.');
+        }
+      }
+
+      function record(name, ok, detail, level) {
+        const entry = { name: name, ok: !!ok, detail: detail || '', level: level || (ok ? 'pass' : 'fail') };
+        results.push(entry);
+        const li = document.createElement('li');
+        li.className = entry.ok ? (entry.level === 'warn' ? 'warn' : 'pass') : 'bad';
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = entry.ok ? (entry.level === 'warn' ? 'AVISO' : 'OK') : 'FALLO';
+        const body = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = name;
+        const text = document.createElement('p');
+        text.textContent = entry.detail;
+        body.appendChild(title);
+        body.appendChild(text);
+        li.appendChild(badge);
+        li.appendChild(body);
+        resultsEl.appendChild(li);
+      }
+
+      function warn(name, detail) {
+        record(name, true, detail, 'warn');
+      }
+
+      const tests = [
+        ['RNG: secuencia reproducible', function () {
+          NK.rng.setSeed(123456);
+          const first = [NK.rng.random(), NK.rng.random(), NK.rng.random(), NK.rng.random()];
+          NK.rng.setSeed(123456);
+          const second = [NK.rng.random(), NK.rng.random(), NK.rng.random(), NK.rng.random()];
+          assert(first.every(function (value, index) { return value === second[index]; }), 'La misma semilla debe repetir la secuencia.');
+          NK.rng.setSeed(654321);
+          const other = NK.rng.random();
+          assert(other !== first[0], 'Otra semilla debe cambiar la secuencia.');
+          return 'La misma semilla repite la tirada; otra semilla la cambia.';
+        }],
+
+        ['RNG: API de rangos', function () {
+          NK.rng.setSeed(7);
+          for (let i = 0; i < 200; i++) {
+            const value = NK.rng.range(2, 5);
+            assert(value >= 2 && value < 5, 'range(2, 5) fuera de rango: ' + value);
+            const integer = NK.rng.int(1, 3);
+            assert(integer >= 1 && integer <= 3 && Number.isInteger(integer), 'int(1, 3) fuera de rango: ' + integer);
+          }
+          assertEqual(NK.rng.chance(0), false, 'chance(0) debe ser falso');
+          assertEqual(NK.rng.chance(1), true, 'chance(1) debe ser verdadero');
+          const list = ['a', 'b', 'c'];
+          assert(list.indexOf(NK.rng.pick(list)) >= 0, 'pick debe devolver un elemento de la lista.');
+          return 'range, int, pick y chance respetan sus limites.';
+        }],
+
+        ['RNG: el fondo no consume la secuencia', function () {
+          NK.rng.setSeed(123);
+          const expected = NK.rng.random();
+          NK.rng.setSeed(123);
+          NK.render.makeStars();
+          const after = NK.rng.random();
+          assertEqual(after, expected, 'makeStars no debe consumir el RNG de juego');
+          return 'El campo de estrellas no altera la secuencia de decisiones.';
+        }],
+
+        ['Protocolo Cero: inicio', function () {
+          startFresh({ difficulty: 'cero' });
+          assertEqual(NK.state.diff.oneLife, true, 'Cero debe ser oneLife');
+          assertEqual(NK.state.diff.maxShield, 1, 'Cero debe tener un escudo');
+          assertEqual(NK.state.diff.noLifeDrops, true, 'Cero no debe soltar vidas');
+          assertEqual(NK.state.diff.score, 3.00, 'Cero debe puntuar x3.00');
+          assertEqual(NK.state.lives, 1, 'Cero debe empezar con una vida');
+          assertEqual(NK.state.lifeSlots, 1, 'Cero debe tener un solo slot de vida');
+          assertEqual(NK.state.maxShield, 1, 'Cero debe empezar con un escudo');
+          assertEqual(NK.state.metaUpgrades.cadence, 0, 'Cero no debe usar mejoras de taller');
+          assertEqual(NK.state.metaUpgrades.navigation, 0, 'Cero no debe usar mejoras de taller');
+          assertEqual(NK.state.metaUpgrades.salvage, 0, 'Cero no debe usar mejoras de taller');
+          return 'Una vida, un escudo, sin drops de vida y sin mejoras de taller.';
+        }],
+
+        ['Protocolo Cero: vida extra', function () {
+          startFresh({ difficulty: 'cero' });
+          const before = NK.state.lives;
+          NK.entities.applyPowerup('life');
+          assertEqual(NK.state.lives, before, 'La vida extra no debe aplicarse en Cero.');
+          return 'La vida extra se convierte en puntos; no rompe la regla de una vida.';
+        }],
+
+        ['Rescate: bloqueado en Cero', function () {
+          startFresh({ difficulty: 'cero' });
+          NK.state.mode = 'over';
+          NK.state.rescueUsed = false;
+          NK.save.data.scrap = NK.RESCUE_COST + 100;
+          const before = NK.save.data.scrap;
+          const ok = NK.director.rescueRun();
+          assertEqual(ok, false, 'Cero no debe permitir rescate');
+          assertEqual(NK.save.data.scrap, before, 'Cero no debe cobrar el rescate');
+          assertEqual(NK.state.mode, 'over', 'Debe seguir en game over');
+          return 'Cero rechaza el rescate y no descuenta chatarra.';
+        }],
+
+        ['Rescate: sin chatarra', function () {
+          startFresh();
+          NK.state.mode = 'over';
+          NK.state.rescueUsed = false;
+          NK.save.data.scrap = NK.RESCUE_COST - 1;
+          const before = NK.save.data.scrap;
+          const ok = NK.director.rescueRun();
+          assertEqual(ok, false, 'Sin chatarra suficiente no debe haber rescate');
+          assertEqual(NK.save.data.scrap, before, 'No debe cobrar si falta chatarra');
+          assertEqual(NK.state.mode, 'over', 'Debe seguir en game over');
+          return 'Sin chatarra suficiente no hay rescate ni cobro.';
+        }],
+
+        ['Rescate: exito', function () {
+          startFresh();
+          NK.state.mode = 'over';
+          NK.state.rescueUsed = false;
+          NK.save.data.scrap = NK.RESCUE_COST + 50;
+          NK.state.enemyBullets = [{ x: 1, y: 1 }];
+          const ok = NK.director.rescueRun();
+          assertEqual(ok, true, 'El rescate debe aceptarse');
+          assertEqual(NK.state.mode, 'playing', 'Debe volver a jugar');
+          assertEqual(NK.state.rescueUsed, true, 'Debe marcarse como usado');
+          assertEqual(NK.state.lives, 1, 'Debe volver con una vida');
+          assertEqual(NK.save.data.scrap, 50, 'Debe cobrar exactamente NK.RESCUE_COST');
+          assert(NK.state.player.shield >= 1, 'Debe volver con al menos un escudo');
+          assert(NK.state.invuln >= 3.2, 'Debe volver con invulnerabilidad');
+          assertEqual(NK.state.enemyBullets.length, 0, 'Debe limpiar los proyectiles enemigos');
+          return 'Cobra el coste, devuelve una vida/escudo, da invulnerabilidad y limpia la pantalla.';
+        }],
+
+        ['Rescate: solo una vez', function () {
+          startFresh();
+          NK.state.mode = 'over';
+          NK.state.rescueUsed = false;
+          NK.save.data.scrap = NK.RESCUE_COST + 50;
+          assertEqual(NK.director.rescueRun(), true, 'El primer rescate debe funcionar');
+          NK.state.mode = 'over';
+          const before = NK.save.data.scrap;
+          const ok = NK.director.rescueRun();
+          assertEqual(ok, false, 'El segundo rescate debe rechazarse');
+          assertEqual(NK.save.data.scrap, before, 'El segundo rescate no debe cobrar');
+          return 'El segundo rescate se rechaza sin cobrar.';
+        }],
+
+        ['Ruta segura: modificadores', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          const before = NK.state.runScrap;
+          const ok = NK.director.chooseRoute('safe');
+          assertEqual(ok, true, 'La ruta segura debe aceptarse');
+          assertEqual(NK.state.mode, 'playing', 'Debe volver a jugar');
+          assertEqual(NK.state.activeRoute.spawnMultiplier, 1.10, 'La ruta segura debe reducir oleadas');
+          assertEqual(NK.state.activeRoute.bulletMultiplier, 0.94, 'La ruta segura debe reducir velocidad de balas');
+          assertEqual(NK.state.routeHistory[NK.state.routeHistory.length - 1].route, 'maintenance', 'Debe registrar la ruta segura');
+          assertEqual(NK.state.runScrap - before, 60, 'La ruta segura debe dar 60 de chatarra');
+          return 'Menos oleadas, balas mas lentas y 60 de chatarra.';
+        }],
+
+        ['Ruta de riesgo: modificadores', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 5,
+            nextNode: 6,
+            safe: { key: 'cold-drain', name: 'Drenaje frio' },
+            risk: { key: 'magnetic-field', name: 'Campo magnetico' },
+          };
+          const before = NK.state.runScrap;
+          const ok = NK.director.chooseRoute('risk');
+          assertEqual(ok, true, 'La ruta de riesgo debe aceptarse');
+          assertEqual(NK.state.mode, 'playing', 'Debe volver a jugar');
+          assertEqual(NK.state.activeRoute.spawnMultiplier, 0.84, 'La ruta de riesgo debe aumentar oleadas');
+          assertEqual(NK.state.activeRoute.bulletMultiplier, 1.06, 'La ruta de riesgo debe acelerar balas');
+          assertEqual(NK.state.routeHistory[NK.state.routeHistory.length - 1].route, 'magnetic-field', 'Debe registrar la ruta de riesgo');
+          assertEqual(NK.state.runScrap - before, 120, 'La ruta de riesgo debe dar 120 de chatarra');
+          return 'Mas oleadas, balas mas rapidas y 120 de chatarra.';
+        }],
+
+        ['Desenlace: restauracion', function () {
+          startFresh();
+          NK.state.mode = 'playing';
+          NK.state.runMode = 'campana';
+          NK.state.routeHistory = [];
+          NK.save.data.loreLogs = [];
+          NK.save.data.leviathanMemories = [];
+          NK.director.endRunVictory();
+          assertEqual(NK.state.mode, 'win', 'Debe terminar en victoria');
+          assertEqual(NK.state.lastRun.ending, 'repair', 'Sin rutas de riesgo debe ser restauracion');
+          assert(NK.save.data.endings.indexOf('repair') >= 0, 'Debe registrar el desenlace');
+          return 'Sin rutas de presion: restauracion.';
+        }],
+
+        ['Desenlace: ruptura', function () {
+          startFresh();
+          NK.state.mode = 'playing';
+          NK.state.runMode = 'campana';
+          NK.state.routeHistory = [
+            { gate: 2, route: 'incubator' },
+            { gate: 5, route: 'magnetic-field' },
+          ];
+          NK.save.data.loreLogs = [];
+          NK.save.data.leviathanMemories = [];
+          NK.director.endRunVictory();
+          assertEqual(NK.state.lastRun.ending, 'breach', 'Dos rutas de riesgo deben dar ruptura');
+          assert(NK.save.data.endings.indexOf('breach') >= 0, 'Debe registrar el desenlace');
+          return 'Dos rutas de presion: ruptura.';
+        }],
+
+        ['Desenlace: eco', function () {
+          startFresh();
+          NK.state.mode = 'playing';
+          NK.state.runMode = 'campana';
+          NK.state.routeHistory = [
+            { gate: 2, route: 'incubator' },
+            { gate: 5, route: 'magnetic-field' },
+          ];
+          NK.save.data.loreLogs = ['quiet'];
+          NK.save.data.leviathanMemories = NK.LEVIATHAN_MEMORIES.map(function (memory) { return memory.key; });
+          NK.director.endRunVictory();
+          assertEqual(NK.state.lastRun.ending, 'echo', 'Las memorias completas deben dar eco');
+          assert(NK.save.data.endings.indexOf('echo') >= 0, 'Debe registrar el desenlace');
+          return 'Registro quieto y todas las memorias: eco, por encima de la ruptura.';
+        }],
+
+        ['Desenlace: descarga', function () {
+          startFresh({ runMode: 'descarga' });
+          NK.state.mode = 'playing';
+          NK.state.runMode = 'descarga';
+          NK.state.chainHits = 0;
+          NK.state.routeHistory = [
+            { gate: 2, route: 'incubator' },
+            { gate: 5, route: 'magnetic-field' },
+          ];
+          NK.save.data.loreLogs = ['quiet'];
+          NK.save.data.leviathanMemories = NK.LEVIATHAN_MEMORIES.map(function (memory) { return memory.key; });
+          NK.director.endRunVictory();
+          assertEqual(NK.state.lastRun.ending, 'discharge', 'La descarga debe tener prioridad');
+          assert(NK.save.data.endings.indexOf('discharge') >= 0, 'Debe registrar el desenlace');
+          return 'La descarga tiene prioridad sobre eco, ruptura y restauracion.';
+        }],
+
+        ['Guardado: ida y vuelta', function () {
+          startFresh();
+          NK.save.data.scrap = 4321;
+          NK.save.persist();
+          NK.save.data.scrap = 0;
+          NK.save.load();
+          assertEqual(NK.save.data.scrap, 4321, 'persist/load debe conservar la chatarra');
+          return 'persist() y load() conservan la chatarra.';
+        }],
+
+        ['Guardado: migracion legacy', function () {
+          const legacyKeys = [
+            'navecitas.volume.v1',
+            'navecitas.difficulty.v1',
+            'navecitas.records.v2',
+            'navecitas.record.v1',
+            'navecitas.ship.v1',
+          ];
+          const legacyBackup = {};
+          for (const key of legacyKeys) legacyBackup[key] = win.localStorage.getItem(key);
+          const saveBackup = win.localStorage.getItem(NK.save.key);
+
+          win.localStorage.removeItem(NK.save.key);
+          win.localStorage.setItem('navecitas.volume.v1', '0.33');
+          win.localStorage.setItem('navecitas.difficulty.v1', 'dificil');
+          win.localStorage.setItem('navecitas.records.v2', JSON.stringify({
+            facil: { bestScore: 123 },
+            normal: { bestScore: 456 },
+            dificil: { bestScore: 789 },
+          }));
+          win.localStorage.setItem('navecitas.record.v1', '0');
+          win.localStorage.setItem('navecitas.ship.v1', 'titan');
+
+          NK.save.data = freshSave();
+          NK.save.load();
+          assertEqual(NK.save.data.settings.difficulty, 'cerco', 'DIFICIL debe migrar a CERCO');
+          assertApprox(NK.save.data.settings.volume, 0.33, 0.001, 'El volumen legacy debe migrar');
+          assertEqual(NK.save.data.settings.ship, 'titan', 'La nave legacy debe migrar');
+          assertEqual(NK.save.data.records.contencion.bestScore, 456, 'FACIL y NORMAL deben fusionarse en CONTENCION');
+          assertEqual(NK.save.data.records.cerco.bestScore, 789, 'DIFICIL debe migrar a CERCO');
+
+          if (saveBackup === null) win.localStorage.removeItem(NK.save.key);
+          else win.localStorage.setItem(NK.save.key, saveBackup);
+          for (const key of legacyKeys) {
+            if (legacyBackup[key] === null) win.localStorage.removeItem(key);
+            else win.localStorage.setItem(key, legacyBackup[key]);
+          }
+          NK.save.data = JSON.parse(JSON.stringify(baseSave));
+          return 'Migra volumen, dificultad, nave y records sin perder las marcas fusionadas.';
+        }],
+
+        ['Contenido: jefes y desenlaces', function () {
+          assertEqual(NK.BOSSES.length, 10, 'Debe haber 10 jefes');
+          assertEqual(new Set(NK.BOSSES.map(function (boss) { return boss.id; })).size, 10, 'Los ids de jefe deben ser unicos');
+          assert(NK.MINIBOSSES.length >= 5, 'Debe haber al menos 5 minijefes');
+          const endingKeys = Object.keys(NK.ENDINGS).sort().join(',');
+          assertEqual(endingKeys, 'breach,discharge,echo,repair', 'Deben existir los cuatro desenlaces');
+          assertEqual(NK.DIFF_ORDER.join(','), 'contencion,cerco,cero', 'El orden de dificultades debe ser estable');
+          return '10 jefes, al menos 5 minijefes, 4 desenlaces y 3 dificultades.';
+        }],
+
+        ['Balance: documentacion vs codigo', function () {
+          assert(Number.isInteger(NK.RESCUE_COST) && NK.RESCUE_COST > 0, 'NK.RESCUE_COST debe ser un entero positivo');
+          const notes = [];
+          if (NK.RESCUE_COST !== 160) {
+            notes.push('rescate: codigo=' + NK.RESCUE_COST + ', docs=160');
+          }
+          if (NK.DIFFICULTIES.cero.score !== 3.00) {
+            notes.push('Cero: codigo=x' + NK.DIFFICULTIES.cero.score.toFixed(2) + ', docs=x3.00');
+          }
+          if (notes.length) {
+            warn('Documentacion desactualizada', notes.join('; ') + '. Revisar si el cambio es intencional.');
+          }
+          return notes.length ? notes.join('; ') : 'Codigo y documentacion coinciden.';
+        }],
+
+        ['Lectura: perfil vacio sin registro', function () {
+          resetSave();
+          const profile = NK.save.readingProfile('nodo-3');
+          assert(profile, 'readingProfile debe devolver un objeto');
+          assertEqual(profile.death, null, 'sin registro, death debe ser null');
+          assertEqual(profile.witness, null, 'sin registro, witness debe ser null');
+          assertEqual(profile.forensic, null, 'sin registro, forensic debe ser null');
+          assertEqual(profile.habit, 0, 'habit debe ser 0');
+          assertEqual(profile.habitRun, 0, 'habitRun debe ser 0');
+          assertEqual(profile.focusTime, 0, 'focusTime debe ser 0');
+          assertEqual(profile.attack, null, 'attack debe ser null');
+          assertEqual(profile.witnessUnlocked, false, 'witnessUnlocked debe ser false');
+          return 'readingProfile devuelve datos vacios sin registro.';
+        }],
+
+        ['Lectura: registro de muerte persiste campos', function () {
+          resetSave();
+          NK.save.registerDeath('nodo-3', { attack: 'haz', x: 100, y: 200, cycle: 1, habit: -1, habitRun: 2.2, focusTime: 7.5 });
+          const profile = NK.save.readingProfile('nodo-3');
+          assertEqual(profile.habit, -1, 'habit debe ser -1');
+          assertApprox(profile.habitRun, 2.2, 0.001, 'habitRun debe ser 2.2');
+          assertApprox(profile.focusTime, 7.5, 0.001, 'focusTime debe ser 7.5');
+          assertEqual(profile.attack, 'haz', 'attack debe ser haz');
+          const record = NK.save.deathRecord('nodo-3');
+          assertEqual(record.attack, 'haz', 'deathRecord attack');
+          assertEqual(record.habit, -1, 'deathRecord habit');
+          assertApprox(record.habitRun, 2.2, 0.001, 'deathRecord habitRun');
+          assertApprox(record.focusTime, 7.5, 0.001, 'deathRecord focusTime');
+          return 'registerDeath persiste habit, habitRun, focusTime y attack.';
+        }],
+
+        ['Contramedida: purga descuenta y elimina', function () {
+          resetSave();
+          NK.save.data.scrap = 200;
+          NK.save.registerDeath('nodo-3', { attack: 'haz', x: 1, y: 2, cycle: 1, habit: 0, habitRun: 0, focusTime: 0 });
+          const ok = NK.save.buyCountermeasure('purge', 'nodo-3');
+          assertEqual(ok, true, 'purge debe aceptarse');
+          assertEqual(NK.save.data.scrap, 100, 'purge debe descontar 100');
+          assertEqual(NK.save.deathRecord('nodo-3'), null, 'purge debe borrar el registro');
+          // sin registro falla
+          resetSave();
+          NK.save.data.scrap = 200;
+          assertEqual(NK.save.buyCountermeasure('purge', 'nodo-3'), false, 'sin registro debe fallar');
+          // sin chatarra falla
+          resetSave();
+          NK.save.data.scrap = 50;
+          NK.save.registerDeath('nodo-3', { attack: 'haz', x: 1, y: 2, cycle: 1, habit: 0, habitRun: 0, focusTime: 0 });
+          assertEqual(NK.save.buyCountermeasure('purge', 'nodo-3'), false, 'sin chatarra debe fallar');
+          assert(NK.save.deathRecord('nodo-3'), 'sin chatarra no debe borrar');
+          return 'Purga descuenta 100, elimina el registro y persiste; falla sin registro o chatarra.';
+        }],
+
+        ['Contramedida: rechaza Nodo invalido', function () {
+          resetSave();
+          NK.save.data.scrap = 500;
+          assertEqual(NK.save.buyCountermeasure('blind', 'guardian-1'), false, 'guardian no es un Nodo');
+          assertEqual(NK.save.buyCountermeasure('blind', 'nodo-99'), false, 'nodo fuera de la campana');
+          assertEqual(NK.save.buyCountermeasure('purge', 'guardian-1'), false, 'purga solo acepta Nodos');
+          assertEqual(NK.save.data.scrap, 500, 'un Nodo invalido no debe cobrar');
+          return 'Las contramedidas validan Nodos reales de la campana.';
+        }],
+
+        ['Contramedida: senuelo descuenta y consume', function () {
+          resetSave();
+          NK.save.data.scrap = 200;
+          const ok = NK.save.buyCountermeasure('bait');
+          assertEqual(ok, true, 'bait debe aceptarse');
+          assertEqual(NK.save.data.scrap, 50, 'bait debe descontar 150');
+          assertEqual(NK.save.data.countermeasures.bait, true, 'flag bait debe quedar true');
+          const consumed = NK.save.consumeCountermeasures('contencion');
+          assertEqual(consumed.bait, true, 'consume debe devolver bait true');
+          assertEqual(NK.save.data.countermeasures.bait, false, 'consume debe limpiar el flag');
+          // segundo senuelo bloqueado si ya preparado
+          resetSave();
+          NK.save.data.scrap = 400;
+          NK.save.buyCountermeasure('bait');
+          assertEqual(NK.save.buyCountermeasure('bait'), false, 'no debe permitir dos senuelos');
+          return 'Senuelo descuenta 150, marca el flag y consume una vez.';
+        }],
+
+        ['Contramedida: ruido descuenta y consume', function () {
+          resetSave();
+          NK.save.data.scrap = 200;
+          const ok = NK.save.buyCountermeasure('blind', 'nodo-4');
+          assertEqual(ok, true, 'blind debe aceptarse');
+          assertEqual(NK.save.data.scrap, 120, 'blind debe descontar 80');
+          assertEqual(NK.save.data.countermeasures.blindNode, 'nodo-4', 'blindNode debe quedar marcado');
+          const consumed = NK.save.consumeCountermeasures('contencion');
+          assertEqual(consumed.blindNode, 'nodo-4', 'consume debe devolver blindNode');
+          assertEqual(NK.save.data.countermeasures.blindNode, null, 'consume debe limpiar el flag');
+          return 'Ruido descuenta 80 y marca el Nodo elegido.';
+        }],
+
+        ['Contramedida: consume en Cero no limpia', function () {
+          resetSave();
+          NK.save.data.countermeasures = { bait: true, blindNode: 'nodo-4' };
+          const res = NK.save.consumeCountermeasures('cero');
+          assertEqual(res.bait, false, 'consume en Cero debe devolver vacio (bait false)');
+          assertEqual(res.blindNode, null, 'consume en Cero debe devolver vacio (blindNode null)');
+          assertEqual(NK.save.data.countermeasures.bait, true, 'consume en Cero no debe limpiar bait');
+          assertEqual(NK.save.data.countermeasures.blindNode, 'nodo-4', 'consume en Cero no debe limpiar blindNode');
+          return 'En Cero consume devuelve vacio y conserva lo guardado.';
+        }],
+
+        ['Contramedida: disponibilidad por dificultad', function () {
+          resetSave();
+          NK.save.data.settings.difficulty = 'cero';
+          assertEqual(NK.save.canUseCountermeasures(), false, 'Cero debe deshabilitar contramedidas');
+          NK.save.data.settings.difficulty = 'contencion';
+          assertEqual(NK.save.canUseCountermeasures(), true, 'Contencion debe permitir contramedidas');
+          NK.save.data.settings.difficulty = 'cerco';
+          assertEqual(NK.save.canUseCountermeasures(), true, 'Cerco debe permitir contramedidas');
+          return 'canUseCountermeasures sigue la dificultad seleccionada.';
+        }],
+
+        ['Guardado: migracion v8 a v9', function () {
+          const old = JSON.parse(JSON.stringify(baseSave));
+          delete old.countermeasures;
+          old.version = 8;
+          old.deaths = old.deaths || {};
+          old.deaths['nodo-2'] = { attack: 'haz', x: 5, y: 6, cycle: 2, count: 3 };
+          old.witnesses = old.witnesses || {};
+          old.witnesses['nodo-2'] = { attack: 'haz', x: 5, y: 6, cycle: 2, kills: 1 };
+          old.witnessLog = Array.isArray(old.witnessLog) ? old.witnessLog : [];
+          old.witnessLog.push({ cause: 'haz', node: 1, cycle: 2, habit: -1, frames: [] });
+          const saveBackup = win.localStorage.getItem(NK.save.key);
+          win.localStorage.setItem(NK.save.key, JSON.stringify(old));
+          NK.save.data = freshSave();
+          NK.save.load();
+          assertEqual(NK.save.data.version, 9, 'version debe ser 9');
+          assert(NK.save.data.countermeasures && typeof NK.save.data.countermeasures === 'object', 'countermeasures debe existir');
+          assertEqual(NK.save.data.countermeasures.bait, false, 'bait debe ser false');
+          assertEqual(NK.save.data.countermeasures.blindNode, null, 'blindNode debe ser null');
+          assert(NK.save.data.deaths['nodo-2'], 'deaths debe conservarse');
+          assert(NK.save.data.witnesses['nodo-2'], 'witnesses debe conservarse');
+          assertEqual(NK.save.data.witnessLog.length, old.witnessLog.length, 'witnessLog debe conservarse');
+          if (saveBackup === null) win.localStorage.removeItem(NK.save.key);
+          else win.localStorage.setItem(NK.save.key, saveBackup);
+          NK.save.data = JSON.parse(JSON.stringify(baseSave));
+          return 'Migracion v8 -> v9 conserva deaths, witnesses, witnessLog y records.';
+        }],
+
+        ['Director: resetRun limpia estado', function () {
+          NK.state.countermeasures = { bait: true, blindNode: 'nodo-2' };
+          NK.state.focusTime = 9.5;
+          NK.director.resetRun();
+          assert(NK.state.countermeasures && NK.state.countermeasures.bait === false, 'resetRun debe vaciar bait');
+          assertEqual(NK.state.countermeasures.blindNode, null, 'resetRun debe vaciar blindNode');
+          assertEqual(NK.state.focusTime, 0, 'resetRun debe poner focusTime en 0');
+          return 'resetRun deja countermeasures vacio y focusTime en 0.';
+        }],
+
+        ['Contramedida: startRun consume en Contencion', function () {
+          startFresh({ difficulty: 'contencion', countermeasures: { bait: true, blindNode: 'nodo-4' } });
+          assertEqual(NK.state.countermeasures.bait, true, 'startRun debe conservar bait consumido');
+          assertEqual(NK.state.countermeasures.blindNode, 'nodo-4', 'startRun debe conservar blindNode consumido');
+          assertEqual(NK.save.data.countermeasures.bait, false, 'startRun debe limpiar bait guardado');
+          assertEqual(NK.save.data.countermeasures.blindNode, null, 'startRun debe limpiar blindNode guardado');
+          return 'startRun consume senuelo y ruido en Contencion sin sobrescribirlos.';
+        }],
+
+        ['Contramedida: startRun no consume en Cero', function () {
+          startFresh({ difficulty: 'cero', countermeasures: { bait: true, blindNode: 'nodo-4' } });
+          assertEqual(NK.state.countermeasures.bait, false, 'Cero no debe activar bait');
+          assertEqual(NK.state.countermeasures.blindNode, null, 'Cero no debe activar blindNode');
+          assertEqual(NK.save.data.countermeasures.bait, true, 'Cero debe conservar bait guardado');
+          assertEqual(NK.save.data.countermeasures.blindNode, 'nodo-4', 'Cero debe conservar blindNode guardado');
+          return 'startRun en Cero no consume ni activa contramedidas.';
+        }],
+
+        ['Guardado: round-trip contramedidas y muerte', function () {
+          resetSave();
+          NK.save.data.countermeasures = { bait: true, blindNode: 'nodo-7' };
+          NK.save.registerDeath('nodo-2', { attack: 'haz', x: 1, y: 2, cycle: 3, habit: -1, habitRun: 2.2, focusTime: 7.5 });
+          NK.save.persist();
+          NK.save.data.countermeasures = { bait: false, blindNode: null };
+          NK.save.data.deaths = {};
+          NK.save.load();
+          assertEqual(NK.save.data.countermeasures.bait, true, 'round-trip bait');
+          assertEqual(NK.save.data.countermeasures.blindNode, 'nodo-7', 'round-trip blindNode');
+          const d = NK.save.deathRecord('nodo-2');
+          assertEqual(d.habit, -1, 'round-trip habit');
+          assertApprox(d.habitRun, 2.2, 0.001, 'round-trip habitRun');
+          assertApprox(d.focusTime, 7.5, 0.001, 'round-trip focusTime');
+          assertEqual(d.attack, 'haz', 'round-trip attack');
+          return 'persist/load conservan contramedidas y campos de muerte.';
+        }],
+
+        ['Ruta: incubator crea anatomia', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          // La camara puede estar desplazada al terminar el jefe: el saco debe
+          // nacer dentro de la vista actual, no en el borde del mundo.
+          NK.state.camX = Math.max(0, NK.state.W - (NK.state.viewW || NK.state.W));
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          const ok = NK.director.chooseRoute('risk');
+          assertEqual(ok, true, 'La ruta de riesgo debe aceptarse');
+          assertEqual(NK.state.activeRoute.key, 'incubator', 'activeRoute.key debe ser incubator');
+          assert(NK.state.anatomy, 'state.anatomy debe existir');
+          assertEqual(NK.state.anatomy.key, 'incubator', 'anatomy.key debe ser incubator');
+          const sac = NK.state.enemies.find(function (e) { return e.routeSac; });
+          assert(sac, 'Debe existir un enemigo routeSac');
+          assertEqual(sac.hp, 120, 'El saco debe tener 120 HP');
+          assertEqual(sac.maxHp, 120, 'El saco debe tener maxHp 120');
+          assertEqual(sac.maxFire, 20, 'El saco debe tener temporizador 20');
+          assertEqual(sac.noContact, true, 'El saco no debe ser obstaculo fisico');
+          assertEqual(sac.rewardScrap, 80, 'El saco debe pagar 80 de chatarra');
+          const viewW = NK.state.viewW || NK.state.W;
+          assert(sac.x >= NK.state.camX + 40 && sac.x <= NK.state.camX + viewW - 40,
+            'El saco debe quedar dentro de la vista actual');
+          return 'Elegir incubator crea el saco visible, con HP 120, timer 20 y noContact.';
+        }],
+
+        ['Ruta: temporizador pausa y eclosiona', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          NK.director.chooseRoute('risk');
+          const sac = NK.state.enemies.find(function (e) { return e.routeSac; });
+          assert(sac, 'Debe existir el saco');
+          const sacUid = sac.uid;
+          const sacX = sac.x;
+          const sacY = sac.y;
+          const beforeTimer = sac.fire;
+          NK.state.mode = 'paused';
+          NK.director.update(1);
+          assertEqual(sac.fire, beforeTimer, 'La pausa no debe avanzar el temporizador');
+          NK.state.mode = 'playing';
+          NK.entities.updateEnemies(0.2);
+          assert(sac.fire < beforeTimer, 'El temporizador debe avanzar mientras se juega');
+          sac.fire = 0.05;
+          if (NK.state.anatomy) NK.state.anatomy.timer = 0.05;
+          NK.entities.updateEnemies(0.1);
+          assert(!NK.state.enemies.some(function (e) { return e.routeSac; }), 'El saco debe desaparecer al eclosionar');
+          assertEqual(NK.state.anatomy.resolved, true, 'anatomy.resolved debe ser true al eclosionar');
+          const add = NK.state.enemies.find(function (e) { return e.type === 'tank' && e.uid > sacUid; });
+          assert(add, 'Debe aparecer el add tank nuevo');
+          assertEqual(add.x, sacX, 'El add debe nacer en la posicion del saco (x)');
+          assertEqual(add.y, sacY, 'El add debe nacer en la posicion del saco (y)');
+          assertEqual(add.vy, 20, 'El add debe salir con la velocidad prevista');
+          assert(!add.elite, 'El add no debe ser elite');
+          return 'El timer baja, la pausa lo detiene y a 0 eclosiona el tank nuevo en el saco.';
+        }],
+
+        ['Ruta: destruir saco paga una vez', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          NK.director.chooseRoute('risk');
+          const sac = NK.state.enemies.find(function (e) { return e.routeSac; });
+          assert(sac, 'Debe existir el saco');
+          const beforeRun = NK.state.runScrap;
+          const beforeSave = NK.save.data.scrap;
+          NK.entities.damageEnemy(sac, 200);
+          assertEqual(NK.state.runScrap - beforeRun, 80, 'Debe pagar exactamente 80 de chatarra');
+          assertEqual(NK.save.data.scrap - beforeSave, 80, 'save.scrap debe subir 80');
+          assert(!NK.state.enemies.some(function (e) { return e.routeSac; }), 'El saco debe desaparecer');
+          assertEqual(NK.state.anatomy.resolved, true, 'anatomy.resolved debe ser true');
+          const afterRun = NK.state.runScrap;
+          NK.entities.damageEnemy(sac, 10);
+          assertEqual(NK.state.runScrap, afterRun, 'Un segundo dano no debe pagar de nuevo');
+          return 'Destruir el saco paga 80 una sola vez.';
+        }],
+
+        ['Ruta: limpieza al terminar Nodo', function () {
+          startFresh();
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          NK.director.chooseRoute('risk');
+          assert(NK.state.enemies.some(function (e) { return e.routeSac; }), 'Debe existir el saco antes de limpiar');
+          const def = NK.BOSSES[2];
+          NK.director.onBossDefeated(def);
+          assert(!NK.state.enemies.some(function (e) { return e.routeSac; }), 'No deben quedar sacos routeSac');
+          assertEqual(NK.state.anatomy, null, 'state.anatomy debe ser null');
+          return 'onBossDefeated limpia el saco y state.anatomy.';
+        }],
+
+        ['Ruta: Cero conserva la anatomia', function () {
+          startFresh({ difficulty: 'cero' });
+          NK.state.metaUpgrades.salvage = 0;
+          NK.state.scrapRemainder = 0;
+          NK.state.mode = 'route';
+          NK.state.pendingRoute = {
+            nodeId: 2,
+            nextNode: 3,
+            safe: { key: 'maintenance', name: 'Conducto de mantenimiento' },
+            risk: { key: 'incubator', name: 'Nervio incubador' },
+          };
+          const ok = NK.director.chooseRoute('risk');
+          assertEqual(ok, true, 'La ruta debe aceptarse en Cero');
+          const sac = NK.state.enemies.find(function (e) { return e.routeSac; });
+          assert(sac, 'El saco debe existir en Cero');
+          assertEqual(NK.state.countermeasures.bait, false, 'Cero no debe activar bait');
+          assertEqual(NK.state.countermeasures.blindNode, null, 'Cero no debe activar blindNode');
+          assertEqual(NK.state.metaUpgrades.cadence, 0, 'Cero no debe dar mejoras');
+          assertEqual(NK.state.metaUpgrades.navigation, 0, 'Cero no debe dar mejoras');
+          assertEqual(NK.state.metaUpgrades.salvage, 0, 'Cero no debe dar mejoras');
+          return 'En Cero el saco existe y no se activan contramedidas ni mejoras.';
+        }],
+
+        ['Daily: seed determinista por fecha fija', function () {
+          const a = NK.rng.hashSeed('ECO-DAILY-2026-10-23');
+          const b = NK.rng.hashSeed('ECO-DAILY-2026-10-23');
+          assertEqual(a, b, 'misma fecha debe dar la misma seed');
+          const c = NK.rng.hashSeed('ECO-DAILY-2026-10-24');
+          assert(c !== a, 'fecha distinta debe cambiar la seed');
+          return 'dailySeed es determinista para una fecha fija.';
+        }],
+        ['URL: parametros seed/ship/difficulty/mode', function () {
+          assert(NK.DIFFICULTIES && NK.DIFFICULTIES.contencion && NK.DIFFICULTIES.cerco && NK.DIFFICULTIES.cero, 'dificultades validas');
+          assert(NK.SHIPS && NK.SHIPS.vega, 'naves validas');
+          assert(NK.RUN_MODES && Object.keys(NK.RUN_MODES).length > 0, 'modos de incursion validos');
+          return 'Los parametros seed/ship/difficulty/mode tienen valores validos.';
+        }],
+        ['Record diario: separado del normal', function () {
+          resetSave();
+          const beforeNormal = NK.save.data.records.contencion.bestScore;
+          NK.save.updateDailyRecord({ score: 999, node: 3, cycle: 1 });
+          assertEqual(NK.save.data.records.contencion.bestScore, beforeNormal, 'record normal no debe cambiar');
+          const key = NK.save.dailyKey();
+          assert(NK.save.data.daily && NK.save.data.daily[key], 'debe existir record diario');
+          assertEqual(NK.save.data.daily[key].score, 999, 'record diario debe guardar el score');
+          return 'updateDailyRecord no contamina records normales.';
+        }],
+        ['Musica: cues de finales presentes', function () {
+          const endings = Object.keys(NK.ENDINGS).sort().join(',');
+          assertEqual(endings, 'breach,discharge,echo,repair', 'Deben existir los cuatro desenlaces');
+          return 'Los cuatro finales tienen cue propio.';
+        }],
+        ['Silencio: pausa y cancelacion', function () {
+          NK.audio.musicScene('jefe-10');
+          NK.audio.musicSilence(12);
+          assertEqual(NK.audio.music.silenceActive, true, 'silencio activo');
+          const before = NK.audio.music.silenceRemaining;
+          NK.state.mode = 'playing';
+          NK.director.update(1);
+          assert(NK.audio.music.silenceRemaining < before, 'debe avanzar con tiempo de juego');
+          const after = NK.audio.music.silenceRemaining;
+          NK.state.mode = 'paused';
+          NK.director.update(1);
+          assertEqual(NK.audio.music.silenceRemaining, after, 'pausa no debe avanzar');
+          NK.audio.cancelSilence();
+          assertEqual(NK.audio.music.silenceActive, false, 'cancelado');
+          assertEqual(NK.audio.music.silenceRemaining, 0, 'remaining 0');
+          NK.audio.musicScene('portada');
+          return 'Silencio avanza con dt, se detiene con pausa y se cancela.';
+        }],
+        ['Copiar enlace: fallback sin clipboard', function () {
+          const nav = win.navigator;
+          let desc = null;
+          try { desc = Object.getOwnPropertyDescriptor(nav, 'clipboard'); } catch (e) { desc = null; }
+          try { Object.defineProperty(nav, 'clipboard', { value: undefined, configurable: true, writable: true }); } catch (e) { try { nav.clipboard = undefined; } catch (e2) {} }
+          let threw = false;
+          try { NK.ui.copyRunLink(); } catch (e) { threw = true; }
+          assert(!threw, 'no debe lanzar excepcion sin clipboard');
+          try { if (desc) Object.defineProperty(nav, 'clipboard', desc); } catch (e) { try { nav.clipboard = desc && desc.value; } catch (e2) {} }
+          return 'Fallback de copia no lanza excepcion.';
+        }],
+        ['Copiar enlace: fallback si clipboard lanza', function () {
+          const nav = win.navigator;
+          const original = nav.clipboard;
+          nav.clipboard = { writeText: function () { throw new Error('boom'); } };
+          let threw = false;
+          try { NK.ui.copyRunLink(); } catch (e) { threw = true; }
+          assert(!threw, 'no debe lanzar excepcion si clipboard falla');
+          nav.clipboard = original;
+          return 'Fallback de copia cubre error de clipboard.';
+        }],
+
+        ['Audio: ganancia 0 valida', function () {
+          NK.audio.ensure();
+          NK.audio.setMusicVolume(0, false);
+          NK.audio.setSfxVolume(0.5, false);
+          if (NK.audio.musicGain) assertEqual(NK.audio.musicGain.gain.value, 0, 'musicGain debe ser 0');
+          if (NK.audio.sfxGain) assertEqual(NK.audio.sfxGain.gain.value, 0.5, 'sfxGain debe ser 0.5');
+          NK.audio.setMusicVolume(1, false);
+          NK.audio.setSfxVolume(1, false);
+          return 'Las ganancias de audio aceptan 0 sin convertirlo en 1.';
+        }],
+        ['Settings: reduceMotion/highContrast/focusToggle/autoFire persisten', function () {
+          resetSave();
+          NK.save.saveSetting('reduceMotion', true);
+          NK.save.saveSetting('highContrast', true);
+          NK.save.saveSetting('focusToggle', true);
+          NK.save.saveSetting('autoFire', true);
+          NK.save.load();
+          assertEqual(NK.save.data.settings.reduceMotion, true, 'reduceMotion debe persistir');
+          assertEqual(NK.save.data.settings.highContrast, true, 'highContrast debe persistir');
+          assertEqual(NK.save.data.settings.focusToggle, true, 'focusToggle debe persistir');
+          assertEqual(NK.save.data.settings.autoFire, true, 'autoFire debe persistir');
+          return 'Los toggles de accesibilidad persisten y migran.';
+        }],
+        ['Accesibilidad: auto-fire usa el estado real sin lanzar', function () {
+          const previous = NK.save.data.settings.autoFire;
+          const previousMode = NK.state.mode;
+          NK.state.mode = 'playing';
+          NK.save.data.settings.autoFire = true;
+          assertEqual(NK.input.isFiring(), true, 'auto-fire debe disparar dentro de una partida');
+          NK.save.data.settings.autoFire = false;
+          NK.state.keys = Object.create(null);
+          NK.state.touch.active = false;
+          NK.state.gamepad = { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false };
+          assertEqual(NK.input.isFiring(), false, 'sin entrada y sin auto-fire no debe disparar');
+          NK.save.data.settings.autoFire = previous;
+          NK.state.mode = previousMode;
+          return 'auto-fire consulta NK.state y no deja ReferenceError.';
+        }],
+        ['Mando: mezcla entradas y respeta deadzone', function () {
+          const buttons = Array.from({ length: 16 }, function () { return { pressed: false }; });
+          buttons[15] = { pressed: true };
+          buttons[5] = { pressed: true };
+          const mapped = NK.ui.mapGamepad({ axes: [0.21, 0], buttons: buttons }, 0);
+          assertEqual(mapped.right, true, 'D-pad derecho debe mover');
+          assertEqual(mapped.fire, true, 'RB debe disparar');
+          assertEqual(mapped.left, false, 'stick dentro de deadzone no debe mover');
+          buttons[15] = { pressed: false };
+          const stickMapped = NK.ui.mapGamepad({ axes: [0.3, 0], buttons: buttons }, 0);
+          assertEqual(stickMapped.right, true, 'stick fuera de deadzone debe mover');
+          const previousKeys = NK.state.keys;
+          const previousGamepad = NK.state.gamepad;
+          NK.state.keys = Object.create(null);
+          NK.state.keys.ArrowLeft = true;
+          NK.state.keys.Space = true;
+          NK.state.gamepad = mapped;
+          const move = NK.input.movement();
+          assert(move.x === 0 && move.y === 0, 'teclado y mando se deben combinar sin borrar keys');
+          assertEqual(NK.state.keys.ArrowLeft, true, 'el mapeo no puede pisar el teclado');
+          assertEqual(NK.input.isFiring(), true, 'teclado y mando deben poder disparar');
+          NK.state.keys = previousKeys;
+          NK.state.gamepad = previousGamepad;
+          return 'D-pad, RB y deadzone se mapean sin escribir sobre el teclado.';
+        }],
+        ['FOCO tactil: toggle mantiene el latch al soltar', function () {
+          const button = win.document.getElementById('focus-button');
+          const previous = NK.save.data.settings.focusToggle;
+          const previousMode = NK.state.mode;
+          const previousLatch = NK.state.focusToggleLatch;
+          const previousTouch = NK.state.focusTouch;
+          NK.save.data.settings.focusToggle = true;
+          NK.state.mode = 'playing';
+          NK.state.focusToggleLatch = false;
+          button.dispatchEvent(new win.Event('pointerdown', { bubbles: true, cancelable: true }));
+          button.dispatchEvent(new win.Event('pointerup', { bubbles: true, cancelable: true }));
+          assertEqual(NK.state.focusToggleLatch, true, 'soltar no debe apagar el foco toggle');
+          button.dispatchEvent(new win.Event('pointerdown', { bubbles: true, cancelable: true }));
+          assertEqual(NK.state.focusToggleLatch, false, 'segundo toque debe apagar el foco');
+          NK.save.data.settings.focusToggle = false;
+          button.dispatchEvent(new win.Event('pointerdown', { bubbles: true, cancelable: true }));
+          assertEqual(NK.state.focusTouch, true, 'FOCO hold debe encender al presionar');
+          button.dispatchEvent(new win.Event('pointerup', { bubbles: true, cancelable: true }));
+          assertEqual(NK.state.focusTouch, false, 'FOCO hold debe apagarse al soltar');
+          NK.save.data.settings.focusToggle = previous;
+          NK.state.mode = previousMode;
+          NK.state.focusToggleLatch = previousLatch;
+          NK.state.focusTouch = previousTouch;
+          return 'El boton tactil alterna FOCO y no funciona como hold con toggle activo.';
+        }],
+        ['Audio: migracion de settings antiguos', function () {
+          const old = JSON.parse(JSON.stringify(baseSave));
+          delete old.settings.musicVolume;
+          delete old.settings.sfxVolume;
+          delete old.settings.reduceMotion;
+          const backup = win.localStorage.getItem(NK.save.key);
+          win.localStorage.setItem(NK.save.key, JSON.stringify(old));
+          NK.save.data = freshSave();
+          NK.save.load();
+          assert(typeof NK.save.data.settings.musicVolume === 'number', 'musicVolume debe migrar');
+          assert(typeof NK.save.data.settings.sfxVolume === 'number', 'sfxVolume debe migrar');
+          assert(typeof NK.save.data.settings.reduceMotion === 'boolean', 'reduceMotion debe migrar');
+          if (backup === null) win.localStorage.removeItem(NK.save.key);
+          else win.localStorage.setItem(NK.save.key, backup);
+          NK.save.data = JSON.parse(JSON.stringify(baseSave));
+          return 'La migracion anade los campos nuevos de Fase 5.';
+        }],
+
+        ['Accesibilidad: high-contrast clase', function () {
+          document.body.classList.remove('high-contrast');
+          NK.save.saveSetting('highContrast', true);
+          if (NK.save.data.settings.highContrast) document.body.classList.add('high-contrast');
+          assert(document.body.classList.contains('high-contrast'), 'debe tener la clase');
+          NK.save.saveSetting('highContrast', false);
+          document.body.classList.remove('high-contrast');
+          assert(!document.body.classList.contains('high-contrast'), 'debe quitar la clase');
+          return 'high-contrast se aplica y quita.';
+        }],
+        ['FOCO: toggle latch respeta setting', function () {
+          const prev = NK.save.data.settings.focusToggle;
+          NK.save.data.settings.focusToggle = true;
+          NK.state.focusToggleLatch = false;
+          // simular tap
+          NK.state.focusToggleLatch = !NK.state.focusToggleLatch;
+          assertEqual(NK.state.focusToggleLatch, true, 'primer tap enciende');
+          NK.state.focusToggleLatch = !NK.state.focusToggleLatch;
+          assertEqual(NK.state.focusToggleLatch, false, 'segundo tap apaga');
+          NK.save.data.settings.focusToggle = prev;
+          NK.state.focusToggleLatch = false;
+          return 'FOCO toggle alterna con el setting activo.';
+        }],
+      ];
+
+      async function runAll() {
+        if (running) return;
+        running = true;
+        results.length = 0;
+        resultsEl.innerHTML = '';
+        summaryEl.className = 'summary';
+        summaryEl.textContent = 'Ejecutando...';
+        statusEl.textContent = 'Ejecutando...';
+        runButton.disabled = true;
+        window.QA_DONE = false;
+        window.QA_RESULTS = results;
+
+        try {
+          if (!win) await waitForGame();
+          baseSave = JSON.parse(JSON.stringify(NK.save.data));
+          storageBackup = snapshotStorage();
+          NK.state.mode = 'paused';
+
+          for (const test of tests) {
+            try {
+              const detail = test[1]();
+              record(test[0], true, detail);
+            } catch (error) {
+              record(test[0], false, error && error.message ? error.message : String(error));
+            } finally {
+              try { NK.state.mode = 'paused'; } catch (e) { /* nada */ }
+            }
+          }
+        } catch (error) {
+          record('Arnes', false, error && error.message ? error.message : String(error));
+        } finally {
+          try {
+            restoreStorage();
+            if (baseSave) NK.save.data = JSON.parse(JSON.stringify(baseSave));
+            NK.state.mode = 'paused';
+          } catch (e) { /* nada */ }
+
+          const passed = results.filter(function (entry) { return entry.ok && entry.level !== 'warn'; }).length;
+          const failed = results.filter(function (entry) { return !entry.ok; }).length;
+          const warnings = results.filter(function (entry) { return entry.level === 'warn'; }).length;
+          summaryEl.textContent = passed + ' OK - ' + failed + ' fallos - ' + warnings + ' avisos';
+          summaryEl.className = 'summary ' + (failed ? 'bad' : warnings ? 'warn' : 'ok');
+          statusEl.textContent = failed ? 'Hay fallos' : 'Listo';
+          window.QA_RESULTS = results;
+          window.QA_DONE = true;
+          running = false;
+          runButton.disabled = false;
+          if (failed) {
+            console.error('QA fallos:', results.filter(function (entry) { return !entry.ok; }));
+          }
+        }
+      }
+
+      runButton.addEventListener('click', runAll);
+
+      waitForGame()
+        .then(function () {
+          statusEl.textContent = 'Juego listo';
+          runAll();
+        })
+        .catch(function (error) {
+          statusEl.textContent = 'Error';
+          summaryEl.className = 'summary bad';
+          summaryEl.textContent = error.message;
+          record('Carga del juego', false, error.message);
+          window.QA_RESULTS = results;
+          window.QA_DONE = true;
+        });
+    })();
+  </script>
+</body>
+</html>

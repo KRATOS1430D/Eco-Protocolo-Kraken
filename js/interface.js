@@ -1486,6 +1486,16 @@
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
     displayCtx.clearRect(0, 0, canvas.width, canvas.height);
     displayCtx.drawImage(sceneCanvas, 0, 0, canvas.width, canvas.height);
+    // flash ya expresa impactos y transiciones en la simulacion. Se dibuja al
+    // final para que no altere colisiones ni lectura de los avisos. Reducir
+    // movimiento tambien suprime este destello de pantalla completa.
+    if (!reduceMotion && state.flash > 0) {
+      displayCtx.save();
+      displayCtx.globalAlpha = Math.min(.32, state.flash * .32);
+      displayCtx.fillStyle = '#e8e2d2';
+      displayCtx.fillRect(0, 0, canvas.width, canvas.height);
+      displayCtx.restore();
+    }
   }
 
   NK.render = { buildBackground, makeStars };
@@ -2345,6 +2355,11 @@
       else if (state.mode === 'paused') resumeRun();
       return;
     }
+    if (!event.repeat && (key === 'ShiftLeft' || key === 'ShiftRight' || key === 'KeyX') && NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
+      toggleFocusLatch();
+      event.preventDefault();
+      return;
+    }
     state.keys[key] = true;
     if (!event.repeat && key === 'Space' && state.mode === 'playing') {
       const now = NK.utils.now();
@@ -2379,9 +2394,22 @@
   const releasePointer = () => { state.touch.active = false; };
   // Boton de FOCO para tactil: se mantiene pulsado mientras se concentra.
   const focusButton = byId('focus-button');
+  function focusToggleEnabled() {
+    return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle);
+  }
+  function toggleFocusLatch() {
+    state.focusToggleLatch = !state.focusToggleLatch;
+    if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(state.focusToggleLatch);
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+  }
   if (focusButton) {
-    const focusOn = (event) => { event.preventDefault(); state.focusTouch = true; };
-    const focusOff = () => { state.focusTouch = false; };
+    const focusOn = (event) => {
+      event.preventDefault();
+      if (state.mode !== 'playing') return;
+      if (focusToggleEnabled()) toggleFocusLatch();
+      else state.focusTouch = true;
+    };
+    const focusOff = () => { if (!focusToggleEnabled()) state.focusTouch = false; };
     focusButton.addEventListener('pointerdown', focusOn);
     focusButton.addEventListener('pointerup', focusOff);
     focusButton.addEventListener('pointercancel', focusOff);
@@ -2391,6 +2419,83 @@
   canvas.addEventListener('pointercancel', releasePointer);
   window.addEventListener('resize', () => NK.canvas.resize());
 
+  let gamepadIndex = null;
+  function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }
+  function gamepadPressed(gp, index) { return !!(gp.buttons[index] && gp.buttons[index].pressed); }
+  function mapGamepad(gp, index) {
+    const lx = deadzone(gp.axes[0] || 0);
+    const ly = deadzone(gp.axes[1] || 0);
+    const left = lx < 0 || gamepadPressed(gp, 14);
+    const right = lx > 0 || gamepadPressed(gp, 15);
+    const up = ly < 0 || gamepadPressed(gp, 12);
+    const down = ly > 0 || gamepadPressed(gp, 13);
+    return { connected: true, index, left, right, up, down, fire: gamepadPressed(gp, 0) || gamepadPressed(gp, 5), focus: gamepadPressed(gp, 1) || gamepadPressed(gp, 4) };
+  }
+  // Helper sin efectos para el arnes y para conservar el mapeo comprobable.
+  ui.mapGamepad = mapGamepad;
+  function clearGamepad() {
+    gamepadIndex = null;
+    state.gamepad = { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false };
+    state._gpStartPrev = false;
+    state._gpAPrev = false;
+    state._gpBPrev = false;
+    state._gpNavPrev = false;
+  }
+  function menuControls() {
+    return Array.from(panel.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled])'));
+  }
+  function moveMenuFocus(direction) {
+    const controls = menuControls();
+    if (!controls.length) return;
+    const current = controls.indexOf(document.activeElement);
+    const next = current < 0 ? (direction > 0 ? 0 : controls.length - 1) : (current + direction + controls.length) % controls.length;
+    controls[next].focus();
+  }
+  function activateMenuControl() {
+    const control = document.activeElement;
+    if (control && panel.contains(control) && typeof control.click === 'function') { control.click(); return; }
+    if (activeTab === 'jugar') startRun();
+    else moveMenuFocus(1);
+  }
+  function updateGamepad() {
+    try {
+      const gps = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
+      if (gamepadIndex === null && gps) {
+        for (let i = 0; i < gps.length; i++) { if (gps[i]) { gamepadIndex = i; break; } }
+      }
+      if (gamepadIndex !== null && (!gps || !gps[gamepadIndex])) clearGamepad();
+      if (gamepadIndex === null) return;
+      const gp = gps[gamepadIndex];
+      if (!gp) return;
+      const mapped = mapGamepad(gp, gamepadIndex);
+      const left = mapped.left;
+      const right = mapped.right;
+      const up = mapped.up;
+      const down = mapped.down;
+      const aBtn = gamepadPressed(gp, 0);
+      const bBtn = gamepadPressed(gp, 1);
+      const startBtn = gamepadPressed(gp, 9);
+      state.gamepad = mapped;
+      const navPressed = left || right || up || down;
+      if (state.mode === 'menu') {
+        if (navPressed && !state._gpNavPrev) moveMenuFocus((right || down) ? 1 : -1);
+        if (aBtn && !state._gpAPrev) activateMenuControl();
+        if (bBtn && !state._gpBPrev) openMenu('jugar');
+      } else if (state.mode === 'playing' && bBtn && !state._gpBPrev && focusToggleEnabled()) {
+        toggleFocusLatch();
+      }
+      state._gpNavPrev = navPressed;
+      state._gpAPrev = aBtn;
+      state._gpBPrev = bBtn;
+      if (startBtn && !state._gpStartPrev) {
+        if (state.mode === 'playing') pauseRun();
+        else if (state.mode === 'paused') resumeRun();
+      }
+      state._gpStartPrev = startBtn;
+    } catch (e) { /* ignore */ }
+  }
+  window.addEventListener('gamepadconnected', (e) => { gamepadIndex = e.gamepad.index; });
+  window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) clearGamepad(); });
   let previous = NK.utils.now();
   let frameFault = false;
   let faultRetry = 0;
@@ -2411,6 +2516,7 @@
     try {
       if (state.mode !== 'paused') state.time += dt;
       if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);
+      updateGamepad();
       if (state.mode === 'playing') {
         NK.director.update(dt);
         ui.updateDodge();
