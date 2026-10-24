@@ -349,6 +349,7 @@
   function startRecital(index) {
     const entry = NK.RECITADOS[index];
     if (!entry) return;
+    const progress = state.recital || {};
     state.nodeIndex = entry.boss - 1;
     state.bossCooldown = 0;
     NK.bosses.spawn();
@@ -360,7 +361,14 @@
     boss.timers = [1.4];
     boss.attackInterval = entry.interval;
     boss.farewells = [];
-    state.recital = { index: index, timer: entry.duration, clean: true, total: entry.duration };
+    state.recital = {
+      index: index,
+      timer: entry.duration,
+      clean: true,
+      total: entry.duration,
+      done: progress.done || 0,
+      cleanCount: progress.cleanCount || 0,
+    };
     if (NK.ui) {
       NK.ui.hideThreat(true);
       NK.ui.showBanner('RECITADO ' + (index + 1) + ' / ' + NK.RECITADOS.length + ' - ' + entry.name);
@@ -369,11 +377,13 @@
 
   function updateRecital(dt) {
     const recital = state.recital;
-    if (!recital) return;
+    if (!recital || recital.transitioning) return;
     if (recital.timer > 0) {
       recital.timer -= dt;
       if (recital.timer > 0) return;
     }
+    // El cierre se ejecuta una sola vez mientras corre la pausa entre organos.
+    recital.transitioning = true;
     // El recitado termina: se paga y empieza el siguiente.
     const entry = NK.RECITADOS[recital.index];
     const reward = recital.clean ? entry.reward : Math.round(entry.reward * .4);
