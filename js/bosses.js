@@ -152,6 +152,62 @@
     return record;
   }
 
+  function lastGenomeVector() {
+    const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
+    const runs = archive && Array.isArray(archive.runs) ? archive.runs : [];
+    for (let i = runs.length - 1; i >= 0; i--) {
+      const vector = runs[i] && runs[i].vector;
+      if (Array.isArray(vector) && vector.length === 12
+        && vector.every((value) => Number.isFinite(value) && value >= 0 && value <= 255)) return vector.slice();
+    }
+    return null;
+  }
+
+  function genomeAntibodiesFor(vector, nodeId) {
+    if (!Array.isArray(vector) || vector.length !== 12) return [];
+    const zone = vector[1];
+    const edgeHabit = vector[2] >= 210;
+    const firingHabit = vector[3] >= 230;
+    const focusHabit = vector[4] >= 210;
+    let pair = null;
+    if (zone >= 6 && zone <= 8) pair = ['ring', 'aimed'];
+    else if (edgeHabit) pair = ['aimed', 'homing'];
+    else if (focusHabit) pair = ['ring', 'homing'];
+    else if (firingHabit) pair = ['homing', 'ring'];
+    if (!pair) return [];
+
+    const nodeOffset = Math.max(0, (Number(nodeId) || 1) - 1) % 3;
+    const specs = {
+      ring: { type: 'ring', count: 10, speed: 168, tone: 2, label: 'ANILLO DE CONTENCION' },
+      aimed: { type: 'aimed', count: 2, spread: 0.15, speed: 218, tone: 1, label: 'SALVA DIRIGIDA' },
+      homing: { type: 'homing', count: 2, speed: 172, homing: 2.5, tone: 3, label: 'SEGUIMIENTO' },
+    };
+    const chosen = pair.slice();
+    if (chosen.length < 3 && ((zone >= 6 && zone <= 8 && firingHabit) || (edgeHabit && focusHabit))) {
+      const extra = zone >= 6 && zone <= 8 ? 'homing' : 'ring';
+      if (!chosen.includes(extra)) chosen.push(extra);
+    }
+    return chosen.slice(0, 3).map((key, index) => Object.assign({}, specs[key], {
+      delay: 6.4 + nodeOffset * 0.28 + index * 1.2,
+      interval: 9.2 + nodeOffset * 0.35 + index * 0.6,
+      genomeAntibody: true,
+    }));
+  }
+
+  function applyGenomeAntibodies(boss) {
+    const antibodies = boss && boss.genomeAntibodies;
+    if (!antibodies || !antibodies.length) return;
+    if (state.sealed) {
+      const slots = Math.min(antibodies.length, 2);
+      const kept = Math.max(0, 3 - slots);
+      boss.attacks = boss.attacks.slice(0, kept).concat(antibodies.slice(0, slots));
+      boss.timers = boss.attacks.map((spec) => spec.delay || 1);
+      return;
+    }
+    boss.attacks = boss.attacks.concat(antibodies);
+    boss.timers = boss.timers.concat(antibodies.map((spec) => spec.delay || 1));
+  }
+
   // Repeticion del patron letal tras la reapertura de una muerte en Cero.
   function replayLethalPattern(source, detail) {
     const boss = state.boss;
@@ -277,6 +333,8 @@
       lecturaSpec: null,
       twinPulse: 0,
       damagePopups: [],
+      genomeVector: lastGenomeVector(),
+      genomeAntibodies: [],
     };
 
     state.boss = boss;
@@ -297,6 +355,11 @@
     const deathRecord = armDeathReplay(boss);
     if (deathRecord && NK.ui) {
       NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
+    }
+    boss.genomeAntibodies = boss.blind ? [] : genomeAntibodiesFor(boss.genomeVector, def.id);
+    applyGenomeAntibodies(boss);
+    if (boss.genomeAntibodies.length && NK.ui) {
+      NK.ui.showToast('KRAKEN ADAPTA - ' + boss.genomeAntibodies[0].label, 'memory');
     }
 
     A.ensure();
@@ -322,6 +385,7 @@
     // densas. Lo que se repite, se aprende.
     if (state.sealed && boss.attacks.length > 3) boss.attacks = boss.attacks.slice(0, 3);
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
+    applyGenomeAntibodies(boss);
     boss.attackGap = 0;
     boss.spiralAngle = 0;
     boss.spiralTimer = 0;
@@ -1339,6 +1403,7 @@
     isHittable,
     currentDef,
     replayLethalPattern,
+    genomeAntibodiesFor: function (vector, nodeId) { return genomeAntibodiesFor(vector, nodeId); },
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },

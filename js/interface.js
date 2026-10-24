@@ -608,6 +608,78 @@
     10: { chips: [[-.42,.48],[.48,-.4],[.02,-.6]] },
   };
 
+  function ecosystemAnatomyShape(vector) {
+    if (!Array.isArray(vector) || vector.length !== 12
+      || !vector.every((value) => Number.isFinite(value) && value >= 0 && value <= 255)) return null;
+    const seed = (vector[6] * 13 + vector[7] * 7 + vector[8] * 3 + vector[9] * 11) % 255;
+    return {
+      lobes: 3 + (vector[1] % 5),
+      fractures: 1 + (vector[8] % 3),
+      glands: Math.min(5, vector[5]),
+      scale: 0.66 + vector[2] / 255 * 0.2,
+      angle: seed / 255 * Math.PI * 2,
+      ink: vector[4] >= 180 ? '#d19a62' : '#78d8c2',
+    };
+  }
+
+  function drawEcosystemState(boss, palette, radius, targetContext) {
+    if (!boss || !boss.genomeVector) return false;
+    const shape = ecosystemAnatomyShape(boss.genomeVector);
+    if (!shape) return false;
+    const c = targetContext || ctx;
+    const v = boss.genomeVector;
+    const pulse = 0.5 + 0.5 * Math.sin((boss.t || 0) * 1.7 + shape.angle);
+    c.save();
+    c.globalAlpha = 0.34 + pulse * 0.12;
+    c.lineWidth = Math.max(1.5, radius * 0.025);
+    c.strokeStyle = shape.ink;
+    c.fillStyle = palette.core2 || shape.ink;
+    c.beginPath();
+    for (let i = 0; i < shape.lobes * 2; i++) {
+      const angle = shape.angle + i * Math.PI / shape.lobes;
+      const byte = v[(i + 2) % v.length];
+      const reach = radius * shape.scale * (i % 2 ? 0.72 : 0.9 + byte / 255 * 0.12);
+      const x = Math.cos(angle) * reach;
+      const y = Math.sin(angle) * reach * 0.76;
+      if (!i) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath();
+    c.stroke();
+    c.globalAlpha = 0.14 + pulse * 0.05;
+    c.fill();
+
+    c.globalAlpha = 0.5;
+    c.lineWidth = Math.max(2, radius * 0.035);
+    for (let i = 0; i < shape.fractures; i++) {
+      const angle = shape.angle + (i + 0.5) * Math.PI * 2 / shape.fractures;
+      const inner = radius * (0.2 + (v[(i + 8) % v.length] % 30) / 100);
+      const outer = radius * 0.66;
+      c.beginPath();
+      c.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner * 0.76);
+      c.lineTo(Math.cos(angle + 0.11) * outer * 0.72, Math.sin(angle + 0.11) * outer * 0.62);
+      c.lineTo(Math.cos(angle - 0.04) * outer, Math.sin(angle - 0.04) * outer * 0.76);
+      c.stroke();
+    }
+
+    c.fillStyle = shape.ink;
+    c.globalAlpha = 0.78;
+    for (let i = 0; i < shape.glands; i++) {
+      const angle = shape.angle + i * Math.PI * 2 / Math.max(1, shape.glands);
+      c.beginPath();
+      c.arc(Math.cos(angle) * radius * 0.47, Math.sin(angle) * radius * 0.36,
+        Math.max(2, radius * 0.035), 0, Math.PI * 2);
+      c.fill();
+    }
+    if (boss.def && boss.def.id === 10 && state.leviathanMemory) {
+      c.globalAlpha = 0.22 + pulse * 0.14;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = Math.max(3, radius * 0.045);
+      c.beginPath(); c.ellipse(0, -radius * 0.05, radius * 1.28, radius * 0.94, 0, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+    return true;
+  }
+
   function drawBossHalfState(boss, p, r, c) {
     // Cada umbral muestra una lesion propia del organo, legible tambien en el Codice.
     c.save(); c.shadowBlur = 0; c.lineCap = 'square'; c.lineJoin = 'miter';
@@ -850,6 +922,7 @@
       c.fillStyle = p.core || '#e8e2d2'; c.beginPath(); c.arc(0, 0, r * .28, 0, Math.PI * 2); c.fill();
       c.fillStyle = p.core2 || '#fff'; c.beginPath(); c.arc(0, 0, r * .11, 0, Math.PI * 2); c.fill();
     }
+    drawEcosystemState(boss, p, r, c);
     // KRAKEN RELEE: marca en el suelo el lado por el que sueles esquivar.
     if (boss.habitShot && state.dodgeHabit && deathProgress <= 0) {
       const side = state.dodgeHabit;
@@ -891,6 +964,13 @@
       const alpha = .24 + .34 * Math.sin(progress * Math.PI);
       c.save(); c.globalAlpha = alpha; c.strokeStyle = p.accent || '#78d8c2';
       c.fillStyle = p.accent || '#78d8c2'; c.lineWidth = Math.max(2, r * .025);
+      if (boss.tellSpec.genomeAntibody) {
+        c.globalAlpha = 0.95;
+        c.fillStyle = '#78d8c2';
+        c.font = 'bold 10px Cascadia Mono, Consolas, monospace';
+        c.textAlign = 'center'; c.textBaseline = 'top';
+        c.fillText('KRAKEN ADAPTA', 0, r * 1.16);
+      }
       const tell = boss.tellType || boss.tellSpec.type;
       if (tell === 'signature') {
         const lane = (boss.signatureTargetX || state.player.x) - boss.x;
@@ -1760,6 +1840,8 @@
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
   ui.clearRenderFault = clearRenderFault;
+  ui.drawEcosystemState = drawEcosystemState;
+  ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
   NK.ui = ui;
 
   function setSetting(key, value) {
