@@ -2850,3 +2850,28 @@
 
 
 
+        const total = NK.RECITADOS.reduce((sum, entry) => sum + entry.movements.length, 0);
+        const track = state.boss && state.boss.recitalTrack;
+        const within = track
+          ? (track.salvoIndex + (track.phase === 'recovery' ? 1 : 0)) / track.movement.salvos.length
+          : 0;
+        const progress = recital
+          ? Math.min(total, (recital.completedMovements || 0) + within) / total
+          : 0;
+        const moveCount = recital && NK.RECITADOS[recital.index]
+          ? NK.RECITADOS[recital.index].movements.length : 3;
+        const move = recital ? Math.min(moveCount, recital.moveIndex + 1) : 1;
+      if (state.runMode === 'recitados' && state.recital) {
+        const recital = state.recital;
+        const entry = NK.RECITADOS[recital.index];
+        const movement = entry && entry.movements[recital.moveIndex];
+        const track = boss.recitalTrack;
+        const complete = track
+          ? (track.salvoIndex + (track.phase === 'recovery' ? 1 : 0)) / track.movement.salvos.length
+          : recital.transitioning ? 1 : 0;
+        byId('boss-name').textContent = 'RECITADO - ' + boss.def.name;
+        byId('boss-phase').textContent = movement
+          ? 'MOV ' + (recital.moveIndex + 1) + '/3 - ' + movement.name
+          : 'PARTITURA';
+        byId('boss-fill').style.width = Math.max(0, Math.min(100, complete * 100)) + '%';
+      }

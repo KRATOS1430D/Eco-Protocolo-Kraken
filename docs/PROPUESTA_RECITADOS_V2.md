@@ -54,4 +54,6 @@ Implementar primero la opcion A. Mantener las ocho identidades actuales; cada un
 3. Actualizar el HUD para mostrar organo, movimiento actual y avance; mantener accesible el aviso del ataque siguiente.
 4. Verificar secuencias limpias y con impactos, avance automatico entre los ocho organos, pausa, derrota y victoria.
 
-No se cambia codigo hasta que el usuario elija una opcion o apruebe la recomendacion A.
+## Decision e implementacion
+
+El usuario aprobo la opcion A. Se conserva el orden actual de los ocho organos; `RED Y LENTE` se renombra a `MAPA DEL TALADRO` porque corresponde al Nodo 3. La implementacion compone tres movimientos por organo, con 49 salvas telegrafiadas en total, pausas que despejan los peligros anteriores y avance por eventos, sin temporizador global. Calibraciones, placas y escoria usan trazos fijados para poder aprender la partitura; no se invocan enemigos de apoyo. El escudo se conserva entre organos, sin recarga de jefe. El harness verifica los 24 movimientos y queda pendiente el recorrido visual en navegador.
