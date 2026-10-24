@@ -15,10 +15,10 @@ ECO puede hablar con calidez práctica: confirma cada reimpresión, se preocupa 
 ## Dirección visual elegida
 
 - **Medio:** pixel art retro, con siluetas sencillas y contraste suficiente para leer el combate en pantallas pequeñas. El render del campo se reduce a una resolución de trabajo y se amplía sin suavizado.
-- **Paleta actualizada:** índigo abisal casi negro para el interior; hueso cálido para las siluetas; coral apagado para vasos y heridas; cobre para la nave invasora y la chatarra; menta bioluminiscente, usada con mucha moderación, para ECO y las señales críticas. El contraste frío del entorno frente al tejido cálido da profundidad sin convertir todo en neón.
+- **Paleta base:** índigo abisal casi negro para el interior; hueso cálido para las siluetas de KRAKEN; coral apagado para vasos y heridas; cobre para piezas recuperadas; menta bioluminiscente, usada con mucha moderación, para señales críticas. Cada nave jugable añade su acento propio, tomado de su función y procedencia, sin neón ni tonos decorativos.
 - **KRAKEN:** un organismo defensivo construido con anillos, placas, membranas y nervaduras. Sus formas deben parecer parte de una estructura que contiene y repara el Sector 5.
-- **ECO:** las naves impresas conservan líneas más limpias; cada reimpresión puede insinuar que la materia viva del sector está copiando un patrón humano.
-- **Jugador:** nave de incursión de aspecto reparado y práctico. El metal frío, los parches de casco y las piezas de salvamento la separan de los órganos defensivos sin volverla vistosa por sí sola.
+- **ECO:** es la reimpresión incompleta del piloto. Sus ecos son memoria de trayectoria; las seis naves son vehículos de la incursión y no cuerpos creados por KRAKEN.
+- **Jugador:** es el invasor que entra en la quinta cámara de terraformación de KRAKEN. La flota jugable se construye con cascos y tecnología de incursión recuperada; su metal, remiendos y colores personales la separan de los órganos defensivos.
 - **Defensas menores:** siluetas simples y rápidas; el contorno explica su papel antes que el color. El acento anuncia carga, disparo o daño.
 - **Jefes:** una silueta reconocible, un núcleo legible y apéndices que expliquen su función. Cada Nodo sigue siendo un órgano distinto; la paleta compartida refuerza que todos pertenecen a KRAKEN.
 - **Fases:** la segunda fase rompe una capa, abre un órgano o cambia el patrón. La fase final del Leviatán transforma el campo, no solo aumenta la velocidad.
@@ -37,6 +37,12 @@ La pantalla de entrada presenta el Sector 5 como una estructura enorme y hostil;
 | Blindado | Dron de contención pesada | Placas segmentadas; hace una pausa al abrir el centro y suelta una salva. |
 | Quiste | Reserva de defensa en tejido | Saco inmóvil que se hincha antes de expulsar esporas en corona; se puede destruir durante la carga. |
 | Aguja | Interceptor de intrusiones | Cuerpo fino y alargado; dibuja el carril de su embestida y lo atraviesa una sola vez. |
+| Manto nacarado | Defensa movil ligera | Concha-válvula compacta con labio de membrana; se cierra al desplazarse y deja ver un núcleo menta débil al descargar. |
+| Mímica | Señuelo defensivo | Concha baja con una falsa señal sensora que cambia de lado; la abertura coral revela el engaño antes del disparo. |
+| Válvula branquial | Regulador de presión | Dos respiraderos cortos rodean una membrana central; la compresión anuncia la descarga. |
+| Lente vigía | Sensor de puntería | Iris pequeño y alargado sobre un soporte corto; apunta al lugar previsto, no persigue sin aviso. |
+| Ooteca | Reserva de crías | Un saco único protegido por cuatro costillas desiguales; la rendija permite leer la puesta antes de abrirse. |
+| Reciclador | Recuperación de biomasa y chatarra | Mandíbula corta de cobre y pliegues que atraen restos hacia el cuerpo; no tiene pico ni pinzas de cangrejo. |
 
 Las trece firmas actuales cubren enjambre, tiro marcado, reparación, embestida, blindaje, ataques radiales, corte de carril, señuelo, presión, puntería, puesta de crías y reciclaje. Sus señales se distinguen por la forma y el movimiento además del color.
 
@@ -69,15 +75,55 @@ Para eliminar el aspecto de “interfaz generada”, limita cada pantalla a una 
 | Nodo | Función sugerida en KRAKEN | Identidad de diseño | Tecnología recuperada |
 | --- | --- | --- | --- |
 | VIGÍA | Sensor de acceso | Ojo/membrana; pocos ataques, muy legibles. | Puntería: convierte el primer triunfo en precisión. |
-| COLMENA | Reproducción de defensas | Panales que se abren y sueltan unidades. | Dron: conserva la idea de enjambre aliado. |
-| TALADRO | Excavación y mantenimiento del casco | Broca vertical y haces de perforación telegráficos. | Láser orbital. |
-| ESPIRAL | Distribución de energía | Brazos curvos que dibujan patrones giratorios. | Cadena voltaica. |
-| CARROÑERO | Reciclaje de naves y biomasa | Pinzas, anillos tractores y piezas recuperadas. | Imán. |
-| GÉMINIS | Redundancia de control | Dos núcleos enlazados; la zona central deja de ser segura. | Espejo. |
+| COLMENA | Reproducción de defensas | Cuna de un solo embrión bajo seis placas desiguales; la abertura deja una salida legible. | Dron: conserva la idea de enjambre aliado. |
+| TALADRO | Excavación y mantenimiento del casco | Punta mineral larga, tres aletas de tejido y anillos de cobre; se comprime antes de perforar. | Láser orbital. |
+| ESPIRAL | Distribución de energía | Membrana curva enrollada alrededor de un vacío abierto; el canal libre mantiene legible el patrón. | Cadena voltaica. |
+| CARROÑERO | Reciclaje de naves y biomasa | Bolsa de alimentación con cinco placas recuperadas distintas, suturas y collar asimétrico. | Imán. |
+| GÉMINIS | Redundancia de control | Dos válvulas desiguales unidas por un puente vivo; alternan sus pulsos. | Espejo. |
 | FORJA | Reparación y fabricación | Placas calientes, yunque y segmentos que se desprenden. | Sobrecarga. |
-| CANCERBERO | Intercepción de fugas | Silueta canina, ojos dobles y misiles de seguimiento. | Misiles. |
+| CANCERBERO | Intercepción de fugas | Órgano tripartito de intercepción: tres puntos de vigilancia rodean un centro blindado. | Misiles. |
 | ORÁCULO | Predicción y selección de amenazas | Iris con anillos de cálculo; patrones que anticipan posición. | Cámara lenta. |
 | KRAKEN · LEVIATÁN | Defensa terminal de la quinta cámara | Cefalópodo colosal con manto blindado y tentáculos; transforma el campo en tres fases. | Singularidad. |
+
+## Identidad de la flota jugable
+
+Las seis naves son vehículos de la incursión del jugador. No son órganos de KRAKEN ni naves creadas por ECO: ECO es la reimpresión incompleta del piloto. Comparten acabados de metal recuperado y contorno índigo, pero su forma y color distinguen la procedencia y el papel de cada casco. Los colores son apagados y se limitan a la paleta del juego; no usan neón ni colores decorativos sin función.
+
+| Nave | Vínculo con el lore y función | Silueta y color propios |
+| --- | --- | --- |
+| VEGA | Insignia equilibrada del Protocolo Navecitas. Su casco abierto convierte el roce con las defensas en puntos. | Bifurcación abierta y alas anchas; gris acero `#78869a` y carbón `#394355`, con una señal menta pequeña. |
+| TITAN | Fortaleza recuperada de la Colmena; lenta y resistente, con una respuesta de onda al recibir daño. | Quilla gruesa y hombros de blindaje; cobre cálido `#d19a62`, marrón profundo `#62432e` y placas hueso. |
+| ESPECTRO | Tecnología de sigilo del Nodo Espiral; rápida, frágil y capaz de corregir su tiro al concentrarse. | Daga estrecha con aletas cortas hacia atrás; plata apagada `#beb5ba` y gris ciruela `#6e626c`, casi sin brillo. |
+| AURORA | Nave de soporte enlazada a Colmena y Géminis; su dron permanente y sus mejoras prolongadas sostienen la incursión. | Casco nodriza con dos bahías laterales y un dron compañero; menta `#78d8c2` y ciruela grisácea `#62556b`. |
+| QUASAR | Artillería ensamblada con restos de Cancerbero; lenta, pesada y de alto daño. | Cañón frontal integrado en un casco corto y macizo; cobre óxido `#ad7150`, umber `#684938` y cámara coral. |
+| NOVA | Prototipo de asalto del Nodo Oráculo; frágil, con misiles que corrigen su trayectoria. | Proa partida y dos alojamientos compactos; hueso `#e8e2d2`, gris crepuscular `#6a606c` y señales coral contenidas. |
+
+El sprite de cada nave debe conservar su rasgo reconocible al reducirse al tamaño de juego. Las llamas, drones, misiles y trazas se dibujan como efectos separados cuando corresponda; no se añaden a la silueta si no expresan una función real.
+
+## Guardianes de umbral
+
+Los guardianes son defensas auxiliares antes de ciertos Nodos, no nuevos Nodos ni una segunda lista de jefes. Cada forma traduce la tarea y la memoria descritas en el Códice:
+
+| Guardián | Función narrativa | Identidad visual |
+| --- | --- | --- |
+| ALVEOLO | Protege una sola cría antes de COLMENA. | Semilla ovalada dentro de cuatro costillas finas; una abertura anuncia la salida segura. |
+| REVERSO | Conserva la curvatura de la cámara y anticipa a ESPIRAL. | Membrana-río doblada sobre sí misma, con un corredor abierto y marcas de cobre. |
+| SINCRO | Ensaya el pulso doble de GÉMINIS. | Una válvula de dos labios desiguales que se abre por turnos alrededor de una ranura. |
+| BASTIÓN | Desplaza una compuerta para contener intrusos antes de CANCERBERO. | Placa móvil con dos guías y una muesca segura siempre visible. |
+| PRESAGIO | Lente anterior a ORÁCULO; fija un punto y dispara hacia ese recuerdo. | Lente estrecha en forma de lágrima, tres costillas y una señal corta hacia el punto previsto. |
+| CÁMARA VESTIGIAL | Archivo que respira y conserva patrones de órganos perdidos. | Bolsa de memoria con dos ventanas; solo una se enciende antes de reproducir su patrón. |
+
+## Contrato de hojas de sprites
+
+- Los diez jefes usan hojas 4x4: latido, aviso/descarga, daño progresivo y colapso. Su organismo debe corresponder a la función del Nodo; el Nodo 10 es KRAKEN - LEVIATÁN, defensa terminal de la quinta cámara, no el corazón del sistema.
+- Los seis guardianes usan hojas 4x4: latido, aviso, descarga y colapso/daño. Se muestran como guardianes opcionales entre Nodos, sin alterar el total de diez.
+- Los enemigos regulares conservan sus grupos del atlas: cuatro comunes en `common`, cuatro resistentes en `resistant` y cinco especiales en `special`. Cada fila identifica un tipo; las columnas son reposo, movimiento, ataque e impacto. El dibujo anuncia la conducta y deja los proyectiles al sistema de combate.
+- Las naves usan una hoja 3x2 de seis sprites estáticos, en el orden VEGA, TITAN, ESPECTRO, AURORA, QUASAR y NOVA. Sus colores personales derivan de la flota, las mejoras y el Nodo de origen descritos arriba.
+- Los PNG se guardan localmente y se incrustan en el HTML autónomo. No se añaden red, servicios externos ni dependencias.
+
+## Estado de esta dirección
+
+Los diez atlas de jefes, seis atlas de guardianes y tres atlas de enemigos están integrados en la versión modular y en `Eco_Protocolo_Kraken.html`. La hoja de naves con identidades de color y silueta está en revisión en `assets/sprites/proposals/ships-enemies-v1/ships-3x2-v2.png`; no se activa hasta recibir visto bueno.
 
 ## Sugerencias para las fases
 
