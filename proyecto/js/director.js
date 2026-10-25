@@ -23,6 +23,14 @@
   function startRun(options) {
     const opts = options || {};
     const save = NK.save;
+    try {
+      const params = new URLSearchParams(location.search || '');
+      const urlSeed = params.get('seed');
+      if (urlSeed) NK.rng.setSeed(urlSeed);
+      if (params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
+      if (params.get('difficulty') && NK.DIFFICULTIES[params.get('difficulty')]) save.data.settings.difficulty = params.get('difficulty');
+      if (params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
+    } catch (e) { /* sin location */ }
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
@@ -33,8 +41,13 @@
     state.ship = Object.assign({}, NK.SHIPS[shipKey], { color: paint.color, color2: paint.color2 });
     state.difficulty = diffKey;
     state.diff = NK.DIFFICULTIES[diffKey];
+    state.countermeasures = NK.save.consumeCountermeasures(diffKey);
+    if (state.countermeasures && (state.countermeasures.bait || state.countermeasures.blindNode)) {
+      if (NK.ui) NK.ui.showToast('ECO PREPARO SENUELO / RUIDO', 'memory');
+    }
     state.cycle = Math.max(1, Math.min(NK.MAX_CYCLE, opts.cycle || 1));
     state.mode = 'playing';
+    state.autoFireTimer = 0;
     state.score = 0;
     state.scoreColorIndex = 0;
     state.scoreChainKills = 0;
@@ -55,6 +68,7 @@
     state.minibossesDone = [];
     state.pendingRoute = null;
     state.activeRoute = null;
+    state.anatomy = null;
     state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
     state.sealed = ((options && options.sealMode) || save.data.settings.sealMode || 'off') === 'sellado';
     state.sealBroken = false;
@@ -99,6 +113,7 @@
     state.lastDamageDetail = null;
     state.dodgeHabit = 0;
     state.dodgeHabitRun = 0;
+    state.focusTime = 0;
     state.reopenedNodes = [];
     state.beams = [];
     state.shockwaves = [];
@@ -205,7 +220,7 @@
     const rewardColor = SCORE_NEON[state.scoreColorIndex % SCORE_NEON.length];
     state.scoreColorIndex = (state.scoreColorIndex + 1) % SCORE_NEON.length;
     addScore(enemy.score, enemy.x, enemy.y - 6, rewardColor);
-    if (Math.random() < NK.SCRAP_PER_KILL_CHANCE) addScrapRun(enemy.elite ? 2 : 1);
+    if (NK.rng.random() < NK.SCRAP_PER_KILL_CHANCE) addScrapRun(enemy.elite ? 2 : 1);
     if (!state.bossActive && state.nodeIndex < NK.BOSSES.length) {
       state.threat += enemy.threat * state.diff.threatMult;
       if (NK.ui) NK.ui.updateThreat();
@@ -461,6 +476,8 @@
     state.boss = null;
     state.nodeIndex = def.id;
     if (state.activeRoute && state.activeRoute.targetNode <= def.id) state.activeRoute = null;
+    for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
+    state.anatomy = null;
     if (NK.ui) {
       NK.ui.hideBossIntro();
       NK.ui.hideBossBar();
@@ -564,7 +581,7 @@
         nodeId: 2, nextNode: 3, title: 'Bifurcacion de cultivo',
         intro: 'La Quinta Camara se divide bajo la antigua red de terraformacion. ECO detecta dos trazas posibles.',
         safe: { key: 'maintenance', name: 'Conducto de mantenimiento', room: 'PARED INTERNA - BAJA ACTIVIDAD', detail: 'La pared interna conserva placas de KRAKEN. Menos cuerpos interceptaran el corredor.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, rafaga' },
-        risk: { key: 'incubator', name: 'Nervio incubador', room: 'CAMARA DE ECLOSION - ACTIVIDAD ALTA', detail: 'El nervio esta lleno de larvas impresas. ECO puede extraer energia del enjambre.', reward: '~19% mas oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
+        risk: { key: 'incubator', name: 'Nervio incubador', room: 'CAMARA DE ECLOSION - ACTIVIDAD ALTA', detail: 'El nervio esta lleno de larvas impresas. ECO puede extraer energia del enjambre. Saco de huevos: destruirlo deja 80 de chatarra; ignorarlo eclosiona un add.', reward: '~19% mas oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
       },
       5: {
         nodeId: 5, nextNode: 6, title: 'Cruce del anillo magnetico',
@@ -580,6 +597,47 @@
       },
     };
     return gates[nodeId] || null;
+  }
+
+  function spawnRouteAnatomy(key) {
+    const cfg = NK.ROUTE_ANATOMY && NK.ROUTE_ANATOMY[key];
+    if (!cfg) return null;
+    // La camara solo encuadra una parte del mundo. El saco debe nacer dentro
+    // de la vista actual, no pegado al borde izquierdo del mapa.
+    const viewW = state.viewW || (state.W / (NK.WORLD_SCALE || 1.5));
+    const viewLeft = Number.isFinite(state.camX) ? state.camX : 0;
+    const x = U.clamp(viewLeft + viewW * cfg.xFactor, 60, state.W - 60);
+    const y = U.clamp(state.H * cfg.yFactor, 70, state.H * 0.62);
+    const sac = NK.entities.spawnEnemy('ootheca', { x: x, y: y });
+    if (!sac) return null;
+    sac.hp = cfg.hp;
+    sac.maxHp = cfg.hp;
+    sac.r = cfg.radius;
+    sac.targetY = y;
+    sac.y = y;
+    sac.vy = 0;
+    sac.linger = 0;
+    sac.fire = cfg.timer;
+    sac.maxFire = cfg.timer;
+    sac.routeSac = true;
+    sac.routeKey = cfg.key;
+    sac.noContact = true;
+    sac.rewardScrap = cfg.rewardScrap;
+    sac.resolved = false;
+    state.anatomy = {
+      key: cfg.key,
+      resolved: false,
+      x: x,
+      y: y,
+      timer: cfg.timer,
+      maxTimer: cfg.timer,
+      enemyUid: sac.uid,
+    };
+    if (NK.ui) {
+      NK.ui.showBanner('RUTA DE INCUBACION - SACO DE HUEVOS EN LA ARENA');
+      NK.ui.showToast('SACO DE HUEVOS EN LA ARENA', 'memory');
+    }
+    return sac;
   }
 
   function chooseRoute(key) {
@@ -601,6 +659,9 @@
     else NK.entities.applyPowerup('rapid');
     state.pendingRoute = null;
     state.mode = 'playing';
+    if (pick.key === 'incubator' && NK.ROUTE_ANATOMY && NK.ROUTE_ANATOMY.incubator) {
+      spawnRouteAnatomy('incubator');
+    }
     if (NK.ui) {
       NK.ui.setOverlay(null);
       NK.ui.showHUD(true);
@@ -646,6 +707,8 @@
     announceScorePaints();
     NK.save.data.stats.victories += 1;
     NK.save.persist();
+     if (NK.save && NK.save.updateDailyRecord) NK.save.updateDailyRecord(state.lastRun);
+
 
     if (NK.ui) {
       NK.ui.showHUD(false);
@@ -654,16 +717,22 @@
       NK.ui.showWin(state.lastRun);
     }
     A.sfxVictory();
+     if (NK.audio && NK.audio.music) NK.audio.music.focusLock = false;
+     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('final-' + endingKey);
   }
 
   function playerDied() {
     if (state.mode !== 'playing') return;
+    state.focusToggleLatch = false;
+    if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     // La concentracion se suelta con el piloto: la musica vuelve al abismo.
     state.focus = false;
     state.focusTouch = false;
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
+    for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
+    state.anatomy = null;
     saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
@@ -676,6 +745,9 @@
         x: state.player ? state.player.x : state.W / 2,
         y: state.player ? state.player.y : state.H / 2,
         cycle: state.cycle,
+        habit: state.dodgeHabit || 0,
+        habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+        focusTime: state.focusTime || 0,
       });
     }
     state.lastRun = {
@@ -767,14 +839,16 @@
     const base = Math.max(0.35, 0.70 - state.nodeIndex * 0.035) * state.diff.spawn * routePressure;
     state.spawnTimer = base * U.rand(0.72, 1.18) / (1 + (state.cycle - 1) * 0.08);
     NK.entities.spawnRandomEnemy();
-    if (state.nodeIndex >= 4 && Math.random() < 0.25) NK.entities.spawnRandomEnemy();
-    if (state.nodeIndex >= 7 && Math.random() < 0.16) NK.entities.spawnRandomEnemy();
+    if (state.nodeIndex >= 4 && NK.rng.random() < 0.25) NK.entities.spawnRandomEnemy();
+    if (state.nodeIndex >= 7 && NK.rng.random() < 0.16) NK.entities.spawnRandomEnemy();
   }
 
   function update(dt) {
     if (state.mode !== 'playing') return;
+    if (NK.audio && typeof NK.audio.updateSilence === 'function') NK.audio.updateSilence(dt);
 
     state.elapsed += dt;
+    if (state.focus) state.focusTime += dt;
     if ((state.scoreChainTimer || 0) > 0) {
       state.scoreChainTimer = Math.max(0, state.scoreChainTimer - dt);
       if (state.scoreChainTimer === 0) breakScoreChain();
@@ -784,6 +858,7 @@
 
     NK.entities.updateBuffs(dt);
     NK.entities.updatePlayer(dt);
+     if (state.player && NK.audio && NK.audio.musicShipLow) { const ratio = state.player.maxHp ? state.player.hp / state.player.maxHp : 1; NK.audio.musicShipLow(ratio < 0.35); }
     NK.entities.updatePowerups(dt);
     NK.entities.updateEnemies(dt);
     if (state.minibossPending && !state.enemies.length) startMiniBoss(state.minibossPending);
@@ -826,8 +901,10 @@
     if (wasActive && NK.ui && NK.ui.updateScoreChain) NK.ui.updateScoreChain(0, 1, 0);
   }
 
+  function resetRun() { state.countermeasures = { bait: false, blindNode: null }; state.focusTime = 0; }
   NK.director = {
     startRun,
+    resetRun,
     update,
     addScore,
     breakScoreChain,
@@ -837,11 +914,13 @@
     onMiniBossDefeated,
     playerDied,
     rescueRun,
+    endRunVictory,
     descend,
     thresholdFor,
     checkThreshold,
     startBoss,
     chooseRoute,
+    spawnRouteAnatomy,
     tryReopenAfterDeath,
     currentNodeKey,
     startRecital,

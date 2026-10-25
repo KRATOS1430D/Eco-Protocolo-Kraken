@@ -7,7 +7,7 @@
 
   /* ---------------- utilidades ---------------- */
   NK.utils = {
-    rand(a, b) { return a + Math.random() * (b - a); },
+    rand(a, b) { return a + NK.rng.random() * (b - a); },
     clamp(v, a, b) { return v < a ? a : v > b ? b : v; },
     lerp(a, b, t) { return a + (b - a) * t; },
     dist2(x1, y1, x2, y2) {
@@ -18,7 +18,7 @@
     pick(entries) {
       let total = 0;
       for (const entry of entries) total += entry[1];
-      let roll = Math.random() * total;
+      let roll = NK.rng.random() * total;
       for (const entry of entries) {
         roll -= entry[1];
         if (roll <= 0) return entry[0];
@@ -35,7 +35,7 @@
       return String(n).padStart(2, '0');
     },
     chance(p) {
-      return Math.random() < p;
+      return NK.rng.random() < p;
     },
     now() {
       return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -50,13 +50,71 @@
   const LEGACY_OLD_RECORD = 'navecitas.record.v1';
   const LEGACY_SHIP = 'navecitas.ship.v1';
 
+  function isNodeKey(key) {
+    return typeof key === 'string' && /^nodo-\d+$/.test(key)
+      && Array.isArray(NK.BOSSES) && NK.BOSSES.some((boss) => 'nodo-' + boss.id === key);
+  }
+
+  const GENOME_LIMIT = 12;
+  const GENOME_VECTOR_SIZE = 12;
+  const GENOME_POWER_KEYS = [
+    'rapid', 'triple', 'prism', 'pierce', 'aim', 'drone', 'laser', 'chain',
+    'magnet', 'mirror', 'overdrive', 'homing', 'slow', 'echo', 'mycelium',
+    'knot', 'mucus', 'decoy', 'branchia', 'thread', 'nacre', 'sentry', 'brood',
+    'oracleStep', 'synapse',
+  ];
+
+  function genomeByte(value) {
+    return Math.max(0, Math.min(255, Math.round(Number(value) || 0)));
+  }
+
+  function genomeHash(value) {
+    const text = String(value || '');
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0) % 255 + 1;
+  }
+
+  function sanitizeGenomeArchive(value) {
+    const empty = { runs: [], active: null, summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } };
+    if (!value || typeof value !== 'object') return empty;
+    const runs = Array.isArray(value.runs) ? value.runs.slice(-GENOME_LIMIT).filter((run) =>
+      run && Array.isArray(run.vector) && run.vector.length === GENOME_VECTOR_SIZE
+      && run.vector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255)
+    ).map((run) => ({
+      vector: run.vector.map(genomeByte),
+      victory: !!run.victory,
+      cause: typeof run.cause === 'string' ? run.cause.slice(0, 40) : 'desconocida',
+    })) : [];
+    const old = value.summary && typeof value.summary === 'object' ? value.summary : {};
+    const activeVector = value.active && Array.isArray(value.active.vector) ? value.active.vector : null;
+    return {
+      runs,
+      active: activeVector && activeVector.length === GENOME_VECTOR_SIZE
+        && activeVector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255)
+        ? { vector: activeVector.map(genomeByte), imported: !!value.active.imported } : null,
+      summary: {
+        total: Math.max(runs.length, Math.floor(Number(old.total) || 0)),
+        victories: Math.max(0, Math.floor(Number(old.victories) || 0)),
+        zones: Array.from({ length: 9 }, (_, i) => Math.max(0, Math.floor(Number(old.zones && old.zones[i]) || 0))),
+        causes: old.causes && typeof old.causes === 'object' ? Object.fromEntries(
+          Object.entries(old.causes).filter(([key, count]) => typeof key === 'string' && Number.isFinite(count))
+            .slice(0, 32).map(([key, count]) => [key.slice(0, 40), Math.max(0, Math.floor(count))])
+        ) : {},
+      },
+    };
+  }
+
   function defaultSave() {
     const records = {};
     for (const key of NK.DIFF_ORDER) {
       records[key] = { bestScore: 0, bestNode: 0, bestCycle: 1 };
     }
     return {
-      version: 8,
+      version: 10,
       scrap: 0,
       ships: ['vega'],
       blueprints: [],
@@ -69,9 +127,11 @@
       leviathanMemories: [],
       endings: [],
       echoTrace: null,
+      genomeArchive: { runs: [], active: null, summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } },
       deaths: {},
       witnesses: {},
       witnessLog: [],
+      countermeasures: { bait: false, blindNode: null },
       loreLogs: [],
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
@@ -87,6 +147,12 @@
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
+        musicVolume: 1,
+        sfxVolume: 1,
+        reduceMotion: false,
+        highContrast: false,
+        focusToggle: false,
+        autoFire: false,
       },
       stats: {
         runs: 0,
@@ -125,6 +191,7 @@
           leviathanMemories: Array.isArray(loaded.leviathanMemories) ? [...new Set(loaded.leviathanMemories)] : [],
           endings: Array.isArray(loaded.endings) ? [...new Set(loaded.endings)] : [],
           echoTrace: loaded.echoTrace && Array.isArray(loaded.echoTrace.frames) ? loaded.echoTrace : null,
+          genomeArchive: sanitizeGenomeArchive(loaded.genomeArchive),
           deaths: loaded.deaths && typeof loaded.deaths === 'object' ? { ...loaded.deaths } : {},
           witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
           witnessLog: Array.isArray(loaded.witnessLog) ? loaded.witnessLog.slice(-12) : [],
@@ -189,7 +256,9 @@
         this.data.echoTrace.frames = this.data.echoTrace.frames.filter((frame) => Array.isArray(frame) && frame.length >= 4 && frame.every(Number.isFinite)).slice(-240);
         if (this.data.echoTrace.frames.length < 4) this.data.echoTrace = null;
       }
-      this.data.version = 8;
+      const __cm = this.data.countermeasures && typeof this.data.countermeasures === 'object' ? this.data.countermeasures : {};
+      this.data.countermeasures = { bait: !!__cm.bait, blindNode: isNodeKey(__cm.blindNode) ? __cm.blindNode : null };
+      this.data.version = 10;
       for (const key of Object.keys(base.upgrades)) this.data.upgrades[key] = NK.utils.clamp(Math.floor(Number(this.data.upgrades[key]) || 0), 0, NK.SCRAP_UPGRADES[key].costs.length);
       for (const key of Object.keys(base.kits)) this.data.kits[key] = Math.max(0, Math.floor(Number(this.data.kits[key]) || 0));
       this.data.loreLogs = this.data.loreLogs.filter((key) => NK.ECO_LOGS.some((log) => log.key === key));
@@ -201,6 +270,14 @@
       if (!NK.SCRAP_PAINTS[this.data.settings.paint] || !this.data.paints.includes(this.data.settings.paint)) this.data.settings.paint = 'standard';
       if (this.data.settings.kit !== 'none' && !NK.SCRAP_KITS[this.data.settings.kit]) this.data.settings.kit = 'none';
       this.data.settings.volume = NK.utils.clamp(Number(this.data.settings.volume) || 0, 0, 1);
+      if (typeof this.data.settings.musicVolume !== 'number') this.data.settings.musicVolume = 1;
+      if (typeof this.data.settings.sfxVolume !== 'number') this.data.settings.sfxVolume = 1;
+      this.data.settings.musicVolume = NK.utils.clamp(Number(this.data.settings.musicVolume) || 0, 0, 1);
+      this.data.settings.sfxVolume = NK.utils.clamp(Number(this.data.settings.sfxVolume) || 0, 0, 1);
+      if (typeof this.data.settings.reduceMotion !== 'boolean') this.data.settings.reduceMotion = false;
+      if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
+      if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
+      if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
       this.persist();
       return this.data;
     },
@@ -244,7 +321,23 @@
         this.data.records[diffKey] = { bestScore: 0, bestNode: 0, bestCycle: 1 };
       }
       return this.data.records[diffKey];
-    },
+     },
+     dailyKey() {
+       const d = new Date();
+       return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+     },
+     updateDailyRecord(run) {
+       if (!run) return false;
+       if (!this.data.daily || typeof this.data.daily !== 'object') this.data.daily = {};
+       const key = this.dailyKey();
+       const current = this.data.daily[key] || null;
+       if (!current || (Number(run.score) || 0) > (Number(current.score) || 0)) {
+         this.data.daily[key] = { date: key, score: Math.floor(Number(run.score) || 0), node: Number(run.node) || 0, cycle: Number(run.cycle) || 1, ship: String(run.ship || ''), difficulty: String(run.difficulty || ''), victory: !!run.victory };
+         this.persist();
+         return true;
+       }
+       return false;
+     },
 
     /* KRAKEN RELEE: la camara conserva como moriste en cada Nodo. */
     registerDeath(nodeKey, data) {
@@ -256,6 +349,9 @@
         y: Math.round(Number(data.y) || 0),
         cycle: Math.max(1, Math.floor(Number(data.cycle) || 1)),
         count: (Number(previous.count) || 0) + 1,
+        habit: Number(data.habit) || 0,
+        habitRun: Math.round((Number(data.habitRun) || 0) * 10) / 10,
+        focusTime: Math.max(0, Number(data.focusTime) || 0),
       };
       this.persist();
     },
@@ -263,6 +359,104 @@
     deathRecord(nodeKey) {
       const record = this.data.deaths[nodeKey];
       return record && typeof record === 'object' ? record : null;
+    },
+
+    readingProfile(nodeKey) {
+      if (typeof nodeKey !== 'string' || !/^nodo-\d+$/.test(nodeKey)) return null;
+      const bossId = Number(nodeKey.replace('nodo-', '')) || 0;
+      const death = this.deathRecord(nodeKey);
+      const witness = this.witnessRecord(nodeKey);
+      const forensicList = Array.isArray(this.data.witnessLog) ? this.data.witnessLog : [];
+      const forensic = forensicList.filter((entry) => Number(entry.node) === bossId - 1).slice(-1)[0] || null;
+      let habit = 0;
+      let habitRun = 0;
+      if (death && Object.prototype.hasOwnProperty.call(death, 'habit')) {
+        habit = Number(death.habit) || 0;
+        habitRun = Math.round((Number(death.habitRun) || 0) * 10) / 10;
+      } else if (forensic) {
+        habit = Number(forensic.habit) || 0;
+        habitRun = Math.round((Number(forensic.habitRun) || 0) * 10) / 10;
+      }
+      const focusTime = death ? Math.max(0, Number(death.focusTime) || 0) : 0;
+      const attack = death ? String(death.attack || 'contacto') : null;
+      return {
+        nodeKey,
+        bossId,
+        death: death || null,
+        witness: witness || null,
+        forensic: forensic || null,
+        attack,
+        habit,
+        habitRun,
+        focusTime,
+        witnessUnlocked: !!witness,
+      };
+    },
+
+    canUseCountermeasures() {
+      const diff = this.data && this.data.settings && this.data.settings.difficulty;
+      if (diff === 'cero') return false;
+      try {
+        const active = typeof NK !== 'undefined' && NK.state && (NK.state.mode === 'playing' || NK.state.mode === 'paused');
+        if (active && NK.state.diff && NK.state.diff.key === 'cero') return false;
+      } catch (e) {}
+      return true;
+    },
+
+    purgeDeathRecord(nodeKey) {
+      if (!isNodeKey(nodeKey) || !this.data.deaths || !this.data.deaths[nodeKey]) return false;
+      delete this.data.deaths[nodeKey];
+      this.persist();
+      return true;
+    },
+
+    buyCountermeasure(key, nodeKey) {
+      if (!this.canUseCountermeasures()) return false;
+      const cm = NK.COUNTERMEASURES || {};
+      if (key === 'purge') {
+        if (!isNodeKey(nodeKey) || !this.data.deaths || !this.data.deaths[nodeKey]) return false;
+        const cost = cm.purge ? cm.purge.cost : 100;
+        if (this.data.scrap < cost) return false;
+        this.data.scrap -= cost;
+        delete this.data.deaths[nodeKey];
+        this.persist();
+        return true;
+      }
+      if (key === 'bait') {
+        if (this.data.countermeasures && this.data.countermeasures.bait) return false;
+        const cost = cm.bait ? cm.bait.cost : 150;
+        if (this.data.scrap < cost) return false;
+        this.data.scrap -= cost;
+        if (!this.data.countermeasures) this.data.countermeasures = { bait: false, blindNode: null };
+        this.data.countermeasures.bait = true;
+        this.persist();
+        return true;
+      }
+      if (key === 'blind') {
+        if (!isNodeKey(nodeKey)) return false;
+        if (this.data.countermeasures && this.data.countermeasures.blindNode) return false;
+        const cost = cm.blind ? cm.blind.cost : 80;
+        if (this.data.scrap < cost) return false;
+        this.data.scrap -= cost;
+        if (!this.data.countermeasures) this.data.countermeasures = { bait: false, blindNode: null };
+        this.data.countermeasures.blindNode = nodeKey;
+        this.persist();
+        return true;
+      }
+      return false;
+    },
+
+    consumeCountermeasures(diffKey) {
+      const empty = { bait: false, blindNode: null };
+      if (diffKey === 'cero') return empty;
+      const cm = this.data.countermeasures && typeof this.data.countermeasures === 'object' ? this.data.countermeasures : { bait: false, blindNode: null };
+      const copy = { bait: !!cm.bait, blindNode: isNodeKey(cm.blindNode) ? cm.blindNode : null };
+      if (this.data.countermeasures) {
+        this.data.countermeasures.bait = false;
+        this.data.countermeasures.blindNode = null;
+      }
+      this.persist();
+      return copy;
     },
 
     /* Muestra testigo: el registro forense de un Nodo, abierto al vencerlo en Cero. */
@@ -292,6 +486,7 @@
         node: Math.max(0, Math.floor(Number(entry.node) || 0)),
         cycle: Math.max(1, Math.floor(Number(entry.cycle) || 1)),
         habit: Number(entry.habit) || 0,
+        habitRun: Math.round((Number(entry.habitRun) || 0) * 10) / 10,
         frames: Array.isArray(entry.frames) ? entry.frames.slice(-60) : [],
       });
       this.data.witnessLog = log.slice(-12);
@@ -654,6 +849,39 @@
       bell: ['A4', 'E5'], bellEvery: 8,
       echo: [4, .02],
     },
+    'final-repair': {
+      bpm: 72,
+      pad: ['C3', 'G3', 'E4'], padEvery: 2, padDur: 4.0, padVol: .05, padType: 'sine', padCut: 900,
+      bass: ['C2'], bassEvery: 4, bassDur: 1.2, bassVol: .07, bassCut: 220,
+      motif: ['G4', 'E4', 'C4', 'E4'], motifEvery: 4, motifDur: .6, motifVol: .05, motifType: 'sine', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 1, 0],
+      bell: ['C5', 'G4'], bellEvery: 8,
+      riser: .6,
+    },
+    'final-breach': {
+      bpm: 96,
+      pad: ['E2', 'B2', 'D3'], padEvery: 1, padDur: 2.2, padVol: .045, padType: 'sawtooth', padCut: 600,
+      bass: ['E2', 'E2', 'B1', 'E2'], bassEvery: 2, bassDur: .3, bassVol: .09, bassCut: 260,
+      motif: ['E5', 'D5', 'B4', 'A4'], motifEvery: 2, motifDur: .22, motifVol: .04, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 0, 1, 1],
+      hit: true, hitEvery: 4, hitVol: .05, hitCut: 1800,
+      riser: .7,
+    },
+    'final-echo': {
+      bpm: 60,
+      pad: ['A2', 'E3'], padEvery: 2, padDur: 4.5, padVol: .05, padType: 'sine', padCut: 700,
+      bass: ['A1'], bassEvery: 8, bassDur: 1.8, bassVol: .075, bassCut: 180,
+      motif: ['E4', 'A4', 'E5', 'A4'], motifEvery: 4, motifDur: .7, motifVol: .045, motifType: 'sine', stepShift: 1, phraseShift: 1, motifRest: [1, 0, 1, 0],
+      echo: [4, .018],
+      bell: ['A4', 'E5'], bellEvery: 12,
+      riser: .5,
+    },
+    'final-discharge': {
+      bpm: 120,
+      pad: ['C2', 'G2'], padEvery: 1, padDur: 1.4, padVol: .05, padType: 'sawtooth', padCut: 500,
+      bass: ['C2', 'C2', 'G2', 'C2'], bassEvery: 1, bassDur: .22, bassVol: .1, bassCut: 300,
+      motif: ['C5', 'G5', 'C6', 'G5'], motifEvery: 1, motifDur: .12, motifVol: .04, motifType: 'square', stepShift: 1, phraseShift: 2, motifRest: [1, 1, 0, 1],
+      hit: true, hitEvery: 2, hitVol: .07, hitCut: 2000,
+      riser: .9,
+    },
   };
 
   NK.audio = {
@@ -661,6 +889,8 @@
     master: null,
     noiseBuffer: null,
     muted: false,
+    musicGain: null,
+    sfxGain: null,
 
     get volume() {
       return NK.save.data.settings.volume;
@@ -674,6 +904,12 @@
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : this.volume;
         this.master.connect(this.ctx.destination);
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = (NK.save && NK.save.data && NK.save.data.settings && typeof NK.save.data.settings.musicVolume === 'number') ? NK.save.data.settings.musicVolume : 1;
+        this.musicGain.connect(this.master);
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = (NK.save && NK.save.data && NK.save.data.settings && typeof NK.save.data.settings.sfxVolume === 'number') ? NK.save.data.settings.sfxVolume : 1;
+        this.sfxGain.connect(this.master);
 
         const len = Math.floor(this.ctx.sampleRate * 1.2);
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -689,6 +925,14 @@
 
     applyGain() {
       if (this.master) this.master.gain.value = this.muted ? 0 : this.volume;
+      const mv = (NK.save && NK.save.data && NK.save.data.settings && typeof NK.save.data.settings.musicVolume === 'number') ? NK.save.data.settings.musicVolume : 1;
+      const sv = (NK.save && NK.save.data && NK.save.data.settings && typeof NK.save.data.settings.sfxVolume === 'number') ? NK.save.data.settings.sfxVolume : 1;
+      if (this.musicGain) {
+        this.musicGain.gain.value = this.muted ? 0 : mv;
+      }
+      if (this.sfxGain) {
+        this.sfxGain.gain.value = this.muted ? 0 : sv;
+      }
     },
 
     setVolume(value, persist) {
@@ -698,6 +942,20 @@
       if (persist) NK.save.persist();
       this.applyGain();
       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
+     },
+     setMusicVolume(value, persist) {
+       const v = NK.utils.clamp(Number(value) || 0, 0, 1);
+       NK.save.data.settings.musicVolume = v;
+       if (persist) NK.save.persist();
+       this.applyGain();
+       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
+     },
+     setSfxVolume(value, persist) {
+       const v = NK.utils.clamp(Number(value) || 0, 0, 1);
+       NK.save.data.settings.sfxVolume = v;
+       if (persist) NK.save.persist();
+       this.applyGain();
+       if (NK.ui && NK.ui.syncVolume) NK.ui.syncVolume();
     },
 
     // El sonido se apaga cuando la pesta?a deja de verse o la ventana pierde
@@ -746,7 +1004,7 @@
       gain.gain.linearRampToValueAtTime(vol, t + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(gain);
-      gain.connect(this.master);
+      gain.connect(this.sfxGain || this.master);
       osc.start(t);
       osc.stop(t + dur + 0.03);
     },
@@ -765,7 +1023,7 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.master);
+      gain.connect(this.sfxGain || this.master);
       src.start(t);
       src.stop(t + Math.min(dur, this.noiseBuffer.duration) + 0.02);
     },
@@ -822,7 +1080,7 @@
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
-    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54 },
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, partBroken: false, halfHealth: false, shipLow: false, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
 
     /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
        anterior al soltar. El cambio de tema es la senal de que el modo esta
@@ -843,17 +1101,23 @@
 
     musicScene(name) {
       if (!this.music) return;
+      const wasSilence = !!this.music.silenceActive;
+      if (wasSilence) this.cancelSilence();
       // Con el FOCO activo la musica se queda en su tema. Cualquier cambio de
       // escena se guarda para cuando el piloto suelte la concentracion.
       if (this.music.focusLock && name !== 'foco') {
         if (name === 'hangar' || name === 'portada') this.music.focusLock = false;
         else { this.music.focusReturn = name; return; }
       }
+      if (wasSilence) this.music.scene = null;
       if (this.music.scene === name) return;
       const scene = MUSIC_SCENES[name];
       this.music.scene = name;
       this.music.step = 0;
       this.music.nextTime = 0;
+      this.music.partBroken = false;
+      this.music.halfHealth = false;
+      if (this.music.silenceTimer) { clearInterval(this.music.silenceTimer); this.music.silenceTimer = null; }
       if (!scene) { this.musicStop(); return; }
       this.music.targetBpm = scene.bpm;
       // El navegador solo deja sonar el audio tras un gesto: si el contexto sigue
@@ -890,7 +1154,7 @@
         this.music.filter.type = 'lowpass';
         this.music.filter.frequency.value = 520;
         this.music.filter.Q.value = 0.7;
-        this.music.filter.connect(this.master);
+        this.music.filter.connect(this.musicGain || this.master);
       }
       return this.music.filter;
     },
@@ -1009,6 +1273,83 @@
       src.start(at); src.stop(at + 0.16);
     },
 
+     musicPartBroken() {
+       if (!this.music) return;
+       this.music.partBroken = true;
+       if (this.music.filter && this.ctx) { try { this.music.filter.frequency.setTargetAtTime(360, this.ctx.currentTime, 0.4); } catch (e) { /* nada */ } }
+     },
+     musicBossHalf() {
+       if (!this.music) return;
+       this.music.halfHealth = true;
+     },
+     musicShipLow(on) {
+       if (!this.music) return;
+       this.music.shipLow = !!on;
+     },
+     cancelSilence() {
+       if (!this.music) return;
+       this.music.silenceActive = false;
+       this.music.silenceRemaining = 0;
+       this.music.silenceHeartbeat = 0;
+       if (this.music.silenceTimer) { clearInterval(this.music.silenceTimer); this.music.silenceTimer = null; }
+       if (this.music.silenceTimeout) { clearTimeout(this.music.silenceTimeout); this.music.silenceTimeout = null; }
+     },
+     musicSilence(duration) {
+       if (!this.music) return;
+       this.cancelSilence();
+       const dur = Math.max(10, Number(duration) || 12);
+       this.music.silenceActive = true;
+       this.music.silenceRemaining = dur;
+       this.music.silenceTotal = dur;
+       this.music.silenceHeartbeat = 0;
+       this.music.silenceScene = this.music.scene || 'jefe-10';
+       this.music.focusLock = false;
+       this.musicStop();
+     },
+     updateSilence(dt) {
+       if (!this.music || !this.music.silenceActive) return;
+       const step = Math.max(0, Number(dt) || 0);
+       this.music.silenceRemaining = Math.max(0, this.music.silenceRemaining - step);
+       this.music.silenceHeartbeat += step;
+       while (this.music.silenceHeartbeat >= 0.9) {
+         this.music.silenceHeartbeat -= 0.9;
+         if (!this.muted) this.tone(42, 40, 0.18, 'sine', 0.06);
+       }
+       if (this.music.silenceRemaining <= 0) {
+         this.finishSilence();
+       }
+     },
+     finishSilence() {
+       if (!this.music || !this.music.silenceActive) return;
+       this.music.silenceActive = false;
+       const restore = this.music.silenceScene || 'jefe-10';
+       this.music.silenceScene = null;
+       this.music.silenceRemaining = 0;
+       this.music.silenceHeartbeat = 0;
+       this.music.focusLock = false;
+       this.music.scene = null;
+       this.musicScene(restore);
+       if (NK.save && Array.isArray(NK.save.data.loreLogs) && !NK.save.data.loreLogs.includes('quiet')) {
+         NK.save.data.loreLogs.push('quiet');
+         NK.save.persist();
+       }
+     },
+     musicSilenceUpdate(dt) { this.updateSilence(dt); },
+
+     stopTheme() {
+       this.cancelSilence();
+       if (this.music) { this.music.scene = null; }
+       this.musicStop();
+       if (this.music && this.music.bus && this.ctx) {
+         try {
+           const at = this.ctx.currentTime;
+           this.music.bus.gain.cancelScheduledValues(at);
+           this.music.bus.gain.setValueAtTime(Math.max(0.0001, this.music.bus.gain.value), at);
+           this.music.bus.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+         } catch (e) { /* nada */ }
+       }
+     },
+     playTheme(name) { this.musicScene(name); },
     musicTick() {
       if (!this.ctx || this.muted || !this.music.scene) return;
       const scene = MUSIC_SCENES[this.music.scene];
@@ -1028,6 +1369,11 @@
       if (scene.filterClose && this.music.filter) {
         const target = Math.max(170, 520 - this.music.step * 5);
         this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
+      }
+      if (this.music.shipLow && this.music.filter) {
+        this.music.filter.frequency.setTargetAtTime(260, now, 0.4);
+      } else if (!scene.filterClose && !this.music.partBroken && this.music.filter) {
+        this.music.filter.frequency.setTargetAtTime(520, now, 0.8);
       }
       let guard = 0;
       while (this.music.nextTime < now + 0.4 && guard++ < 32) {
@@ -1061,9 +1407,17 @@
       if (scene.pulse && s % (scene.pulseEvery || 4) === 0) {
         this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.09);
       }
-      // Percusion de ruido: el filo del organo.
-      if (scene.hit && s % (scene.hitEvery || 4) === 0) {
+      // Percusion de ruido: el filo del organo. Se apaga al romper la pieza.
+      if (scene.hit && !this.music.partBroken && s % (scene.hitEvery || 4) === 0) {
         this.musicHit(at, scene.hitVol || 0.06, scene.hitCut || 1500);
+      }
+      // Contrapulso al 50% de vida del organo.
+      if (this.music.halfHealth && s % 4 === 0) {
+        this.musicPluck(musicNote('C5'), at, .08, .022, 'triangle');
+      }
+      // Latido con la nave baja.
+      if (this.music.shipLow && s % 4 === 0) {
+        this.musicPulse(musicNote('A1'), at, .12);
       }
       // Motivo: la frase que se repite. Puede rotar en cada compas y entrar
       // anticipada, un paso antes de donde el oyente la espera.
@@ -1147,6 +1501,7 @@
     powerups: [],
     activeSynergies: [],
     particles: [],
+    effects: [],
     texts: [],
     beams: [],
     bossBeams: [],
@@ -1174,6 +1529,7 @@
     graze: 0,
     focus: false,
     focusTouch: false,
+    focusToggleLatch: false,
     safeTime: 0,
     sealed: false,
     sealBroken: false,
@@ -1183,6 +1539,8 @@
     lastDamageDetail: null,
     dodgeHabit: 0,
     dodgeHabitRun: 0,
+    focusTime: 0,
+    countermeasures: { bait: false, blindNode: null },
     reopenedNodes: [],
 
     buffs: {
@@ -1230,6 +1588,9 @@
 
     keys: Object.create(null),
     touch: { active: false, x: 0, y: 0 },
+    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
+    // y tactil sin borrar una pulsacion que sigue activa.
+    gamepad: { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false },
     dodgeTap: false,
     dodgeCooldown: 0,
 
@@ -1249,15 +1610,158 @@
     echoActor: null,
   };
 
+  NK.genome = {
+    normalize(vector) {
+      const values = Array.isArray(vector) ? vector.slice(0, GENOME_VECTOR_SIZE) : [];
+      while (values.length < GENOME_VECTOR_SIZE) values.push(0);
+      return values.map(genomeByte);
+    },
+    active: null,
+    current() {
+      const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
+      if (!archive) return null;
+      const valid = (vector) => Array.isArray(vector) && vector.length === GENOME_VECTOR_SIZE
+        && vector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255);
+      if (archive.active && valid(archive.active.vector)) return archive.active.vector.slice();
+      const runs = Array.isArray(archive.runs) ? archive.runs : [];
+      for (let i = runs.length - 1; i >= 0; i--) if (runs[i] && valid(runs[i].vector)) return runs[i].vector.slice();
+      return null;
+    },
+    exportText() {
+      const vector = this.current();
+      if (!vector) return '';
+      const payload = vector.map((value) => genomeByte(value).toString(16).padStart(2, '0')).join('').toUpperCase();
+      const checksum = vector.reduce((sum, value) => sum + genomeByte(value), 0) & 255;
+      return 'ECO1-' + payload + '-' + checksum.toString(16).padStart(2, '0').toUpperCase();
+    },
+    importText(text) {
+      const match = /^ECO1-([0-9A-F]{24})-([0-9A-F]{2})$/i.exec(String(text || '').trim());
+      if (!match) return { ok: false, reason: 'formato' };
+      const vector = [];
+      for (let i = 0; i < match[1].length; i += 2) vector.push(parseInt(match[1].slice(i, i + 2), 16));
+      if (vector.length !== GENOME_VECTOR_SIZE || vector.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+        || vector[0] !== 1 || vector[1] > 8 || vector[5] > GENOME_POWER_KEYS.length
+        || parseInt(match[2], 16) !== (vector.reduce((sum, value) => sum + value, 0) & 255)) {
+        return { ok: false, reason: 'integridad' };
+      }
+      const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
+      archive.active = { vector, imported: true };
+      NK.save.data.genomeArchive = archive;
+      NK.save.persist();
+      return { ok: true, vector: vector.slice() };
+    },
+    observe() {
+      const st = NK.state;
+      if (st.mode !== 'playing' || !st.player || !st.W || !st.H) return;
+      if (!this.active || this.active.runStart !== st.runStart) {
+        this.active = {
+          runStart: st.runStart, zones: Array(9).fill(0), samples: 0,
+          edgeTotal: 0, firing: 0, focus: 0, powers: Object.create(null),
+        };
+      }
+      const run = this.active;
+      const col = Math.min(2, Math.max(0, Math.floor(st.player.x / st.W * 3)));
+      const row = Math.min(2, Math.max(0, Math.floor(st.player.y / st.H * 3)));
+      run.zones[row * 3 + col] += 1;
+      run.samples += 1;
+      const edge = Math.min(st.player.x, st.W - st.player.x, st.player.y, st.H - st.player.y);
+      run.edgeTotal += Math.max(0, Math.min(1, edge / Math.max(1, Math.min(st.W / 2, st.H / 2))));
+      if (NK.input && NK.input.isFiring && NK.input.isFiring()) run.firing += 1;
+      if (NK.input && NK.input.isFocus && NK.input.isFocus()) run.focus += 1;
+      for (const key of GENOME_POWER_KEYS) {
+        if ((st.buffs && st.buffs[key] > 0) || (st.buffRanks && st.buffRanks[key] > 0)) run.powers[key] = true;
+      }
+    },
+    finish(lastRun, captured) {
+      const st = NK.state;
+      const run = captured || this.active;
+      if (!run) return false;
+      const zones = run.zones;
+      let zone = 0;
+      for (let i = 1; i < zones.length; i++) if (zones[i] > zones[zone]) zone = i;
+      const powerKeys = Object.keys(run.powers).sort();
+      const routes = Array.isArray(st.routeHistory) ? st.routeHistory.map((entry) => entry && entry.route).filter(Boolean) : [];
+      const victory = !!(lastRun && lastRun.victory);
+      const cause = victory ? 'victoria' : String(st.lastDamageSource || 'contacto');
+      const node = Math.max(0, Number(lastRun && lastRun.node) || Number(st.nodeIndex) || 0);
+      const samples = Math.max(1, run.samples);
+      const vector = this.normalize([
+        1,
+        zone,
+        Math.round((1 - run.edgeTotal / samples) * 255),
+        Math.round(run.firing / samples * 255),
+        Math.round(run.focus / samples * 255),
+        powerKeys.length,
+        powerKeys[0] ? genomeHash(powerKeys[0]) : 0,
+        powerKeys.length > 1 ? genomeHash(powerKeys.slice(1).join('|')) : 0,
+        routes.length ? genomeHash(routes.join('|')) : 0,
+        routes.length,
+        Math.round(node / Math.max(1, NK.BOSSES.length) * 255),
+        genomeHash(cause),
+      ]);
+      if (NK.save && NK.save.data) {
+        const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
+        archive.runs.push({ vector, victory, cause, attack: (NK.bosses ? NK.bosses.readPlayer().attack : null) });
+        archive.runs = archive.runs.slice(-GENOME_LIMIT);
+        archive.active = null;
+        archive.summary.total += 1;
+        if (victory) archive.summary.victories += 1;
+        archive.summary.zones[zone] += 1;
+        archive.summary.causes[cause] = (archive.summary.causes[cause] || 0) + 1;
+        NK.save.data.genomeArchive = archive;
+        NK.save.persist();
+      }
+      if (this.active === run) this.active = null;
+      return true;
+    },
+  };
+
+  // La propiedad conserva su uso normal y archiva al cierre de la incursion.
+  // En modo normal espera la ventana de rescate antes de confirmar una derrota.
+  let lastRunValue = NK.state.lastRun;
+  let genomeFinishSerial = 0;
+  Object.defineProperty(NK.state, 'lastRun', {
+    configurable: true,
+    enumerable: true,
+    get() { return lastRunValue; },
+    set(value) {
+      lastRunValue = value;
+      genomeFinishSerial += 1;
+      const finishSerial = genomeFinishSerial;
+      if (!value || !NK.genome.active) return;
+      const run = NK.genome.active;
+      if (value.victory) {
+        NK.genome.finish(value, run);
+      } else {
+        const delay = NK.state.diff && NK.state.diff.oneLife ? 0 : 12000;
+        setTimeout(() => {
+          if (finishSerial !== genomeFinishSerial) return;
+          if (NK.state.mode === 'over' && (!NK.state.diff || NK.state.diff.oneLife || NK.state.rescueUsed)) {
+            NK.genome.finish(value, run);
+          } else if (NK.state.mode === 'over') {
+            // La ventana de rescate expiro; la muerte queda archivada.
+            NK.genome.finish(value, run);
+          }
+        }, delay);
+      }
+    },
+  });
+
   NK.input = {
     isFiring() {
-      return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active);
+      if (NK.state.mode !== 'playing') return false;
+      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire) return true;
+      return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
     },
     /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */
     isFocus() {
-      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch);
+      if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
+        return !!(NK.state.focusToggleLatch || NK.state.focusTouch);
+      }
+      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
     movement() {
+      if (NK.genome) NK.genome.observe();
       let x = 0;
       let y = 0;
       const k = NK.state.keys;
@@ -1265,6 +1769,11 @@
       if (k.ArrowRight || k.KeyD) x += 1;
       if (k.ArrowUp || k.KeyW) y -= 1;
       if (k.ArrowDown || k.KeyS) y += 1;
+      const gp = NK.state.gamepad;
+      if (gp.left) x -= 1;
+      if (gp.right) x += 1;
+      if (gp.up) y -= 1;
+      if (gp.down) y += 1;
       if (NK.state.touch.active) {
         const dx = NK.state.touch.x - NK.state.player.x;
         const dy = NK.state.touch.y - NK.state.player.y;

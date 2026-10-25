@@ -54,6 +54,25 @@
     state.particles.push({ x, y, vx: 0, vy: 0, life, max: life, size, color: '#ffffff', drag: 1, grav: 0, spriteCell });
   }
 
+  // Efectos de atlas: explosiones, escudo, EMP, estela y singularidad.
+  // Cada uno recorre las 4 columnas de su fila y se apaga al final.
+  function spawnSpriteEffect(atlas, row, x, y, size, life, rotation, layer) {
+    if (!state.effects) state.effects = [];
+    if (state.effects.length > 48) state.effects.shift();
+    state.effects.push({
+      atlas,
+      row,
+      x,
+      y,
+      size,
+      life: life || 0.4,
+      maxLife: life || 0.4,
+      age: 0,
+      rotation: rotation || 0,
+      layer: layer === 'back' ? 'back' : 'front',
+    });
+  }
+
   function burst(x, y, count, color, speed, size, life) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -154,6 +173,8 @@
         player.dodgeTime = .24;
         state.dodgeCooldown = 1.9;
         state.invuln = Math.max(state.invuln, .52);
+        // Estela de la evasiva, orientada hacia donde se lanza la nave.
+        spawnSpriteEffect('effects-energy', 2, player.x, player.y, 76, 0.28, Math.atan2(player.dodgeY, player.dodgeX), 'back');
         // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
         if (player.dodgeX < -0.25) {
           state.dodgeHabit = -1;
@@ -350,6 +371,8 @@
     for (let i = 0; i < 4; i++) {
       addParticle(player.x + U.rand(-10, 10), player.y - 16 * s, U.rand(-40, 40), U.rand(-190, -80), 0.18, 1.6, color, 0.9, 0);
     }
+    // Fogonazo corto en la boca del canon: se lee el ritmo de disparo.
+    spawnSpriteEffect('effects-explosions', 3, player.x, y - 6 * s, 38 * s, 0.14, 0, 'front');
     A.sfxShoot();
   }
 
@@ -646,6 +669,7 @@
       state.shake = 13;
       burst(player.x, player.y, 24, '#78d8c2', 300, 3, 0.6);
       burst(player.x, player.y, 8, '#ffffff', 160, 2, 0.35);
+      spawnSpriteEffect('effects-energy', 0, player.x, player.y, 96, 0.32, 0, 'back');
       A.sfxShield();
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       return;
@@ -667,6 +691,7 @@
         if (NK.director.tryReopenAfterDeath(state.lastDamageSource, state.lastDamageDetail)) return;
       }
       burst(player.x, player.y, 50, state.ship.color, 430, 3.6, 1);
+      spawnSpriteEffect('effects-explosions', 1, player.x, player.y, 180, 0.62, 0, 'front');
       if (NK.director && NK.director.playerDied) NK.director.playerDied();
     }
   }
@@ -788,7 +813,7 @@
     if (node >= 9) weights.push(['recycler', 4]);
     const type = U.pick(weights);
     const eliteChance = node >= 3 ? 0.06 + node * 0.015 : 0;
-    spawnEnemy(type, { elite: Math.random() < eliteChance });
+    spawnEnemy(type, { elite: NK.rng.random() < eliteChance });
   }
 
   function spawnMiniBoss(def) {
@@ -1097,6 +1122,33 @@
       e.t += sdt;
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
 
+      if (e.routeSac) {
+        if (e.resolved) continue;
+        e.fire = Math.max(0, e.fire - sdt);
+        if (state.anatomy && state.anatomy.enemyUid === e.uid) state.anatomy.timer = e.fire;
+        if (e.fire <= 0) {
+          e.resolved = true;
+          const cfg = (NK.ROUTE_ANATOMY && NK.ROUTE_ANATOMY[e.routeKey || 'incubator']) || {};
+          const x = e.x;
+          const y = e.y;
+          state.enemies.splice(i, 1);
+          const add = NK.entities.spawnEnemy(cfg.addType || 'tank', { x: x, y: y, elite: !!cfg.addElite });
+          if (add) {
+            add.y = y;
+            add.vy = 20;
+            add.targetY = y;
+          }
+          if (state.anatomy && state.anatomy.enemyUid === e.uid) state.anatomy.resolved = true;
+          NK.entities.burst(x, y, 18, '#c66c68', 220, 2.6, 0.6);
+          NK.entities.popText(x, y - (e.r || 26) - 8, 'EL SACO ECLOSIONO - ENJAMBRE IMPRESO', '#c66c68');
+          if (NK.ui) {
+            NK.ui.showBanner('EL SACO ECLOSIONO - ENJAMBRE IMPRESO');
+            NK.ui.showToast('ADD IMPRESO: ' + String(cfg.addType || 'tank').toUpperCase(), 'loot');
+          }
+        }
+        continue;
+      }
+
       if (e.type === 'grunt') {
         e.y += e.vy * sdt;
         e.x += Math.sin(e.t * 1.6 + e.phase) * e.wob * sdt;
@@ -1293,7 +1345,7 @@
         continue;
       }
 
-      if (state.invuln <= 0 && state.mode === 'playing') {
+      if (state.invuln <= 0 && state.mode === 'playing' && !e.noContact) {
         const rr = e.r + hitRadius() - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
           killEnemy(i, false);
@@ -1305,6 +1357,7 @@
 
   function damageEnemy(enemy, amount) {
     if (!enemy || enemy.hp <= 0) return;
+    if (enemy.routeSac && enemy.resolved) return;
     enemy.hp -= amount;
     enemy.flash = 0.09;
     if (enemy.hp <= 0) {
@@ -1316,17 +1369,27 @@
   function killEnemy(index, award) {
     const e = state.enemies[index];
     if (!e) return;
+    const wasRouteSac = !!e.routeSac;
+    if (wasRouteSac && !e.resolved) {
+      e.resolved = true;
+      if (state.anatomy && state.anatomy.enemyUid === e.uid) state.anatomy.resolved = true;
+      const reward = e.rewardScrap || ((NK.ROUTE_ANATOMY && NK.ROUTE_ANATOMY[e.routeKey || 'incubator'] && NK.ROUTE_ANATOMY[e.routeKey || 'incubator'].rewardScrap) || 80);
+      if (NK.director && NK.director.addScrapRun) NK.director.addScrapRun(reward);
+      NK.entities.popText(e.x, e.y - (e.r || 26) - 8, 'SACO DESTRUIDO - ' + reward + ' CHATARRA', '#c66c68');
+      if (NK.ui) NK.ui.showBanner('SACO DESTRUIDO - ' + reward + ' CHATARRA');
+    }
     state.enemies.splice(index, 1);
 
     const color = e.elite ? '#d19a62' : (NK.ENEMY_TYPES[e.type] ? NK.ENEMY_TYPES[e.type].color : '#d19a62');
     const big = e.type === 'tank';
     addImpactSprite(e.x, e.y, 3, big ? 12 : 8, .24);
+    spawnSpriteEffect('effects-explosions', big ? 1 : 0, e.x, e.y, big ? 160 : 82, big ? 0.52 : 0.32, 0, 'front');
     burst(e.x, e.y, big ? 28 : e.type === 'grunt' ? 14 : 18, color, big ? 320 : 270, big ? 3.6 : 3, big ? 0.8 : 0.6);
     burst(e.x, e.y, big ? 12 : 6, '#ffffff', big ? 180 : 130, 2, 0.35);
     state.shake = Math.max(state.shake, big ? 10 : e.type === 'weaver' ? 3 : 5);
     A.sfxExplosion(big);
 
-    if (award) {
+    if (award && !wasRouteSac) {
       if (NK.director && NK.director.onEnemyKilled) NK.director.onEnemyKilled(e);
       if (state.buffs.brood > 0) {
         state.broodKills += 1;
@@ -1363,7 +1426,7 @@
     const cfg = NK.ENEMY_TYPES[e.type];
     if (!cfg) return;
     const chance = Math.min(0.85, cfg.drop * state.diff.drop);
-    if (Math.random() > chance) return;
+    if (NK.rng.random() > chance) return;
     spawnPowerup(e.x, e.y, choosePowerupType(e));
   }
 
@@ -1388,7 +1451,7 @@
     }
     // Una criatura nueva debe ensenar su adaptacion con frecuencia suficiente
     // para que el vinculo entre silueta y poder se entienda en partida.
-    if (organicChoices.length && Math.random() < .62) return U.pick(organicChoices);
+    if (organicChoices.length && NK.rng.random() < .62) return U.pick(organicChoices);
     if (!choices.length) return 'rapid';
     return U.pick(choices);
   }
@@ -1705,6 +1768,7 @@
     if (state.miniboss) damageMiniBoss(8);
 
     spawnShockwave(state.player.x, state.player.y, Math.max(state.W, state.H) * 0.8);
+    spawnSpriteEffect('effects-energy', 1, state.player.x, state.player.y, 200, 0.46, 0, 'front');
     state.flash = Math.max(state.flash, 0.8);
     state.shake = Math.max(state.shake, 18);
     popText(state.player.x, state.player.y - 34, 'PULSO EMP!', '#e8e2d2');
@@ -1852,7 +1916,8 @@
 
       if (b.homing > 0) {
         const speed = Math.hypot(b.vx, b.vy);
-        const desired = Math.atan2(state.player.y - b.y, state.player.x - b.x);
+        const targetX = b.mirror ? state.W - state.player.x : state.player.x;
+        const desired = Math.atan2(state.player.y - b.y, targetX - b.x);
         const current = Math.atan2(b.vy, b.vx);
         let diff = desired - current;
         while (diff > Math.PI) diff -= Math.PI * 2;
@@ -2339,6 +2404,7 @@
 
   function spawnSingularity(x, y) {
     state.singularities.push({ x, y, life: 1.6, maxLife: 1.6, radius: 170, tick: 0 });
+    spawnSpriteEffect('effects-energy', 3, x, y, 240, 1.15, 0, 'back');
     state.shake = Math.max(state.shake, 10);
     A.sfxEMP();
   }
@@ -2425,6 +2491,14 @@
     updateShockwaves(dt);
     updateSingularities(dt);
 
+    if (state.effects) {
+      for (let i = state.effects.length - 1; i >= 0; i--) {
+        const fx = state.effects[i];
+        fx.age += dt;
+        if (fx.age >= fx.maxLife) state.effects.splice(i, 1);
+      }
+    }
+
     if (state.shake > 0) state.shake = Math.max(0, state.shake - 55 * dt);
     if (state.flash > 0) state.flash = Math.max(0, state.flash - 4.5 * dt);
   }
@@ -2471,6 +2545,7 @@
     hazardAllowsStrip,
     spawnShockwave,
     spawnSingularity,
+    spawnSpriteEffect,
     laserStrike,
     dronePosition,
     launchMissiles,
