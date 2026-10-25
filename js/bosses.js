@@ -1358,7 +1358,9 @@
        piloto y luego se retiran. Todo es telegrafiado por el movimiento. */
     const move = boss.def.move || {};
     const pattern = move.pattern || 'sweep';
-    const phase = boss.t * (move.speed || 0.6);
+    // Balanceo: los organos se desplazan un 20 % mas lento en todos los modos,
+    // para que el seguimiento del piloto y el Specter sigan siendo legibles.
+    const phase = boss.t * ((move.speed || 0.6) * 0.8);
     // El margen es el ancho del organo: puede llegar casi al borde sin salirse.
     const margin = 104 * boss.scale;
     const left = margin;
