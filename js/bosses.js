@@ -1164,10 +1164,9 @@
   function fireRoots(spec) {
     const boss = state.boss;
     if (!boss) return;
-    const visibleW = state.viewW || state.W;
-    const visibleWDefault = Math.max(320, visibleW);
+    const visibleW = NK.visibleWidth();
     const laneWidthWorld = state.W / 3;
-    const laneWidthVisible = visibleWDefault / 3;
+    const laneWidthVisible = visibleW / 3;
     const zone = boss.genomeVector
       ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
       : 4;
@@ -1197,7 +1196,7 @@
     });
     NK.entities.hazardClaimLane(lane, hatch + life + 0.4);
     // Reporte del corredor y ancho visible (viewW) para verificacion del paso.
-    const visibleWReport = Math.max(320, state.viewW || state.W);
+    const visibleWReport = NK.visibleWidth();
     const laneWReport = visibleWReport / 3;
     const corredorVisible = Math.max(visibleWReport - laneWReport, laneWReport);
     if (laneWReport / visibleWReport > 0.6) {
@@ -1237,7 +1236,7 @@
   function fireEdgeSweep(spec) {
     const boss = state.boss;
     if (!boss) return;
-    const visibleW = Math.max(320, state.viewW || state.W);
+    const visibleW = NK.visibleWidth();
     const zone = boss.genomeVector
       ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
       : 4;

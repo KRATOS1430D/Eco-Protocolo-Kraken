@@ -2102,4 +2102,10 @@
       if (NK.ui && NK.ui.onResize) NK.ui.onResize();
     },
   };
+
+  NK.visibleWidth = function (st) {
+    const s = st || NK.state;
+    if (!s) return 0;
+    return s.viewW || (s.W ? s.W / (NK.WORLD_SCALE || 1.5) : 0);
+  };
 })(window.NK = window.NK || {});

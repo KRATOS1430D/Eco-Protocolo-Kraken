@@ -677,7 +677,7 @@
     if (!cfg) return null;
     // La camara solo encuadra una parte del mundo. El saco debe nacer dentro
     // de la vista actual, no pegado al borde izquierdo del mapa.
-    const viewW = state.viewW || (state.W / (NK.WORLD_SCALE || 1.5));
+    const viewW = NK.visibleWidth();
     const viewLeft = Number.isFinite(state.camX) ? state.camX : 0;
     const x = U.clamp(viewLeft + viewW * cfg.xFactor, 60, state.W - 60);
     const y = U.clamp(state.H * cfg.yFactor, 70, state.H * 0.62);
