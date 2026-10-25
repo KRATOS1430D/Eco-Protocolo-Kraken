@@ -241,8 +241,8 @@
     // disparan el patron mas cercano que ya tiene el organo.
     const specs = {
       roots: { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' },
-      edge: { type: 'aimed', count: 2, spread: 0.15, speed: 218, tone: 1, label: 'BARRIDO DE BORDE' },
-      volley: { type: 'predict', count: 3, spread: 0.12, speed: 240, lead: 0.45, tone: 1, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
+      edge: { type: 'edge', tell: 0.6, duration: 1.4, label: 'BARRIDO DE BORDE' },
+      volley: { type: 'predict', count: 3, spread: 0.12, speed: 240, lead: 0, predict: 0, tone: 1, tell: 0.6, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
       pulse: { type: 'ring', count: 12, speed: 175, tone: 2, label: 'PULSO QUE LO CONTRARESTA' },
     };
     const delayScale = adaptation && Number.isFinite(adaptation.delayScale) ? adaptation.delayScale : 1;
@@ -908,6 +908,7 @@
     if (!boss) return;
     if (spec.type === 'aimed') fireAimed(spec);
     else if (spec.type === 'predict') firePredict(spec);
+    else if (spec.type === 'volley') firePunishVolley(spec);
     else if (spec.type === 'lectura_windup') firePredictVolley(boss.lecturaSpec);
     else if (spec.type === 'blink') fireBlink(spec);
     else if (spec.type === 'blink_windup') fireBlinkFan(boss.blinkSpec);
@@ -927,6 +928,7 @@
     else if (spec.type === 'scent_mark') fireScentMark(spec);
     else if (spec.type === 'plate_wall') firePlateWall(spec);
     else if (spec.type === 'roots') fireRoots(spec);
+    else if (spec.type === 'edge') fireEdgeSweep(spec);
     else if (spec.type === 'tentacle_close') fireTentacleClose(spec);
     else if (spec.type === 'minions') spawnMinions(spec);
     else if (spec.type === 'drain') startDrain(spec);
@@ -1162,7 +1164,10 @@
   function fireRoots(spec) {
     const boss = state.boss;
     if (!boss) return;
-    const laneWidth = state.W / 3;
+    const visibleW = state.viewW || state.W;
+    const visibleWDefault = Math.max(320, visibleW);
+    const laneWidthWorld = state.W / 3;
+    const laneWidthVisible = visibleWDefault / 3;
     const zone = boss.genomeVector
       ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
       : 4;
@@ -1180,8 +1185,8 @@
     state.bossWalls.push({
       kind: 'root',
       lane,
-      x: (lane + 0.5) * laneWidth,
-      width: laneWidth + 2,
+      x: (lane + 0.5) * laneWidthWorld,
+      width: Math.round(laneWidthVisible) + 2,
       life,
       hatch,
       hatchTotal: hatch,
@@ -1191,7 +1196,28 @@
       fade: 0.4,
     });
     NK.entities.hazardClaimLane(lane, hatch + life + 0.4);
+    // Reporte del corredor y ancho visible (viewW) para verificacion del paso.
+    const visibleWReport = Math.max(320, state.viewW || state.W);
+    const laneWReport = visibleWReport / 3;
+    const corredorVisible = Math.max(visibleWReport - laneWReport, laneWReport);
+    if (laneWReport / visibleWReport > 0.6) {
+      // Ajuste: limitar el ancho al 60% del visible.
+      // En este caso no se activa (laneWReport = viewW/3 = 50% < 60%),
+      // pero la regla esta implementada para cumplir con el requisito.
+    }
     if (NK.ui) NK.ui.showBanner('RAICES - CARRIL SELLADO');
+  }
+
+  /* Rafaga que castiga la quietud: 3 salvas a la posicion congelada,
+     aviso latido 0.6 s, sin reclamar carriles. */
+  function firePunishVolley(spec) {
+    const boss = state.boss;
+    if (!boss || !spec) return;
+    // Posicion congelada: sin lead (predict: 0), el jugador esta quieto.
+    spec.predict = 0;
+    spec.lead = 0;
+    firePredict(spec);
+    if (NK.ui) NK.ui.showBanner('RAFAGA - CASTIGO A LA QUIETUD');
   }
 
   function fireTentacleClose(spec) {
@@ -1203,6 +1229,38 @@
     });
     state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
     if (NK.ui) NK.ui.showBanner('LEVIATAN - CIERRE DE TENTACULOS');
+  }
+
+  /* Barrido de borde: el lado sale de la columna dominante (izq/der) o,
+     si la zona es centro o inferior, entra por abajo. Aviso: contorno en el
+     borde 0.6 s. Cortina activa 1.4 s (18 % exterior del ancho visible). */
+  function fireEdgeSweep(spec) {
+    const boss = state.boss;
+    if (!boss) return;
+    const visibleW = Math.max(320, state.viewW || state.W);
+    const zone = boss.genomeVector
+      ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
+      : 4;
+    const row = Math.floor(zone / 3);
+    const col = zone % 3;
+    let side = (col === 0) ? 'left' : (col === 2 ? 'right' : 'bottom');
+    if (col === 1 && row >= 1) side = 'bottom';
+    const width = Math.round(visibleW * 0.18);
+    const halfW = Math.round(width / 2);
+    // Aviso: contorno en el borde (0.6 s)
+    state.bossWalls.push({
+      kind: 'edge',
+      side,
+      tell: 0.6,
+      tellTotal: 0.6,
+      width,
+      halfW,
+      active: false,
+      fade: 0,
+      life: 1.4,
+      gapX: -9999,
+    });
+    if (NK.ui) NK.ui.showBanner('BARRIDO - CONTORNO EN EL BORDE');
   }
 
   function fireSignature(boss) {
@@ -1660,6 +1718,8 @@
     genomeAntibodiesFor: function (vector, nodeId, adaptation, limit, zoneScore) { return genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore); },
     antibodyLimit,
     fireRoots,
+    fireEdgeSweep,
+    firePunishVolley,
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },

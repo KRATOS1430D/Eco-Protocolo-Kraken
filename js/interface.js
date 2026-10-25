@@ -1750,6 +1750,39 @@
       c.restore();
     }
     for (const w of st.bossWalls) {
+      if (w.kind === 'edge') {
+        const isActive = w.active;
+        const side = w.side || 'left';
+        c.save();
+        if (!isActive) {
+          // Aviso: contorno en el borde (0.6 s), delgado y bajo.
+          c.globalAlpha = 0.35;
+          c.lineWidth = 3;
+          c.strokeStyle = '#78d8c2';
+          c.beginPath();
+          if (side === 'left') {
+            c.moveTo(0, 0); c.lineTo(0, st.H);
+          } else if (side === 'right') {
+            c.moveTo(st.W, 0); c.lineTo(st.W, st.H);
+          } else {
+            c.moveTo(0, st.H); c.lineTo(st.W, st.H);
+          }
+          c.stroke();
+        } else {
+          // Cortina activa (1.4 s, 18 % exterior del ancho visible).
+          c.globalAlpha = 0.55;
+          c.fillStyle = '#a84e58';
+          if (side === 'left') {
+            c.fillRect(0, 0, w.width, st.H);
+          } else if (side === 'right') {
+            c.fillRect(st.W - w.width, 0, w.width, st.H);
+          } else {
+            c.fillRect(0, st.H - w.width, st.W, w.width);
+          }
+        }
+        c.restore();
+        continue;
+      }
       if (w.kind === 'root') {
         // La raiz crece desde el borde hacia dentro; activa ocupa el carril.
         const total = Number(w.hatchTotal) || 1;

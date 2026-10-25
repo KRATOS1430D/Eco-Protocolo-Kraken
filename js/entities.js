@@ -2198,6 +2198,28 @@
         }
         continue;
       }
+      // Barrido de borde: hace dano al contacto como un contorno en el borde.
+      if (w.kind === 'edge') {
+        if (!w.active) {
+          w.hatch -= dt;
+          if (w.hatch <= 0) w.active = true;
+          continue;
+        }
+        w.life -= dt;
+        if (w.life > 0) {
+          const player = state.player;
+          const inEdge = (w.side === 'left' && player && player.x < w.width)
+            || (w.side === 'right' && player && player.x > state.W - w.width)
+            || (w.side === 'bottom' && player && player.y > state.H - w.width);
+          if (inEdge) {
+            damagePlayer('borde', { x: player.x, y: player.y });
+          }
+        } else {
+          w.fade = (Number.isFinite(w.fade) ? w.fade : 0.4) - dt;
+          if (w.fade <= 0) state.bossWalls.splice(i, 1);
+        }
+        continue;
+      }
       if (!w.active) {
         w.hatch -= dt;
         if (w.hatch <= 0) w.active = true;

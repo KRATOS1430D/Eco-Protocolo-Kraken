@@ -1937,16 +1937,21 @@
     return out;
   }
 
-  function readingLine(vector, zoneScore) {
+  function readingLine(vector, zoneScore, limit) {
     const traits = readingTraits(vector, zoneScore);
     if (!traits.length) return '';
     const labels = traits.map((trait) => trait.label.toUpperCase());
+    const maxAntibodies = Number.isFinite(limit) ? Math.max(0, Math.round(limit)) : 3;
+    if (maxAntibodies <= 0) {
+      return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '.';
+    }
     const antibodies = [];
     for (const trait of traits) {
       const label = trait.antibodyLabel.toUpperCase();
       if (antibodies.indexOf(label) < 0) antibodies.push(label);
     }
-    return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '. ANTICUERPO' + (antibodies.length > 1 ? 'S' : '') + ': ' + antibodies.join(', ') + '.';
+    const shownAntibodies = antibodies.slice(0, maxAntibodies);
+    return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '. ANTICUERPO' + (shownAntibodies.length > 1 ? 'S' : '') + ': ' + shownAntibodies.join(', ') + '.';
   }
 
   NK.reading = {
@@ -1963,10 +1968,10 @@
     zoneScore() {
       return NK.genome && NK.genome.zoneShare ? NK.genome.zoneShare() : null;
     },
-    lineNow() { return readingLine(this.vector(), this.zoneScore()); },
+    lineNow() { return readingLine(this.vector(), this.zoneScore(), NK.state.diff ? NK.state.diff.antibodyCount : 3); },
     liveLine() {
       const live = NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
-      return live ? readingLine(live, this.zoneScore()) : '';
+      return live ? readingLine(live, this.zoneScore(), NK.state.diff ? NK.state.diff.antibodyCount : 3) : '';
     },
     /* Acumulado de todas las incursiones archivadas, para el Codice. */
     accumulated() {

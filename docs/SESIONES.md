@@ -249,3 +249,27 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Skills cargadas**
 - debugger (cargada). No grill-me (decidido paso 3a).
 
+---
+
+## 2026-10-25 - Encargo auxiliar: video explicativo con Remotion
+
+**Paso:** Fuera de Ruta 2. Video de presentacion solicitado por el usuario; duracion maxima 60 s.
+
+**Files tocados**
+- Proyecto Remotion en C:\Users\ANDRES ESTEBAN\.codex\visualizations\2026\10\25\01a173db-1f2f-7640-a21f-c1a639282b2c\kraken-explainer: Composition.tsx, Root.tsx y 6 escenas en src/scenes/.
+- Recursos visuales copiados a public/game-art/: portada y sprites de naves/Leviatan.
+- docs/SESIONES.md.
+
+**Verificacion**
+- npm run lint: eslint src && tsc; exit code 0.
+- npx remotion studio --no-open: Server ready en http://localhost:3000; compilaciones de Studio completadas.
+- Preview visual revisado: apertura, combate, KRAKEN, Nodos, progresion y cierre.
+- Composicion: 1620 cuadros a 30 fps = 54 s.
+
+**Pendiente / Riesgos**
+- NO HECHO: exportar el MP4; se dejo la vista previa interactiva de Remotion.
+- npm install reporto 10 vulnerabilidades altas en dependencias; no se aplico una actualizacion automatica.
+- No se modifico el codigo del juego ni Eco_Protocolo_Kraken.html.
+
+**Skills cargadas**
+- remotion-best-practices, remotion-create, remotion-markup y remotion-render.

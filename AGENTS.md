@@ -45,6 +45,7 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 12. Edita solo js/, css/ e index.html. Nunca toques proyecto/ (espejo manual) salvo que el paso lo pida.
 13. No commitees Eco_Protocolo_Kraken.html salvo que el paso lo pida.
 14. Si algo del canon contradice el codigo, reporta; no cambies ninguno de los dos.
+15. Todo punto del encargo sin evidencia pegada (salida real de un comando o cita de archivo y linea) cuenta como NO HECHO. Escribe "NO HECHO" explicitamente en vez de omitirlo o afirmarlo. No reutilices salidas de sesiones anteriores.
 
 ## FORMATO DE REPORTE (siempre)
 
