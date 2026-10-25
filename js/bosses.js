@@ -142,6 +142,10 @@
         return { type: 'tentacle_close', delay: 1.6, interval: 8.0 };
       case 'quiste':
         return { type: 'cysts', delay: 1.6, interval: 7.0, count: 4, radius: 56 };
+      case 'raiz':
+        return { type: 'roots', delay: 1.2, interval: 5.0, tell: 1.0, duration: 2.2 };
+      case 'borde':
+        return { type: 'edge', delay: 1.2, interval: 5.0, tell: 0.6, duration: 1.4 };
       default:
         return { type: 'ring', delay: 1.2, interval: 4.5, count: 12, speed: 205, tone: 2 };
     }
@@ -1714,6 +1718,8 @@
     currentDef,
     readPlayer,
     replayLethalPattern,
+    replaySpecFor: function (attack, record) { return replaySpecFor(attack, record); },
+    executeAttack: function (spec) { return executeAttack(spec); },
     genomeAntibodiesFor: function (vector, nodeId, adaptation, limit, zoneScore) { return genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore); },
     antibodyLimit,
     fireRoots,
