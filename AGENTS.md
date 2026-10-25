@@ -42,6 +42,9 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 9. Contenido congelado: no agregues dificultades, skins, logros ni jefes nuevos.
 10. Entorno: Windows + PowerShell. Pon entre comillas las rutas con espacios.
 11. No empieces el paso siguiente sin que el usuario lo pida.
+12. Edita solo js/, css/ e index.html. Nunca toques proyecto/ (espejo manual) salvo que el paso lo pida.
+13. No commitees Eco_Protocolo_Kraken.html salvo que el paso lo pida.
+14. Si algo del canon contradice el codigo, reporta; no cambies ninguno de los dos.
 
 ## FORMATO DE REPORTE (siempre)
 
