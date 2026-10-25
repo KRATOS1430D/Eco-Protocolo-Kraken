@@ -145,3 +145,43 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 - La nota usa la muestra de la incursion; si la muerte llega antes de 1.5 s de juego no hay muestra y se usa el archivo (o no se muestra nada).
 - El acumulado del Codice solo cuenta las ultimas 12 incursiones archivadas (`GENOME_LIMIT`).
+---
+
+## 2026-10-25 - Ruta 2: skills, minimo de 600 muestras y diseno del Paso 3a
+
+**Paso:** Tareas A, B y C de la sesion. No se implemento el Paso 3.
+
+**Archivos tocados**
+
+- `AGENTS.md` (Tarea A): seccion SKILLS antes de ESTADO.
+- `js/core.js` y `tools/qa-reading.js` (Tarea B): `GENOME_MIN_SAMPLES = 600` y arnes con los dos casos del minimo.
+- `docs/SESIONES.md` (Tarea C): esta entrada. No se toco codigo del juego en la Tarea C.
+
+**Verificacion**
+
+- `git diff --stat AGENTS.md` -> `1 file changed, 9 insertions(+)`, solo la seccion nueva.
+- `node --check js\*.js` -> 7/7 OK.
+- `node tools\qa-reading.js` -> 14/14; con 599 muestras no hay nota, con 600 si.
+- `git status` limpio tras cada commit salvo `docs/PRONT_ACTUALIZACION_AGENTS_CLAUDE.md` (ajeno, sin versionar).
+
+**Diseno del Paso 3a (resumen; el detalle va en el reporte)**
+
+- Seleccion actual: `genomeAntibodiesFor()` (js/bosses.js:205) usa `lastGenomeVector()` (193), que lee `NK.genome.current()` (archivo), no la muestra viva. Umbrales: zona 6-8, borde vector[2]>=210, foco vector[4]>=210, disparo vector[3]>=230. Parejas ring/aimed/homing; hasta 3 anticuerpos en los cuatro modos.
+- Aviso: `minTellFor()` (27) con `BOSS_MIN_TELL`; el planificador fija `tellTimer = max(.55, minTellFor(type))` (1552) y dispara en 1502.
+- Geometria: specs por fase en `NK.BOSSES[i].attacks` (config.js:994+); `fireRing` 666, `fireAimed` 635, `fireHoming` 722, `firePlateWall` 1119, `fireBeam` 754. Corredor seguro: `hazardCorridor()` = 110 px (135 sellado), `hazardAllowsLane/Strip` (entities.js:2275/2300).
+- Naves: radio 12-19 (config.js:163-296) -> ancho 24-38; 2.5x = 60-95 px. El corredor de 110 ya cumple para la nave mas ancha con 15 px de margen.
+- Anticuerpos propuestos: raices (`fireRoots`, 1 carril, aviso 1.0 s, activo 2.2 s), barrido de borde (`fireEdgeSweep`, contorno 0.6 s, 1.4 s, solo el 18% exterior), rafaga (`firePunishVolley`, 3 salvas a la posicion congelada, latido 0.6 s) y pulso (`firePowerPulse`, anillo con hueco de 1 rad + supresion del poder dominante 2.5 s, destello 0.7 s).
+- Primer anticuerpo: ordenar los cuatro rasgos por fuerza; si la zona dominante es el centro, no puede ir primera y las raices pasan a segundo lugar.
+- Modos: CONTENCION 0 anticuerpos (solo nota), CERCO 1, CERO 1 + reapertura, ABISMO 3. Hoy los cuatro llegan a 3: hace falta un limite por dificultad.
+
+**Pendiente**
+
+- Implementar el Paso 3 cuando el usuario lo pida (4 anticuerpos, limite por modo, muestra viva en `lastGenomeVector`).
+- Responder las 5 dudas de diseno del reporte antes de tocar `js/bosses.js`.
+- Regenerar el HTML autonomo cuando un paso lo pida.
+
+**Riesgos**
+
+- La nota (muestra viva) y los anticuerpos (archivo) pueden describir incursiones distintas hasta que `lastGenomeVector()` prefiera `snapshot()`.
+- El corredor de 110 px esta medido en pixeles fijos: si el juego cambia de escala, hay que revisar el factor 2.5.
+- `hazardAllowsLane` protege carriles y franjas, pero no patrones de balas: el barrido y la rafaga dependen de su propia geometria.
