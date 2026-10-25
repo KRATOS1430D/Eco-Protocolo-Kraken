@@ -51,6 +51,15 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 Cambios (archivo y funcion) / Verificacion (comandos y salida) / Pendiente / Riesgos.
 Ademas agrega una entrada a docs/SESIONES.md: fecha, paso, archivos tocados, verificacion, pendiente.
 
+## SKILLS (cargalas solo cuando el paso lo indique)
+
+- grill-me: solo en los Pasos 3a y 7 (diseno). Maximo 5 preguntas, solo sobre decisiones de diseno; no sustituye leer el codigo.
+- debugger: Pasos 3, 4 y 7, antes de editar js/bosses.js o js/entities.js. No sustituye el arnes de verificacion que pide el paso.
+- impeccable: solo en pasos con interfaz visual (4 cicatrices y HUD, 5 exportar guardado, 7 anillo de latido). Aplicalo solo a lo que el paso nombra; no redisenes el Hangar ni otras pantallas.
+- ponytail: puede acortar la prosa, pero el reporte (Cambios / Verificacion con salida de comandos / Pendiente / Riesgos) siempre va completo.
+- Si una skill contradice AGENTS.md (canon, reglas de trabajo o alcance del paso), gana AGENTS.md.
+- Al empezar cada sesion, di en una linea que skills cargaste.
+
 ## ESTADO
 
 Fases 0 a 6 implementadas segun el resumen del usuario; Fase 7 (QA final sin conexion) en progreso. Nunca se ha jugado una campana completa de CERO ni de ABISMO con el codigo actual. Solo el usuario ha probado el juego (telefono y portatil).
