@@ -20,6 +20,12 @@ if ($spriteAtlasData.Count -lt 10) {
 
 $html = Get-Content -LiteralPath $indexPath -Raw
 $css = Get-Content -LiteralPath $cssPath -Raw
+# Los iconos del HUD y el marco del panel viven en el CSS: se incrustan
+# igual que los atlas de interface.js para que el HTML siga siendo autonomo.
+foreach ($relative in $spriteAtlasData.Keys) {
+  $css = $css.Replace('../' + $relative, $spriteAtlasData[$relative])
+  $css = $css.Replace($relative, $spriteAtlasData[$relative])
+}
 $styleLink = '<link rel="stylesheet" href="css/game.css">'
 if (-not $html.Contains($styleLink)) { throw 'No se encontró el enlace local a css/game.css en index.html.' }
 $html = $html.Replace($styleLink, "<style>`r`n$css`r`n</style>")
@@ -30,7 +36,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace('src="assets/portada.jpg"', "src=`"$portadaData`"")
 }
 
-foreach ($module in @('config.js', 'core.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')) {
+foreach ($module in @('rng.js', 'config.js', 'core.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
   if (-not $html.Contains($tag)) { throw "No se encontró el enlace local a $module en index.html." }

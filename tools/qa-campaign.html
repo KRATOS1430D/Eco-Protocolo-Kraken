@@ -589,8 +589,8 @@
           assert(NK.MINIBOSSES.length >= 5, 'Debe haber al menos 5 minijefes');
           const endingKeys = Object.keys(NK.ENDINGS).sort().join(',');
           assertEqual(endingKeys, 'breach,discharge,echo,repair', 'Deben existir los cuatro desenlaces');
-          assertEqual(NK.DIFF_ORDER.join(','), 'contencion,cerco,cero', 'El orden de dificultades debe ser estable');
-          return '10 jefes, al menos 5 minijefes, 4 desenlaces y 3 dificultades.';
+          assertEqual(NK.DIFF_ORDER.join(','), 'contencion,cerco,cero,maximo', 'El orden de dificultades debe ser estable');
+          return '10 jefes, al menos 5 minijefes, 4 desenlaces y 4 dificultades.';
         }],
 
         ['Balance: documentacion vs codigo', function () {
@@ -945,7 +945,7 @@
           return 'dailySeed es determinista para una fecha fija.';
         }],
         ['URL: parametros seed/ship/difficulty/mode', function () {
-          assert(NK.DIFFICULTIES && NK.DIFFICULTIES.contencion && NK.DIFFICULTIES.cerco && NK.DIFFICULTIES.cero, 'dificultades validas');
+          assert(NK.DIFFICULTIES && NK.DIFFICULTIES.contencion && NK.DIFFICULTIES.cerco && NK.DIFFICULTIES.cero && NK.DIFFICULTIES.maximo, 'dificultades validas');
           assert(NK.SHIPS && NK.SHIPS.vega, 'naves validas');
           assert(NK.RUN_MODES && Object.keys(NK.RUN_MODES).length > 0, 'modos de incursion validos');
           return 'Los parametros seed/ship/difficulty/mode tienen valores validos.';

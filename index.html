@@ -42,6 +42,10 @@
     <img class="landing-art" id="landing-art" src="assets/portada.jpg" alt="Portada Eco Protocolo Kraken" aria-hidden="true">
     <canvas class="genome-cover" id="genome-cover" aria-hidden="true"></canvas>
     <div class="landing-vignette" aria-hidden="true"></div>
+    <aside class="landing-achievements" aria-label="Logros del Archivo">
+      <div class="landing-achievement-heading"><span>INSIGNIAS DE ECO</span><b>LOGROS <i id="achievement-count">00/16</i></b></div>
+      <div class="landing-achievement-grid" id="achievement-grid" role="list" aria-label="Insignias pendientes"></div>
+    </aside>
     <div class="landing-copy">
       <div class="landing-kicker"><span class="signal-dot"></span> SECTOR 5 <i>//</i> CONTENCION ACTIVA</div>
       <h1>ECO <span>-</span><br>PROTOCOLO<br>KRAKEN</h1>
@@ -61,6 +65,7 @@
   <div class="touch-hint" id="touch-hint" hidden>Arrastra para moverte - toca para disparar</div>
   <div class="onboarding-hint" id="onboarding-hint" hidden aria-live="polite"><b id="onboarding-hint-key"></b><span id="onboarding-hint-text"></span></div>
 
+  <script src="js/rng.js"></script>
   <script src="js/config.js"></script>
   <script src="js/core.js"></script>
   <script src="js/entities.js"></script>
