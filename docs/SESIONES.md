@@ -375,3 +375,24 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente / Riesgos**
 - NO HECHO: implementacion de la rafaga completa (3 salvas a posicion congelada) y pulso (Paso 3d).
 - No se toco la rafaga, ni el pulso, ni proyecto/, ni Eco_Protocolo_Kraken.html.
+
+## 2026-10-25 - Investigacion y generador de muestras de voz colombiana
+
+**Paso:** Continuacion de la investigacion de voces para el trailer; acento es-CO elegido por el usuario.
+
+**Cambios**
+- Proyecto Remotion: tools/generate-spanish-samples.ps1 preparado para sintetizar muestras es-CO-GonzaloNeural y es-CO-SalomeNeural en WAV local.
+- La clave Azure solo se lee desde AZURE_SPEECH_KEY en el entorno del proceso; la region se lee desde AZURE_SPEECH_REGION. No se agregaron credenciales al proyecto.
+- No se cambio la narracion inglesa ni el MP4 existente; no se modifico codigo del juego ni Eco_Protocolo_Kraken.html.
+
+**Verificacion**
+- PowerShell AST parser: `PowerShell parse: OK`.
+- System.Speech local: solo Microsoft Zira Desktop (en-US). Registro OneCore: voces es-ES instaladas; no hay voz es-CO local.
+- Variables AZURE_SPEECH_KEY, AZURE_SPEECH_REGION y ELEVENLABS_API_KEY no configuradas; no se hizo solicitud a servicios externos.
+
+**Pendiente / Riesgos**
+- NO HECHO: generar y escuchar los WAV de muestra; faltan una credencial y region de Azure Speech configuradas localmente.
+- Se eligio Azure por tener voces es-CO identificadas; la sintesis requiere conexion al servicio y puede consumir cuota segun el recurso.
+
+**Skills cargadas**
+- remotion-best-practices reutilizada del proyecto de video.
