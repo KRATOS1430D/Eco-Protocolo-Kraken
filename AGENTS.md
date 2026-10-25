@@ -1,50 +1,54 @@
-# Eco - Protocolo Kraken: reglas de trabajo
+# ECO - PROTOCOLO KRAKEN - guia para el agente
 
-Ruta de trabajo: esta carpeta es el proyecto principal. La version modular usa
-`index.html`, `css/` y `js/`; `Eco_Protocolo_Kraken.html` es la distribucion
-autonoma y debe seguir funcionando sin conexion.
+Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica defensiva que lee al jugador, lo recuerda y evoluciona. ECO es una reimpresion incompleta del piloto, no una asistente. El jugador es el invasor.
 
-## Canon invariable
+## CANON INVARIABLE (no se cambia sin permiso explicito del usuario)
 
 - Nombre: Eco - Protocolo Kraken.
-- Sector 5 es la quinta camara de terraformacion de KRAKEN, una IA defensiva
-  abandonada.
-- KRAKEN es un organismo defensivo. ECO es una reimpresion incompleta del
-  piloto. El jugador es el invasor.
-- Nodo 10 es KRAKEN - LEVIATAN: la defensa terminal, no el corazon del sistema.
-- Hay 10 Nodos, fases escalonadas y Amenaza separada del score.
-- Protocolo Cero tiene 1 vida, escudo maximo 1, sin vidas extra, TITAN sin
-  escudo inicial, multiplicador x3.00, record separado y sin rescate. El
-  rescate normal cuesta 160.
-- La meta-progresion es ligera: naves desbloqueadas, mejoras del Taller,
-  Archivo, Codice y sinergias de poderes.
-- No usar backend, red, dependencias externas ni frameworks. El HTML autonomo
-  funciona sin conexion.
-- Los textos del juego usan espanol natural y cercano, ASCII puro, sin tildes
-  ni simbolos que puedan producir mojibake.
+- Sector 5 = quinta camara de terraformacion de KRAKEN (IA defensiva abandonada). KRAKEN es organismo defensivo; ECO es reimpresion incompleta; el jugador es invasor.
+- Nodo 10 = KRAKEN - LEVIATAN (defensa terminal, NO el corazon del sistema).
+- 10 Nodos, fases escalonadas, Amenaza separada del score.
+- PROTOCOLO CERO: 1 vida y escudo maximo 1. Sin vidas extra, sin rescate, sin Taller, TITAN sin escudo inicial, multiplicador x3.00, record separado (records.cero). Regla de KRAKEN RELEE: la primera muerte en un Nodo no cierra la incursion; KRAKEN lee el patron que te mato y reabre el Nodo con ese patron al frente. Una segunda muerte en el mismo Nodo cierra la incursion.
+- PROTOCOLO ABISMO: cuarta dificultad. 2 vidas, escudo maximo 2, rescate normal 160, record separado (records.maximo), puerta maxProtocolUnlocked. Significado en el lore: KRAKEN abre su archivo de invasores y usa todo lo que ha leido de ti. El nombre interno "maximo" se conserva; el texto visible dice ABISMO.
+- Rescate normal (CONTENCION y CERCO): 160 de chatarra.
+- Meta-progresion ligera: naves desbloqueadas, mejoras del Taller, Archivo, Codice, sinergias de poderes.
+- Sin backend, sin red, sin dependencias externas, sin frameworks. El HTML autonomo debe funcionar sin conexion.
+- Textos del juego en espanol natural y cercano, ASCII puro (sin tildes ni simbolos que causen mojibake).
 
-## Ruta y disciplina
+## MAPA DE ARCHIVOS
 
-1. Preparar: AGENTS.md, git y commit inicial.
-2. Cerrar Fase 5: corregir auto-fire, gamepad/teclado, FOCO tactil y flash.
-3. Fase 1 y captura del genoma en `js/core.js`.
-4. Fase 2: anticuerpos y anatomia procedural en jefes/patrones e
-   `js/interface.js` (`drawEcosystemState()`).
-5. Portada, Codice, HUD y exportar/importar huella.
-6. Fase 6: Cero con identidad, genoma y record separados, sello persistente.
-7. Fase 7: QA final sin conexion en escritorio y movil.
+- index.html: estructura, HUD, Hangar, Archivo, portada.
+- css/game.css: estilos y responsive.
+- js/rng.js: RNG determinista.
+- js/config.js: constantes, naves, mejoras, jefes, logros, dificultades, rutas.
+- js/core.js: utilidades, guardado (version 14 con migracion), meta-progresion, audio, estado, genoma.
+- js/entities.js: jugador, enemigos, proyectiles, poderes, escudo, oleadas.
+- js/bosses.js: 10 Nodos, fases, patrones, relectura, anticuerpos.
+- js/director.js: Amenaza, oleadas, Nodos, ciclos, guardianes, muerte, rescate.
+- js/interface.js: portada, Hangar, Archivo, HUD, drawEcosystemState().
+- tools/build-standalone.ps1: genera Eco_Protocolo_Kraken.html.
+- docs/: handoffs y registros (parte puede estar desactualizada; la verdad es el codigo).
 
-Se trabaja un unico paso por sesion. Al terminar: verificar, hacer un commit
-claro, registrar una linea de relevo en `docs/` y detenerse. No avanzar sin
-confirmacion explicita del usuario. Tocar solo los archivos nombrados por el
-paso; explicar antes cualquier excepcion. Si un nombre, archivo o funcion no
-coincide con la realidad, informar la diferencia antes de implementar.
+## REGLAS DE TRABAJO (modelo gratuito: contexto y cupo limitados)
 
-## Genoma de Invasor
+1. Un paso por sesion. El plan esta en docs/RUTA_2.md. Lee SOLO el paso que te piden, no todo el documento.
+2. NUNCA abras, leas, busques con grep ni edites Eco_Protocolo_Kraken.html (pesa 23.5 MB de base64 y agota tu contexto). Es un archivo generado: solo se regenera con tools/build-standalone.ps1 cuando el paso lo pida. Excluyelo de toda busqueda.
+3. Antes de editar, localiza la funcion por nombre y lee solo ese rango. No leas archivos grandes completos.
+4. Cambios pequenos y reversibles. Un commit por paso con mensaje claro. Sin refactors. No renombres claves de guardado (maximo, records.*) sin migracion.
+5. Verifica siempre: `node --check` en cada js/*.js que toques mas la prueba que pide el paso. Pega la salida real del comando en tu reporte. Si no puedes ejecutar algo, dilo. No escribas "verificado" sin evidencia.
+6. Si hay limite de peticiones o error del modelo: detente, haz un commit "WIP" con lo hecho y reporta. No reintentes en bucle.
+7. Si el codigo real no coincide con esta guia: no inventes. Reporta la diferencia y espera.
+8. Si una tarea toca el canon o tienes duda de diseno: pregunta antes de implementar.
+9. Contenido congelado: no agregues dificultades, skins, logros ni jefes nuevos.
+10. Entorno: Windows + PowerShell. Pon entre comillas las rutas con espacios.
+11. No empieces el paso siguiente sin que el usuario lo pida.
 
-Cada incursion producira un vector corto de 8 a 12 valores entre 0 y 255:
-zona 3x3, distancia al borde, disciplina de disparo, poderes, rutas, Nodo y
-causa de muerte. Se guarda localmente junto a un resumen acumulado. KRAKEN usa
-el mismo dato para anticuerpos con senal previa y para anatomia procedural
-determinista. Debe poder exportarse/importarse sin red con validacion estricta,
-y sin romper el juego ante datos invalidos.
+## FORMATO DE REPORTE (siempre)
+
+Cambios (archivo y funcion) / Verificacion (comandos y salida) / Pendiente / Riesgos.
+Ademas agrega una entrada a docs/SESIONES.md: fecha, paso, archivos tocados, verificacion, pendiente.
+
+## ESTADO
+
+Fases 0 a 6 implementadas segun el resumen del usuario; Fase 7 (QA final sin conexion) en progreso. Nunca se ha jugado una campana completa de CERO ni de ABISMO con el codigo actual. Solo el usuario ha probado el juego (telefono y portatil).
+Paso actual de la Ruta 2: ver docs/RUTA_2.md (empieza en el Paso 1).
