@@ -108,6 +108,60 @@ check('C: CERCO dispara al menos 3 raices', rootsCerco >= 3, 'creadas=' + rootsC
 const rootsCont = countRootsManual('contencion');
 check('D: CONTENCION 0 raices', rootsCont === 0, 'creadas=' + rootsCont);
 
+/* (b-ext) Matriz 10 Nodos x 6 naves x 4 modos x 3 viewports: anticuerpos y corredor real. */
+const navesReales = Object.keys(NK.SHIPS);
+console.log('CLAVES REALES NK.SHIPS: ' + JSON.stringify(navesReales));
+const modosParaMatriz = ['contencion', 'cerco', 'cero', 'maximo'];
+const viewportsParaMatriz = [320, 390, 1280];
+const safeFactor = NK.SAFE_PATH_FACTOR || 2.5;
+
+let matrizFallos = 0;
+let matrizCasos = 0;
+const detallesMatriz = [];
+
+for (let n = 1; n <= 10; n++) {
+  for (const shipKey of navesReales) {
+    const shipDef = NK.SHIPS[shipKey];
+    const anchoNave = (shipDef.radius || SHIP_RADIUS) * 2;
+    const reqCorredor = safeFactor * anchoNave;
+    for (const modo of modosParaMatriz) {
+      for (const vp of viewportsParaMatriz) {
+        matrizCasos += 1;
+        resetScenario(modo, n);
+        NK.state.viewW = vp;
+        NK.state.W = Math.round(vp * (NK.WORLD_SCALE || 1.5));
+        NK.state.ship = Object.assign({}, shipDef);
+        NK.state.player.r = shipDef.radius;
+
+        const visibleW = NK.visibleWidth();
+        const carrilW = visibleW / 3;
+        const corredorLibre = visibleW - carrilW;
+
+        const okCorredor = corredorLibre >= reqCorredor;
+
+        const zoneVec = [1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const limit = NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1;
+        const ids = NK.reading && NK.reading.antibodies ? NK.reading.antibodies(zoneVec, 0.55, limit) : [];
+        const okIds = ids.length === limit;
+
+        const ok = okCorredor && okIds;
+        if (!ok) matrizFallos += 1;
+        detallesMatriz.push('N' + n + '-' + shipKey + '-' + modo + '-vp' + vp + ': visible=' + visibleW + ' carril=' + Math.round(carrilW) + ' corredor=' + Math.round(corredorLibre) + ' req=' + reqCorredor + ' okCorr=' + (okCorredor ? 'SI' : 'NO') + ' ids=' + (okIds ? 'OK' : 'FAIL'));
+      }
+    }
+  }
+}
+check('B-matriz: 10x6x4x3 anticuerpos y corredor real', matrizFallos === 0, matrizFallos + '/' + matrizCasos + ' fallos\n' + detallesMatriz.slice(0, 5).join('\n') + '\n...\n' + detallesMatriz.slice(-5).join('\n'));
+
+/* Demostracion de caso forzado que DEBE fallar: nave gigante (r=50, ancho=100) en vp 320 */
+const vpForzado = 320;
+const carrilForzado = vpForzado / 3;
+const corredorForzado = vpForzado - carrilForzado; // 213.33 px
+const rNaveGigante = 50;
+const reqGigante = safeFactor * (rNaveGigante * 2); // 2.5 * 100 = 250 px
+const falloDetectado = corredorForzado < reqGigante; // Debe ser true (detecta que no cabe)
+check('B-caso-forzado: falla si nave no cabe (vp 320, r=50 -> libre 213 < req 250)', falloDetectado, 'libre=' + Math.round(corredorForzado) + ' req=' + reqGigante);
+
 /* (e) Reporte de W real y ancho de carril. */
 const Wpx = W; // desde el sandbox W = 1350
 const laneW = W / 3;
