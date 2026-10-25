@@ -273,3 +273,31 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Skills cargadas**
 - remotion-best-practices, remotion-create, remotion-markup y remotion-render.
+
+
+
+## 2026-10-25 - Encargo auxiliar: mejora cinematica del video explicativo
+
+**Paso:** Fuera de Ruta 2. Redisenar el video de ECO - Protocolo Kraken a partir de las preferencias del usuario: trailer oscuro, 16:9, audio y presentacion imponente de KRAKEN.
+
+**Cambios**
+- Proyecto Remotion en C:\Users\ANDRES ESTEBAN\.codex\visualizations\2026\10\25\01a173db-1f2f-7640-a21f-c1a639282b2c\kraken-explainer: Composition.tsx, Root.tsx y CinematicScenes.tsx.
+- Ocho escenas, arte original del juego, subtitulos sincronizados y composicion de 58 s.
+- public/audio/kraken-score.wav y kraken-effects.wav; tools/generate-audio.mjs.
+- Ocho cuadros del Leviatan copiados a public/game-art/leviatan/.
+- public/audio/narration-es.txt contiene el guion con tiempos.
+- No se modifico el codigo del juego ni Eco_Protocolo_Kraken.html.
+
+**Verificacion**
+- Remotion Studio muestra 1920x1080, 30 fps y 00:58.00.
+- Vista inspeccionada en 00:00, 00:30, 00:38, 00:45 y 00:51; los fotogramas muestran el arranque, revelacion de KRAKEN, 10 Nodos, relectura de CERO y defensa terminal.
+- Consola del navegador: sin errores (lista de errores/vac warning vacia).
+- Audio generado en WAV, 24 kHz, 58 s por pista. No se corrio la verificacion lint ni pruebas automatizadas en esta sesion.
+
+**Pendiente / Riesgos**
+- NO HECHO: voz en espanol de ElevenLabs. ELEVENLABS_API_KEY no esta disponible en el entorno consultado; el usuario indico que la configuraria localmente. No se solicito ni se guardo la clave en el chat.
+- NO HECHO: exportar MP4. La vista previa de Remotion queda abierta; el render final se hara despues de integrar la voz.
+
+**Skills cargadas**
+- remotion-best-practices, remotion-create, remotion-markup, remotion-render y remotion-captions.
+
