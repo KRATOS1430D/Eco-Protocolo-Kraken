@@ -98,3 +98,50 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 **Riesgos**
 
 - Las skills son texto de instrucción; no modifican código automáticamente, pero un uso incorrecto podría sugerir cambios que rompan el canon. Se mantienen las reglas de `AGENTS.md`: cambios pequeños, reversibles, sin renombrar claves de guardado (`maximo`, `records.*`).
+
+---
+
+## 2026-10-24 - Ruta 2, Paso 2: la lectura debe verse
+
+**Paso:** Paso 2 de `docs/RUTA_2.md`. No se inicio el Paso 3.
+
+**Archivos tocados**
+
+- `js/core.js`: `genomeVectorFromRun()` (un solo calculo del vector para la muestra en vivo y la archivada), `NK.genome.snapshot()` (muestra parcial sin cerrar la incursion) y `NK.reading` (rasgos, linea `KRAKEN ANOTO`, acumulado). `state.krakenNote` en el estado inicial.
+- `js/director.js`: `playerDied()` guarda la lectura en `state.krakenNote`; `tryReopenAfterDeath()` la guarda y la muestra; `startRun()` la limpia.
+- `js/interface.js`: `showToast(text, type, ms)`, `ui.showKrakenNote()`, bloque de lectura en la pantalla de derrota y seccion "LO QUE KRAKEN SABE DE TI" en el Codice.
+- `css/game.css`: regla `.kraken-note` (excepcion minima: el paso solo nombraba los tres JS).
+- `tools/qa-reading.js`: arnes de verificacion (nuevo; no es codigo del juego).
+- `AGENTS.md`: reglas 12, 13 y 14.
+
+**Como queda la lectura**
+
+- Rasgo 1: la zona dominante del genoma (siempre presente).
+- Rasgo 2: el habito mas marcado entre borde, disparo y poderes, si supera 0.30.
+- Cada rasgo se muestra con el anticuerpo que prepara KRAKEN: raices que sellan ese carril, barrido de borde, rafaga que castiga la quietud, pulso que lo contrarresta.
+- Se ve al morir (pantalla de derrota) y al reabrir el Nodo (aviso en pantalla), que es el caso de CERO y CERCO. ABISMO no reabre y el jefe conserva su vida, asi que ahi solo aparece al morir.
+- Lectura en vivo: `NK.reading.vector()` usa la muestra de la incursion en curso desde el Nodo 4; antes usa el archivo y, si no hay archivo, la muestra en curso.
+
+**Textos de la verificacion (salida real del arnes)**
+
+```
+A (acampar abajo): KRAKEN ANOTO: VIVES EN EL TERCIO INFERIOR IZQUIERDO Y DISPARAS SIN PARAR. ANTICUERPOS: RAICES QUE SELLAN ESE CARRIL, RAFAGA QUE CASTIGA LA QUIETUD.
+B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODER. ANTICUERPOS: RAICES QUE SELLAN ESE CARRIL, PULSO QUE LO CONTRARRESTA.
+```
+
+**Verificacion**
+
+- `node --check` en los 7 modulos de `js/`: 7/7 OK.
+- `node tools/qa-reading.js`: 13/13 (zona, habito, anticuerpos, ASCII, textos distintos, puerta del Nodo 4, acumulado y cierre de incursion con el mismo vector).
+- `git status --porcelain` vacio tras el commit; `proyecto/` y `Eco_Protocolo_Kraken.html` sin tocar.
+
+**Pendiente**
+
+- Regenerar el HTML autonomo cuando un paso lo pida (no se commitea por la regla 13).
+- QA visual en navegador: pantalla de derrota con la nota, aviso al reabrir en CERO y CERCO, y seccion nueva del Codice en escritorio y movil.
+- Los anticuerpos siguen siendo texto: el ataque real llega en el Paso 3.
+
+**Riesgos**
+
+- La nota usa la muestra de la incursion; si la muerte llega antes de 1.5 s de juego no hay muestra y se usa el archivo (o no se muestra nada).
+- El acumulado del Codice solo cuenta las ultimas 12 incursiones archivadas (`GENOME_LIMIT`).

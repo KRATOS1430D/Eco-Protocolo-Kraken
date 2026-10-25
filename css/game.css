@@ -231,6 +231,8 @@ html,body{background:#080d1a;color:var(--text)}
 .witness-canvas{width:100%;max-width:320px;height:auto;border:1px solid rgba(143,210,219,.18);border-radius:8px;image-rendering:pixelated}
 .witness-copy p{margin:0 0 6px;font-size:11px;line-height:1.55;color:#b4c0c5}
 .witness-copy .control-note{color:#768999}
+.kraken-note{margin:14px 0 0;padding:12px 14px;border:1px solid rgba(120,216,194,.28);border-left:3px solid #78d8c2;border-radius:10px;background:rgba(17,23,40,.62)}
+.kraken-note p{margin:6px 0 0;color:#c3e3d6;font:11px/1.6 var(--mono);letter-spacing:.02em}
 @media(max-width:700px){.witness-card{grid-template-columns:1fr}.witness-canvas{max-width:100%}}
 
 /* ------------------------------------------------------------

@@ -2317,12 +2317,16 @@
       window.clearTimeout(bannerTimer);
       bannerTimer = window.setTimeout(() => el.classList.remove('show'), 1800);
     },
-    showToast(text, type) {
+    showToast(text, type, ms) {
       const toast = document.createElement('div');
       toast.className = 'toast ' + (type || '');
       toast.textContent = text;
       byId('toasts').appendChild(toast);
-      window.setTimeout(() => toast.remove(), 3900);
+      window.setTimeout(() => toast.remove(), Number(ms) || 3900);
+    },
+    /* La lectura de KRAKEN se queda un poco mas en pantalla que un aviso. */
+    showKrakenNote(text) {
+      if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
     showGameOver(run) { overlay.hidden = false; renderScreen('over', run); },
@@ -2596,7 +2600,12 @@
       const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']].map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-pose="' + pose[0] + '" aria-label="' + escapeHtml(boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>').join('');
       return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div><div class="boss-codex-grid">' + rows + '</div>';
+    // Lo que KRAKEN sabe de ti: el acumulado del genoma, con su anticuerpo.
+    const reading = NK.reading ? NK.reading.accumulated() : { samples: 0, total: 0, traits: [] };
+    const liveReading = NK.reading ? NK.reading.liveLine() : '';
+    const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibody.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
+    const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN muestrea desde el primer Nodo y lo aplica desde el Nodo 4. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
   }
 
   let bossCodexFrame = 0;
@@ -3123,11 +3132,15 @@
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
     const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursion&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
+    const krakenNote = victory ? '' : (state.krakenNote || (NK.reading ? NK.reading.lineNow() : ''));
+    const krakenNoteBlock = krakenNote
+      ? '<div class="kraken-note"><span class="eyebrow">LECTURA DE LA CAMARA</span><p>' + escapeHtml(krakenNote) + '</p></div>'
+      : '';
     const recitalLine = state.runMode === 'recitados' && state.recital
       ? '<br>RECITADOS SUPERADOS: ' + (state.recital.done || 0) + ' / ' + NK.RECITADOS.length
         + ' - LIMPIOS: ' + (state.recital.cleanCount || 0)
       : '';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + witnessBlock + rescueCard + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + actionRow;
   }
 
   function renderScreen(view, run) {

@@ -1726,9 +1726,36 @@
     witnessBuffer: [],
     witnessTimer: 0,
     witness: null,
+    krakenNote: '',
     echoEvent: null,
     echoActor: null,
   };
+
+  /* Vector del genoma a partir de una muestra en curso o cerrada. Lo usan
+     finish() y snapshot(), para que la lectura en vivo y la archivada sean
+     exactamente el mismo dato. */
+  function genomeVectorFromRun(run, st, cause, node) {
+    const zones = run.zones;
+    let zone = 0;
+    for (let i = 1; i < zones.length; i++) if (zones[i] > zones[zone]) zone = i;
+    const powerKeys = Object.keys(run.powers).sort();
+    const routes = Array.isArray(st.routeHistory) ? st.routeHistory.map((entry) => entry && entry.route).filter(Boolean) : [];
+    const samples = Math.max(1, run.samples);
+    return NK.genome.normalize([
+      1,
+      zone,
+      Math.round((1 - run.edgeTotal / samples) * 255),
+      Math.round(run.firing / samples * 255),
+      Math.round(run.focus / samples * 255),
+      powerKeys.length,
+      powerKeys[0] ? genomeHash(powerKeys[0]) : 0,
+      powerKeys.length > 1 ? genomeHash(powerKeys.slice(1).join('|')) : 0,
+      routes.length ? genomeHash(routes.join('|')) : 0,
+      routes.length,
+      Math.round(node / Math.max(1, NK.BOSSES.length) * 255),
+      genomeHash(cause),
+    ]);
+  }
 
   NK.genome = {
     normalize(vector) {
@@ -1792,33 +1819,23 @@
         if ((st.buffs && st.buffs[key] > 0) || (st.buffRanks && st.buffRanks[key] > 0)) run.powers[key] = true;
       }
     },
+    /* Muestra parcial de la incursion en curso, sin cerrar ni archivar nada.
+       Necesita algo de recorrido para no leer un parpadeo del primer segundo. */
+    snapshot() {
+      const st = NK.state;
+      const run = this.active;
+      if (!st || !run || run.samples < 90) return null;
+      return genomeVectorFromRun(run, st, 'en curso', Math.max(0, Number(st.nodeIndex) || 0));
+    },
     finish(lastRun, captured) {
       const st = NK.state;
       const run = captured || this.active;
       if (!run) return false;
-      const zones = run.zones;
-      let zone = 0;
-      for (let i = 1; i < zones.length; i++) if (zones[i] > zones[zone]) zone = i;
-      const powerKeys = Object.keys(run.powers).sort();
-      const routes = Array.isArray(st.routeHistory) ? st.routeHistory.map((entry) => entry && entry.route).filter(Boolean) : [];
       const victory = !!(lastRun && lastRun.victory);
       const cause = victory ? 'victoria' : String(st.lastDamageSource || 'contacto');
       const node = Math.max(0, Number(lastRun && lastRun.node) || Number(st.nodeIndex) || 0);
-      const samples = Math.max(1, run.samples);
-      const vector = this.normalize([
-        1,
-        zone,
-        Math.round((1 - run.edgeTotal / samples) * 255),
-        Math.round(run.firing / samples * 255),
-        Math.round(run.focus / samples * 255),
-        powerKeys.length,
-        powerKeys[0] ? genomeHash(powerKeys[0]) : 0,
-        powerKeys.length > 1 ? genomeHash(powerKeys.slice(1).join('|')) : 0,
-        routes.length ? genomeHash(routes.join('|')) : 0,
-        routes.length,
-        Math.round(node / Math.max(1, NK.BOSSES.length) * 255),
-        genomeHash(cause),
-      ]);
+      const vector = genomeVectorFromRun(run, st, cause, node);
+      const zone = vector[1];
       if (NK.save && NK.save.data) {
         const archive = sanitizeGenomeArchive(NK.save.data.genomeArchive);
         archive.runs.push({ vector, victory, cause, attack: (NK.bosses ? NK.bosses.readPlayer().attack : null) });
@@ -1833,6 +1850,91 @@
       }
       if (this.active === run) this.active = null;
       return true;
+    },
+  };
+
+  /* ---------------- LECTURA DE KRAKEN ---------------- */
+  /* Traduce el genoma a una frase legible y al anticuerpo que prepara.
+     Rasgo 1: la zona donde vives, el dato mas estable del vector.
+     Rasgo 2: el habito mas marcado entre borde, disparo y poderes. */
+  const READING_ZONES = [
+    'el tercio superior izquierdo', 'el tercio superior', 'el tercio superior derecho',
+    'el tercio izquierdo', 'el centro', 'el tercio derecho',
+    'el tercio inferior izquierdo', 'el tercio inferior', 'el tercio inferior derecho',
+  ];
+  const READING_HABITS = {
+    edge: { label: 'te pegas a los bordes', antibody: 'barrido de borde' },
+    fire: { label: 'disparas sin parar', antibody: 'rafaga que castiga la quietud' },
+    power: { label: 'usas siempre el mismo poder', antibody: 'pulso que lo contrarresta' },
+  };
+  const READING_ZONE_ANTIBODY = 'raices que sellan ese carril';
+
+  function readingTraits(vector) {
+    if (!Array.isArray(vector) || vector.length < 12) return [];
+    const zone = Math.min(8, Math.max(0, Math.round(Number(vector[1]) || 0)));
+    const traits = [{
+      key: 'zone:' + zone,
+      label: 'vives en ' + READING_ZONES[zone],
+      antibody: READING_ZONE_ANTIBODY,
+      score: 1,
+    }];
+    const powers = Number(vector[5]) || 0;
+    const habits = [
+      { key: 'edge', score: (Number(vector[2]) || 0) / 255 },
+      { key: 'fire', score: (Number(vector[3]) || 0) / 255 },
+      { key: 'power', score: powers === 1 ? .8 : (powers === 2 ? .55 : 0) },
+    ].sort((a, b) => b.score - a.score);
+    const habit = habits[0];
+    if (habit && habit.score >= .3) {
+      traits.push({ key: habit.key, label: READING_HABITS[habit.key].label, antibody: READING_HABITS[habit.key].antibody, score: habit.score });
+    }
+    return traits;
+  }
+
+  function readingLine(vector) {
+    const traits = readingTraits(vector);
+    if (!traits.length) return '';
+    const labels = traits.map((trait) => trait.label.toUpperCase());
+    const antibodies = traits.map((trait) => trait.antibody.toUpperCase());
+    return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '. ANTICUERPO' + (antibodies.length > 1 ? 'S' : '') + ': ' + antibodies.join(', ') + '.';
+  }
+
+  NK.reading = {
+    zones: READING_ZONES.slice(),
+    traits: readingTraits,
+    line: readingLine,
+    /* Desde el Nodo 4 manda lo que KRAKEN ha visto en esta incursion; antes
+       usa el archivo y, si todavia no hay archivo, la muestra en curso. */
+    vector() {
+      const live = NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
+      const archived = NK.genome && NK.genome.current ? NK.genome.current() : null;
+      const fromNode4 = (Number(NK.state && NK.state.nodeIndex) || 0) >= 3;
+      if (fromNode4 && live) return live;
+      return archived || live;
+    },
+    lineNow() { return readingLine(this.vector()); },
+    liveLine() {
+      const live = NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
+      return live ? readingLine(live) : '';
+    },
+    /* Acumulado de todas las incursiones archivadas, para el Codice. */
+    accumulated() {
+      const archive = (NK.save && NK.save.data && NK.save.data.genomeArchive) || {};
+      const runs = Array.isArray(archive.runs) ? archive.runs : [];
+      const counts = Object.create(null);
+      let samples = 0;
+      for (const run of runs) {
+        const traits = readingTraits(run && run.vector);
+        if (!traits.length) continue;
+        samples += 1;
+        for (const trait of traits) {
+          const entry = counts[trait.key] || (counts[trait.key] = { key: trait.key, label: trait.label, antibody: trait.antibody, count: 0 });
+          entry.count += 1;
+        }
+      }
+      const list = Object.keys(counts).map((key) => counts[key])
+        .sort((a, b) => b.count - a.count || (a.key.indexOf('zone:') === 0 ? -1 : 1));
+      return { samples: samples, total: runs.length, traits: list.slice(0, 3) };
     },
   };
 

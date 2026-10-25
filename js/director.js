@@ -155,6 +155,7 @@
     state.witnessBuffer = [];
     state.witnessTimer = 0;
     state.witness = null;
+    state.krakenNote = '';
     state.echoEvent = null;
     state.echoActor = null;
     state.uid = 1;
@@ -521,6 +522,9 @@
       NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
       NK.ui.updateHUD();
     }
+    // La reapertura tambien es una anotacion: misma linea que vera al morir.
+    state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
+    if (state.krakenNote && NK.ui && NK.ui.showKrakenNote) NK.ui.showKrakenNote(state.krakenNote);
     // La muestra testigo tambien se abre aqui: el piloto sobrevivio, pero la
     // camara ya guardo como lo va a matar.
     state.witness = {
@@ -865,6 +869,8 @@
         focusTime: state.focusTime || 0,
       });
     }
+    // Lo que KRAKEN se lleva de esta caida: dos rasgos y su anticuerpo.
+    state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
