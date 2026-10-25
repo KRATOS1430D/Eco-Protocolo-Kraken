@@ -52,6 +52,8 @@
       noLifeDrops: false,
       threatMult: 1,
       readsPlayer: true,
+      antibodyCount: 0,
+      habitShot: false,
       desc: 'El protocolo de entrada. KRAKEN todavia no ha aprendido a leer tu senal: hay margen para aprender los organos.',
     },
     cerco: {
@@ -71,6 +73,8 @@
       noLifeDrops: false,
       threatMult: 1,
       readsPlayer: true,
+      antibodyCount: 1,
+      habitShot: true,
       desc: 'El protocolo de un equipo que ya conoce la camara. Entra con menos margen y los organos ya responden a lo que haces.',
     },
     cero: {
@@ -90,6 +94,8 @@
       noLifeDrops: true,
       threatMult: 1,
       readsPlayer: true,
+      antibodyCount: 1,
+      habitShot: true,
       desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
     },
     maximo: {
@@ -109,6 +115,8 @@
       noLifeDrops: false,
       threatMult: 1.12,
       readsPlayer: true,
+      antibodyCount: 3,
+      habitShot: true,
       abyss: {
         guardianAt: 0.46,
         waveExtraFrom: 2,
@@ -332,6 +340,9 @@
     homingTime: 0.72, // el perseguidor suelta antes y se vuelve legible
     homingCount: 0.8, // y sale con menos armas: la presion se sostiene menos
   };
+  /* Margen de camino seguro para cualquier sello de carril: 2.5 veces el ancho
+     de la caja de colision de la nave. */
+  NK.SAFE_PATH_FACTOR = 2.5;
 
   /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
   /* Las llaves son el ID del Nodo derrotado. AURORA, QUASAR y NOVA son

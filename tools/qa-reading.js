@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const MIN_SAMPLES = 600; // espejo de GENOME_MIN_SAMPLES en js/core.js
+const MIN_SECONDS = 10; // espejo de GENOME_MIN_SECONDS en js/core.js
 const noop = () => {};
 const makeElement = () => ({
   style: {}, dataset: {}, textContent: '', innerHTML: '',
@@ -86,7 +86,7 @@ check('A: nombra los dos anticuerpos', lineCamp.indexOf('RAICES QUE SELLAN ESE C
 check('A: solo ASCII', /^[\x20-\x7E]+$/.test(lineCamp), lineCamp);
 
 /* Escenario B: moverse por el centro con un unico poder y sin disparar. */
-const vectorCenter = forceRun({ node: 0, sweep: { from: 250, to: 650, y: 350 }, firing: false, powers: ['triple'] });
+const vectorCenter = forceRun({ node: 0, sweep: { from: 400, to: 500, y: 350 }, firing: false, powers: ['triple'] });
 const lineCenter = NK.reading.lineNow();
 check('B: zona centro', lineCenter.indexOf('VIVES EN EL CENTRO') > 0, lineCenter);
 check('B: anota el poder repetido', lineCenter.indexOf('USAS SIEMPRE EL MISMO PODER') > 0, lineCenter);
@@ -98,12 +98,12 @@ const lineEdge = (forceRun({ node: 0, x: 860, y: 350, firing: false, powers: ['t
 check('C: anota el borde', lineEdge.indexOf('TE PEGAS A LOS BORDES') > 0, lineEdge);
 
 /* Minimo de muestras: por debajo no hay nota, justo en el minimo si. */
-const shortVector = forceRun({ node: 0, x: 90, y: 660, frames: MIN_SAMPLES - 1 });
+const shortVector = forceRun({ node: 0, x: 90, y: 660, frames: MIN_SECONDS * 60 - 1 });
 const shortLine = NK.reading.lineNow();
 check('D: bajo el minimo no hay muestra', shortVector === null, String(shortVector));
 check('D: bajo el minimo no hay nota', shortLine === '', '[' + shortLine + ']');
 
-forceRun({ node: 0, x: 90, y: 660, frames: MIN_SAMPLES });
+forceRun({ node: 0, x: 90, y: 660, frames: MIN_SECONDS * 60 });
 const minLine = NK.reading.lineNow();
 check('E: en el minimo si hay nota', minLine.indexOf('KRAKEN ANOTO:') === 0, minLine);
 
@@ -133,8 +133,8 @@ console.log('');
 console.log('A (acampar abajo): ' + lineCamp);
 console.log('B (centro):        ' + lineCenter);
 console.log('C (borde derecho): ' + lineEdge);
-console.log('D (' + (MIN_SAMPLES - 1) + ' muestras): [' + shortLine + ']');
-console.log('E (' + MIN_SAMPLES + ' muestras): ' + minLine);
+console.log('D (' + (MIN_SECONDS * 60 - 1) + ' fotogramas): [' + shortLine + ']');
+console.log('E (' + (MIN_SECONDS * 60) + ' fotogramas): ' + minLine);
 console.log('');
 console.log('RESULTADO ' + (results.length - failed) + '/' + results.length);
 process.exit(failed ? 1 : 0);

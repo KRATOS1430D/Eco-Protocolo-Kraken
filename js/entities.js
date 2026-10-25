@@ -142,7 +142,7 @@
     if (!player) return;
     const ship = state.ship;
 
-    const move = NK.input.movement();
+    const move = NK.input.movement(dt);
     // FOCO: mantener la tecla concentra al piloto. Cambia la musica, el graze
     // y el multiplicador. Es la mecanica central del Bullet Hell.
     const focusOn = state.mode === 'playing' && NK.input.isFocus();
@@ -2178,6 +2178,26 @@
     if (state.mode !== 'playing') return;
     for (let i = state.bossWalls.length - 1; i >= 0; i--) {
       const w = state.bossWalls[i];
+      // Raices: sellan un carril entero y hacen dano al contacto. No bloquean
+      // balas ni usan escotilla; el carril libre lo garantiza hazardAllowsLane.
+      if (w.kind === 'root') {
+        if (!w.active) {
+          w.hatch -= dt;
+          if (w.hatch <= 0) w.active = true;
+          continue;
+        }
+        w.life -= dt;
+        if (w.life > 0) {
+          const player = state.player;
+          if (player && Math.abs(player.x - w.x) < w.width / 2) {
+            damagePlayer('raiz', { x: player.x, y: player.y });
+          }
+        } else {
+          w.fade = (Number.isFinite(w.fade) ? w.fade : 0.4) - dt;
+          if (w.fade <= 0) state.bossWalls.splice(i, 1);
+        }
+        continue;
+      }
       if (!w.active) {
         w.hatch -= dt;
         if (w.hatch <= 0) w.active = true;
@@ -2272,7 +2292,8 @@
   }
 
   // Comprueba si anadir un carril deja todavia un corredor aceptable.
-  function hazardAllowsLane(lane) {
+  // minCorridor: margen extra del llamador (p. ej. 2.5 anchos de nave).
+  function hazardAllowsLane(lane, minCorridor) {
     const laneWidth = state.W / 3;
     const start = lane * laneWidth;
     const end = start + laneWidth;
@@ -2293,7 +2314,7 @@
       cursor = Math.max(cursor, bEnd);
     }
     best = Math.max(best, state.W - cursor);
-    return best >= hazardCorridor();
+    return best >= Math.max(hazardCorridor(), Number(minCorridor) || 0);
   }
 
   // Un haz vertical solo es legal si no apaga el ultimo corredor.

@@ -10,6 +10,8 @@
   const state = NK.state;
   // Espacio minimo entre dos ataques discretos: dos patrones nunca se pisan.
   const BOSS_MIN_GAP = 0.35;
+  // Margen de camino seguro al sellar un carril: 2.5 anchos de nave.
+  const SAFE_PATH_FACTOR = NK.SAFE_PATH_FACTOR || 2.5;
   // Multiplicador global de intervalo: los organos responden mas a menudo.
   const BOSS_INTERVAL_SCALE = 0.88;
   // Presion de ocupacion: tras un ataque, el siguiente esta casi listo.
@@ -190,56 +192,66 @@
     return record;
   }
 
+  /* Vector de la incursion en curso desde el Nodo 4 (muestra viva); antes, el
+     archivo. Devuelve tambien el peso de la celda dominante, que solo existe
+     en la muestra viva. */
   function lastGenomeVector() {
-    if (NK.genome && typeof NK.genome.current === 'function') return NK.genome.current();
+    const fromNode4 = (Number(state.nodeIndex) || 0) >= 3;
+    if (fromNode4 && NK.genome && typeof NK.genome.snapshot === 'function') {
+      const live = NK.genome.snapshot();
+      if (live) {
+        return { vector: live, zoneScore: NK.genome.zoneShare ? NK.genome.zoneShare() : null };
+      }
+    }
+    if (NK.genome && typeof NK.genome.current === 'function') {
+      const vector = NK.genome.current();
+      if (Array.isArray(vector) && vector.length === 12) return { vector: vector.slice(), zoneScore: null };
+    }
     const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
     const runs = archive && Array.isArray(archive.runs) ? archive.runs : [];
     for (let i = runs.length - 1; i >= 0; i--) {
       const vector = runs[i] && runs[i].vector;
       if (Array.isArray(vector) && vector.length === 12
-        && vector.every((value) => Number.isFinite(value) && value >= 0 && value <= 255)) return vector.slice();
+        && vector.every((value) => Number.isFinite(value) && value >= 0 && value <= 255)) return { vector: vector.slice(), zoneScore: null };
     }
-    return null;
+    return { vector: null, zoneScore: null };
   }
 
-  function genomeAntibodiesFor(vector, nodeId, adaptation) {
+  /* Cuantos anticuerpos admite el modo. Bandera explicita: no se reutiliza
+     readsPlayer, que tambien gobierna la reapertura y la relectura. */
+  function antibodyLimit() {
+    const diff = state.diff;
+    const count = diff && Number.isFinite(diff.antibodyCount) ? diff.antibodyCount : 1;
+    return Math.max(0, Math.min(3, Math.round(count)));
+  }
+
+  function genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore) {
     if (!Array.isArray(vector) || vector.length !== 12) return [];
-    const zone = vector[1];
-    const edgeHabit = vector[2] >= 210;
-    const firingHabit = vector[3] >= 230;
-    const focusHabit = vector[4] >= 210;
-    let pair = null;
-    if (zone >= 6 && zone <= 8) pair = ['ring', 'aimed'];
-    else if (edgeHabit) pair = ['aimed', 'homing'];
-    else if (focusHabit) pair = ['ring', 'homing'];
-    else if (firingHabit) pair = ['homing', 'ring'];
-    if (!pair) return [];
+    const count = Number.isFinite(limit) ? Math.max(0, Math.min(3, Math.round(limit))) : 1;
+    if (count <= 0) return [];
+    // Misma funcion que usa la nota: los rasgos ordenados por puntuacion y su
+    // anticuerpo. Aqui no se decide nada por separado.
+    const ids = NK.reading && typeof NK.reading.antibodies === 'function'
+      ? NK.reading.antibodies(vector, zoneScore, count)
+      : [];
+    if (!ids.length) return [];
 
     const nodeOffset = Math.max(0, (Number(nodeId) || 1) - 1) % 3;
+    // roots ya existe; edge, volley y pulse llegan en el Paso 3c y por ahora
+    // disparan el patron mas cercano que ya tiene el organo.
     const specs = {
-      ring: { type: 'ring', count: 10, speed: 168, tone: 2, label: 'ANILLO DE CONTENCION' },
-      aimed: { type: 'aimed', count: 2, spread: 0.15, speed: 218, tone: 1, label: 'SALVA DIRIGIDA' },
-      homing: { type: 'homing', count: 2, speed: 172, homing: 2.5, tone: 3, label: 'SEGUIMIENTO' },
+      roots: { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' },
+      edge: { type: 'aimed', count: 2, spread: 0.15, speed: 218, tone: 1, label: 'BARRIDO DE BORDE' },
+      volley: { type: 'predict', count: 3, spread: 0.12, speed: 240, lead: 0.45, tone: 1, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
+      pulse: { type: 'ring', count: 12, speed: 175, tone: 2, label: 'PULSO QUE LO CONTRARESTA' },
     };
-    const chosen = pair.slice();
-    if (chosen.length < 3 && ((zone >= 6 && zone <= 8 && firingHabit) || (edgeHabit && focusHabit))) {
-      const extra = zone >= 6 && zone <= 8 ? 'homing' : 'ring';
-      if (!chosen.includes(extra)) chosen.push(extra);
-    }
-    // ABISMO usa la huella completa: si hay una senal clara, las tres familias
-    // de anticuerpos entran en la fase en vez de quedarse en la pareja base.
-    if (adaptation) {
-      const limit = Math.max(1, Math.min(3, Number(adaptation.count) || 3));
-      for (const key of ['ring', 'aimed', 'homing']) {
-        if (chosen.length >= limit) break;
-        if (!chosen.includes(key)) chosen.push(key);
-      }
-    }
     const delayScale = adaptation && Number.isFinite(adaptation.delayScale) ? adaptation.delayScale : 1;
     const intervalScale = adaptation && Number.isFinite(adaptation.intervalScale) ? adaptation.intervalScale : 1;
     const speedScale = adaptation && Number.isFinite(adaptation.speedScale) ? adaptation.speedScale : 1;
-    return chosen.slice(0, adaptation ? Math.max(1, Math.min(3, Number(adaptation.count) || 3)) : 3)
+    return ids.slice(0, count)
+      .filter((key) => !!specs[key])
       .map((key, index) => Object.assign({}, specs[key], {
+        antibody: key,
         delay: (6.4 + nodeOffset * 0.28 + index * 1.2) * delayScale,
         interval: (9.2 + nodeOffset * 0.35 + index * 0.6) * intervalScale,
         speed: Number.isFinite(specs[key].speed) ? Math.round(specs[key].speed * speedScale) : specs[key].speed,
@@ -337,6 +349,7 @@
     const scale = U.clamp(Math.min(state.W, state.H) / 800, 0.7, 1.1) * (def.size || 1);
     const tier = state.runMode === 'descarga' ? (NK.CHAIN_TIERS[state.chainTier] || NK.CHAIN_TIERS.contenida) : null;
     const hp = Math.max(30, Math.round(def.hp * 1.4 * state.diff.bossHp * (1 + (state.cycle - 1) * 0.18) * (tier ? tier.hp : 1)));
+    const genome = lastGenomeVector();
     const boss = {
       def,
       x: state.W / 2,
@@ -388,7 +401,8 @@
       lecturaSpec: null,
       twinPulse: 0,
       damagePopups: [],
-      genomeVector: lastGenomeVector(),
+      genomeVector: genome.vector,
+      genomeZone: genome.zoneScore,
       genomeAntibodies: [],
       relecturaSecondDone: false,
       pressure: state.diff && state.diff.abyss && Number.isFinite(state.diff.abyss.bossPressure)
@@ -417,7 +431,7 @@
       NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
     }
     boss.genomeAntibodies = boss.blind || state.runMode === 'recitados'
-      ? [] : genomeAntibodiesFor(boss.genomeVector, def.id, boss.adaptation);
+      ? [] : genomeAntibodiesFor(boss.genomeVector, def.id, boss.adaptation, antibodyLimit(), boss.genomeZone);
     applyGenomeAntibodies(boss);
     if (boss.genomeAntibodies.length && NK.ui && state.runMode !== 'recitados') {
       NK.ui.showToast('KRAKEN ADAPTA - ' + boss.genomeAntibodies[0].label, 'memory');
@@ -912,6 +926,7 @@
     else if (spec.type === 'reverse_spiral') fireReverseSpiral(spec);
     else if (spec.type === 'scent_mark') fireScentMark(spec);
     else if (spec.type === 'plate_wall') firePlateWall(spec);
+    else if (spec.type === 'roots') fireRoots(spec);
     else if (spec.type === 'tentacle_close') fireTentacleClose(spec);
     else if (spec.type === 'minions') spawnMinions(spec);
     else if (spec.type === 'drain') startDrain(spec);
@@ -1139,6 +1154,44 @@
       NK.entities.hazardClaimLane(lane, (spec.duration || 3.5) + BOSS_MIN_TELL.plate_wall);
     }
     if (NK.ui) NK.ui.showBanner('FORJA - VERTIDO DE PLACAS');
+  }
+
+  /* RAICES: un solo carril, aviso de 1 s y 2.2 s de dano al contacto. El
+     carril sale de la columna de la zona dominante; si esa no deja corredor,
+     prueba las vecinas. Nunca sella dos carriles a la vez. */
+  function fireRoots(spec) {
+    const boss = state.boss;
+    if (!boss) return;
+    const laneWidth = state.W / 3;
+    const zone = boss.genomeVector
+      ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
+      : 4;
+    const preferred = zone % 3;
+    const shipWidth = state.player && Number.isFinite(state.player.r) ? state.player.r * 2 : 30;
+    const safeWidth = SAFE_PATH_FACTOR * shipWidth;
+    const order = [preferred, (preferred + 1) % 3, (preferred + 2) % 3];
+    let lane = -1;
+    for (const candidate of order) {
+      if (NK.entities.hazardAllowsLane(candidate, safeWidth)) { lane = candidate; break; }
+    }
+    if (lane < 0) return;
+    const hatch = Math.max(1.0, minTellFor('roots'), Number(spec.tell) || 0);
+    const life = Number(spec.duration) || 2.2;
+    state.bossWalls.push({
+      kind: 'root',
+      lane,
+      x: (lane + 0.5) * laneWidth,
+      width: laneWidth + 2,
+      life,
+      hatch,
+      hatchTotal: hatch,
+      active: false,
+      gapX: -9999,
+      fromBottom: !!(state.player && state.player.y > state.H / 2),
+      fade: 0.4,
+    });
+    NK.entities.hazardClaimLane(lane, hatch + life + 0.4);
+    if (NK.ui) NK.ui.showBanner('RAICES - CARRIL SELLADO');
   }
 
   function fireTentacleClose(spec) {
@@ -1557,7 +1610,7 @@
         // aprendible y el lado es el que el piloto ya ha revelado.
         boss.habitCount = (boss.habitCount || 0) + 1;
         if (boss.habitCount % 3 === 0
-          && state.diff && state.diff.readsPlayer && !boss.blind && (state.dodgeHabitRun || 0) >= 1.6) {
+          && state.diff && state.diff.habitShot && !boss.blind && (state.dodgeHabitRun || 0) >= 1.6) {
           boss.habitShot = true;
         }
       }
@@ -1604,7 +1657,9 @@
     currentDef,
     readPlayer,
     replayLethalPattern,
-    genomeAntibodiesFor: function (vector, nodeId, adaptation) { return genomeAntibodiesFor(vector, nodeId, adaptation); },
+    genomeAntibodiesFor: function (vector, nodeId, adaptation, limit, zoneScore) { return genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore); },
+    antibodyLimit,
+    fireRoots,
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },

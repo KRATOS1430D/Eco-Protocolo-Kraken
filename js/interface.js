@@ -1750,6 +1750,27 @@
       c.restore();
     }
     for (const w of st.bossWalls) {
+      if (w.kind === 'root') {
+        // La raiz crece desde el borde hacia dentro; activa ocupa el carril.
+        const total = Number(w.hatchTotal) || 1;
+        const grow = w.active ? 1 : Math.max(0, Math.min(1, 1 - w.hatch / total));
+        const height = st.H * grow;
+        const y0 = w.fromBottom ? st.H - height : 0;
+        const left = w.x - w.width / 2 + 3;
+        const width = Math.max(4, w.width - 6);
+        c.save();
+        c.globalAlpha = w.active ? 0.55 : 0.2 + grow * 0.25;
+        c.fillStyle = '#a84e58';
+        c.fillRect(left, y0, width, height);
+        c.globalAlpha = Math.min(1, (w.active ? 0.55 : 0.2 + grow * 0.25) + 0.25);
+        c.fillStyle = '#d19a62';
+        c.fillRect(w.x - 2, y0, 4, height);
+        c.beginPath();
+        c.arc(w.x, w.fromBottom ? st.H - height : height, 5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        continue;
+      }
       const active = w.active;
       c.save();
       c.globalAlpha = active ? 0.7 : 0.3;
@@ -2603,8 +2624,8 @@
     // Lo que KRAKEN sabe de ti: el acumulado del genoma, con su anticuerpo.
     const reading = NK.reading ? NK.reading.accumulated() : { samples: 0, total: 0, traits: [] };
     const liveReading = NK.reading ? NK.reading.liveLine() : '';
-    const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibody.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
-    const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN muestrea desde el primer Nodo y lo aplica desde el Nodo 4. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
+    const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibodyLabel.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
+    const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN te lee desde el primer Nodo; desde el Nodo 4 los anticuerpos salen de esta incursion. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
     return tabsMarkup() + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
   }
 

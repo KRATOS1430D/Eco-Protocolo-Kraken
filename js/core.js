@@ -57,10 +57,14 @@
 
   const GENOME_LIMIT = 12;
   const GENOME_VECTOR_SIZE = 12;
-  /* Muestras minimas para leer una incursion: unas 600 a 60 fps (10 s).
-     Por debajo, la nave todavia esta en su posicion inicial y el unico
-     "habito" que se veria es el sesgo de arranque. */
-  const GENOME_MIN_SAMPLES = 600;
+  /* Segundos reales de muestreo antes de leer una incursion. Por debajo, la
+     nave todavia esta en su posicion inicial y el unico "habito" que se veria
+     es el sesgo de arranque. Se cuenta dt, no fotogramas: a 144 Hz 600
+     fotogramas serian 4 s. */
+  const GENOME_MIN_SECONDS = 10;
+  /* Puntuacion de la zona cuando el vector viene del archivo: ahi no hay
+     conteo de celdas, solo la zona dominante. */
+  const GENOME_ARCHIVE_ZONE_SCORE = 0.55;
   const COVER_PRESSURE_ROUTES = ['incubator', 'magnetic-field', 'optic-tunnel'];
   const ACHIEVEMENT_CATALOG = [
     { id: 'cero_campana', name: 'UNA SOLA IMPRESION', condition: 'Gana una campana completa en PROTOCOLO CERO.', reward: 'INSIGNIA CERO' },
@@ -1801,12 +1805,12 @@
       NK.save.persist();
       return { ok: true, vector: vector.slice() };
     },
-    observe() {
+    observe(dt) {
       const st = NK.state;
       if (st.mode !== 'playing' || !st.player || !st.W || !st.H) return;
       if (!this.active || this.active.runStart !== st.runStart) {
         this.active = {
-          runStart: st.runStart, zones: Array(9).fill(0), samples: 0,
+          runStart: st.runStart, zones: Array(9).fill(0), samples: 0, seconds: 0,
           edgeTotal: 0, firing: 0, focus: 0, powers: Object.create(null),
         };
       }
@@ -1815,6 +1819,7 @@
       const row = Math.min(2, Math.max(0, Math.floor(st.player.y / st.H * 3)));
       run.zones[row * 3 + col] += 1;
       run.samples += 1;
+      run.seconds += Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 1 / 60;
       const edge = Math.min(st.player.x, st.W - st.player.x, st.player.y, st.H - st.player.y);
       run.edgeTotal += Math.max(0, Math.min(1, edge / Math.max(1, Math.min(st.W / 2, st.H / 2))));
       if (NK.input && NK.input.isFiring && NK.input.isFiring()) run.firing += 1;
@@ -1829,8 +1834,17 @@
     snapshot() {
       const st = NK.state;
       const run = this.active;
-      if (!st || !run || run.samples < GENOME_MIN_SAMPLES) return null;
+      if (!st || !run || run.seconds < GENOME_MIN_SECONDS) return null;
       return genomeVectorFromRun(run, st, 'en curso', Math.max(0, Number(st.nodeIndex) || 0));
+    },
+    /* Cuanto pesa la celda dominante en la muestra viva (0..1). El archivo no
+       guarda el conteo por celda: para el se usa GENOME_ARCHIVE_ZONE_SCORE. */
+    zoneShare() {
+      const run = this.active;
+      if (!run || !run.samples) return null;
+      let top = 0;
+      for (const count of run.zones) if (count > top) top = count;
+      return top / run.samples;
     },
     finish(lastRun, captured) {
       const st = NK.state;
@@ -1859,64 +1873,100 @@
   };
 
   /* ---------------- LECTURA DE KRAKEN ---------------- */
-  /* Traduce el genoma a una frase legible y al anticuerpo que prepara.
-     Rasgo 1: la zona donde vives, el dato mas estable del vector.
-     Rasgo 2: el habito mas marcado entre borde, disparo y poderes. */
+  /* Unica fuente de verdad: puntua los cinco rasgos del genoma, los ordena y
+     les asigna su anticuerpo. La nota de la pantalla y los anticuerpos del
+     jefe salen de aqui, asi no pueden discrepar. */
   const READING_ZONES = [
     'el tercio superior izquierdo', 'el tercio superior', 'el tercio superior derecho',
     'el tercio izquierdo', 'el centro', 'el tercio derecho',
     'el tercio inferior izquierdo', 'el tercio inferior', 'el tercio inferior derecho',
   ];
-  const READING_HABITS = {
-    edge: { label: 'te pegas a los bordes', antibody: 'barrido de borde' },
-    fire: { label: 'disparas sin parar', antibody: 'rafaga que castiga la quietud' },
-    power: { label: 'usas siempre el mismo poder', antibody: 'pulso que lo contrarresta' },
-  };
-  const READING_ZONE_ANTIBODY = 'raices que sellan ese carril';
+  const READING_TRAITS = [
+    { id: 'zone', antibody: 'roots', antibodyLabel: 'raices que sellan ese carril' },
+    { id: 'edge', antibody: 'edge', label: 'te pegas a los bordes', antibodyLabel: 'barrido de borde' },
+    { id: 'fire', antibody: 'volley', label: 'disparas sin parar', antibodyLabel: 'rafaga que castiga la quietud' },
+    { id: 'focus', antibody: 'pulse', label: 'te concentras para esquivar', antibodyLabel: 'pulso que lo contrarresta' },
+    { id: 'power', antibody: 'pulse', label: 'usas siempre el mismo poder', antibodyLabel: 'pulso que lo contrarresta' },
+  ];
 
-  function readingTraits(vector) {
+  /* zoneScore: peso de la celda dominante en la muestra viva. Sin el (archivo)
+     se usa GENOME_ARCHIVE_ZONE_SCORE. */
+  function readingRank(vector, zoneScore) {
     if (!Array.isArray(vector) || vector.length < 12) return [];
     const zone = Math.min(8, Math.max(0, Math.round(Number(vector[1]) || 0)));
-    const traits = [{
-      key: 'zone:' + zone,
-      label: 'vives en ' + READING_ZONES[zone],
-      antibody: READING_ZONE_ANTIBODY,
-      score: 1,
-    }];
+    const zoneValue = Number.isFinite(zoneScore)
+      ? Math.max(0, Math.min(1, zoneScore))
+      : GENOME_ARCHIVE_ZONE_SCORE;
     const powers = Number(vector[5]) || 0;
-    const habits = [
-      { key: 'edge', score: (Number(vector[2]) || 0) / 255 },
-      { key: 'fire', score: (Number(vector[3]) || 0) / 255 },
-      { key: 'power', score: powers === 1 ? .8 : (powers === 2 ? .55 : 0) },
-    ].sort((a, b) => b.score - a.score);
-    const habit = habits[0];
-    if (habit && habit.score >= .3) {
-      traits.push({ key: habit.key, label: READING_HABITS[habit.key].label, antibody: READING_HABITS[habit.key].antibody, score: habit.score });
-    }
+    const score = {
+      zone: zoneValue,
+      edge: (Number(vector[2]) || 0) / 255,
+      fire: (Number(vector[3]) || 0) / 255,
+      focus: (Number(vector[4]) || 0) / 255,
+      power: powers === 1 ? .8 : (powers === 2 ? .55 : 0),
+    };
+    return READING_TRAITS.map((trait, order) => ({
+      id: trait.id,
+      key: trait.id === 'zone' ? 'zone:' + zone : trait.id,
+      order: order,
+      score: score[trait.id],
+      label: trait.id === 'zone' ? 'vives en ' + READING_ZONES[zone] : trait.label,
+      antibody: trait.antibody,
+      antibodyLabel: trait.antibodyLabel,
+    })).sort((a, b) => b.score - a.score || a.order - b.order);
+  }
+
+  /* Dos rasgos para la nota: el mas fuerte y el siguiente si tiene senal. */
+  function readingTraits(vector, zoneScore) {
+    const ranked = readingRank(vector, zoneScore);
+    if (!ranked.length) return [];
+    const traits = [ranked[0]];
+    if (ranked[1] && ranked[1].score >= .3) traits.push(ranked[1]);
     return traits;
   }
 
-  function readingLine(vector) {
-    const traits = readingTraits(vector);
+  /* Anticuerpos en orden de fuerza, sin repetir familia. Los usa el jefe. */
+  function readingAntibodies(vector, zoneScore, limit) {
+    const ranked = readingRank(vector, zoneScore);
+    const max = Math.max(0, Math.min(3, Number.isFinite(limit) ? Math.round(limit) : 3));
+    const out = [];
+    for (const trait of ranked) {
+      if (out.length >= max) break;
+      if (out.indexOf(trait.antibody) < 0) out.push(trait.antibody);
+    }
+    return out;
+  }
+
+  function readingLine(vector, zoneScore) {
+    const traits = readingTraits(vector, zoneScore);
     if (!traits.length) return '';
     const labels = traits.map((trait) => trait.label.toUpperCase());
-    const antibodies = traits.map((trait) => trait.antibody.toUpperCase());
+    const antibodies = [];
+    for (const trait of traits) {
+      const label = trait.antibodyLabel.toUpperCase();
+      if (antibodies.indexOf(label) < 0) antibodies.push(label);
+    }
     return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '. ANTICUERPO' + (antibodies.length > 1 ? 'S' : '') + ': ' + antibodies.join(', ') + '.';
   }
 
   NK.reading = {
     zones: READING_ZONES.slice(),
+    rank: readingRank,
     traits: readingTraits,
+    antibodies: readingAntibodies,
     line: readingLine,
     /* Lectura de la incursion en curso. Sin muestra suficiente no hay nota:
        KRAKEN no lee la posicion de arranque como si fuera un habito. */
     vector() {
       return NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
     },
-    lineNow() { return readingLine(this.vector()); },
+    zoneScore() {
+      return NK.genome && NK.genome.zoneShare ? NK.genome.zoneShare() : null;
+    },
+    lineNow() { return readingLine(this.vector(), this.zoneScore()); },
     liveLine() {
       const live = NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
-      return live ? readingLine(live) : '';
+      return live ? readingLine(live, this.zoneScore()) : '';
     },
     /* Acumulado de todas las incursiones archivadas, para el Codice. */
     accumulated() {
@@ -1929,7 +1979,7 @@
         if (!traits.length) continue;
         samples += 1;
         for (const trait of traits) {
-          const entry = counts[trait.key] || (counts[trait.key] = { key: trait.key, label: trait.label, antibody: trait.antibody, count: 0 });
+          const entry = counts[trait.key] || (counts[trait.key] = { key: trait.key, label: trait.label, antibody: trait.antibody, antibodyLabel: trait.antibodyLabel, count: 0 });
           entry.count += 1;
         }
       }
@@ -1983,8 +2033,8 @@
       }
       return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
-    movement() {
-      if (NK.genome) NK.genome.observe();
+    movement(dt) {
+      if (NK.genome) NK.genome.observe(dt);
       let x = 0;
       let y = 0;
       const k = NK.state.keys;
