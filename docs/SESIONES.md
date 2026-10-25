@@ -59,3 +59,4 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 
 - El HTML autonomo queda una version por detras del texto del Hangar hasta que se regenere.
 - `proyecto/` es un espejo manual: no incluye la nota nueva del Hangar.
+- `.opencode/skills/`: implementadas 4 skills (`grill-me`, `impeccable`, `ponytail`, `debugger`) como preparación para el resto de la Ruta 2. Verificación: archivos presentes, `git status` limpio tras commit. No se tocó código del juego (`Eco_Protocolo_Kraken.html` intacto).
