@@ -60,3 +60,41 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 - El HTML autonomo queda una version por detras del texto del Hangar hasta que se regenere.
 - `proyecto/` es un espejo manual: no incluye la nota nueva del Hangar.
 - `.opencode/skills/`: implementadas 4 skills (`grill-me`, `impeccable`, `ponytail`, `debugger`) como preparación para el resto de la Ruta 2. Verificación: archivos presentes, `git status` limpio tras commit. No se tocó código del juego (`Eco_Protocolo_Kraken.html` intacto).
+
+---
+
+## 2026-10-24 - Preparación: skills OpenCode para Ruta 2
+
+**Paso:** Acción independiente del Paso 1. Implementación de skills en `.opencode/skills/` para apoyar pasos 2 a 7 (QA, diseño, depuración, concisión) sin alterar el juego.
+
+**Archivos tocados**
+
+- `.opencode/skills/grill-me/SKILL.md`
+- `.opencode/skills/impeccable/SKILL.md`
+- `.opencode/skills/ponytail/SKILL.md`
+- `.opencode/skills/debugger/SKILL.md`
+- `docs/SESIONES.md`
+
+**Verificación**
+
+- `git status --short`: limpio tras commit `50bc796`.
+- `ls .opencode/skills/`: 4 directorios presentes.
+- `node --check`: no aplica (archivos `.md`), pero el código del juego no fue tocado (`Eco_Protocolo_Kraken.html` intacto, verificado por ausencia de cambios en `git diff --stat`).
+
+**Skills implementadas**
+
+| Skill | Uso en este proyecto |
+|---|---|
+| `grill-me` | Entrevista antes de pasos críticos (canon, archivos a no tocar, verificación). |
+| `impeccable` | Diseño UI/HUD: evitar AI-smell en portadas, sprites, Archivo, Codice. |
+| `ponytail` | Comportamiento conciso: un paso por sesión, sin explicaciones redundantes. |
+| `debugger` | Flujo sistemático para QA (Paso 3-4, Fase 7): hipótesis, archivo exacto, harness. |
+
+**Pendiente**
+
+- Confirmar con el usuario si desea agregar `brainstorming`, `front-end-design` o `writing-skills` antes del Paso 2.
+- En el Paso 2 (`docs/RUTA_2.md`), invocar `grill-me` antes de modificar `js/core.js`, `js/director.js` o `js/interface.js`.
+
+**Riesgos**
+
+- Las skills son texto de instrucción; no modifican código automáticamente, pero un uso incorrecto podría sugerir cambios que rompan el canon. Se mantienen las reglas de `AGENTS.md`: cambios pequeños, reversibles, sin renombrar claves de guardado (`maximo`, `records.*`).
