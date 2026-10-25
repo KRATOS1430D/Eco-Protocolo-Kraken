@@ -1,0 +1,74 @@
+{
+  "sets": {
+    "combat": {
+      "file": "assets\\sprites\\atlases\\combat.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "effects-explosions": {
+      "file": "assets\\sprites\\atlases\\effects-explosions.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "effects-energy": {
+      "file": "assets\\sprites\\atlases\\effects-energy.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "ui-icons": {
+      "file": "assets\\sprites\\atlases\\ui-icons.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "ui-powers-1": {
+      "file": "assets\\sprites\\atlases\\ui-powers-1.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "ui-powers-2": {
+      "file": "assets\\sprites\\atlases\\ui-powers-2.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "ui-buttons": {
+      "file": "assets\\sprites\\atlases\\ui-buttons.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 256,
+      "frames": 16
+    },
+    "ui-cursor": {
+      "file": "assets\\sprites\\atlases\\ui-cursor.png",
+      "columns": 4,
+      "rows": 4,
+      "frameSize": 64,
+      "frames": 16
+    },
+    "ui-frame": {
+      "file": "assets/sprites/atlases/ui-frame.png",
+      "columns": 1,
+      "rows": 1,
+      "frameSize": 512,
+      "frames": 1
+    },
+    "ui-frame-9": {
+      "file": "assets/sprites/atlases/ui-frame-9.png",
+      "columns": 3,
+      "rows": 3,
+      "frameSize": 32,
+      "frames": 1
+    }
+  }
+}
