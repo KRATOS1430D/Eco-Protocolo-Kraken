@@ -23,3 +23,5 @@ mcp-*.png
 # python
 __pycache__/
 *.pyc
+
+Eco_Protocolo_Kraken.html
