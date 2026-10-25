@@ -436,3 +436,31 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente / Riesgos**
 - NO HECHO: Paso 3d (anticuerpo de pulso / contrarresto en ABISMO). No se toco el pulso en esta sesion.
 - No se toco proyecto/ ni Eco_Protocolo_Kraken.html.
+
+
+---
+
+## 2026-10-25 - Ruta 2, Paso 3: Inventario y evaluacion del "Sello" (Solo lectura)
+
+**Paso:** Analisis e inventario del modificador "Sello" en el codigo, Hangar, guardado y combate.
+
+**Archivos leidos**
+- js/config.js: definicion de NK.SEAL_MODES (lineas 774-785), SAFE_PATH_FACTOR (343), NK.MILESTONES (504).
+- js/core.js: configuracion sealMode en defaultSave (linea 183), migracion (241), definicion en state (1658-1659), catalogo de logros (69-86).
+- js/director.js: inicializacion en startRun (lineas 82-83), multiplicador de score (197-198), logros en evaluateVictoryAchievements (749-784).
+- js/entities.js: impacto y rotura en damagePlayer (lineas 652-663), hazardCorridor (2273).
+- js/bosses.js: minTellFor (linea 30), anticuerpos en applyGenomeAntibodies (272-278), tope de 3 ataques en setupPhase (473).
+- js/interface.js: badge en updateHUD (lineas 2194-2202), control select en Hangar (2558), event listener (3372), insignia de CERO en portada (168) y Archivo (3043-3047).
+- index.html: elemento #hud-seal en HUD (linea 14).
+- css/game.css: estilos .hud-seal (lineas 217-219) y .seal-cero (262).
+- docs/SESIONES.md: este registro.
+
+**Verificacion**
+- Busqueda exhaustiva de patrones sello/sealed/seal en codigo y estilos: 100% analizado.
+- No se editaron modulos js/, ni css/, ni index.html, ni herramientas.
+- No se toco proyecto/ ni Eco_Protocolo_Kraken.html.
+- Estado git limpio (salvo este registro).
+
+**Pendiente / Riesgos**
+- No se implemento ninguna modificacion del Sello (tarea de evaluacion y propuesta unicamente).
+- Paso 3d (pulso) y Paso 4 continuan pendientes.
