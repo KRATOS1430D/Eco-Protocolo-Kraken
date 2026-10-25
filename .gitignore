@@ -13,6 +13,7 @@ $RECYCLE.BIN/
 
 # Logs and temporary backups
 *.log
+*.backup
 backup-*/
 
 # salida del MCP de Playwright (capturas y trazas)
