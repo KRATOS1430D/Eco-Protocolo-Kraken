@@ -139,6 +139,27 @@ for (const key of ["contencion","cerco","cero","maximo"]) {
 }
 check('D: CONTENCION 0, CERCO 1, CERO 1, ABISMO 3', modesOk, modeDetail.join(' | '));
 
+/* --- 3c. La nota respeta antibodyCount --- */
+function notaConLimit(vector, limit) {
+  return NK.reading && NK.reading.line ? NK.reading.line(vector, 0.55, limit) : '';
+}
+const notaCont = notaConLimit([1, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0);
+const notaCerco = notaConLimit([1, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1);
+const notaCero = notaConLimit([1, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1);
+check('C: CONTENCION nota sin anticuerpos', !notaCont.includes('ANTICUERPO'), notaCont);
+check('C: CERCO nota con 1 anticuerpo', notaCerco.includes('ANTICUERPO') && notaCerco.split('ANTICUERPO').length === 2, notaCerco);
+check('C: CERO nota con 1 anticuerpo', notaCero.includes('ANTICUERPO') && notaCero.split('ANTICUERPO').length === 2, notaCero);
+
+/* --- 3d. Ids distintos de anticuerpos (roots, edge, volley, pulse) --- */
+const antRoots = NK.reading.antibodies([1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0.55, 1)[0];
+const antEdge = NK.reading.antibodies([1, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0.55, 1)[0];
+const antVolley = NK.reading.antibodies([1, 4, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0], 0.55, 1)[0];
+const antPulse = NK.reading.antibodies([1, 4, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0], 0.55, 1)[0];
+const distinctIds = new Set([antRoots, antEdge, antVolley, antPulse]);
+const expectedIds = ['roots', 'edge', 'volley', 'pulse'];
+const allDistinct = distinctIds.size === 4 && expectedIds.every(id => distinctIds.has(id));
+check('G: anticuerpos con ids distintos (roots, edge, volley, pulse)', allDistinct, Array.from(distinctIds).join(', '));
+
 /* --- 5. habitShot no depende de readsPlayer --- */
 check('E: habitShot es bandera propia', NK.DIFFICULTIES.contencion.habitShot === false && NK.DIFFICULTIES.cerco.habitShot === true
   && NK.DIFFICULTIES.contencion.readsPlayer === true, 'contencion readsPlayer=' + NK.DIFFICULTIES.contencion.readsPlayer + ' habitShot=' + NK.DIFFICULTIES.contencion.habitShot);
