@@ -396,3 +396,43 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Skills cargadas**
 - remotion-best-practices reutilizada del proyecto de video.
+
+---
+
+## 2026-10-25 - Ruta 2, Paso 3c: Rafaga real (firePunishVolley), aviso visual y qa-volley (Tarea 2)
+
+**Paso:** Paso 3c de docs/RUTA_2.md (anticuerpo de rafaga que castiga la quietud).
+
+**Archivos tocados**
+- js/bosses.js:
+  - BOSS_MIN_TELL: se agrega volley: 0.60.
+  - replaySpecFor: rama case 'rafaga': return { type: 'volley', delay: 1.2, interval: 4.5, tell: 0.6 };.
+  - genomeAntibodiesFor: spec de volley con { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA QUE CASTIGA LA QUIETUD' }.
+  - spawnBoss: inicializacion de pendingVolley: null.
+  - executeAttack: soporte para spec.type === 'volley' despachando a firePunishVolley(spec).
+  - armAttack y bucle de ataques: congelacion de posicion spec.frozenX / spec.frozenY al comenzar el aviso (tell).
+  - firePunishVolley: 3 salvas dirigidas al punto congelado (frozenX, frozenY), separadas 0.35 s, sin reclamar carriles, usando parametros aimed del Nodo (count, spread, speed, tone) sin excederlos.
+  - updatePendingVolley: ciclo de emision diferida para las 3 salvas con balas etiquetadas con tag: 'rafaga'.
+  - updateBoss: integracion de if (boss.pendingVolley) updatePendingVolley(boss, sdt);.
+- js/interface.js:
+  - Dibujo de reticula y linea de aviso telegrafiado para tell === 'volley' dirigida al punto congelado boss.tellSpec.frozenX/Y (evitando que siga al jugador si se mueve durante el aviso).
+- tools/qa-volley.js:
+  - Reescritura completa del arnes de pruebas verificando: aviso >= 0.60 s, replaySpecFor('rafaga'), limitacion en CONTENCION (0 rafagas), punto congelado fijo, no seguimiento si el jugador se desplaza durante el aviso, cadencia de 0.35 s entre salvas, finalizacion limpia (pendingVolley: null), y balas emitidas con tag: 'rafaga' (9/9 OK).
+- docs/SESIONES.md: este registro.
+
+**Verificacion**
+- Salida previa que fallaba contra el codigo inicial:
+  - FALLA F: espaciado 0.35 s entre salvas | timer_tras_salva1=0.000 balas_salva1=0
+  - FALLA G: 3 salvas completan y pendingVolley=null
+  - FALLA G2: balas con tag=rafaga disparadas
+  - FALLA H: balas llevan tag=rafaga
+- Salida corregida con updatePendingVolley y qa-volley.js actualizado: 9/9 OK genuino.
+- node tools/qa-volley.js: 9/9 OK.
+- node tools/qa-edge.js: 10/10 OK.
+- node tools/qa-roots.js: 11/11 OK.
+- node tools/qa-antibodies.js: 12/12 OK.
+- node --check en los 7 modulos de js/: exit code 0 en todos.
+
+**Pendiente / Riesgos**
+- NO HECHO: Paso 3d (anticuerpo de pulso / contrarresto en ABISMO). No se toco el pulso en esta sesion.
+- No se toco proyecto/ ni Eco_Protocolo_Kraken.html.

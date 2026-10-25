@@ -1444,8 +1444,10 @@
       } else if (tell === 'beam') {
         c.beginPath(); c.moveTo(0, r * .78); c.lineTo(0, Math.max(r * 1.8, state.H - boss.y)); c.stroke();
         c.fillRect(-r * .12, r * .72, r * .24, r * .12);
-      } else if (tell === 'aimed' || tell === 'predict' || tell === 'homing') {
-        const target = state.player;
+      } else if (tell === 'aimed' || tell === 'predict' || tell === 'homing' || tell === 'volley') {
+        const target = (tell === 'volley' && boss.tellSpec && boss.tellSpec.frozenX != null)
+          ? { x: boss.tellSpec.frozenX, y: boss.tellSpec.frozenY }
+          : state.player;
         if (target) {
           c.beginPath(); c.moveTo(0, r * .55); c.lineTo(target.x - boss.x, target.y - boss.y); c.stroke();
           c.beginPath(); c.arc(target.x - boss.x, target.y - boss.y, Math.max(8, r * .13), 0, Math.PI * 2); c.stroke();

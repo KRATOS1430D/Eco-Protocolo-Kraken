@@ -25,6 +25,7 @@
     missiles: 0.60,
     scent_mark: 1.20,
     plate_wall: 1.50,
+    volley: 0.60,
   };
   const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55) + (state.sealed ? 0.15 : 0);
   const BOSS_WEAKPOINTS = {
@@ -146,6 +147,8 @@
         return { type: 'roots', delay: 1.2, interval: 5.0, tell: 1.0, duration: 2.2 };
       case 'borde':
         return { type: 'edge', delay: 1.2, interval: 5.0, tell: 0.6, duration: 1.4 };
+      case 'rafaga':
+        return { type: 'volley', delay: 1.2, interval: 4.5, tell: 0.6 };
       default:
         return { type: 'ring', delay: 1.2, interval: 4.5, count: 12, speed: 205, tone: 2 };
     }
@@ -246,7 +249,7 @@
     const specs = {
       roots: { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' },
       edge: { type: 'edge', tell: 0.6, duration: 1.4, label: 'BARRIDO DE BORDE' },
-      volley: { type: 'predict', count: 3, spread: 0.12, speed: 240, lead: 0, predict: 0, tone: 1, tell: 0.6, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
+      volley: { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
       pulse: { type: 'ring', count: 12, speed: 175, tone: 2, label: 'PULSO QUE LO CONTRARESTA' },
     };
     const delayScale = adaptation && Number.isFinite(adaptation.delayScale) ? adaptation.delayScale : 1;
@@ -286,6 +289,10 @@
     boss.attacks.unshift(spec);
     boss.timers.unshift(1.2);
     boss.tellSpec = spec;
+    if (spec && spec.type === 'volley') {
+      spec.frozenX = state.player ? state.player.x : state.W / 2;
+      spec.frozenY = state.player ? state.player.y : state.H / 2;
+    }
     boss.tellTimer = 1.2;
     boss.tellDuration = 1.2;
     boss.tellType = spec.type;
@@ -401,6 +408,7 @@
       habitCount: 0,
       curveClosed: 0,
       pendingMissiles: null,
+      pendingVolley: null,
       blinkSpec: null,
       lecturaSpec: null,
       twinPulse: 0,
@@ -945,6 +953,10 @@
     track.phase = 'tell';
     track.timer = Math.max(.7, minTellFor(spec.type));
     boss.tellSpec = spec;
+    if (spec && spec.type === 'volley') {
+      spec.frozenX = state.player ? state.player.x : state.W / 2;
+      spec.frozenY = state.player ? state.player.y : state.H / 2;
+    }
     boss.tellTimer = track.timer;
     boss.tellDuration = track.timer;
     boss.tellType = spec.type;
@@ -1211,16 +1223,76 @@
     if (NK.ui) NK.ui.showBanner('RAICES - CARRIL SELLADO');
   }
 
-  /* Rafaga que castiga la quietud: 3 salvas a la posicion congelada,
-     aviso latido 0.6 s, sin reclamar carriles. */
+  /* Rafaga que castiga la quietud: 3 salvas apuntadas a la posicion CONGELADA
+     al inicio del aviso. El jugador puede moverse durante el aviso (0.6 s) y
+     las salvas no lo persiguen: apuntan al punto fijo que tenia al inicio.
+     Salvas separadas 0.35 s entre si. Balas con tag 'rafaga'. Sin reclamar carriles.
+     Los parametros de cada salva se toman del aimed del nodo actual. */
   function firePunishVolley(spec) {
     const boss = state.boss;
     if (!boss || !spec) return;
-    // Posicion congelada: sin lead (predict: 0), el jugador esta quieto.
-    spec.predict = 0;
-    spec.lead = 0;
-    firePredict(spec);
+
+    // Tomar parametros del aimed del nodo; si no hay aimed, usar valores seguros
+    const def = boss.def || {};
+    let aimCount = 3, aimSpread = 0.12, aimSpeed = 240, aimTone = 1;
+    const atksPhase = Array.isArray(def.attacks) && def.attacks.length ? def.attacks[0] : [];
+    const aimSpec = atksPhase.find(a => a && a.type === 'aimed');
+    if (aimSpec) {
+      aimCount = aimSpec.count || 3;
+      aimSpread = aimSpec.spread || 0.12;
+      aimSpeed = aimSpec.speed || 240;
+      aimTone = aimSpec.tone || 1;
+    }
+
+    // Posicion congelada: si vino congelada desde el aviso (tell), usarla;
+    // de lo contrario congelar la posicion actual del jugador.
+    const frozenX = (spec && spec.frozenX != null) ? spec.frozenX : (state.player ? state.player.x : state.W / 2);
+    const frozenY = (spec && spec.frozenY != null) ? spec.frozenY : (state.player ? state.player.y : state.H / 2);
+    if (spec) { spec.frozenX = null; spec.frozenY = null; }
+
+    // Guardar rafaga pendiente: 3 salvas separadas 0.35 s
+    boss.pendingVolley = {
+      frozenX, frozenY,
+      count: aimCount,
+      spread: aimSpread,
+      speed: aimSpeed,
+      tone: aimTone,
+      salvosLeft: 3,
+      timer: 0.0,  // primera salva sale inmediatamente
+      interval: 0.35,
+    };
+
     if (NK.ui) NK.ui.showBanner('RAFAGA - CASTIGO A LA QUIETUD');
+  }
+
+  function updatePendingVolley(boss, sdt) {
+    if (!boss.pendingVolley) return;
+    const pv = boss.pendingVolley;
+    pv.timer -= sdt;
+    if (pv.timer > 0) return;
+
+    // Disparar una salva al punto congelado
+    const origins = twinOffsets();
+    const speed = bulletSpeed(pv.speed);
+    for (const side of origins) {
+      const ox = boss.x + side * 46 * boss.scale;
+      const oy = boss.y + 30 * boss.scale;
+      const base = Math.atan2(pv.frozenY - oy, pv.frozenX - ox);
+      for (let i = 0; i < pv.count; i++) {
+        const a = base + (i - (pv.count - 1) / 2) * pv.spread;
+        const bullet = { x: ox, y: oy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, tone: pv.tone, r: 5.5, tag: 'rafaga' };
+        state.enemyBullets.push(bullet);
+      }
+      NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
+    }
+    A.sfxEnemyShoot();
+
+    pv.salvosLeft -= 1;
+    if (pv.salvosLeft <= 0) {
+      boss.pendingVolley = null;
+    } else {
+      pv.timer = pv.interval;  // esperar 0.35 s hasta la siguiente
+    }
   }
 
   function fireTentacleClose(spec) {
@@ -1613,6 +1685,9 @@
       }
     }
 
+    // Salvas pendientes de la rafaga (pendingVolley)
+    if (boss.pendingVolley) updatePendingVolley(boss, sdt);
+
     if (boss.tellTimer > 0) {
       boss.tellTimer -= sdt;
       if (boss.tellTimer <= 0 && boss.tellSpec) {
@@ -1665,6 +1740,10 @@
           if (i !== best) boss.timers[i] = Math.min(boss.timers[i], BOSS_REPRESSURE);
         }
         boss.tellSpec = spec;
+        if (spec && spec.type === 'volley') {
+          spec.frozenX = state.player ? state.player.x : state.W / 2;
+          spec.frozenY = state.player ? state.player.y : state.H / 2;
+        }
         boss.tellTimer = Math.max(.55, minTellFor(spec.type));
         boss.tellDuration = boss.tellTimer - .07;
         boss.tellType = spec.type;

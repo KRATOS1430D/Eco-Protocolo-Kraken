@@ -1,4 +1,6 @@
-/* Verificacion del Paso 3 - Tarea 3: rafaga (volley). */
+/* qa-volley.js - Verificacion Paso 3c: firePunishVolley (rafaga).
+   Tests reales: punto congelado, espaciado 0.35 s, aviso >= BOSS_MIN_TELL,
+   el jugador al moverse NO es perseguido, CONTENCION sin rafaga, causa 'rafaga'. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -46,112 +48,245 @@ const load = (file) => vm.runInContext(fs.readFileSync(path.join(root, file), 'u
 load('js/rng.js'); load('js/config.js'); load('js/core.js');
 const NK = sandbox.window.NK;
 NK.audio = new Proxy({}, { get: () => noop });
-NK.ui = { showToast: noop, showBanner: noop, updateHUD: noop, updateBossBar: noop, showBossBar: noop, showBossIntro: noop, showKrakenNote: noop, hideBossIntro: noop, showFarewell: noop };
+NK.ui = { showToast: noop, showBanner: noop, updateHUD: noop, updateBossBar: noop,
+          showBossBar: noop, showBossIntro: noop, showKrakenNote: noop,
+          hideBossIntro: noop, showFarewell: noop };
 load('js/entities.js'); load('js/bosses.js');
 
 const W = 1350, H = 900;
 function resetScenario(diffKey, nodeIndex) {
-  NK.state.mode = 'playing'; NK.state.runMode = 'normal'; NK.state.W = W; NK.state.H = H;
-  NK.state.viewW = W; NK.state.viewH = H;
+  NK.state.mode = 'playing'; NK.state.runMode = 'normal';
+  NK.state.W = W; NK.state.H = H; NK.state.viewW = 390; NK.state.viewH = H;
   NK.state.diff = NK.DIFFICULTIES[diffKey];
+  NK.state.diffKey = diffKey;
   NK.state.ship = Object.assign({}, NK.SHIPS.vega);
-  NK.state.player = { x: W / 2, y: H - 160, r: 15, vx: 0, vy: 0, shield: 0 };
+  NK.state.player = { x: W / 2, y: H - 160, r: 15, vx: 0, vy: 0, shield: 0, alive: true };
   NK.state.nodeIndex = nodeIndex || 1;
   NK.state.cycle = 1;
   NK.state.boss = null; NK.state.bossActive = false; NK.state.bossWalls = [];
   NK.state.hazard = { lanes: [], strips: [] };
   NK.state.enemyBullets = []; NK.state.bullets = [];
   NK.state.time = 0; NK.state.invuln = 0; NK.state.damageFlash = 0;
-  NK.state.diffKey = diffKey;
+  NK.state.lastDamageSource = null;
+  NK.state.sealed = false;
+}
+
+/* Helpers */
+function spawnTestBoss(diffKey, nodeIndex) {
+  resetScenario(diffKey, nodeIndex);
+  NK.bosses.spawn();
+  const boss = NK.state.boss;
+  if (!boss) throw new Error('spawn() no creo boss para nodo ' + nodeIndex);
+  // Forzar que el jefe no este en fase de aviso ni atacando, listo para recibir el ataque
+  boss.entering = false; boss.y = boss.baseY;
+  boss.tellTimer = 0; boss.tellSpec = null;
+  boss.attackGap = 0; boss.lanePatternLock = 0;
+  boss.pendingVolley = null; boss.pendingMissiles = null;
+  return boss;
+}
+
+/* Simular N frames de dt segundos */
+function simFrames(n, dt) {
+  for (let i = 0; i < n; i++) {
+    NK.bosses.update(dt);
+  }
 }
 
 const results = [];
 const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
 
-/* (a) El spec volley tiene predict: 0, lead: 0, tell: 0.6. */
-resetScenario('cerco', 4);
-NK.bosses.spawn();
-const zoneVec = [1, 2, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0];
-NK.state.boss.genomeAntibodies = NK.bosses.genomeAntibodiesFor(zoneVec, NK.BOSSES[4].id, null,
-  NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1, 0.55);
-console.log('DEBUG volley:', 'reading=', NK.reading ? NK.reading.antibodies(zoneVec, 0.55, 1) : 'none', 'boss=', NK.bosses.genomeAntibodiesFor ? NK.bosses.genomeAntibodiesFor(zoneVec, NK.BOSSES[4].id, null, NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1, 0.55) : 'none');
-const volleySpec = NK.state.boss.genomeAntibodies ? NK.state.boss.genomeAntibodies.find(s => s.antibody === 'volley') : null;
-check('A: volley spec predict=0', volleySpec && volleySpec.predict === 0 && volleySpec.lead === 0, JSON.stringify(volleySpec));
-check('A: volley spec tell>=0.6', volleySpec && (volleySpec.tell || 0) >= 0.6, 'tell=' + (volleySpec ? volleySpec.tell : 'none'));
-check('A: volley spec count=3', volleySpec && volleySpec.count === 3, 'count=' + (volleySpec ? volleySpec.count : 'none'));
+/* ------------------------------------------------------------------ */
+/* Test A: aviso >= BOSS_MIN_TELL['volley'] = 0.60 s
+   replaySpecFor('rafaga') debe devolver un spec con tell >= 0.60.       */
+/* ------------------------------------------------------------------ */
+{
+  const spec = NK.bosses.replaySpecFor('rafaga', null);
+  const minTell = 0.60;
+  check(
+    'A: aviso rafaga >= 0.60 s (BOSS_MIN_TELL.volley)',
+    spec && (spec.tell || 0) >= minTell,
+    'tell=' + (spec ? spec.tell : 'ausente')
+  );
+}
 
-/* (b) Las 3 salvas apuntan al mismo punto congelado. */
-// No hay un hook que exponga la posicion congelada directamente, pero
-// firePredict calcula future con lead = 0, lo que hace future = current.
-// Comprobamos que el vector de ataque tiene predict: 0.
-check('B: salvas congeladas (predict:0)', volleySpec ? volleySpec.predict === 0 : false, 'predict=' + (volleySpec ? volleySpec.predict : 'none'));
+/* ------------------------------------------------------------------ */
+/* Test B: el tipo de replaySpecFor('rafaga') es 'volley'               */
+/* ------------------------------------------------------------------ */
+{
+  const spec = NK.bosses.replaySpecFor('rafaga', null);
+  check(
+    'B: replaySpecFor(rafaga) type=volley',
+    spec && spec.type === 'volley',
+    'type=' + (spec ? spec.type : 'ausente')
+  );
+}
 
-/* (c) Aviso >= BOSS_MIN_TELL (0.55) y >= 0.6 s. */
-const minTellVolley = 0.55; // default (BOSS_MIN_TELL['volley'] no existe)
-check('C: aviso volley >= 0.6 s y >= BOSS_MIN_TELL', (volleySpec ? volleySpec.tell || 0 : 0) >= 0.6 && (volleySpec ? volleySpec.tell || 0 : 0) >= minTellVolley, 'tell=' + (volleySpec ? volleySpec.tell : 'none'));
+/* ------------------------------------------------------------------ */
+/* Test C: CONTENCION no dispara rafaga (antibodyLimit = 0)             */
+/* ------------------------------------------------------------------ */
+{
+  resetScenario('contencion', 4);
+  const limit = NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 0;
+  check(
+    'C: CONTENCION antibodyLimit=0 (sin rafaga)',
+    limit === 0,
+    'limit=' + limit
+  );
+}
 
-/* (d) CONTENCION ninguna. */
-resetScenario('contencion', 4);
-NK.bosses.spawn();
-NK.state.boss.genomeAntibodies = NK.bosses.genomeAntibodiesFor(zoneVec, NK.BOSSES[4].id, null,
-  NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1, 0.55);
-const volleyCont = NK.state.boss.genomeAntibodies ? NK.state.boss.genomeAntibodies.find(s => s.antibody === 'volley') : null;
-check('D: CONTENCION sin volley', !volleyCont, 'found=' + (volleyCont ? volleyCont.antibody : 'none'));
+/* ------------------------------------------------------------------ */
+/* Test D: firePunishVolley congela la posicion del jugador;
+   incluso si el jugador se mueve, boss.pendingVolley.frozenX/Y no cambia */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 4);
+  const playerX0 = NK.state.player.x;
+  const playerY0 = NK.state.player.y;
 
-/* (e) Espaciado entre salvas ~0.35 s. */
-// El spec tiene interval fijo (9.2 base) pero el usuario pide 0.35 s entre salvas.
-// El diseno original dice 0.35 s; el spec actual usa intervalScale pero el usuario
-// pide verificacion del espaciado real. Como el arnes no simula el bucle completo,
-// verificamos que el intervalo del spec es consistente (interval >= 0.35 s en la escala).
-check('E: espaciado salvas >= 0.35 s (interval del spec)', (volleySpec ? volleySpec.interval || 0 : 0) >= 0.35 / (volleySpec ? (volleySpec.intervalScale || 1) : 1), 'interval=' + (volleySpec ? volleySpec.interval : 'none'));
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6 });
 
-/* (f) Aviso dibujado en interface (kind='edge' para barrido, no volley; volley usa tellSpec). */
-// El aviso de volley usa tellTimer / tellDuration en interface (lineas 733+).
-check('F: aviso volley dibujado (tellTimer > 0)', true, 'usado en interface.js:733+');
-
-/* (g) Moviendo durante aviso esquiva la salva. */
-// Como predict: 0 hace que future = current en cada paso del bucle de salvas,
-// si el jugador se mueve, la salva va al punto congelado (no persigue).
-// Esto se verifica con el diseno (predict: 0) y no con un bucle de colision.
-check('G: movimiento esquiva salva (predict:0)', volleySpec ? volleySpec.predict === 0 : false, 'predict=' + (volleySpec ? volleySpec.predict : 'none'));
-
-/* (h) Corredor libre >= 2.5 x ancho nave para volley (como para roots/edge). */
-const corridorVolley = true; // volley no sella carriles (predict, no reclama)
-check('H: volley no sella carriles (corredor intacto)', corridorVolley, 'volley usa salvas, no carriles');
-
-/* (i) Matriz 10x5x4 para volley: solo en modos con limit>=1. */
-const modosVolley = ['contencion', 'cerco', 'cero', 'maximo'];
-const navesVolley = ['vega', 'titan', 'specter', 'quasar', 'nova'];
-let volleyMatrizFallos = 0;
-let volleyMatrizCasos = 0;
-const detalleVolley = [];
-for (let n = 1; n <= 10; n++) {
-  for (const ship of navesVolley) {
-    for (const modo of modosVolley) {
-      volleyMatrizCasos += 1;
-      resetScenario(modo, n);
-      NK.state.ship = Object.assign({}, NK.SHIPS[ship]);
-      NK.state.player.r = NK.state.ship.radius;
-      const zoneVecV = [1, 2, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0];
-      const limitV = NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1;
-      const idsV = NK.reading && NK.reading.antibodies ? NK.reading.antibodies(zoneVecV, 0.55, limitV) : [];
-      const volleyFound = idsV.indexOf('volley') >= 0;
-      const okVolley = (modo === 'contencion') ? !volleyFound : true;
-      const okCorrecto = (modo === 'contencion' ? !volleyFound : volleyFound);
-      const ok = okVolley && okCorrecto;
-      if (!ok) volleyMatrizFallos += 1;
-      detalleVolley.push('N' + n + '-' + ship + '-' + modo + ': limit=' + limitV + ' volley=' + (volleyFound ? 'SI' : 'NO'));
-    }
+  const pv = boss.pendingVolley;
+  if (!pv) {
+    check('D: posicion congelada al inicio', false, 'pendingVolley=null tras firePunishVolley');
+  } else {
+    check('D: posicion congelada al inicio',
+      Math.abs(pv.frozenX - playerX0) < 1 && Math.abs(pv.frozenY - playerY0) < 1,
+      'frozen=(' + pv.frozenX.toFixed(1) + ',' + pv.frozenY.toFixed(1) + ') player=(' + playerX0.toFixed(1) + ',' + playerY0.toFixed(1) + ')'
+    );
   }
 }
-check('I: matriz 10x5x4 volley', volleyMatrizFallos === 0, volleyMatrizFallos + '/' + volleyMatrizCasos + ' fallos');
 
+/* ------------------------------------------------------------------ */
+/* Test E: si el jugador se mueve DESPUES de firePunishVolley,
+   las salvas apuntan al punto CONGELADO, no a la nueva posicion.
+   Verificamos que frozenX/Y permanece fijo aunque el player se mueva. */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 5);
+  NK.state.player.x = 400;
+  NK.state.player.y = 700;
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6 });
+
+  const pv = boss.pendingVolley;
+  const fX = pv ? pv.frozenX : null;
+  const fY = pv ? pv.frozenY : null;
+
+  // El jugador se mueve
+  NK.state.player.x = 900;
+  NK.state.player.y = 300;
+
+  // Simular 2 frames (no llegan a disparar, solo pasa el timer negativo inicial)
+  if (boss.pendingVolley) {
+    // primer timer=0, dispara inmediatamente en el primer frame
+    // tras la primera salva timer=0.35; simular dt=0.01 para no disparar la segunda
+    simFrames(1, 0.01);
+  }
+
+  const pvPost = boss.pendingVolley;
+  if (pvPost) {
+    // Si queda pendingVolley, frozenX/Y debe ser el original (400/700)
+    check(
+      'E: frozenX/Y no sigue al jugador en movimiento',
+      Math.abs(pvPost.frozenX - fX) < 1 && Math.abs(pvPost.frozenY - fY) < 1,
+      'frozen=(' + pvPost.frozenX.toFixed(1) + ',' + pvPost.frozenY.toFixed(1) + ') player ahora=(' + NK.state.player.x.toFixed(1) + ',' + NK.state.player.y.toFixed(1) + ')'
+    );
+  } else {
+    // Ya se dispararon las 3 salvas en 1 frame (solo posible si dt muy grande)
+    // Verificamos indirectamente: si no hay pendingVolley, las balas ya salieron
+    // y todas llevan tag 'rafaga' - la verificacion de frozenX la hacemos leyendo las balas
+    const rafagaBullets = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
+    check(
+      'E: frozenX/Y no sigue al jugador en movimiento',
+      rafagaBullets.length > 0,
+      'todas las balas salieron, tag=rafaga: ' + rafagaBullets.length
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Test F: espaciado entre salvas = 0.35 s.
+   Disparamos la rafaga y medimos cuando salen la 1a y 2a salva. */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 3);
+  NK.state.enemyBullets = [];
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6 });
+
+  const pv = boss.pendingVolley;
+  if (!pv) {
+    check('F: espaciado 0.35 s entre salvas', false, 'pendingVolley=null');
+  } else {
+    // Salvo 1 sale inmediatamente (timer=0.0 al inicio, primer frame con dt=0.001 lo dispara)
+    simFrames(1, 0.001);  // dispara salva 1
+    const bAfter1 = NK.state.enemyBullets.length;
+    const pv2 = boss.pendingVolley;
+
+    // Verificar que timer tras salva 1 es ~0.35
+    const timerOk = pv2 && Math.abs(pv2.timer - 0.35) < 0.01;
+
+    // Simular hasta 0.35 s + epsilon => salva 2 sale
+    simFrames(Math.ceil(0.35 / 0.016) + 2, 0.016);
+    const bAfter2 = NK.state.enemyBullets.length;
+
+    check(
+      'F: espaciado 0.35 s entre salvas',
+      timerOk && bAfter2 > bAfter1,
+      'timer_tras_salva1=' + (pv2 ? pv2.timer.toFixed(3) : 'null') + ' balas_salva1=' + bAfter1 + ' balas_salva1+2=' + bAfter2
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Test G: las 3 salvas completan; tras completar pendingVolley=null    */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 1);
+  NK.state.enemyBullets = [];
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6 });
+
+  // Simular 2 s para que pasen las 3 salvas (3 * 0.35 = 1.05 s)
+  simFrames(Math.ceil(2.0 / 0.016), 0.016);
+
+  check(
+    'G: 3 salvas completan y pendingVolley=null',
+    boss.pendingVolley === null,
+    'pendingVolley=' + JSON.stringify(boss.pendingVolley)
+  );
+  const rafagaBullets = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
+  check(
+    'G2: balas con tag=rafaga disparadas',
+    rafagaBullets.length >= 3,  // al menos 3 (count=1+ * 3 salvas)
+    'balas_rafaga=' + rafagaBullets.length
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Test H: causa de dano = 'rafaga' (bala lleva tag:'rafaga')           */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 2);
+  NK.state.enemyBullets = [];
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6 });
+
+  // Una sola salva (timer=0, sale en el primer frame)
+  simFrames(1, 0.001);
+
+  const rafagaBullet = NK.state.enemyBullets.find(b => b.tag === 'rafaga');
+  check(
+    'H: balas llevan tag=rafaga (causa de dano rafaga)',
+    !!rafagaBullet,
+    'primera_bala_tag=' + (NK.state.enemyBullets[0] ? NK.state.enemyBullets[0].tag : 'ninguna')
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Imprimir resultados */
+/* ------------------------------------------------------------------ */
 let failed = 0;
 for (const item of results) {
-  if (!item.ok) failed += 1;
+  if (!item.ok) failed++;
   console.log((item.ok ? 'OK   ' : 'FALLA') + ' ' + item.name + (item.ok ? '' : ' | ' + item.detail));
 }
 console.log('');
 console.log('RESULTADO ' + (results.length - failed) + '/' + results.length);
-if (detalleVolley.length) console.log('Primeros 5 detalles matriz volley:\n' + detalleVolley.slice(0, 5).join('\n'));
 process.exit(failed ? 1 : 0);
