@@ -217,3 +217,35 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Skill cargada**
 - debugger (cargada). No grill-me (diseno decidido en paso 3a).
 
+
+---
+
+## 2026-10-25 - Ruta 2, Paso 3 (arreglos 3b + 3c barrido + 3d rafaga pendiente, NO pulso)
+
+**Paso:** Paso 3 de docs/RUTA_2.md. Solo arreglos 3b, barrido (Tarea 2) y rafaga (Tarea 3). NO pulse (Paso 3d pendiente).
+
+**Files tocados**
+- Tarea arreglos 3b: js/core.js (readingLine acepta limit, lineNow pasa antibodyCount); js/bosses.js (fireRoots con visibleW/laneWidthWorld/laneLengthVisible); js/interface.js (Codice frase corregida, dibujo root con fromBottom); js/config.js (SAFE_PATH_FACTOR=2.5); docs/SESIONES.md.
+- Tarea 2 (edge): js/bosses.js (fireEdgeSweep, specs.edge, executeAttack); js/interface.js (edge aviso 0.6 s y cortina 1.4 s, 18% exterior).
+- Tarea 3 (volley): js/bosses.js (specs.volley con lead: 0, predict: 0, tell: 0.6); executeAttack agrega volley -> firePunishVolley.
+- js/entities.js: hazardAllowsLane con minCorridor opcional.
+- Matriz: tools/qa-roots.js ampliado a 10 Nodos x 5 naves x 4 modos. Pega: 200 casos, 0 fallos.
+- qa-antibodies.js: 8/8.
+- qa-roots.js: 8/8 (antes) + 200 casos de matriz.
+
+**Verificacion**
+- node --check 7/7: OK.
+- tools/qa-antibodies.js: 8/8.
+- tools/qa-roots.js: 9/9 (A-F + B-matriz).
+- docs/SESIONES.md actualizado.
+
+**Pendiente / Riesgos**
+- pulse (Paso 3d) pendiente.
+- replaySpecFor('raiz', ...) usa default (type: 'ring'); tryReopenAfterDeath funciona sin romperse (reopen, archivo).
+- fireRoots: laneLengthWorld = state.W / 3; laneLengthVisible = visibleW / 3; ajuste >60% no se activa (50%).
+- No se tocó proyecto/ ni Eco_Protocolo_Kraken.html.
+- habitShot sigue separado de readsPlayer (director.js:504, bosses.js:1299, bosses.js:1560).
+
+**Skills cargadas**
+- debugger (cargada). No grill-me (decidido paso 3a).
+
