@@ -309,17 +309,19 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Cambios**
 - Proyecto Remotion en C:\Users\ANDRES ESTEBAN\.codex\visualizations\2026\10\25\01a173db-1f2f-7640-a21f-c1a639282b2c\kraken-explainer: textos y subtitulos en ingles en CinematicScenes.tsx; ocho pistas de narracion segmentadas en Composition.tsx.
 - Generador local tools/generate-local-voice.ps1; narracion Microsoft Zira Desktop en public/audio/narration-en/ y guion en public/audio/narration-en.txt.
-- Mezcla de voz, musica y efectos configurada; exportacion MP4 1920x1080, 30 fps, 58 s en curso.
+- Mezcla final de voz, musica y efectos; MP4 out/ECO-Protocolo-Kraken-EN.mp4, 32.8 MB, 1920x1080, 30 fps, 58 s.
 - No se modifico el codigo del juego ni Eco_Protocolo_Kraken.html.
 
 **Verificacion**
-- `npm.cmd run lint`: exito, ESLint y TypeScript sin errores.
+- `npm.cmd run lint`: salida `> kraken-explainer@1.0.0 lint`, `> eslint src && tsc`; codigo de salida 0.
 - Remotion Studio recargo la composicion en ingles; consola del navegador sin errores ni advertencias.
-- Las ocho narraciones WAV caben dentro de sus escenas y la CLI comenzo el render de 1740 fotogramas.
+- `npx.cmd remotion render src/index.ts EcoExplicacion out/ECO-Protocolo-Kraken-EN.mp4 --codec=h264 --crf=18 --concurrency=1`: codigo de salida 0; salida `Encoded 1740/1740` y `out/ECO-Protocolo-Kraken-EN.mp4 32.8 MB`.
+- Inspeccion de metadatos con Mediabunny: `{"duration":58.005,"video":{"codec":"avc","width":1920,"height":1080},"audio":{"codec":"aac","channels":2,"sampleRate":48000}}`.
+- `git diff --check`: codigo de salida 0.
 
 **Pendiente / Riesgos**
-- NO HECHO: confirmar que el render MP4 termine, verificar metadatos/duracion y registrar el resultado final.
-- Se uso la voz local inglesa disponible (Microsoft Zira Desktop); no se requiere clave de ElevenLabs para esta version.
+- Sin pendientes tecnicos para la version solicitada. La voz queda en ingles, como pidio el usuario.
+- El ffprobe incluido en el paquete Remotion termino con codigo -1073741819; la verificacion equivalente de duracion, formato y pistas paso con Mediabunny.
 
 **Skills cargadas**
 - remotion-best-practices, remotion-create, remotion-markup, remotion-render y remotion-captions.
