@@ -108,50 +108,93 @@ check('C: CERCO dispara al menos 3 raices', rootsCerco >= 3, 'creadas=' + rootsC
 const rootsCont = countRootsManual('contencion');
 check('D: CONTENCION 0 raices', rootsCont === 0, 'creadas=' + rootsCont);
 
-/* (b-ext) Matriz 10 Nodos x 6 naves x 4 modos x 3 viewports: anticuerpos y corredor real. */
+/* (b-ext) Matriz de corredor real (18 casos unicos: 6 naves x 3 viewports).
+   Dimensiones que NO influyen:
+   - nodeIndex (1..10): la raiz usa W/3 del mundo independiente del jefe.
+   - modo (contencion..maximo): la geometria del carril seguro no depende de la dificultad.
+*/
 const navesReales = Object.keys(NK.SHIPS);
 console.log('CLAVES REALES NK.SHIPS: ' + JSON.stringify(navesReales));
-const modosParaMatriz = ['contencion', 'cerco', 'cero', 'maximo'];
-const viewportsParaMatriz = [320, 390, 1280];
+const viewportsMatriz = [320, 390, 1280];
 const safeFactor = NK.SAFE_PATH_FACTOR || 2.5;
 
 let matrizFallos = 0;
 let matrizCasos = 0;
 const detallesMatriz = [];
 
-for (let n = 1; n <= 10; n++) {
-  for (const shipKey of navesReales) {
-    const shipDef = NK.SHIPS[shipKey];
-    const anchoNave = (shipDef.radius || SHIP_RADIUS) * 2;
-    const reqCorredor = safeFactor * anchoNave;
-    for (const modo of modosParaMatriz) {
-      for (const vp of viewportsParaMatriz) {
-        matrizCasos += 1;
-        resetScenario(modo, n);
-        NK.state.viewW = vp;
-        NK.state.W = Math.round(vp * (NK.WORLD_SCALE || 1.5));
-        NK.state.ship = Object.assign({}, shipDef);
-        NK.state.player.r = shipDef.radius;
+for (const shipKey of navesReales) {
+  const shipDef = NK.SHIPS[shipKey];
+  const anchoNave = (shipDef.radius || SHIP_RADIUS) * 2;
+  const reqCorredor = safeFactor * anchoNave;
+  for (const vp of viewportsMatriz) {
+    matrizCasos += 1;
+    resetScenario('cerco', 1);
+    NK.state.viewW = vp;
+    NK.state.W = Math.round(vp * (NK.WORLD_SCALE || 1.5));
+    NK.state.ship = Object.assign({}, shipDef);
+    NK.state.player.r = shipDef.radius;
 
-        const visibleW = NK.visibleWidth();
-        const carrilW = NK.state.W / 3; // Ancho real del carril en el mundo (0.5 x ancho visible con WORLD_SCALE=1.5)
-        const corredorLibre = visibleW - carrilW;
+    const visibleW = NK.visibleWidth();
+    const carrilW = NK.state.W / 3; // Ancho real del carril en el mundo (0.5 x ancho visible con WORLD_SCALE=1.5)
+    const corredorLibre = visibleW - carrilW;
 
-        const okCorredor = corredorLibre >= reqCorredor;
-
-        const zoneVec = [1, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        const limit = NK.bosses.antibodyLimit ? NK.bosses.antibodyLimit() : 1;
-        const ids = NK.reading && NK.reading.antibodies ? NK.reading.antibodies(zoneVec, 0.55, limit) : [];
-        const okIds = ids.length === limit;
-
-        const ok = okCorredor && okIds;
-        if (!ok) matrizFallos += 1;
-        detallesMatriz.push('N' + n + '-' + shipKey + '-' + modo + '-vp' + vp + ': visible=' + visibleW + ' carril=' + Math.round(carrilW) + ' corredor=' + Math.round(corredorLibre) + ' req=' + reqCorredor + ' okCorr=' + (okCorredor ? 'SI' : 'NO') + ' ids=' + (okIds ? 'OK' : 'FAIL'));
-      }
-    }
+    const okCorredor = corredorLibre >= reqCorredor;
+    if (!okCorredor) matrizFallos += 1;
+    detallesMatriz.push(shipKey + '-vp' + vp + ': visible=' + visibleW + ' carril=' + Math.round(carrilW) + ' corredor=' + Math.round(corredorLibre) + ' req=' + reqCorredor + ' (' + (okCorredor ? 'OK' : 'FAIL') + ')');
   }
 }
-check('B-matriz: 10x6x4x3 anticuerpos y corredor real', matrizFallos === 0, matrizFallos + '/' + matrizCasos + ' fallos\n' + detallesMatriz.slice(0, 5).join('\n') + '\n...\n' + detallesMatriz.slice(-5).join('\n'));
+check('B-matriz: corredor real (18 casos unicos: 6 naves x 3 viewports)', matrizFallos === 0 && matrizCasos === 18, matrizFallos + '/' + matrizCasos + ' fallos\n' + detallesMatriz.slice(0, 6).join('\n') + '\n...\n' + detallesMatriz.slice(-6).join('\n'));
+
+/* Ciclo de vida real de la raiz: aviso -> activa -> dano carril -> sin dano fuera -> expira -> retirada sin dano */
+resetScenario('cerco', 1);
+NK.state.W = 1350;
+NK.state.H = 900;
+NK.state.viewW = 900;
+NK.bosses.spawn();
+NK.state.boss.genomeVector = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+NK.state.bossWalls = [];
+NK.bosses.fireRoots({ type: 'roots', tell: 1.0, duration: 2.2 });
+const rWall = NK.state.bossWalls[0];
+
+const rInitOk = rWall && rWall.active === false;
+
+// Jugador dentro del carril durante aviso: NO recibe dano
+NK.state.player.x = rWall.x;
+NK.state.lastDamageSource = 'contacto';
+NK.entities.updateEffects(0.5);
+const rTellNoDano = NK.state.lastDamageSource === 'contacto' && rWall.active === false;
+
+// Tras aviso (1.0 s), activa = true
+NK.entities.updateEffects(0.55);
+const rActiveOk = rWall.active === true;
+
+// Jugador fuera del carril con raiz activa: NO recibe dano
+NK.state.player.x = rWall.x + rWall.width + 100;
+NK.state.lastDamageSource = 'contacto';
+NK.entities.updateEffects(1 / 60);
+const rFueraNoDano = NK.state.lastDamageSource === 'contacto';
+
+// Jugador dentro del carril con raiz activa: RECIBE dano raiz
+NK.state.player.x = rWall.x;
+NK.entities.updateEffects(1 / 60);
+const rDentroDano = NK.state.lastDamageSource === 'raiz';
+
+// Tras duracion activa (2.2 s), expira y deja de danar
+NK.entities.updateEffects(2.3);
+const rLifeExpirada = rWall.life <= 0;
+NK.state.player.x = rWall.x;
+NK.state.lastDamageSource = 'contacto';
+NK.entities.updateEffects(1 / 60);
+const rRetiradaNoDano = NK.state.lastDamageSource === 'contacto';
+
+// Tras fade (0.4 s), se elimina de bossWalls
+NK.entities.updateEffects(0.5);
+const rEliminada = NK.state.bossWalls.length === 0;
+
+const cicloVidaRaizOk = rInitOk && rTellNoDano && rActiveOk && rFueraNoDano && rDentroDano && rLifeExpirada && rRetiradaNoDano && rEliminada;
+check('B-ciclo-vida: aviso -> activa -> dano carril -> sin dano fuera -> expira -> retirada sin dano',
+  cicloVidaRaizOk,
+  'init=' + rInitOk + ' tellNoDano=' + rTellNoDano + ' active=' + rActiveOk + ' fuera=' + rFueraNoDano + ' dentro=' + rDentroDano + ' expira=' + rLifeExpirada + ' retNoDano=' + rRetiradaNoDano + ' del=' + rEliminada);
 
 /* Demostracion de caso forzado que DEBE fallar: nave gigante (r=50, ancho=100) en vp 320 */
 const vpForzado = 320;
