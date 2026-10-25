@@ -185,3 +185,35 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - La nota (muestra viva) y los anticuerpos (archivo) pueden describir incursiones distintas hasta que `lastGenomeVector()` prefiera `snapshot()`.
 - El corredor de 110 px esta medido en pixeles fijos: si el juego cambia de escala, hay que revisar el factor 2.5.
 - `hazardAllowsLane` protege carriles y franjas, pero no patrones de balas: el barrido y la rafaga dependen de su propia geometria.
+
+---
+
+## 2026-10-25 - Ruta 2, Paso 3b: anticuerpos espaciales (Tarea 1 + Tarea 2)
+
+**Paso:** Paso 3b de docs/RUTA_2.md. Solo Tarea 1 (infraestructura de anticuerpos) y Tarea 2 (raices). No 3c (barrido, rafaga, pulso).
+
+**Files tocados**
+- Tarea 1: js/core.js (NK.reading.rank, observe(dt), zoneShare, GENOME_MIN_SECONDS=10, GENOME_ARCHIVE_ZONE_SCORE=0.55), js/config.js (antibodyCount/habitShot por modo), js/bosses.js (genomeAntibodiesFor, lastGenomeVector, habitShot, export), js/entities.js (hazardAllowsLane opcional), js/interface.js (Codice frase, dibujo raiz, label).
+- Tarea 2: js/bosses.js (fireRoots, safePathFactor, export fireRoots/antibodyLimit), js/entities.js (updateBossWalls raiz, dano 'raiz'), js/interface.js (dibujo raiz en bucle st.bossWalls).
+- Harness nuevos: tools/qa-antibodies.js (8/8) y tools/qa-roots.js (8/8).
+- Actualizado tools/qa-reading.js (MIN_SECONDS, B sweep).
+
+**Verificacion**
+- node --check 7/7 (js/bosses.js, core.js, entities.js, interface.js, config.js, rng.js, director.js): OK.
+- tools/qa-antibodies.js: 8/8.
+- tools/qa-roots.js: 8/8.
+- Commits: d9a5acc (Tarea 1), 6aa7c4f (Tarea 2).
+
+**Pendiente**
+- Paso 3c (barrido, rafaga, pulso) pendiente.
+- Verificar que readsPlayer no se reutilizo (se mantiene para reapertura/relectura; habitShot usa la nueva bandera). Citado: director.js:504 (reapertura), bosses.js:1299 (relectura).
+- No se tocó proyecto/, no se generó Eco_Protocolo_Kraken.html.
+
+**Riesgos**
+- Raices: se reutiliza state.bossWalls (kind='root'); el daño es nuevo ('raiz') y la caja es el radio de nave (SHIP_RADIUS=15, caja=30 px). El corredor real es 110 px, que supera SAFE_PATH_FACTOR*30=75.
+- habitShot esta separado de readsPlayer (directo en config por modo y usado en bosses:1560).
+- Nota y anticuerpos del jefe usan la misma lectura (readingRank / readingAntibodies).
+
+**Skill cargada**
+- debugger (cargada). No grill-me (diseno decidido en paso 3a).
+
