@@ -45,7 +45,7 @@ DECISIONES CONFIRMADAS / INVARIANTES
 - El Nodo 10 es KRAKEN · LEVIATÁN: su defensa terminal, un cefalópodo colosal blindado con tentáculos; no es el corazón del sistema.
 - Jefes: 10 Nodos; 1 fase en Nodo 1, 2 fases en Nodos 2–9, 3 fases en Nodo 10.
 - Amenaza activa la llegada de los jefes y permanece separada del score.
-- Protocolo Cero: 1 vida, escudo máximo 1, sin vidas extra, TITÁN inicia con 0 cargas de escudo, ×2.5 score y récords propios.
+- Protocolo Cero: 1 vida, escudo máximo 1, sin vidas extra, TITÁN inicia con 0 cargas de escudo, ×3.0 score y récords propios.
 - Las tres naves nuevas AURORA, QUASAR y NOVA se desbloquean en Nodos 3, 6 y 9. Se conservan los desbloqueos previos de TITÁN (Nodo 2) y ESPECTRO (Nodo 4).
 - Veinte poderes de incursión (ocho iniciales, diez planos de Nodo y dos poderes de ECO); meta-progresión ligera, sin backend y en español natural de tú.
 

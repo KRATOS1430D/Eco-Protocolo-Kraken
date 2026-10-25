@@ -115,7 +115,7 @@ La expansión del avance y de la historia se desarrolla en `docs/AVANCES_Y_EXPAN
 
 **Completado:** tres desenlaces. La ruta protegida favorece la restauración; dos o más rutas de presión provocan la ruptura; el desenlace secreto requiere los tres recuerdos del LEVIATÁN y el registro opcional de su silencio. Se archivan en local.
 
-El trabajo siguiente es jugar la campaña para ajustar el precio y revisar que cada rescate restaure correctamente un combate de jefe o guardián; verificar también todas las rutas a los desenlaces y las reglas intactas de Protocolo Cero.
+El trabajo siguiente es jugar la campaña para verificar el precio fijado en 160 y revisar que cada rescate restaure correctamente un combate de jefe o guardián; verificar también todas las rutas a los desenlaces y las reglas intactas de Protocolo Cero.
 
 ## Riesgos que requieren atención
 

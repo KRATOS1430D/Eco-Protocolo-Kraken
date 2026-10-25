@@ -7,7 +7,7 @@ No sustituye a `docs/DIRECCION_VISUAL_Y_BESTIARIO.md`; lo aplica.
 
 - Resuelto e integrado: hoja `resistant`, ecos, GÉMINIS, FORJA y TALADRO.
 - Descartado por decisión: ESPECTRO conserva su arte actual con verde neón.
-- Pendiente de arte: ninguno.
+- Pendiente de arte: proyectiles, efectos e interfaz. Ver `docs/PROMPTS_PROYECTILES_EFECTOS_UI.md`.
 
 Los prompts quedan como referencia para futuras regeneraciones.
 

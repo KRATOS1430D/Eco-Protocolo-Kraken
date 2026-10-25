@@ -6,3 +6,45 @@ Los 10 Nodos son órganos y procesos de contención de la cámara. Cada uno prot
 El Nodo 10, KRAKEN · LEVIATÁN, es la defensa terminal de la quinta cámara: una forma cefalópoda colosal, blindada con placas y tentáculos. No es el corazón ni el núcleo vital del organismo; es la entidad que impide que la intrusión alcance los procesos de terraformación.
 ECO registra daños anatómicos propios al debilitarse los Nodos: VIGÍA desarrolla vasos finos sobre la esclerótica seca; COLMENA pierde el brillo de su ooteca reina; TALADRO parte el pico y expone el núcleo caliente; ESPIRAL rompe un brazo y desenrolla otro; CARROÑERO pierde el anillo magnético; GÉMINIS deja un gemelo apagado y al otro sobrecargado; FORJA abre sus placas; CANCERBERO fractura una mandíbula y apaga un ojo; ORÁCULO desajusta sus aros y expone la pupila; el Leviatán abre sus placas y deja ver el núcleo bajo su manto.
 Protocolo Cero: ECO apaga la reimpresión para alimentar un escudo único; una vida, sin vidas extra.
+
+JUSTIFICACION DE LAS AMPLIACIONES
+
+Las ampliaciones conservan la premisa: la Navecitas invade el Sector 5; KRAKEN protege su camara de terraformacion; ECO aprende, reconstruye y archiva. Las nuevas criaturas, marcas y recompensas son efectos de esa relacion. No cambian a KRAKEN de organismo defensivo a enemigo malicioso ni convierten al LEVIATAN en el corazon del sistema.
+
+HUELLA DE INVASION Y RESPUESTA ADAPTATIVA
+
+Al cerrar cada incursion, ECO archiva un vector corto de doce valores que resume zona de vuelo, distancia al borde, disciplina de disparo, poderes, rutas, Nodo y causa de muerte. Es telemetria compacta de una partida, no una copia de la personalidad del piloto. ECO guarda un maximo de doce incursiones y un resumen acumulado; los codigos ECO1 validados permiten exportar e importar la huella sin red.
+
+KRAKEN lee las tendencias como anticuerpos: puede anticipar zonas, ritmos o rutas que el invasor repite. La anatomia procedural de los jefes parte del mismo vector y de una semilla determinista; representa una respuesta organica observable, no una memoria humana ni un nuevo poder arbitrario. Los Recitados son una reproduccion fija que ECO compila de patrones de ocho Nodos. Sirven para ensayar la lectura de ataques; no anaden jefes ni alteran el orden de la campana.
+
+DEFENSAS AUXILIARES Y PODERES ORGANICOS
+
+MANTO NACARADO, MIMICA, VALVULA BRANQUIAL, LENTE VIGIA, OOTECA, TEJEDOR y RECICLADOR son organos auxiliares que KRAKEN imprime en respuesta a la intrusa. No son Nodos ni elevan el total de diez. Sus poderes temporales explican como ECO reutiliza tejido, presion, senales opticas, fibras y residuos del propio sistema. Como esas adaptaciones duran poco, no reemplazan la progresion permanente del Taller ni agregan una moneda.
+
+Las seis naves son cascos de la flota invasora, no organos de KRAKEN ni cuerpos creados por ECO. VEGA prioriza control equilibrado; TITAN convierte su blindaje en una onda defensiva; ESPECTRO enfoca su punteria; AURORA mantiene un dron de apoyo; QUASAR concentra artilleria pesada; NOVA usa misiles de seguimiento. Sus diferencias provienen de planos y tecnologia recuperada en la camara. El jugador elige la nave; ECO solo puede reimprimir el patron incompleto del piloto.
+
+ALVEOLO, REVERSO, SINCRO, BASTION, PRESAGIO y CAMARA VESTIGIAL son guardianes secundarios de membranas, rutas o memoria. Sus encuentros amplian la variedad de las defensas entre organos; no abren una camara adicional ni alteran el orden de los Nodos. Las maniobras de cierre de carriles tambien son una respuesta fisiologica: KRAKEN contrae unos conductos para conducir la amenaza hacia una salida que el piloto puede leer.
+
+RUTAS Y REGISTRO DE ECO
+
+Las rutas de presion llevan a regiones de la misma camara. Incubadora, Campo Magnetico y Tunel Optico son corredores de riesgo alto donde ECO puede obtener mas recursos a cambio de una defensa mas intensa. Las opciones de mantenimiento, drenaje frio y descompresion son rutas de contencion con menor presion. Registrar la ruta elegida en el guardado permite que la portada muestre las tres marcas como evidencia de exploracion, no como un mapa exterior nuevo.
+
+Cuando ECO rompe un punto debil, la cicatriz persistente en la portada corresponde al Nodo derrotado. La memoria del LEVIATAN deja una postimagen discreta de su senal, porque ECO conserva un eco terminal que no pudo clasificar del todo. Completar Protocolo Cero altera solo la senal del nucleo y agrega su marca local; no tine la portada entera ni cambia las reglas despues de la partida.
+
+El Archivo guarda esos rastros junto con planos, anatomia y memoria. MAPA DE PRESION resume las rutas recorridas; ATLAS DE CICATRICES clasifica las partes debiles expuestas; REGISTRO DE PROTOCOLOS conserva datos de los modos extremos. Son formas de ordenar lo que ECO aprende y recuperar, no departamentos conscientes de KRAKEN.
+
+LOGROS, INSIGNIAS Y ASPECTOS
+
+Las dieciseis insignias son clasificaciones de vuelo que ECO produce al verificar una hazana. La inteligencia defensiva no premia a quien la invade: ECO etiqueta sus propios registros para que una reimpresion futura sepa que condiciones fueron superadas. En la portada, las dieciseis siluetas representan criterios aun no confirmados; cada insignia a color acredita un logro guardado localmente. El contador indica progreso y no concede ventajas de combate por si mismo.
+
+Las cinco libreas aprobadas reinterpretan materiales o senales recuperados: MANTO DE CONTENCION para TITAN, CASCO SIN FISURAS para VEGA, TRAZA DE ECO para QUASAR, SILENCIO DE ECO para ESPECTRO y NERVIO DE CIERRE para AURORA. Son cosmeticas vinculadas a la identidad de cada nave. Conservan su silueta y no cambian velocidad, dano, escudo ni poder. Las hojas alternativas empaquetadas para los diez jefes muestran una respuesta terminal de blindaje y tejido; son estados de los mismos organos, no diez jefes nuevos.
+
+PROTOCOLO ABISMO Y LIMITE DE CERO
+
+PROTOCOLO ABISMO es una condicion terminal de la misma defensa: KRAKEN aumenta la presion y adapta sus patrones a la huella de invasion que ECO registra. Mantiene diez Nodos, conserva avisos legibles y da a cada jefe su variante visual de blindaje. La nueva dificultad no crea otra especie, otra camara ni un bioma exterior. ECO solo registra el acceso cuando el piloto vence CERCO y demuestra dominio con tres logros de la lista acordada; CERO no es requisito. El registro de acceso se conserva localmente y ya se ofrece en el Hangar: sin acceso aparece bloqueado, y con acceso conserva dos vidas, escudo maximo dos, rescate normal, taller y score x2.00. La capa extra de presion, la adaptacion y el balance fino se ajustaran en etapas posteriores.
+
+Protocolo Cero sigue siendo una prueba distinta y austera: una vida, escudo maximo uno, sin vidas extra ni rescate, TITAN sin escudo inicial, multiplicador x3.00 y record separado. El rescate normal conserva su costo de 160. El sello Cero registra el final confirmado; no autoriza una segunda vida ni una excepcion a esas reglas.
+
+ESTADO DE ESTAS AMPLIACIONES
+
+Las marcas nuevas de portada, el panel de insignias y las paginas MAPA DE PRESION, ATLAS DE CICATRICES y REGISTRO DE PROTOCOLOS quedan integrados como lectura visual del guardado. Las cinco libreas ya se desbloquean, se equipan solo en su nave y vuelven al acabado original sin borrar las demas; las diez variantes de jefes ya se eligen por dificultad y logro. Este lore justifica su lugar en el mundo. PROTOCOLO ABISMO ya se puede seleccionar cuando el acceso esta ganado; la presion extra y el balance fino siguen pendientes.

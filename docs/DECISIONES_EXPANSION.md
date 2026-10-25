@@ -57,5 +57,5 @@ ECO registra localmente hasta 240 muestras compactas del movimiento y el fuego d
 - El rescate es único por incursión, muestra el coste antes de elegir y queda desactivado en Protocolo Cero.
 - Los desenlaces muestran sus condiciones en el Archivo; la memoria secreta recompensa la exploración persistente y no bloquea la victoria normal.
 - La acumulación de dificultad se calibra por nodo y dificultad; no se suma ciegamente a la densidad de los Nodos 7–9.
-- Protocolo Cero conserva una vida, escudo máximo uno, ausencia de vidas extra, TITÁN sin escudo inicial, multiplicador x2.5 y récords separados.
+- Protocolo Cero conserva una vida, escudo máximo uno, ausencia de vidas extra, TITÁN sin escudo inicial, multiplicador x3.0 y récords separados.
 
