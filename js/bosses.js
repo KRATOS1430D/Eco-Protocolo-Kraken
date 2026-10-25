@@ -1254,6 +1254,8 @@
     state.bossWalls.push({
       kind: 'edge',
       side,
+      hatch: 0.6,
+      hatchTotal: 0.6,
       tell: 0.6,
       tellTotal: 0.6,
       width,

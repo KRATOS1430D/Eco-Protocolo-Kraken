@@ -2201,6 +2201,7 @@
       // Barrido de borde: hace dano al contacto como un contorno en el borde.
       if (w.kind === 'edge') {
         if (!w.active) {
+          if (w.hatch === undefined && w.tell !== undefined) w.hatch = w.tell;
           w.hatch -= dt;
           if (w.hatch <= 0) w.active = true;
           continue;

@@ -352,3 +352,26 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - NO HECHO: barrido de borde (tools/qa-edge.js), requiere corregir deteccion de dano al contacto en entities.js / arnes.
 - NO HECHO: implementacion de la rafaga completa (3 salvas a posicion congelada) y pulso (Paso 3d).
 - No se toco proyecto/ ni Eco_Protocolo_Kraken.html.
+## 2026-10-25 - Ruta 2, Paso 3: correccion dano borde en juego, arnes qa-edge 10/10 y alineacion qa-roots con W/3
+
+**Paso:** Paso 3 de docs/RUTA_2.md (barrido de borde, activacion de cortina y correccion de corredor en raices).
+
+**Archivos tocados**
+- js/bosses.js: inicializacion de hatch: 0.6, hatchTotal: 0.6 en fireEdgeSweep para sincronizar con el temporizador de escotilla.
+- js/entities.js: proteccion defensiva en updateBossWalls (kind === 'edge') para inicializar w.hatch desde w.tell si este no estaba definido, asegurando que w.active pase a true tras el aviso y aplique damagePlayer('borde').
+- tools/qa-roots.js: alineacion del calculo de carril en la matriz y en el caso forzado con el valor real del juego W / 3 (0.5 x visibleW con WORLD_SCALE=1.5).
+- tools/qa-edge.js: eliminacion de pruebas duplicadas (A/H, B/F), reescritura de comprobacion de dano al contacto evaluando activacion y colision real, y matriz de corredor real (18 casos unicos: 6 naves x 3 viewports) con ancho de cortina real del juego (10/10 OK).
+
+**Verificacion**
+- Test de reproduccion antes de la correccion: active=false hatch=NaN dano=contacto (FALLA).
+- Test de reproduccion tras la correccion: active=true hatch=0.6 dano=borde (PASA).
+- node tools/qa-edge.js: 10/10 OK genuino.
+- node tools/qa-roots.js: 10/10 OK.
+- node tools/qa-replay-patterns.js: 9/9 OK.
+- node tools/qa-antibodies.js: 12/12 OK.
+- node tools/qa-visible-width.js: 4/4 OK.
+- node --check en los 7 modulos de js/: exit code 0.
+
+**Pendiente / Riesgos**
+- NO HECHO: implementacion de la rafaga completa (3 salvas a posicion congelada) y pulso (Paso 3d).
+- No se toco la rafaga, ni el pulso, ni proyecto/, ni Eco_Protocolo_Kraken.html.

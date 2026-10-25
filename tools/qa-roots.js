@@ -134,7 +134,7 @@ for (let n = 1; n <= 10; n++) {
         NK.state.player.r = shipDef.radius;
 
         const visibleW = NK.visibleWidth();
-        const carrilW = visibleW / 3;
+        const carrilW = NK.state.W / 3; // Ancho real del carril en el mundo (0.5 x ancho visible con WORLD_SCALE=1.5)
         const corredorLibre = visibleW - carrilW;
 
         const okCorredor = corredorLibre >= reqCorredor;
@@ -155,12 +155,13 @@ check('B-matriz: 10x6x4x3 anticuerpos y corredor real', matrizFallos === 0, matr
 
 /* Demostracion de caso forzado que DEBE fallar: nave gigante (r=50, ancho=100) en vp 320 */
 const vpForzado = 320;
-const carrilForzado = vpForzado / 3;
-const corredorForzado = vpForzado - carrilForzado; // 213.33 px
+const wMundoForzado = Math.round(vpForzado * (NK.WORLD_SCALE || 1.5));
+const carrilForzado = wMundoForzado / 3; // 160 px (0.5 x visibleW)
+const corredorForzado = vpForzado - carrilForzado; // 160 px
 const rNaveGigante = 50;
 const reqGigante = safeFactor * (rNaveGigante * 2); // 2.5 * 100 = 250 px
-const falloDetectado = corredorForzado < reqGigante; // Debe ser true (detecta que no cabe)
-check('B-caso-forzado: falla si nave no cabe (vp 320, r=50 -> libre 213 < req 250)', falloDetectado, 'libre=' + Math.round(corredorForzado) + ' req=' + reqGigante);
+const falloDetectado = corredorForzado < reqGigante; // Debe ser true (160 < 250)
+check('B-caso-forzado: falla si nave no cabe (vp 320, r=50 -> libre 160 < req 250)', falloDetectado, 'libre=' + Math.round(corredorForzado) + ' req=' + reqGigante);
 
 /* (e) Reporte de W real y ancho de carril. */
 const Wpx = W; // desde el sandbox W = 1350
