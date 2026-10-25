@@ -57,6 +57,10 @@
 
   const GENOME_LIMIT = 12;
   const GENOME_VECTOR_SIZE = 12;
+  /* Muestras minimas para leer una incursion: unas 600 a 60 fps (10 s).
+     Por debajo, la nave todavia esta en su posicion inicial y el unico
+     "habito" que se veria es el sesgo de arranque. */
+  const GENOME_MIN_SAMPLES = 600;
   const COVER_PRESSURE_ROUTES = ['incubator', 'magnetic-field', 'optic-tunnel'];
   const ACHIEVEMENT_CATALOG = [
     { id: 'cero_campana', name: 'UNA SOLA IMPRESION', condition: 'Gana una campana completa en PROTOCOLO CERO.', reward: 'INSIGNIA CERO' },
@@ -1820,11 +1824,12 @@
       }
     },
     /* Muestra parcial de la incursion en curso, sin cerrar ni archivar nada.
-       Necesita algo de recorrido para no leer un parpadeo del primer segundo. */
+       Por debajo del minimo no hay lectura: la posicion de arranque no es un
+       habito. */
     snapshot() {
       const st = NK.state;
       const run = this.active;
-      if (!st || !run || run.samples < 90) return null;
+      if (!st || !run || run.samples < GENOME_MIN_SAMPLES) return null;
       return genomeVectorFromRun(run, st, 'en curso', Math.max(0, Number(st.nodeIndex) || 0));
     },
     finish(lastRun, captured) {
@@ -1903,14 +1908,10 @@
     zones: READING_ZONES.slice(),
     traits: readingTraits,
     line: readingLine,
-    /* Desde el Nodo 4 manda lo que KRAKEN ha visto en esta incursion; antes
-       usa el archivo y, si todavia no hay archivo, la muestra en curso. */
+    /* Lectura de la incursion en curso. Sin muestra suficiente no hay nota:
+       KRAKEN no lee la posicion de arranque como si fuera un habito. */
     vector() {
-      const live = NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
-      const archived = NK.genome && NK.genome.current ? NK.genome.current() : null;
-      const fromNode4 = (Number(NK.state && NK.state.nodeIndex) || 0) >= 3;
-      if (fromNode4 && live) return live;
-      return archived || live;
+      return NK.genome && NK.genome.snapshot ? NK.genome.snapshot() : null;
     },
     lineNow() { return readingLine(this.vector()); },
     liveLine() {

@@ -1,12 +1,14 @@
 /* Verificacion del Paso 2 (Ruta 2): lectura de KRAKEN.
-   Carga js/rng.js y js/core.js en un DOM minimo de Node y fuerza dos
-   incursiones con habitos distintos para comparar la linea KRAKEN ANOTO. */
+   Carga js/rng.js, js/config.js y js/core.js en un DOM minimo de Node y fuerza
+   incursiones con habitos distintos para comparar la linea KRAKEN ANOTO.
+   Cubre tambien el minimo de muestras (600): por debajo no hay nota. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
+const MIN_SAMPLES = 600; // espejo de GENOME_MIN_SAMPLES en js/core.js
 const noop = () => {};
 const makeElement = () => ({
   style: {}, dataset: {}, textContent: '', innerHTML: '',
@@ -49,7 +51,7 @@ const NK = sandbox.window.NK;
 let serial = 0;
 /* Fuerza una incursion: zona fija u oscilante, disparo, poderes y Nodo. */
 function forceRun(opts) {
-  const o = Object.assign({ node: 0, frames: 240, firing: true, focus: false, powers: [], x: 450, y: 350, sweep: null }, opts);
+  const o = Object.assign({ node: 0, frames: 720, firing: true, focus: false, powers: [], x: 450, y: 350, sweep: null }, opts);
   NK.state.mode = 'playing';
   NK.state.W = 900;
   NK.state.H = 700;
@@ -95,30 +97,32 @@ check('B: solo ASCII', /^[\x20-\x7E]+$/.test(lineCenter), lineCenter);
 const lineEdge = (forceRun({ node: 0, x: 860, y: 350, firing: false, powers: ['triple', 'laser'] }), NK.reading.lineNow());
 check('C: anota el borde', lineEdge.indexOf('TE PEGAS A LOS BORDES') > 0, lineEdge);
 
-/* Puerta del Nodo 4: antes manda el archivo, desde el Nodo 4 manda esta incursion. */
-NK.save.data.genomeArchive = {
-  runs: [{ vector: vectorCamp, victory: false, cause: 'contacto' }],
-  active: null,
-  summary: { total: 1, victories: 0, zones: Array(9).fill(0), causes: { contacto: 1 } },
-};
-forceRun({ node: 1, sweep: { from: 250, to: 650, y: 350 }, firing: false, powers: ['triple'] });
-const lineNode2 = NK.reading.lineNow();
-check('D: en el Nodo 2 manda el archivo (A)', lineNode2.indexOf('INFERIOR IZQUIERDO') > 0, lineNode2);
-forceRun({ node: 3, sweep: { from: 250, to: 650, y: 350 }, firing: false, powers: ['triple'] });
-const lineNode4 = NK.reading.lineNow();
-check('D: desde el Nodo 4 manda la incursion (B)', lineNode4.indexOf('VIVES EN EL CENTRO') > 0, lineNode4);
+/* Minimo de muestras: por debajo no hay nota, justo en el minimo si. */
+const shortVector = forceRun({ node: 0, x: 90, y: 660, frames: MIN_SAMPLES - 1 });
+const shortLine = NK.reading.lineNow();
+check('D: bajo el minimo no hay muestra', shortVector === null, String(shortVector));
+check('D: bajo el minimo no hay nota', shortLine === '', '[' + shortLine + ']');
+
+forceRun({ node: 0, x: 90, y: 660, frames: MIN_SAMPLES });
+const minLine = NK.reading.lineNow();
+check('E: en el minimo si hay nota', minLine.indexOf('KRAKEN ANOTO:') === 0, minLine);
 
 /* Acumulado para el Codice. */
+NK.save.data.genomeArchive = {
+  runs: [{ vector: vectorCamp, victory: false, cause: 'contacto' }, { vector: vectorCenter, victory: false, cause: 'contacto' }],
+  active: null,
+  summary: { total: 2, victories: 0, zones: Array(9).fill(0), causes: { contacto: 2 } },
+};
 const acc = NK.reading.accumulated();
-check('E: acumulado cuenta la muestra', acc.samples === 1 && acc.traits.length >= 1, JSON.stringify(acc));
+check('F: acumulado cuenta las muestras', acc.samples === 2 && acc.traits.length >= 1, JSON.stringify(acc));
 
 /* El cierre de la incursion archiva exactamente el mismo vector que la muestra. */
-forceRun({ node: 0, x: 90, y: 660, firing: true });
+forceRun({ node: 0, x: 90, y: 660 });
 const beforeFinish = NK.genome.snapshot();
 NK.state.lastDamageSource = 'en curso';
 NK.genome.finish({ score: 100, node: 0, cycle: 1, scrap: 0, victory: false, ship: 'VEGA', difficulty: 'CONTENCION' });
 const archivedRun = NK.save.data.genomeArchive.runs.slice(-1)[0];
-check('F: finish archiva el vector de la muestra', JSON.stringify(archivedRun.vector) === JSON.stringify(beforeFinish), JSON.stringify(archivedRun.vector));
+check('G: finish archiva el vector de la muestra', JSON.stringify(archivedRun.vector) === JSON.stringify(beforeFinish), JSON.stringify(archivedRun.vector));
 
 let failed = 0;
 for (const item of results) {
@@ -129,8 +133,8 @@ console.log('');
 console.log('A (acampar abajo): ' + lineCamp);
 console.log('B (centro):        ' + lineCenter);
 console.log('C (borde derecho): ' + lineEdge);
-console.log('Nodo 2 (archivo):  ' + lineNode2);
-console.log('Nodo 4 (en vivo):  ' + lineNode4);
+console.log('D (' + (MIN_SAMPLES - 1) + ' muestras): [' + shortLine + ']');
+console.log('E (' + MIN_SAMPLES + ' muestras): ' + minLine);
 console.log('');
 console.log('RESULTADO ' + (results.length - failed) + '/' + results.length);
 process.exit(failed ? 1 : 0);
