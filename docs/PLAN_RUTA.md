@@ -11,7 +11,7 @@ Convertir la versión arcade de Navecitas en una campaña autónoma, clara y rej
 - ECO reconstruye al jugador fuera del Protocolo Cero.
 - Diez Nodos: Nodo 1 con una fase, Nodos 2–9 con dos y Nodo 10 con tres.
 - Amenaza determina cuándo llega un jefe; el score mide puntos y conserva su multiplicador propio.
-- Protocolo Cero: una vida, escudo máximo de una carga, sin vidas extra y multiplicador de score ×2.5; sus récords se guardan por separado.
+- Protocolo Cero: una vida, escudo máximo de una carga, sin vidas extra y multiplicador de score ×3.00; sus récords se guardan por separado.
 - Las tres naves nuevas AURORA, QUASAR y NOVA se desbloquean tras los Nodos 3, 6 y 9. Se mantienen los desbloqueos ya existentes de TITÁN y ESPECTRO.
 - Sin backend, paquetes externos ni solicitudes de red. Texto en español natural y trato de tú.
 
@@ -33,7 +33,7 @@ Convertir la versión arcade de Navecitas en una campaña autónoma, clara y rej
 
 ### Ajustes de decisiones confirmadas — aplicados, falta jugarlos
 
-- Protocolo Cero ya marca ×2.5 y mantiene su récord en la entrada `cero`.
+- Protocolo Cero ya marca ×3.00 y mantiene su récord en la entrada `cero`.
 - AURORA, QUASAR y NOVA ya se desbloquean en Nodos 3, 6 y 9; los desbloqueos existentes de TITÁN y ESPECTRO se conservan.
 - Los diez jefes tienen siluetas diferenciadas y una marca circular de fase.
 - Se amplió la migración local para conservar los récords por dificultad y la nave elegida del monolito.

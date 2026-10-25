@@ -21,7 +21,7 @@ DECISIONES CONFIRMADAS (no modificar sin consultar):
 - Nombre: Eco · Protocolo Kraken
 - 10 Nodos (jefes): Nodo 1 (1 fase); Nodos 2-9 (2 fases); Nodo 10 (3 fases)
 - Lore: Sector 5 (quinta cámara de terraformación), KRAKEN (defensivo), ECO (reimpresión), jugador invasor
-- Protocolo Cero: 1 vida, escudo máx 1, sin vida extra, TITÁN sin escudo inicial, ×2.5 score, récords aparte
+- Protocolo Cero: 1 vida, escudo máx 1, sin vida extra, sin rescate, TITÁN sin escudo inicial, ×3.00 score, récords aparte
 - Amenaza separada del score
 - Naves nuevas desbloqueadas: Nodos 3/6/9
 - Mejoras ampliadas (15-20), meta-progresión ligera

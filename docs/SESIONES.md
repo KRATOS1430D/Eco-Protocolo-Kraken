@@ -1,0 +1,61 @@
+# SESIONES - Ruta 2
+
+Registro por paso de la Ruta 2. El historial de las fases anteriores esta en `docs/REGISTRO_SESIONES.md`.
+
+---
+
+## 2026-10-24 - Ruta 2, Paso 1: higiene y canon
+
+**Paso:** Paso 1 de `docs/RUTA_2.md` (higiene y canon). No se inicio el Paso 2.
+
+**Archivos tocados**
+
+- `js/interface.js` (`menuMarkup`): nota de canon de PROTOCOLO CERO bajo el selector de dificultad del Hangar. Solo texto, ASCII.
+- `docs/PLAN_RUTA.md` (2 lineas), `docs/REFERENCIAS.txt`, `docs/PRONT_COMPLETO.txt`, `docs/TRASPASO_ESTADO_ACTUAL_2026-10-20.md`: multiplicador de CERO `x2.5` -> `x3.00`; se agrega "sin rescate" donde faltaba.
+- `docs/RUTA_2.md`: movido desde la raiz para que coincida con la ruta que cita AGENTS.md.
+- `.gitignore`: se ignora `*.backup` (queda en disco `assets/portada.jpg.backup`, fuera de git).
+- `docs/SESIONES.md`: este registro (nuevo).
+
+**Commits de higiene (trabajo ajeno de etapas anteriores)**
+
+| Commit | Contenido |
+|---|---|
+| `3862d50` | Arte: atlases de jefes ABISMO, guardianes, UI, efectos, libreas y cubierta |
+| `3e43475` | Juego: logros, libreas, atlas perezosos, guardianes, variantes ABISMO, cubierta y audio |
+| `2e63987` | Guia de trabajo y Ruta 2: AGENTS.md, README y plan en docs/ |
+| `1e2550f` | Documentacion: handoffs, QA, planes y roadmap de las etapas anteriores |
+| `38d37da` | Herramientas: sincronizacion del espejo, diff de fase 1 y generador de VIGIA |
+| `bdfb92e` | Espejo proyecto/: sincronizado con el juego actual |
+| `dda0b8e` | Limpieza: material de origen ya procesado y artefactos locales |
+| `e62b861` | Distribucion: HTML autonomo regenerado con los atlases y el codigo actual |
+
+Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2).
+
+**Hallazgo reportado sin cambios: que pasa al reabrir un Nodo con KRAKEN RELEE**
+
+- El jefe conserva su vida y su fase: `tryReopenAfterDeath` (`js/director.js`) no toca `boss.hp`. Solo `replayLethalPattern` (`js/bosses.js`) mete el patron letal al frente de la lista de ataques con aviso de 1.2 s.
+- El jugador recupera: 1 vida (`state.lives = 1`), 2.2 s de invulnerabilidad, pantalla limpia de proyectiles, haces y lineas de calibracion. No recupera escudo ni cambia de posicion, no gasta rescate y conserva el Nodo. La muerte queda archivada y la muestra testigo se abre.
+- Una sola reapertura por Nodo (`state.reopenedNodes`): la segunda muerte del mismo Nodo cierra la incursion.
+- Tambien reabre en CERCO (`readsPlayer`), no en ABISMO (`reopenAfterDeath: false`), y con el Sello activo el primer impacto cierra la incursion sin reapertura.
+
+**Diferencias entre canon y codigo (reportadas, sin cambiar canon)**
+
+- AGENTS.md dice CERO "sin Taller"; el codigo mantiene el Taller abierto y solo anula sus efectos en CERO (mejoras, preparativos y contramedidas).
+- AGENTS.md atribuye KRAKEN RELEE a CERO; el codigo tambien lo aplica en CERCO, y el Sello lo cancela. No aparece en el canon.
+- `docs/PLAN_REBALANCE_Y_DIFICULTADES.md` conserva `x2,50` en su tabla de diseño historico (linea 96); no se toco.
+
+**Verificacion**
+
+- `node --check` en los 7 modulos de `js/`: 7/7 OK.
+- `git status --porcelain` vacio tras el commit del paso.
+- CERO queda con el mismo texto normativo en AGENTS.md, Hangar y documentos de referencia (1 vida, escudo maximo 1, sin vidas extra, sin rescate, TITAN sin escudo inicial, x3.00, record separado, RELEE con una reapertura por Nodo).
+
+**Pendiente**
+
+- Regenerar `Eco_Protocolo_Kraken.html` cuando un paso lo pida: la nota nueva del Hangar solo vive en `js/interface.js`.
+- QA visual del Hangar con CERO seleccionado en escritorio y movil.
+
+**Riesgos**
+
+- El HTML autonomo queda una version por detras del texto del Hangar hasta que se regenere.
+- `proyecto/` es un espejo manual: no incluye la nota nueva del Hangar.

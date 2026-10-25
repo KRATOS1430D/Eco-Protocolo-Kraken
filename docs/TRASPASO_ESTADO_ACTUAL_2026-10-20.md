@@ -12,7 +12,7 @@ Este documento resume el estado real del proyecto para que otro agente pueda con
 - Sector 5: quinta cámara de terraformación de KRAKEN.
 - KRAKEN es un organismo defensivo; ECO es una reimpresión/memoria incompleta. El jugador invade la cámara.
 - Diez Nodos/jefes: Nodo 1 con una fase; Nodos 2–9 con dos fases; Nodo 10 con tres.
-- Protocolo Cero: una vida, escudo máximo de uno, sin vidas extra, TITÁN sin escudo inicial, puntuación ×2,5 y récord separado.
+- Protocolo Cero: una vida, escudo máximo de uno, sin vidas extra, TITÁN sin escudo inicial, puntuación ×3.00 y récord separado.
 - La Amenaza se mantiene separada de la puntuación.
 - Las naves desbloqueables se obtienen en los Nodos 3, 6 y 9.
 - Sin red/backend; español natural y cercano.

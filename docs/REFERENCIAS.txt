@@ -4,7 +4,7 @@ CANON
 - Nombre final: Eco · Protocolo Kraken.
 - Sector 5 es la quinta cámara de terraformación de KRAKEN; KRAKEN es defensivo, ECO reimprime y el jugador invade.
 - Diez Nodos: fases 1 / 2–9 / 10 = 1 / 2 / 3 fases.
-- Protocolo Cero: una vida, escudo máximo 1, sin vida extra, score ×2.5 y récord independiente.
+- Protocolo Cero: una vida, escudo máximo 1, sin vida extra, sin rescate, score ×3.00 y récord independiente.
 - AURORA / QUASAR / NOVA: desbloqueo tras Nodos 3 / 6 / 9.
 
 ARCHIVOS ACTUALES
