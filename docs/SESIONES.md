@@ -301,3 +301,52 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Skills cargadas**
 - remotion-best-practices, remotion-create, remotion-markup, remotion-render y remotion-captions.
 
+
+## 2026-10-25 - Video explicativo: narracion y exportacion en ingles
+
+**Paso:** Continuacion del encargo auxiliar del video; version temporal con voz en ingles.
+
+**Cambios**
+- Proyecto Remotion en C:\Users\ANDRES ESTEBAN\.codex\visualizations\2026\10\25\01a173db-1f2f-7640-a21f-c1a639282b2c\kraken-explainer: textos y subtitulos en ingles en CinematicScenes.tsx; ocho pistas de narracion segmentadas en Composition.tsx.
+- Generador local tools/generate-local-voice.ps1; narracion Microsoft Zira Desktop en public/audio/narration-en/ y guion en public/audio/narration-en.txt.
+- Mezcla de voz, musica y efectos configurada; exportacion MP4 1920x1080, 30 fps, 58 s en curso.
+- No se modifico el codigo del juego ni Eco_Protocolo_Kraken.html.
+
+**Verificacion**
+- `npm.cmd run lint`: exito, ESLint y TypeScript sin errores.
+- Remotion Studio recargo la composicion en ingles; consola del navegador sin errores ni advertencias.
+- Las ocho narraciones WAV caben dentro de sus escenas y la CLI comenzo el render de 1740 fotogramas.
+
+**Pendiente / Riesgos**
+- NO HECHO: confirmar que el render MP4 termine, verificar metadatos/duracion y registrar el resultado final.
+- Se uso la voz local inglesa disponible (Microsoft Zira Desktop); no se requiere clave de ElevenLabs para esta version.
+
+**Skills cargadas**
+- remotion-best-practices, remotion-create, remotion-markup, remotion-render y remotion-captions.
+## 2026-10-25 - Ruta 2, Paso 3: correcciones ancho visible, matriz real de raices, soporte replaySpecFor y limpieza
+
+**Paso:** Paso 3 de docs/RUTA_2.md (ajustes del arnes de raices, visibleWidth unificado, reapertura de patrones letales y descarte de archivos auxiliares).
+
+**Archivos tocados**
+- js/core.js: helper NK.visibleWidth(st) implementando state.viewW || state.W / NK.WORLD_SCALE.
+- js/bosses.js: reemplazo de 3 apariciones de Math.max(320, state.viewW || state.W) por NK.visibleWidth(); soporte en replaySpecFor para 'raiz' (type: 'roots') y 'borde' (type: 'edge'); exportacion de replaySpecFor y executeAttack para pruebas unitarias.
+- js/director.js: uso de NK.visibleWidth() en calculo de ancho visible de generacion anatomica (linea 680).
+- tools/qa-visible-width.js: harness de pruebas para NK.visibleWidth() con viewW = 0 y viewW definido (4/4 OK).
+- tools/qa-roots.js: reescritura de matriz con las 6 naves reales de NK.SHIPS, radios reales, viewports (320, 390, 1280) calculando corredor real libre y caso forzado demostrativo (10/10 OK).
+- tools/qa-replay-patterns.js: harness de pruebas comprobando que 'raiz' y 'borde' devuelven 'roots' y 'edge', despacho en executeAttack y revision de causa de dano de rafaga (9/9 OK).
+- tools/qa-antibodies.js: test de ids distintos de anticuerpos (roots, edge, volley, pulse) (12/12 OK).
+- docs/PRONT_ACTUALIZACION_AGENTS_CLAUDE.md: eliminado.
+- tools/qa-edge.js: ejecutado (9/10, fallo en contacto detectado), no commiteado.
+
+**Verificacion**
+- node tools/qa-visible-width.js: 4/4 OK.
+- node tools/qa-roots.js: 10/10 OK (720 casos reales evaluados, 0 fallos).
+- node tools/qa-replay-patterns.js: 9/9 OK.
+- node tools/qa-antibodies.js: 12/12 OK.
+- node --check en los 7 modulos de js/: exit code 0.
+- node tools/qa-edge.js: 9/10 (falla E: dano al contacto en borde).
+
+**Pendiente / Riesgos**
+- NO HECHO: barrido de borde (tools/qa-edge.js), requiere corregir deteccion de dano al contacto en entities.js / arnes.
+- NO HECHO: implementacion de la rafaga completa (3 salvas a posicion congelada) y pulso (Paso 3d).
+- No se toco proyecto/ ni Eco_Protocolo_Kraken.html.
