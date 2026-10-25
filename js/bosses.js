@@ -112,6 +112,13 @@
     A.sfxEnemyShoot();
   }
 
+  function readPlayer() {
+    const vector = NK.genome ? NK.genome.current() : null;
+    const bossDef = (NK.state && NK.state.boss && NK.state.boss.def) ? NK.state.boss.def : null;
+    const attack = bossDef ? bossDef.id : null;
+    return { attack, vector: vector ? vector.slice() : null };
+  }
+
   /* ---------------- KRAKEN RELEE ---------------- */
   /* Traduce el origen de una muerte en un patron que el organo puede repetir. */
   function replaySpecFor(attack, record) {
@@ -139,13 +146,44 @@
   }
 
   // El jefe abre la pelea con el patron que mato al piloto la vez anterior.
+  function applyBait(spec) {
+    if (!spec) return false;
+    if (spec.type === 'beam' && Number.isFinite(spec.atX)) {
+      spec.atX = state.W - spec.atX;
+      return true;
+    }
+    if (spec.type === 'aimed') { spec.mirror = true; return true; }
+    if (spec.type === 'homing') { spec.mirror = true; return true; }
+    return false;
+  }
+
   function armDeathReplay(boss) {
     if (!state.diff || !state.diff.readsPlayer) return null;
     const key = 'nodo-' + boss.def.id;
     const record = NK.save.deathRecord(key);
+    if (state.countermeasures && state.countermeasures.blindNode === key) {
+      boss.blind = true;
+      if (NK.ui) NK.ui.showToast('RUIDO DE ECO - LA CAMARA NO ADAPTA ESTE NODO', 'memory');
+      state.countermeasures.blindNode = null;
+    }
     if (!record) return null;
     const spec = replaySpecFor(record.attack, record);
-    spec.delay = 1.6;
+    // ABISMO no espera: la relectura de apertura llega antes y vuelve antes.
+    const adaptation = state.diff && state.diff.abyss && state.diff.abyss.adaptation;
+    spec.delay = adaptation ? Math.max(.9, 1.6 * (adaptation.delayScale || 1)) : 1.6;
+    if (adaptation && Number.isFinite(spec.interval)) {
+      spec.interval = Math.max(2.6, spec.interval * (adaptation.intervalScale || 1));
+    }
+    if (adaptation && Number.isFinite(spec.speed)) {
+      spec.speed = Math.round(spec.speed * (adaptation.speedScale || 1));
+    }
+    if (state.countermeasures && state.countermeasures.bait) {
+      const ok = applyBait(spec);
+      if (ok) {
+        state.countermeasures.bait = false;
+        if (NK.ui) NK.ui.showToast('SENUELO DE LECTURA - LADO INVERTIDO', 'memory');
+      }
+    }
     boss.attacks.unshift(spec);
     boss.timers.unshift(spec.delay);
     boss.replayName = record.attack;
@@ -164,7 +202,7 @@
     return null;
   }
 
-  function genomeAntibodiesFor(vector, nodeId) {
+  function genomeAntibodiesFor(vector, nodeId, adaptation) {
     if (!Array.isArray(vector) || vector.length !== 12) return [];
     const zone = vector[1];
     const edgeHabit = vector[2] >= 210;
@@ -188,11 +226,25 @@
       const extra = zone >= 6 && zone <= 8 ? 'homing' : 'ring';
       if (!chosen.includes(extra)) chosen.push(extra);
     }
-    return chosen.slice(0, 3).map((key, index) => Object.assign({}, specs[key], {
-      delay: 6.4 + nodeOffset * 0.28 + index * 1.2,
-      interval: 9.2 + nodeOffset * 0.35 + index * 0.6,
-      genomeAntibody: true,
-    }));
+    // ABISMO usa la huella completa: si hay una senal clara, las tres familias
+    // de anticuerpos entran en la fase en vez de quedarse en la pareja base.
+    if (adaptation) {
+      const limit = Math.max(1, Math.min(3, Number(adaptation.count) || 3));
+      for (const key of ['ring', 'aimed', 'homing']) {
+        if (chosen.length >= limit) break;
+        if (!chosen.includes(key)) chosen.push(key);
+      }
+    }
+    const delayScale = adaptation && Number.isFinite(adaptation.delayScale) ? adaptation.delayScale : 1;
+    const intervalScale = adaptation && Number.isFinite(adaptation.intervalScale) ? adaptation.intervalScale : 1;
+    const speedScale = adaptation && Number.isFinite(adaptation.speedScale) ? adaptation.speedScale : 1;
+    return chosen.slice(0, adaptation ? Math.max(1, Math.min(3, Number(adaptation.count) || 3)) : 3)
+      .map((key, index) => Object.assign({}, specs[key], {
+        delay: (6.4 + nodeOffset * 0.28 + index * 1.2) * delayScale,
+        interval: (9.2 + nodeOffset * 0.35 + index * 0.6) * intervalScale,
+        speed: Number.isFinite(specs[key].speed) ? Math.round(specs[key].speed * speedScale) : specs[key].speed,
+        genomeAntibody: true,
+      }));
   }
 
   function applyGenomeAntibodies(boss) {
@@ -316,6 +368,7 @@
       weakPoint: BOSS_WEAKPOINTS[def.id] ? Object.assign({}, BOSS_WEAKPOINTS[def.id]) : null,
       weakPointHits: 0,
       partBroken: false,
+      halfHealthTriggered: false,
       weakFlash: 0,
       weakToastTimer: 0,
       signatureTimer: 2.6,
@@ -326,6 +379,7 @@
       aura: !!(tier && tier.aura),
       habitTimer: 5,
       habitShot: false,
+      blind: false,
       calibCycle: 0,
       habitCount: 0,
       curveClosed: 0,
@@ -336,12 +390,17 @@
       damagePopups: [],
       genomeVector: lastGenomeVector(),
       genomeAntibodies: [],
+      relecturaSecondDone: false,
+      pressure: state.diff && state.diff.abyss && Number.isFinite(state.diff.abyss.bossPressure)
+        ? state.diff.abyss.bossPressure : 1,
+      adaptation: state.diff && state.diff.abyss ? state.diff.abyss.adaptation : null,
     };
 
     state.boss = boss;
-    // Sincronizacion de casco: ECO reimprime un escudo al entrar en la camara del jefe.
-    // Protocolo Cero solo recarga su unico escudo (maxShield = 1).
-    if (state.player) {
+    // La campana sincroniza un escudo por organo. Recitados conserva el casco
+    // durante toda la partitura: no hay recarga entre sus ocho encuentros.
+    const bossShield = !(state.diff && state.diff.abyss && state.diff.abyss.bossShield === false);
+    if (bossShield && state.player && state.runMode !== 'recitados') {
       if (state.maxShield > 0 && state.player.shield < state.maxShield) {
         state.player.shield = Math.min(state.player.shield + 1, state.maxShield);
         if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
@@ -353,13 +412,14 @@
     state.bossBeams = [];
     setupPhase(boss, 1);
     // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
-    const deathRecord = armDeathReplay(boss);
+    const deathRecord = state.runMode === 'recitados' ? null : armDeathReplay(boss);
     if (deathRecord && NK.ui) {
       NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
     }
-    boss.genomeAntibodies = boss.blind ? [] : genomeAntibodiesFor(boss.genomeVector, def.id);
+    boss.genomeAntibodies = boss.blind || state.runMode === 'recitados'
+      ? [] : genomeAntibodiesFor(boss.genomeVector, def.id, boss.adaptation);
     applyGenomeAntibodies(boss);
-    if (boss.genomeAntibodies.length && NK.ui) {
+    if (boss.genomeAntibodies.length && NK.ui && state.runMode !== 'recitados') {
       NK.ui.showToast('KRAKEN ADAPTA - ' + boss.genomeAntibodies[0].label, 'memory');
     }
 
@@ -417,6 +477,7 @@
       const profile = NK.LEVIATHAN_MEMORIES.find((entry) => entry.key === key) || NK.LEVIATHAN_MEMORIES[0];
       boss.memoryPattern = { key: profile.key, name: profile.name, lanes: profile.lanes.slice(), step: 0 };
       state.leviathanMemory = profile;
+       if (NK.audio && NK.audio.musicSilence) NK.audio.musicSilence(12);
     }
     boss.transition = 1.25;
     boss.transitionMax = boss.transition;
@@ -461,6 +522,9 @@
     state.flash = Math.max(state.flash, 0.85);
     state.shake = Math.max(state.shake, 26);
     burstBoss(boss, 70, 380);
+    if (NK.entities && NK.entities.spawnSpriteEffect) {
+      NK.entities.spawnSpriteEffect('effects-explosions', 1, boss.x, boss.y, Math.max(200, (boss.r || 80) * 2.6), 0.7, 0, 'front');
+    }
     if (NK.ui) NK.ui.hideBossBar();
   }
 
@@ -476,6 +540,7 @@
     const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
     const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio);
     boss.hp -= value;
+     if (!boss.halfHealthTriggered && boss.hp <= boss.maxHp * 0.5) { boss.halfHealthTriggered = true; if (NK.audio && NK.audio.musicBossHalf) NK.audio.musicBossHalf(); }
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
     boss.damagePopups.push({ value: Math.round(value), weak: weakHit, x: U.rand(-52, 52), y: U.rand(-10, 10), life: .62, maxLife: .62 });
@@ -487,6 +552,7 @@
         boss.weakPointHits += 1;
         if (boss.weakPointHits >= part.breakHits) {
           boss.partBroken = true;
+           if (NK.audio && NK.audio.musicPartBroken) NK.audio.musicPartBroken();
           if (!Array.isArray(state.runBrokenParts)) state.runBrokenParts = [];
           if (!state.runBrokenParts.includes(boss.def.id)) state.runBrokenParts.push(boss.def.id);
           boss.weakFlash = .8;
@@ -574,10 +640,11 @@
       const ox = boss.x + side * 46 * boss.scale;
       const oy = boss.y + 30 * boss.scale;
       const target = aimedTarget();
-      const base = Math.atan2(target.y - oy, target.x - ox);
+      const targetX = spec.mirror ? state.W - target.x : target.x;
+      const base = Math.atan2(target.y - oy, targetX - ox);
       // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
       // que el piloto suele esquivar. Nunca desvia una salva entera.
-      const habit = boss.habitShot ? (state.dodgeHabit || 0) : 0;
+      const habit = (boss.habitShot && !boss.blind) ? (state.dodgeHabit || 0) : 0;
       if (habit) boss.habitShot = false;
       // GEMINIS fase 2: el gemelo izquierdo se apaga en salvas alternas. Cuando
       // uno calla, el otro tiene que hacer mas trabajo.
@@ -671,6 +738,7 @@
       );
       const b = state.enemyBullets[state.enemyBullets.length - 1];
       b.homing = (spec.homing || 3.2) * (NK.DANMAKU && NK.DANMAKU.homingTime ? NK.DANMAKU.homingTime : 1);
+      if (spec.mirror) b.mirror = true;
       b.vx = side * 55;
       b.vy = speed;
     }
@@ -686,7 +754,8 @@
   function fireBeam(spec) {
     // El haz puede clavarse en un punto concreto: es lo que hace KRAKEN cuando
     // repite la muerte, disparando justo donde cayo el piloto.
-    const x = Number.isFinite(spec.atX) ? spec.atX : (spec.atPlayer ? state.player.x : state.boss.x);
+    const atX = spec.mirror && Number.isFinite(spec.atX) ? state.W - spec.atX : spec.atX;
+    const x = Number.isFinite(atX) ? atX : (spec.atPlayer ? state.player.x : state.boss.x);
     const width = spec.width || 52;
     // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
@@ -849,6 +918,82 @@
     else if (spec.type === 'signature') fireSignature(boss);
   }
 
+  function startRecitalSalvo(boss) {
+    const track = boss.recitalTrack;
+    const spec = track.movement.salvos[track.salvoIndex];
+    track.phase = 'tell';
+    track.timer = Math.max(.7, minTellFor(spec.type));
+    boss.tellSpec = spec;
+    boss.tellTimer = track.timer;
+    boss.tellDuration = track.timer;
+    boss.tellType = spec.type;
+  }
+
+  function recitalPressureSpec(spec) {
+    const recital = state.recital || {};
+    const organProgress = U.clamp((recital.index || 0) / Math.max(1, NK.RECITADOS.length - 1), 0, 1);
+    const movementProgress = U.clamp((recital.moveIndex || 0) / 2, 0, 1);
+    const progress = organProgress * .65 + movementProgress * .35;
+    const adjusted = Object.assign({}, spec);
+    const speedScale = 1.08 + progress * .16;
+    if (Number.isFinite(adjusted.speed)) adjusted.speed *= speedScale;
+    if (Number.isFinite(adjusted.sweep)) adjusted.sweep *= speedScale;
+    adjusted.recovery = Math.max(.75, (spec.recovery || 2.5) * (.58 - progress * .08));
+    return adjusted;
+  }
+
+  function beginRecitalMovement(movement) {
+    const boss = state.boss;
+    if (!boss || !boss.recital || !movement || !Array.isArray(movement.salvos) || !movement.salvos.length) return false;
+    boss.recitalTrack = { movement: movement, salvoIndex: 0, phase: 'tell', timer: 0 };
+    // El recitado usa solo la partitura escrita para este organo. Se silencian
+    // las firmas, la espiral continua, las despedidas y la memoria adaptativa.
+    boss.continuous = null;
+    boss.pendingMissiles = null;
+    boss.lanePatternTimer = 0;
+    boss.lanePatternLock = 0;
+    boss.signatureTimer = Infinity;
+    boss.farewells = [];
+    boss.farewell = null;
+    boss.attacks = [];
+    boss.timers = [];
+    boss.attackInterval = 0;
+    boss.tellSpec = null;
+    boss.tellTimer = 0;
+    startRecitalSalvo(boss);
+    return true;
+  }
+
+  function updateRecitalSequence(boss, sdt) {
+    const track = boss.recitalTrack;
+    if (!track) return;
+    track.timer -= sdt;
+    if (track.phase === 'tell') {
+      boss.tellTimer = Math.max(0, track.timer);
+      if (track.timer > 0) return;
+      const authoredSpec = track.movement.salvos[track.salvoIndex];
+      const spec = recitalPressureSpec(authoredSpec);
+      boss.tellSpec = null;
+      boss.tellTimer = 0;
+      boss.spriteAttackTimer = .48;
+      boss.spriteAttackDuration = .48;
+      executeAttack(spec);
+      track.phase = 'recovery';
+      track.timer = Math.max(.3, spec.recovery || 2.5);
+      return;
+    }
+    if (track.timer > 0) return;
+    track.salvoIndex += 1;
+    if (track.salvoIndex < track.movement.salvos.length) {
+      startRecitalSalvo(boss);
+      return;
+    }
+    boss.recitalTrack = null;
+    boss.tellSpec = null;
+    boss.tellTimer = 0;
+    if (NK.director && NK.director.onRecitalMovementComplete) NK.director.onRecitalMovementComplete();
+  }
+
   function fireCalibration(spec) {
     const boss = state.boss;
     const count = spec.lines || 3;
@@ -878,7 +1023,10 @@
     // Sin azar: el ciclo de vectores que dispara es fijo por jefe.
     const cycles = NK.CALIBRATION_CYCLES[boss.def.id];
     let fireIndices;
-    if (cycles && cycles.length) {
+    if (Array.isArray(spec.indices)) {
+      fireIndices = new Set(spec.indices.filter((index) => Number.isInteger(index) && index >= 0 && index < count));
+      if (!fireIndices.size) fireIndices.add(0);
+    } else if (cycles && cycles.length) {
       const cycle = cycles[(boss.calibCycle || 0) % cycles.length];
       boss.calibCycle = (boss.calibCycle || 0) + 1;
       fireIndices = new Set(cycle.filter((index) => index < count));
@@ -886,7 +1034,7 @@
     } else {
       fireIndices = new Set();
       while (fireIndices.size < Math.min(shots, count)) {
-        fireIndices.add(Math.floor(Math.random() * count));
+        fireIndices.add(Math.floor(NK.rng.random() * count));
       }
     }
 
@@ -906,11 +1054,11 @@
     const arenaH = state.H - 120;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
-      const r = radius * (0.7 + Math.random() * 0.6);
+      const r = radius * (0.7 + NK.rng.random() * 0.6);
       state.bossCysts.push({
         x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
         y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
-        r: 14 + Math.random() * 6,
+        r: 14 + NK.rng.random() * 6,
         hatch: 3.0,
         hatchTotal: 3.0,
         alive: true,
@@ -924,13 +1072,14 @@
     const count = spec.count || 7;
     const arenaW = state.W - 40;
     for (let i = 0; i < count; i++) {
+      const fixed = spec.fixed === true;
       const x = 40 + (i / Math.max(count - 1, 1)) * (arenaW - 80);
       state.bossRocks.push({
         x,
         y: -20,
-        vx: (Math.random() - 0.5) * 60,
-        vy: 90 + Math.random() * 40,
-        r: 10 + Math.random() * 6,
+        vx: fixed ? (i % 2 ? 20 : -20) : (NK.rng.random() - 0.5) * 60,
+        vy: fixed ? 96 + (i % 3) * 12 : 90 + NK.rng.random() * 40,
+        r: fixed ? 11 + (i % 3) * 2 : 10 + NK.rng.random() * 6,
         splitTimer: 1.1,
         split: false,
         color: '#ad7150',
@@ -972,8 +1121,11 @@
     const laneWidth = state.W / 3;
     // Dos carriles de placa con dos escotillas: el vertido parte la arena en
     // franjas, pero nunca en un muro sin salida.
-    const first = Math.floor(Math.random() * 3);
-    let second = (first + 1 + Math.floor(Math.random() * 2)) % 3;
+    const fixedLanes = Array.isArray(spec.lanes)
+      ? [...new Set(spec.lanes.filter((lane) => Number.isInteger(lane) && lane >= 0 && lane < 3))].slice(0, 2)
+      : [];
+    const first = fixedLanes.length === 2 ? fixedLanes[0] : Math.floor(NK.rng.random() * 3);
+    let second = fixedLanes.length === 2 ? fixedLanes[1] : (first + 1 + Math.floor(NK.rng.random() * 2)) % 3;
     if (second === first) second = (first + 1) % 3;
     for (const lane of [first, second]) {
       state.bossWalls.push({
@@ -1079,13 +1231,18 @@
       if (boss.deathTick <= 0) {
         boss.deathTick = U.rand(0.12, 0.24);
         const p = boss.def.palette;
+        const ex = boss.x + U.rand(-70, 70) * boss.scale;
+        const ey = boss.y + U.rand(-50, 50) * boss.scale;
         NK.entities.burst(
-          boss.x + U.rand(-70, 70) * boss.scale,
-          boss.y + U.rand(-50, 50) * boss.scale,
+          ex,
+          ey,
           Math.round(U.rand(8, 16)),
           Math.random() < 0.5 ? p.accent : p.core,
           260, 3, 0.7
         );
+        if (NK.entities.spawnSpriteEffect) {
+          NK.entities.spawnSpriteEffect('effects-explosions', 0, ex, ey, U.rand(80, 130), 0.38, 0, 'front');
+        }
         state.shake = Math.max(state.shake, 8);
         A.sfxExplosion(true);
       }
@@ -1144,14 +1301,53 @@
       boss.relecturaDone = true;
       const key = 'nodo-' + boss.def.id;
       const record = NK.save.deathRecord(key);
-      const lethal = replaySpecFor((record && record.attack) || 'proyectil', record);
-      lethal.delay = 1.1;
-      lethal.interval = 4.2;
-      boss.attacks.push(lethal);
-      boss.timers.push(lethal.delay);
-      if (NK.ui) {
-        NK.ui.showBanner('KRAKEN RELEE - ' + ((record && record.attack) || 'proyectil').toUpperCase());
-        NK.ui.showToast('EL ORGANO APRENDE - ' + (record ? 'PATRON QUE YA TE MATO' : 'LECTURA DE TU RUTA'), 'memory');
+      if (record) {
+        const lethal = replaySpecFor(record.attack, record);
+        lethal.delay = 1.1;
+        lethal.interval = 4.2;
+        if (state.countermeasures && state.countermeasures.bait) {
+          const ok = applyBait(lethal);
+          if (ok) {
+            state.countermeasures.bait = false;
+            if (NK.ui) NK.ui.showToast('SENUELO DE LECTURA - LADO INVERTIDO', 'memory');
+          }
+        }
+        boss.attacks.push(lethal);
+        boss.timers.push(lethal.delay);
+        if (NK.ui) {
+          NK.ui.showBanner('KRAKEN RELEE - ' + record.attack.toUpperCase());
+          NK.ui.showToast('EL ORGANO APRENDE - PATRON QUE YA TE MATO', 'memory');
+        }
+      }
+    }
+
+    // ABISMO: la segunda lectura no espera al siguiente combate. Al estrecharse
+    // el ultimo tramo, el mismo patron vuelve con menos aire y mas velocidad.
+    if (boss.adaptation && !boss.relecturaSecondDone && boss.relecturaDone
+      && Number.isFinite(boss.adaptation.secondAt)
+      && boss.phase === boss.phases && boss.hp <= boss.maxHp * boss.adaptation.secondAt) {
+      boss.relecturaSecondDone = true;
+      const record = NK.save.deathRecord('nodo-' + boss.def.id);
+      if (record) {
+        const lethal = replaySpecFor(record.attack, record);
+        lethal.delay = .9;
+        lethal.interval = 3.6;
+        if (Number.isFinite(lethal.speed)) {
+          lethal.speed = Math.round(lethal.speed * (boss.adaptation.speedScale || 1));
+        }
+        if (state.countermeasures && state.countermeasures.bait) {
+          const ok = applyBait(lethal);
+          if (ok) {
+            state.countermeasures.bait = false;
+            if (NK.ui) NK.ui.showToast('SENUELO DE LECTURA - LADO INVERTIDO', 'memory');
+          }
+        }
+        boss.attacks.push(lethal);
+        boss.timers.push(lethal.delay);
+        if (NK.ui) {
+          NK.ui.showBanner('KRAKEN CIERRA EL MARGEN');
+          NK.ui.showToast('SEGUNDA LECTURA - EL ULTIMO HUECO SE ESTRECHA', 'memory');
+        }
       }
     }
 
@@ -1162,23 +1358,15 @@
        piloto y luego se retiran. Todo es telegrafiado por el movimiento. */
     const move = boss.def.move || {};
     const pattern = move.pattern || 'sweep';
-    const tune = NK.BOSS_MOVEMENT || { speed: 1, reachByPhase: [1] };
-    const phase = boss.t * (move.speed || 0.6) * (tune.speed == null ? 1 : tune.speed);
+    const phase = boss.t * (move.speed || 0.6);
     // El margen es el ancho del organo: puede llegar casi al borde sin salirse.
     const margin = 104 * boss.scale;
     const left = margin;
     const right = state.W - margin;
     const span = Math.max(180, right - left);
     const center = (left + right) / 2;
-    // El alcance depende de la fase: en la primera el organo trabaja en el
-    // centro y solo al final de la pelea ocupa la camara entera.
-    const reachTable = tune.reachByPhase || [1];
-    const reachIndex = Math.min(reachTable.length - 1, Math.max(0, (boss.phase || 1) - 1));
-    const reach = (move.reach == null ? 1 : move.reach) * reachTable[reachIndex];
+    const reach = move.reach == null ? 1 : move.reach;
     const amplitude = span * .5 * reach * (pattern === 'throb' ? 0.82 + boss.phase * 0.1 : 1);
-    // Los extremos del recorrido tambien dependen de la fase.
-    const farLeft = center - amplitude;
-    const farRight = center + amplitude;
     let targetX = center + Math.sin(phase) * amplitude;
     let bob = Math.sin(phase * 1.8) * (move.vertical || 9);
     let depthY = 0;
@@ -1191,15 +1379,15 @@
       follow = 3.6;
     } else if (pattern === 'lane') {
       // El taladro trabaja por carriles: llega a un borde, se detiene y cruza.
-      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = center; }
+      if (boss.laneSide == null) { boss.laneSide = 1; boss.laneHold = (move.hold || 3); boss.laneX = right; }
       boss.laneHold -= sdt;
       if (boss.laneHold <= 0) {
         boss.laneSide = -boss.laneSide;
-        boss.laneX = boss.laneSide > 0 ? farRight : farLeft;
+        boss.laneX = boss.laneSide > 0 ? right : left;
         boss.laneHold = (move.hold || 3);
       }
       const laneDist = boss.laneX - boss.x;
-      const laneStep = (move.run || 420) * (tune.speed == null ? 1 : tune.speed) * sdt;
+      const laneStep = (move.run || 420) * sdt;
       boss.x += Math.abs(laneDist) <= laneStep ? laneDist : Math.sign(laneDist) * laneStep;
       targetX = boss.x;
       bob *= .5;
@@ -1216,11 +1404,11 @@
       follow = 4.2;
     } else if (pattern === 'anchor') {
       // La forja no orbita: marcha por puntos y se detiene a media camara.
-      const WAY = [center, farRight, center, farLeft];
-      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = center; boss.marchTravel = true; }
+      const WAY = [left, center, right, center];
+      if (boss.marchStep == null) { boss.marchStep = 0; boss.marchX = left; boss.marchTravel = true; }
       if (boss.marchTravel) {
         const dist = boss.marchX - boss.x;
-        const step = (move.marchSpeed || 180) * (tune.speed == null ? 1 : tune.speed) * sdt;
+        const step = (move.marchSpeed || 180) * sdt;
         if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6); }
         else boss.x += Math.sign(dist) * step;
       } else {
@@ -1258,6 +1446,9 @@
     boss.y = U.clamp(boss.baseY + depthY + bob, 96, state.H * .66);
     boss.x = U.clamp(boss.x, margin, state.W - margin);
 
+    if (boss.recital) {
+      updateRecitalSequence(boss, sdt);
+    } else {
     if (boss.lanePatternTimer > 0) {
       boss.lanePatternTimer -= sdt;
       if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
@@ -1330,12 +1521,15 @@
       // Los primeros organos ganan ritmo y velocidad; los Nodos tardios
       // conservan mas espacio para leer sus patrones ya densos.
       const cadence = (state.nodeIndex < 6 ? 1.2 : 1.08) * (state.runMode === 'descarga' ? ((NK.CHAIN_TIERS[state.chainTier] || NK.CHAIN_TIERS.contenida).cadence) : 1);
+      // ABISMO adelanta la cadencia del organo sin tocar sus avisos: la salida
+      // sigue siendo legible, pero el hueco para respirar es mas corto.
+      const pressure = boss.pressure || 1;
       let best = -1;
       let bestTime = 0;
       // Los intervalos de ataque se acorteron un 10 % para compensar la vida extra;
       // el jugador recibe cadencia sincronizada contra el jefe (tanda A).
       for (let i = 0; i < boss.attacks.length; i++) {
-        boss.timers[i] -= sdt * cadence * 0.90;
+        boss.timers[i] -= sdt * cadence * 0.90 * pressure;
         // Todos los temporizadores avanzan siempre: el patron mas vencido es el
         // que dispara. Antes el bucle cortaba en el primero y dejaba sin aire a
         // los ataques rapidos de las fases siguientes.
@@ -1361,12 +1555,14 @@
         // aprendible y el lado es el que el piloto ya ha revelado.
         boss.habitCount = (boss.habitCount || 0) + 1;
         if (boss.habitCount % 3 === 0
-          && state.diff && state.diff.readsPlayer && (state.dodgeHabitRun || 0) >= 1.6) {
+          && state.diff && state.diff.readsPlayer && !boss.blind && (state.dodgeHabitRun || 0) >= 1.6) {
           boss.habitShot = true;
         }
       }
       }
     }
+    }
+    if (state.mode !== 'playing' || state.boss !== boss) return;
 
     if (boss.drainTimer > 0) {
       boss.drainTimer -= dt;
@@ -1399,17 +1595,18 @@
   NK.bosses = {
     spawn: spawnBoss,
     update: updateBoss,
+    beginRecitalMovement,
     damage,
     hitTest,
     isHittable,
     currentDef,
+    readPlayer,
     replayLethalPattern,
-    genomeAntibodiesFor: function (vector, nodeId) { return genomeAntibodiesFor(vector, nodeId); },
+    genomeAntibodiesFor: function (vector, nodeId, adaptation) { return genomeAntibodiesFor(vector, nodeId, adaptation); },
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },
   };
 })(window.NK = window.NK || {});
-
 
 

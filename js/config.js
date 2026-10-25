@@ -18,6 +18,20 @@
   /* Puntos de Amenaza (no puntos de score) necesarios para cada Nodo. */
   NK.THRESHOLDS = [30, 80, 145, 225, 325, 445, 585, 745, 925, 1125];
   NK.THRESHOLD_CYCLE_MULT = 1.40;
+  NK.ROUTE_ANATOMY = {
+    incubator: {
+      key: 'incubator',
+      label: 'SACO DE HUEVOS',
+      hp: 120,
+      timer: 20,
+      rewardScrap: 80,
+      addType: 'tank',
+      addElite: false,
+      xFactor: 0.18,
+      yFactor: 0.32,
+      radius: 26,
+    },
+  };
   NK.BOSS_DEFEAT_DELAY = 3.4;
 
   NK.DIFFICULTIES = {
@@ -37,6 +51,7 @@
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
+      readsPlayer: true,
       desc: 'El protocolo de entrada. KRAKEN todavia no ha aprendido a leer tu senal: hay margen para aprender los organos.',
     },
     cerco: {
@@ -55,6 +70,7 @@
       oneLife: false,
       noLifeDrops: false,
       threatMult: 1,
+      readsPlayer: true,
       desc: 'El protocolo de un equipo que ya conoce la camara. Entra con menos margen y los organos ya responden a lo que haces.',
     },
     cero: {
@@ -76,8 +92,43 @@
       readsPlayer: true,
       desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
     },
+    maximo: {
+      key: 'maximo',
+      label: 'PROTOCOLO ABISMO',
+      short: 'ABISMO',
+      lives: 2,
+      spawn: 0.80,
+      speed: 1.18,
+      hp: 1.20,
+      bullet: 1.14,
+      bossHp: 1.26,
+      drop: 0.92,
+      score: 2.00,
+      maxShield: 2,
+      oneLife: false,
+      noLifeDrops: false,
+      threatMult: 1.12,
+      readsPlayer: true,
+      abyss: {
+        guardianAt: 0.46,
+        waveExtraFrom: 2,
+        waveExtra: 0.18,
+        shieldRegen: 38,
+        bossShield: false,
+        reopenAfterDeath: false,
+        bossPressure: 1.14,
+        adaptation: {
+          count: 3,
+          delayScale: 0.78,
+          intervalScale: 0.84,
+          speedScale: 1.06,
+          secondAt: 0.18,
+        },
+      },
+      desc: 'La defensa terminal. KRAKEN lee tu huella y cierra los margenes: guardianes antes, mas anticuerpos y sin recarga de casco entre organos. Conserva dos vidas y el rescate normal.',
+    },
   };
-  NK.DIFF_ORDER = ['contencion', 'cerco', 'cero'];
+  NK.DIFF_ORDER = ['contencion', 'cerco', 'cero', 'maximo'];
   /* Mapas de la fusion: FACIL y NORMAL pasan a CONTENCION, DIFICIL pasa a CERCO. */
   NK.DIFF_MIGRATION = { facil: 'contencion', normal: 'contencion', dificil: 'cerco', cero: 'cero' };
 
@@ -255,6 +306,15 @@
     },
   };
   NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+  // Libreas ganadas por logros. El frame sigue el orden de la hoja 5x1:
+  // TITAN, VEGA, QUASAR, ESPECTRO y AURORA.
+  NK.SHIP_SKIN_REWARDS = [
+    { id: 'mantle-containment', achievement: 'cerco_sin_rescate', ship: 'titan', name: 'MANTO DE CONTENCION', frame: 0 },
+    { id: 'seamless-hull', achievement: 'manto_intacto', ship: 'vega', name: 'CASCO SIN FISURAS', frame: 1 },
+    { id: 'echo-trace', achievement: 'descarga_limpia', ship: 'quasar', name: 'TRAZA DE ECO', frame: 2 },
+    { id: 'echo-silence', achievement: 'sin_injertos', ship: 'specter', name: 'SILENCIO DE ECO', frame: 3 },
+    { id: 'closing-nerve', achievement: 'maximo_presion_total', ship: 'aurora', name: 'NERVIO DE CIERRE', frame: 4 },
+  ];
 
   /* TUNEO DEL RECORRIDO DE LOS ORGANOS.
      La velocidad de desplazamiento baja un 20 % y el alcance crece con la fase:
@@ -271,11 +331,6 @@
     fanAim: 0.26,     // el abanico conserva su anchura y deja corredor
     homingTime: 0.72, // el perseguidor suelta antes y se vuelve legible
     homingCount: 0.8, // y sale con menos armas: la presion se sostiene menos
-  };
-
-  NK.BOSS_MOVEMENT = {
-    speed: 0.8,
-    reachByPhase: [0.46, 0.74, 1],
   };
 
   /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
@@ -447,7 +502,13 @@
     { key: 'fracture', name: 'MEMORIA DE FRACTURA', title: 'Los organos que abriste', lanes: [1, 0, 2], lore: 'Las piezas rotas de otros Nodos dejaron una senal anatomica. El LEVIATAN alterna la salida para proteger el manto abierto, pero anuncia cada carril libre.' },
   ];
 
-  NK.RESCUE_COST = 1000;
+  NK.RESCUE_COST = 160;
+
+  NK.COUNTERMEASURES = {
+    purge: { cost: 100, label: 'PURGA DE MUESTRA', desc: 'Borra el registro de muerte de un Nodo.' },
+    bait:  { cost: 150, label: 'SENUELO DE LECTURA', desc: 'Invierte la proxima relectura hacia el lado contrario.' },
+    blind: { cost: 80,  label: 'RUIDO DE ECO', desc: 'Ciega la adaptacion de la camara en un Nodo concreto.' },
+  };
 
   /* Modo de incursion: la DESCARGA CONTINUA encadena los diez Nodos sin pausa. */
   /* Niveles de la descarga: la cadena normal y la purgada, con aura roja. */
@@ -471,7 +532,7 @@
     },
     recitados: {
       key: 'recitados', label: 'CAMARA DE RECITADOS',
-      desc: 'Ocho organos recitan un patron fijo. No hay que matarlos: hay que sobrevivir al recitado. El graze es la puntuacion.',
+      desc: 'Ocho organos presentan tres movimientos cada uno. No hay que matarlos: hay que sobrevivir a toda la partitura. El roce suma puntos.',
     },
     descarga: {
       key: 'descarga', label: 'CONTINUA',
@@ -712,18 +773,124 @@
     },
   };
 
-  /* ---------- los recitados ---------- */
-  /* Seccion de danmaku: ocho organos que recitan un patron fijo. No se matan
-     al jefe: se sobrevive al recitado entero. El graze es la puntuacion. */
+  /* ---------- la camara de recitados ---------- */
+  /* Ocho organos, tres movimientos cada uno. Cada movimiento es una breve
+     frase de salvas telegrafiadas; no se mata al jefe, se sobrevive a toda la
+     partitura. Las pausas se expresan despues de cada salva en segundos. */
   NK.RECITADOS = [
-    { name: 'LECTURA DEL OJO', boss: 1, duration: 30, reward: 3000, interval: 2.2, attack: { type: 'beam_calibration', lines: 6, shots: 3, charge: .9, active: .38, width: 11, spread: 1.2 } },
-    { name: 'VOZ DE LA COLMENA', boss: 2, duration: 35, reward: 3500, interval: 2.6, attack: { type: 'signal', marks: 5, warn: 1, effect: 'eruption', count: 14, speed: 205, radius: 52 } },
-    { name: 'EL NUDO', boss: 4, duration: 40, reward: 4000, interval: 2.4, attack: { type: 'spiral', arms: 3, speed: 195, tone: 2 } },
-    { name: 'CORONA DE FORJA', boss: 7, duration: 40, reward: 4200, interval: 2.4, attack: { type: 'beam', charge: .8, active: .5, width: 50, sweep: 240 } },
-    { name: 'RASTRO', boss: 5, duration: 40, reward: 4400, interval: 2.2, attack: { type: 'fan', count: 15, gap: 2, shift: 4, speed: 240, tone: 1 } },
-    { name: 'OJO QUE CALCULA', boss: 9, duration: 45, reward: 5000, interval: 2.2, attack: { type: 'beam_calibration', lines: 7, shots: 3, charge: .85, active: .36, width: 10, spread: 1.4, predict: 1.2 } },
-    { name: 'RED Y LENTE', boss: 3, duration: 45, reward: 5200, interval: 2.4, attack: { type: 'homing', count: 5, speed: 205, homing: 3.2, tone: 3 } },
-    { name: 'CIERRE', boss: 10, duration: 60, reward: 8000, interval: 2.2, attack: { type: 'tentacle_close' } },
+    { name: 'LECTURA DEL OJO', boss: 1, reward: 3000, movements: [
+      { name: 'PUPILA FIJA', salvos: [
+        { type: 'beam_calibration', lines: 4, shots: 2, indices: [0, 3], charge: 1, active: .34, width: 13, spread: .85, recovery: 2.5 },
+        { type: 'aimed', count: 3, spread: .13, speed: 185, recovery: 2.4 },
+      ] },
+      { name: 'CORONA ABIERTA', salvos: [
+        { type: 'ring', count: 10, speed: 155, tone: 1, recovery: 2.6 },
+        { type: 'fan', count: 13, gap: 3, shift: 3, speed: 205, tone: 2, recovery: 2.8 },
+      ] },
+      { name: 'VEREDICTO MOVIL', salvos: [
+        { type: 'beam_calibration', lines: 5, shots: 2, indices: [0, 4], charge: 1.1, active: .38, width: 12, spread: 1.05, predict: .8, recovery: 2.8 },
+        { type: 'beam', width: 44, charge: .95, active: .42, sweep: 155, recovery: 3 },
+      ] },
+    ] },
+    { name: 'VOZ DE LA COLMENA', boss: 2, reward: 3500, movements: [
+      { name: 'ECLOSION', salvos: [
+        { type: 'signal', marks: 4, warn: 1.05, effect: 'eruption', count: 9, speed: 175, radius: 46, recovery: 3.2 },
+        { type: 'aimed', count: 3, spread: .14, speed: 180, tone: 1, recovery: 2.6 },
+      ] },
+      { name: 'ALAS EN CRUCE', salvos: [
+        { type: 'fan', count: 14, gap: 3, shift: 4, speed: 215, tone: 1, recovery: 2.8 },
+        { type: 'ring', count: 12, speed: 165, tone: 2, recovery: 2.8 },
+      ] },
+      { name: 'NODRIZA VACIA', salvos: [
+        { type: 'signal', marks: 5, across: true, warn: 1.2, effect: 'eruption', count: 11, speed: 195, radius: 48, recovery: 3.3 },
+        { type: 'aimed', count: 4, spread: .16, speed: 195, tone: 3, recovery: 2.8 },
+      ] },
+    ] },
+    { name: 'EL NUDO', boss: 4, reward: 4000, movements: [
+      { name: 'PRIMERA VUELTA', salvos: [
+        { type: 'spiral', arms: 2, speed: 155, tone: 2, recovery: 2.6 },
+        { type: 'ring', count: 11, speed: 150, tone: 1, recovery: 2.6 },
+      ] },
+      { name: 'CRUCE DEL EJE', salvos: [
+        { type: 'fan', count: 13, gap: 3, shift: 3, speed: 205, tone: 2, recovery: 2.7 },
+        { type: 'spiral', arms: 3, speed: 170, tone: 3, recovery: 2.8 },
+      ] },
+      { name: 'NUDO CERRADO', salvos: [
+        { type: 'beam', width: 42, charge: 1, active: .4, sweep: 170, recovery: 2.8 },
+        { type: 'spiral', arms: 4, speed: 180, tone: 2, recovery: 3 },
+      ] },
+    ] },
+    { name: 'CORONA DE FORJA', boss: 7, reward: 4200, movements: [
+      { name: 'ESCORIA CALIENTE', salvos: [
+        { type: 'slag', count: 6, fixed: true, recovery: 3 },
+        { type: 'aimed', count: 3, spread: .14, speed: 185, tone: 1, recovery: 2.5 },
+      ] },
+      { name: 'PLACAS MOVILES', salvos: [
+        { type: 'plate_wall', duration: 2.8, lanes: [0, 1], recovery: 3.1 },
+        { type: 'beam', width: 42, charge: 1, active: .42, sweep: -145, recovery: 3 },
+      ] },
+      { name: 'YUNQUE ABIERTO', salvos: [
+        { type: 'fan', count: 14, gap: 3, shift: 4, speed: 215, tone: 1, recovery: 2.8 },
+        { type: 'ring', count: 12, speed: 165, tone: 3, recovery: 2.8 },
+      ] },
+    ] },
+    { name: 'RASTRO DEL CARRONERO', boss: 5, reward: 4400, movements: [
+      { name: 'MARCA DE OLOR', salvos: [
+        { type: 'scent_mark', recovery: 2.7 },
+        { type: 'homing', count: 3, speed: 175, homing: 2.4, tone: 3, recovery: 3 },
+      ] },
+      { name: 'CARRIL DE CAZA', salvos: [
+        { type: 'fan', count: 13, gap: 3, shift: 4, speed: 210, tone: 2, recovery: 2.8 },
+        { type: 'aimed', count: 4, spread: .17, speed: 195, tone: 3, recovery: 2.8 },
+      ] },
+      { name: 'ULTIMA PRESA', salvos: [
+        { type: 'homing', count: 4, speed: 190, homing: 2.8, tone: 3, recovery: 3 },
+        { type: 'ring', count: 12, speed: 170, tone: 1, recovery: 2.8 },
+      ] },
+    ] },
+    { name: 'OJO QUE CALCULA', boss: 9, reward: 5000, movements: [
+      { name: 'PREDICCION CORTA', salvos: [
+        { type: 'beam_calibration', lines: 5, shots: 2, indices: [0, 4], charge: 1, active: .34, width: 11, spread: 1, predict: .8, recovery: 2.8 },
+        { type: 'aimed', count: 3, spread: .15, speed: 190, tone: 3, recovery: 2.5 },
+      ] },
+      { name: 'VENTANA FALSA', salvos: [
+        { type: 'signal', marks: 4, across: true, warn: 1.15, effect: 'eruption', count: 10, speed: 190, radius: 46, recovery: 3.1 },
+        { type: 'homing', count: 3, speed: 185, homing: 2.6, tone: 2, recovery: 3 },
+      ] },
+      { name: 'LECTURA FINAL', salvos: [
+        { type: 'beam_calibration', lines: 7, shots: 3, indices: [0, 3, 6], charge: 1.1, active: .38, width: 10, spread: 1.25, predict: 1.1, recovery: 3 },
+        { type: 'beam', width: 40, charge: 1, active: .4, sweep: 170, recovery: 3 },
+      ] },
+    ] },
+    { name: 'MAPA DEL TALADRO', boss: 3, reward: 5200, movements: [
+      { name: 'PERFORACION EN LINEA', salvos: [
+        { type: 'slag', count: 6, fixed: true, recovery: 3 },
+        { type: 'fan', count: 13, gap: 3, shift: 3, speed: 210, tone: 1, recovery: 2.8 },
+      ] },
+      { name: 'CAMARA DE PRESION', salvos: [
+        { type: 'beam', width: 48, charge: 1, active: .42, sweep: 165, recovery: 3 },
+        { type: 'ring', count: 12, speed: 165, tone: 2, recovery: 2.8 },
+      ] },
+      { name: 'BROCA Y PLACA', salvos: [
+        { type: 'plate_wall', duration: 2.8, lanes: [1, 2], recovery: 3.2 },
+        { type: 'beam_calibration', lines: 5, shots: 2, indices: [1, 3], charge: 1.05, active: .38, width: 12, spread: 1.1, recovery: 3 },
+      ] },
+    ] },
+    { name: 'CIERRE DEL LEVIATAN', boss: 10, reward: 8000, movements: [
+      { name: 'BRAZO DE PRUEBA', salvos: [
+        { type: 'tentacle_close', recovery: 3 },
+        { type: 'ring', count: 13, speed: 165, tone: 3, recovery: 3 },
+      ] },
+      { name: 'CAMARA ESTRECHA', salvos: [
+        { type: 'beam', width: 46, charge: 1.05, active: .42, sweep: -180, recovery: 3.2 },
+        { type: 'homing', count: 4, speed: 185, homing: 2.7, tone: 2, recovery: 3.2 },
+      ] },
+      { name: 'ULTIMA SENAL', salvos: [
+        { type: 'tentacle_close', recovery: 3 },
+        { type: 'beam_calibration', lines: 6, shots: 2, indices: [0, 5], charge: 1.1, active: .38, width: 11, spread: 1.2, predict: .9, recovery: 3.2 },
+        { type: 'fan', count: 14, gap: 3, shift: 4, speed: 220, tone: 3, recovery: 3.2 },
+      ] },
+    ] },
   ];
 
   /* ---------- enemigos ---------- */
@@ -773,12 +940,37 @@
 
   /* ---------- guardianes menores de camara ---------- */
   NK.MINIBOSSES = [
-    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 560, patterns: ['hatch', 'net', 'swarm'], radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
-    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 640, patterns: ['spiral', 'lance', 'net'], radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
-    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 800, patterns: ['duet', 'lance', 'pulse'], radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
-    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 800, patterns: ['gate', 'net', 'lance'], radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
-    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 920, patterns: ['predict', 'lance', 'swarm'], radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
-    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 1560, patterns: ['vestigial', 'pulse', 'net'], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
+    { key: 'alveolo', name: 'ALVEOLO', title: 'La cuna que no cierra', targetBoss: 2, sprite: 'ootheca', color: '#a9b887', hp: 560, sequence: [
+      { pattern: 'hatch', variant: 'wide', tell: .96, recovery: 1.34 },
+      { pattern: 'hatch', variant: 'shift', tell: .88, recovery: 1.18 },
+      { pattern: 'hatch', variant: 'tight', tell: 1.02, recovery: 1.42 },
+    ], radius: 25, pattern: 'hatch', lore: 'Una camara de incubacion separada de COLMENA. ALVEOLO no fabrica un ejercito: protege una sola cria y la cubre con una corona de disparos. La abertura de la corona siempre deja un paso.', memory: 'No destruye por odio. Solo mantiene cerrada la ultima cuna.', tell: 'Las celdas exteriores se encienden antes de que la corona se abra.' },
+    { key: 'reverso', name: 'REVERSO', title: 'La curva que recuerda', targetBoss: 4, sprite: 'mimic', color: '#b8a58a', hp: 640, sequence: [
+      { pattern: 'spiral', variant: 'clockwise', tell: .98, recovery: 1.42 },
+      { pattern: 'spiral', variant: 'reverse', tell: .9, recovery: 1.22 },
+      { pattern: 'spiral', variant: 'reverse-fast', tell: .86, recovery: 1.45 },
+    ], radius: 26, pattern: 'spiral', lore: 'Una membrana de navegacion que conserva la curvatura de la camara. REVERSO traza dos arcos que parecen cerrarse, pero dejan un corredor entre sus vueltas; es el primer mapa vivo de ESPIRAL.', memory: 'La ruta mas corta no siempre es la linea recta.', tell: 'Dos anillos desfasados anuncian por donde girara el patron.' },
+    { key: 'sincro', name: 'SINCRO', title: 'El pulso doble', targetBoss: 6, sprite: 'valve', color: '#78c8bb', hp: 800, sequence: [
+      { pattern: 'duet', variant: 'short', tell: .94, recovery: 1.38 },
+      { pattern: 'duet', variant: 'cross', tell: .86, recovery: 1.2 },
+      { pattern: 'duet', variant: 'short', tell: 1.0, recovery: 1.48 },
+    ], radius: 27, pattern: 'duet', lore: 'SINCRO es una valvula partida en dos lobulos que descargan alternados. Su ritmo anticipa la respuesta de GEMINIS: seguir el primer pulso deja al piloto frente al segundo.', memory: 'Dos impulsos. Una sola respiracion para cruzarlos.', tell: 'El primer pulso abre el hueco; el segundo lo desplaza. Quedarte en el primero te deja en el segundo.' },
+    { key: 'bastion', name: 'BASTION', title: 'La compuerta movil', targetBoss: 8, sprite: 'tank', color: '#d19a62', hp: 800, sequence: [
+      { pattern: 'gate', variant: 'left', tell: 1.08, recovery: 1.4 },
+      { pattern: 'gate', variant: 'right', tell: .96, recovery: 1.24 },
+      { pattern: 'gate', variant: 'center', tell: 1.12, recovery: 1.5 },
+    ], radius: 30, pattern: 'gate', lore: 'Una placa blindada que KRAKEN desplaza por la camara para contener intrusos. BASTION abre una rendija segura en cada descarga; CANCERBERO heredo de el el habito de cerrar rutas antes de perseguir.', memory: 'Una defensa tambien puede ensenar donde no quedarse.', tell: 'La marca horizontal senala la descarga; el hueco cambia de lado en cada ciclo.' },
+    { key: 'presagio', name: 'PRESAGIO', title: 'La pupila anterior', targetBoss: 10, sprite: 'lens', color: '#d1b878', hp: 920, sequence: [
+      { pattern: 'predict', variant: 'near', lead: .48, tell: 1.02, recovery: 1.48 },
+      { pattern: 'predict', variant: 'far', lead: .78, tell: .94, recovery: 1.3 },
+      { pattern: 'predict', variant: 'near', lead: .92, tell: .88, recovery: 1.56 },
+    ], radius: 29, pattern: 'predict', lore: 'PRESAGIO es una lente anterior al ORACULO. No alcanza a corregir sus lecturas: fija un punto y dispara una salva corta hacia ese recuerdo. El LEVIATAN conserva el mismo metodo a escala de camara.', memory: 'La prediccion solo alcanza el lugar donde estuviste.', tell: 'La pupila queda clavada en el punto marcado; cambiar de carril rompe la lectura.' },
+    { key: 'vestigial', name: 'CAMARA VESTIGIAL', title: 'El archivo que respira', targetBoss: 5, sprite: 'vestigial', color: '#78d8c2', hp: 1560, sequence: [
+      { pattern: 'vestigial', variant: 'spiral', tell: 1.05, recovery: 1.42 },
+      { pattern: 'vestigial', variant: 'lens', tell: .98, recovery: 1.28 },
+      { pattern: 'vestigial', variant: 'spiral', tell: .9, recovery: 1.18 },
+      { pattern: 'vestigial', variant: 'lens', tell: .86, recovery: 1.5 },
+    ], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyo camaras de archivo para conservar los patrones de defensa de los organos que iba a perder. Esta es la ultima que quedo: una bolsa de memoria que ya no defiende un organo, solo lo recuerda. Confunde al piloto con un patron que ya murio, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGIA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patron.', memory: 'ARCHIVO INCOMPLETO. LA SENIAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patron; la otra permanece cerrada.' },
   ];
 
   NK.ECHO_RECORDS = [

@@ -127,6 +127,18 @@ Los diez atlas de jefes, seis atlas de guardianes, tres atlas de enemigos y las 
 
 ## Sugerencias para las fases
 
+## Paquete artistico de logros y Protocolo Maximo
+
+La hoja `assets/sprites/atlases/achievement-icons.png` integra las 16 insignias aprobadas. La portada muestra sus 16 estados en 8 columnas por 2 filas; las siluetas iniciales se iluminan desde el registro local cuando el sistema de logros las conceda.
+
+Las capas de portada tambien estan integradas como PNG compactos: `cover-scars.png` marca Nodos vencidos, `cover-routes.png` conserva los tres corredores de presion, `cover-memory.png` deja una postimagen de la senal del LEVIATAN y `cover-cero.png` altera solo la senal local del nucleo. El cambio representa memoria archivada por ECO, no una lesion nueva de KRAKEN. No se usa un tinte global ni se dibujan halos Canvas.
+
+Las cinco skins de `assets/sprites/atlases/ship-skins.png` conservan las siluetas de TITAN, VEGA, QUASAR, ESPECTRO y AURORA. Las diez hojas 4x4 `assets/sprites/atlases/boss-*-max.png` son respuestas terminales de los mismos Nodos. Ambas colecciones estan aprobadas, empaquetadas y conectadas: las skins se equipan por nave desde el sistema de logros y las variantes se activan con `maximo_anatomia` en PROTOCOLO ABISMO, ya seleccionable con `maxProtocolUnlocked`.
+
+Los atlas existentes `effects-energy.png` y `effects-explosions.png` ya cubren proyectiles, haces, ondas e impactos; no hace falta otra hoja hasta que una mecanica nueva necesite un aviso distinto. El panel interior de logros, las recompensas, el esqueleto jugable de PROTOCOLO ABISMO y su capa de presion/adaptacion ya estan implementados; quedan el balance fino y la QA de combate.
+
+## Sugerencias para las fases
+
 - En cada jefe de dos fases, la transición debe enseñar algo nuevo: cubrirse con placas, abrir el núcleo, separar dos cuerpos o invertir una trayectoria.
 - Hazes y misiles deben tener un aviso visual distinto de los disparos comunes. El aviso debe durar lo bastante para que la nave pueda reaccionar.
 - Para el Nodo 10, propongo tres lecturas: **contención** (los tentáculos levantan barreras), **terraformación** (el campo cambia y aparecen zonas peligrosas) y **última defensa** (el núcleo bajo el manto queda expuesto, con patrones más densos pero no arbitrarios).
