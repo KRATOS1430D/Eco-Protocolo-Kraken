@@ -645,3 +645,36 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - `Eco_Protocolo_Kraken.html` intacto; no se regenero.
 - Un solo commit (`663b782`) con cambios pequeÃ±os y reversibles.
 
+
+## 2026-10-26 - M2f-diag: diagnostico del toque en telefono (camara), modo debug y QA en pantalla
+
+**Fecha:** 2026-10-26
+**Paso:** Diagnostico del fallo real (la nave no llega a la zona derecha), modo debug `?debug=1` y QA que modela la camara. El arreglo queda pendiente de aprobacion.
+
+**Archivos tocados**
+- `js/interface.js`: `drawTouchDebug()` y llamada en `drawFrame()`; activable con `?debug=1` o `NK.debugTouch.set(true)`.
+- `tools/qa-touch-screen.js` (nuevo): QA en coordenadas de pantalla, con espejo de `updateCamera()` de `interface.js`. Rojo a proposito: 0/144.
+- `docs/SESIONES.md`: este registro.
+
+**Diagnostico (evidencia)**
+- `js/core.js:2117` fija `state.W = viewW * 1.5` y `js/interface.js:1524-1538` hace que la camara siga al jugador; `interface.js:2064` dibuja con `-camX`.
+- Reproduccion real en iframe 412x915 con frames y camara reales: nave en pantalla 206 (centro, camX 103). Gesto con dedo en 309 (75 %) y salto a 391: objetivo mundo 391, camX 184.5, nave en pantalla 206.5 (+0.5 px); tras soltar vuelve a 206 (0 px). Dedo en el centro -> borde: 164 px. La zona derecha no mueve porque la camara absorbe el arrastre.
+- `elementFromPoint(320,600)`, `(360,650)` y `(400,700)` devuelven `game`: no hay overlay bloqueando ahi. Canvas 412x915 en 0,0.
+- `tools/qa-touch-reach.js` medía solo mundo (`player.x - targetX`), por eso daba 540/540.
+
+**Verificacion**
+- `node --check js/interface.js`: sin salida. `node --check tools/qa-touch-screen.js`: sin salida.
+- `node tools/qa-touch-screen.js`: 0/144 (FALLA I1/I2 en todas las naves, viewports y dt).
+- `node tools/qa-touch-reach.js`: 540/540 (sin regresion).
+- `index.html?debug=1` en navegador: `NK.debugTouch.get() === true`; el overlay cambia pixeles del canvas (luminancia 94 -> 113) sin excepciones.
+- Prueba del candidato de arreglo (camara con zona muerta, sin commitear): `qa-touch-screen` 144/144.
+
+**Pendiente**
+- Aprobacion del arreglo de camara (o alternativa) antes de tocar `js/`.
+- Plan de interfaz movil/PC presentado; espera aprobacion.
+- Regenerar `Eco_Protocolo_Kraken.html` para probar el debug en el telefono: NO HECHO (solo se hara si el paso lo pide).
+
+**Riesgos**
+- Nada probado en telefono real; lo confirma el usuario.
+- El espejo de `updateCamera()` en `qa-touch-screen.js` puede desincronizarse si cambia `interface.js`.
+- El candidato de camara (zona muerta en los bordes) no esta probado en campana completa ni con jefes fuera de cuadro.
