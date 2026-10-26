@@ -526,6 +526,36 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Skills cargadas**
 - debugger (cargada para Paso 1-3, como indica AGENTS.md).
 
+---
+
+## 2026-10-25 - Limpieza y verificacion final: restaura juego, corrige tests, reporta BUG cadencia
+
+**Paso:** Limpieza de los cambios incorrectos del paso anterior (restaurar `js/bosses.js` a `ac1682a`), corregir `tools/qa-volley.js` y `tools/qa-replay-patterns.js`, y verificar cadencia real (Paso 4).
+
+**Archivos tocados**
+- `js/bosses.js`: restaurado a `ac1682a` (`count: aimCount` y `spec.frozenX/Y = null`). El arreglo anterior (`spec.count` y conservar `frozenX`) no estaba justificado por el juego.
+- `tools/qa-volley.js`: corregido `expectedCount` desde el nodo (`aimCount`), `I3` verifica `pendingVolley.frozenX` (no `spec`), `I4` verifica `spec.frozenX === null` tras disparo.
+- `tools/qa-replay-patterns.js`: mantiene arreglo real (`updateBoss` con `pendingVolley`, no `lectura_windup` falso).
+- `docs/SESIONES.md`: este registro.
+
+**Verificacion**
+- `node --check` en todos `js/*.js`, `tools/qa-*.js`: todos `0` (pegado en bucle).
+- `node tools/qa-volley.js`: 18/18 OK.
+- `node tools/qa-replay-patterns.js`: 9/9 OK.
+- `node tools/diag-volley.js`: archivo auxiliar (commiteado), no cuenta como test.
+
+**BUG reportado (Paso 4, cadencia real)**
+- Prueba `J3` (`qa-volley.js`): en 30 s simulados (`CERCO` con `volley` inyectado en `boss.attacks`), `BALAS RAFAGA = 135` (15 secuencias completas de 3 salvas x `count` del nodo). Esto indica que el planificador (`updateBoss`) dispara `volley` mucho mas a menudo de lo esperado (`0.35` s entre salvas). El `spec.interval` es `0.35`, pero `boss.timers` se actualiza con `spec.interval * BOSS_INTERVAL_SCALE` (`0.308`) y `cadence` multiplica `sdt` (`1.08` o `1.2`). El resultado es que `timer` se reduce mucho mas rapido que `0.35`, generando `135` balas en 30 s (`> 5` secuencias completas). Esto confirma un BUG: la cadencia del anticuerpo `volley` no respeta la separacion de `0.35` s entre salvas en el planificador real (o el `interval` del anticuerpo no se aplica correctamente). NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
+
+**NO HECHO**
+- No probado en navegador (`NO HECHO` explicito, regla 15).
+- `diag-volley.js` esta commiteado (`git ls-files` confirma) pero no se cuenta como test.
+
+**Riesgos**
+- `js/bosses.js` esta exactamente igual que `ac1682a` (`git diff ac1682a -- js/bosses.js`: vacio). Reversible con `git revert`.
+- `Eco_Protocolo_Kraken.html` intacto; no se regenero.
+- Un solo commit (`663b782`) con cambios pequeños y reversibles.
+
 
 ## 2026-10-25 - Ruta 2: Cierre de puntos debiles de la prueba del Sello
 
@@ -584,4 +614,34 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Skills cargadas**
 - debugger (cargada para Paso 1-3, como indica AGENTS.md).
+
+---
+
+## 2026-10-25 - Limpieza y verificacion final: restaura juego, corrige tests, reporta BUG cadencia
+
+**Paso:** Limpieza de los cambios incorrectos del paso anterior (restaurar `js/bosses.js` a `ac1682a`), corregir `tools/qa-volley.js` y `tools/qa-replay-patterns.js`, y verificar cadencia real (Paso 4).
+
+**Archivos tocados**
+- `js/bosses.js`: restaurado a `ac1682a` (`count: aimCount` y `spec.frozenX/Y = null`). El arreglo anterior (`spec.count` y conservar `frozenX`) no estaba justificado por el juego.
+- `tools/qa-volley.js`: corregido `expectedCount` desde el nodo (`aimCount`), `I3` verifica `pendingVolley.frozenX` (no `spec`), `I4` verifica `spec.frozenX === null` tras disparo.
+- `tools/qa-replay-patterns.js`: mantiene arreglo real (`updateBoss` con `pendingVolley`, no `lectura_windup` falso).
+- `docs/SESIONES.md`: este registro.
+
+**Verificacion**
+- `node --check` en todos `js/*.js`, `tools/qa-*.js`: todos `0` (pegado en bucle).
+- `node tools/qa-volley.js`: 18/18 OK.
+- `node tools/qa-replay-patterns.js`: 9/9 OK.
+- `node tools/diag-volley.js`: archivo auxiliar (commiteado), no cuenta como test.
+
+**BUG reportado (Paso 4, cadencia real)**
+- Prueba `J3` (`qa-volley.js`): en 30 s simulados (`CERCO` con `volley` inyectado en `boss.attacks`), `BALAS RAFAGA = 135` (15 secuencias completas de 3 salvas x `count` del nodo). Esto indica que el planificador (`updateBoss`) dispara `volley` mucho mas a menudo de lo esperado (`0.35` s entre salvas). El `spec.interval` es `0.35`, pero `boss.timers` se actualiza con `spec.interval * BOSS_INTERVAL_SCALE` (`0.308`) y `cadence` multiplica `sdt` (`1.08` o `1.2`). El resultado es que `timer` se reduce mucho mas rapido que `0.35`, generando `135` balas en 30 s (`> 5` secuencias completas). Esto confirma un BUG: la cadencia del anticuerpo `volley` no respeta la separacion de `0.35` s entre salvas en el planificador real (o el `interval` del anticuerpo no se aplica correctamente). NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
+
+**NO HECHO**
+- No probado en navegador (`NO HECHO` explicito, regla 15).
+- `diag-volley.js` esta commiteado (`git ls-files` confirma) pero no se cuenta como test.
+
+**Riesgos**
+- `js/bosses.js` esta exactamente igual que `ac1682a` (`git diff ac1682a -- js/bosses.js`: vacio). Reversible con `git revert`.
+- `Eco_Protocolo_Kraken.html` intacto; no se regenero.
+- Un solo commit (`663b782`) con cambios pequeños y reversibles.
 
