@@ -2169,11 +2169,10 @@
     }
     const c = ctx;
     c.imageSmoothingEnabled = false;
-    // El mundo se dibuja a escala 1:1. Es mas ancho que la pantalla, asi que la
-    // camara lo recorre en horizontal; el alto del mundo es exactamente el de la
-    // vista, de modo que en vertical el encuadre no cambia. Si el mundo se
-    // escalase para caber entero, la camara no tendria nada que recorrer y
-    // todas las formas saldrian aplastadas.
+    // El mundo se dibuja a escala 1:1 y mide lo mismo que la pantalla: no hay
+    // scroll horizontal (camX = 0) y el jefe siempre queda en cuadro. El
+    // transform se conserva para que subir WORLD_SCALE vuelva a activar la
+    // camara sin tocar el dibujo.
     const worldScale = 1;
     const worldHeightScale = sceneHeight / state.H;
     c.setTransform(worldScale, 0, 0, worldHeightScale, -(state.camX || 0) * worldScale, 0);

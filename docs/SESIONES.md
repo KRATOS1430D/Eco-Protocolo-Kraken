@@ -949,3 +949,45 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - En altura 521-820 px con ancho >700 el titulo baja a 60 px y el panel a 430 px para que todo quepa; en pantallas mas altas vuelve el tamano grande (76 px).
 - Bajo 520 px de alto se mantiene el layout horizontal anterior (sin columna), que ya estaba verificado.
 - `overflow-y:auto` sin `max-height` valido en navegadores sin `dvh` no limita nada: en esos casos manda el recorte de `.landing-screen`.
+
+## 2026-10-26 - Camara: mapa completo (WORLD_SCALE = 1)
+
+**Fecha:** 2026-10-26
+**Paso:** Decision del usuario: quitar el scroll horizontal para que el jefe nunca salga de cuadro (opcion A de `docs/PLAN_HUD_ADAPTATIVO.md`, seccion 3).
+
+**Archivos tocados**
+- `js/config.js`: `NK.WORLD_SCALE = 1` (antes 1.5) y comentario de la decision.
+- `js/core.js`: comentario de `NK.camera` (con `maxCam = 0` la camara se queda en 0; el mecanismo se conserva por si se sube la escala) y el divisor de respaldo de `NK.visibleWidth()` pasa de 1.5 fijo a `NK.WORLD_SCALE || 1`.
+- `js/interface.js`: comentario de `drawFrame()` (mundo 1:1 = pantalla, sin scroll).
+- `tools/qa-visible-width.js`: los dos casos de respaldo calculaban `W / 1.5` fijo y fallaban con la nueva escala; ahora esperan `W / NK.WORLD_SCALE`.
+- `docs/SESIONES.md`: esta entrada.
+
+**Verificacion (iframe, eventos reales)**
+
+| Viewport | innerWidth | viewW | W | camX izq / centro / der | Arrastre extremo sup-izq | Arrastre extremo inf-der | overflowX |
+|---|---|---|---|---|---|---|---|
+| 412x915 | 412 | 412 | 412 | 0 / 0 / 0 | 22,68 | 390,889 | no |
+| 360x640 | 360 | 360 | 360 | 0 / 0 / 0 | 22,68 | 338,614 | no |
+| 912x670 | 912 | 912 | 912 | 0 / 0 / 0 | 22,68 | 890,644 | no |
+| 1366x768 | 1366 | 1366 | 1366 | 0 / 0 / 0 | 22,68 | 1344,742 | no |
+| 915x412 | 915 | 915 | 915 | 0 / 0 / 0 | 22,68 | 893,386 | no |
+
+- `W === viewW === innerWidth` en los cinco; `H === innerHeight`.
+- La camara no se mueve con la nave pegada al borde izquierdo, al centro ni al borde derecho.
+- El arrastre tactil se recorta a `[22, W-22] x [68, H-26]`: nunca sale del mapa (que ahora es la pantalla).
+- Lienzo de 412x915: backing 515x1144 (DPR 1.25), cubre la vista completa.
+- No se toco ningun patron de jefe ni de oleada: todos usan fracciones de `state.W` (`bosses.js:801`, `bosses.js:833`, `bosses.js:1144`, `entities.js:769`, `entities.js:911-927`) y se recolocan solos.
+
+**Verificacion (comandos)**
+- `node --check js/config.js`, `js/core.js`, `js/interface.js`, `tools/qa-visible-width.js`: sin errores.
+- `qa-antibodies` 12/12, `qa-edge` 10/10, `qa-layout` 20/20, `qa-reading` 14/14, `qa-replay-patterns` 9/9, `qa-roots` 11/11, `qa-seal` 9/9, `qa-touch-reach` 540/540, `qa-touch-screen` 146/146, `qa-visible-width` 4/4, `qa-volley` 19/19.
+
+**Pendiente**
+- Jefe en pantalla y dificultad: NO VERIFICADO. El navegador de pruebas no ejecuta `requestAnimationFrame` (`NK.state.time = 0` tras 1.2 s con la partida en marcha), asi que no se puede simular una pelea; solo se verifico que el mundo mide lo mismo que la pantalla y que la camara queda en 0. Lo valida el usuario en telefono.
+- Telefono real: NO HECHO.
+
+**Riesgos**
+- En telefono el campo util pasa de 618 a 412 px (412x915): la misma municion ocupa mas proporcion del ancho, sube la dificultad. Si molesta, se compensa aparte (cadencia, tamanos o `WORLD_SCALE` 1.25).
+- En PC ancho el campo queda a todo el ancho (1366 px). Si el usuario lo pide, se acota con la opcion C (margenes centrados).
+- Los patrones con separaciones en px fijos (abanicos, carriles) quedan relativamente mas juntos en pantallas estrechas. No se ajusto ninguno.
+- Las correcciones de carril que comparaban mundo y vista (`bosses.js` RAICES/BARRIDO) ahora calculan lo mismo en ambos lados: siguen siendo validas, pero dejan de ser necesarias.

@@ -171,6 +171,12 @@ modo PC que use el dedo vuelve al fallo que motivo `NK.camera`.
 Conclusion: se puede hacer, pero como paso aparte despues del HUD, con pruebas
 de encuadre y sin mezclarlo con el layout. No se implementa en esta fase.
 
+**Decision (2026-10-26):** el usuario descarta A/B y elige el **mapa completo**
+(opcion A de la tabla): `NK.WORLD_SCALE = 1`, mundo = pantalla, camara fija en 0.
+Implementado y verificado en el commit "camara: mapa completo"; la dificultad
+en telefono queda pendiente de su prueba. Si se quiere volver atras, basta
+subir `WORLD_SCALE` (la camara y `NK.visibleWidth()` siguen en el codigo).
+
 ---
 
 ## 4. Fase 3 - Volver a la portada (investigacion y plan)

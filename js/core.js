@@ -2136,10 +2136,10 @@
     },
   };
 
-  /* Camara horizontal con zona muerta de pantalla. Solo corrige cuando la nave
-     toca un borde visible (22 px, el mismo margen de entities.js): dentro del
-     encuadre la nave se mueve 1:1 con el dedo y se queda donde la dejas.
-     El mundo sigue midiendo WORLD_SCALE; la camara solo lo recorre. */
+  /* Camara horizontal con zona muerta de pantalla. Con el mapa completo
+     (NK.WORLD_SCALE = 1) el mundo mide lo mismo que la vista, maxCam es 0 y la
+     camara se queda fija en 0: el jefe nunca sale de cuadro. El mecanismo sigue
+     aqui para que subir WORLD_SCALE vuelva a habilitar el recorrido. */
   NK.camera = {
     margin: 22,
     update(dt) {
@@ -2185,6 +2185,6 @@
   NK.visibleWidth = function (st) {
     const s = st || NK.state;
     if (!s) return 0;
-    return s.viewW || (s.W ? s.W / (NK.WORLD_SCALE || 1.5) : 0);
+    return s.viewW || (s.W ? s.W / (NK.WORLD_SCALE || 1) : 0);
   };
 })(window.NK = window.NK || {});
