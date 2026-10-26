@@ -14,6 +14,7 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 - Meta-progresion ligera: naves desbloqueadas, mejoras del Taller, Archivo, Codice, sinergias de poderes.
 - Sin backend, sin red, sin dependencias externas, sin frameworks. El HTML autonomo debe funcionar sin conexion.
 - Textos del juego en espanol natural y cercano, ASCII puro (sin tildes ni simbolos que causen mojibake).
+- SELLO: estado de integridad de la incursion, no un modo. Toda incursion empieza SELLADA; el primer impacto, aunque lo absorba el escudo, rompe el sello; el juego sigue con las reglas normales. Los logros de no-hit exigen terminar con el sello intacto.
 
 ## MAPA DE ARCHIVOS
 

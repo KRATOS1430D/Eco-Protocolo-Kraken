@@ -340,7 +340,7 @@
     homingTime: 0.72, // el perseguidor suelta antes y se vuelve legible
     homingCount: 0.8, // y sale con menos armas: la presion se sostiene menos
   };
-  /* Margen de camino seguro para cualquier sello de carril: 2.5 veces el ancho
+  /* Margen de camino seguro para cualquier cierre de carril: 2.5 veces el ancho
      de la caja de colision de la nave. */
   NK.SAFE_PATH_FACTOR = 2.5;
 
@@ -768,21 +768,6 @@
     ],
   };
 
-  /* ---------- el sello ---------- */
-  /* Un impacto rompe el sello y la incursion se cierra. La dificultad viene de
-     la precision, no de la velocidad: mas telegrafia y menos patrones. */
-  NK.SEAL_MODES = {
-    off: {
-      key: 'off', label: 'SIN SELLO',
-      desc: 'El modo normal: un impacto cuesta un escudo o una vida.',
-      multiplier: 1, corridor: 110, tell: 0, patterns: 0,
-    },
-    sellado: {
-      key: 'sellado', label: 'SELLADO',
-      desc: 'Un impacto rompe el sello y la incursion acaba. A cambio: puntos x2, mas telegrafia y menos patrones, que se pueden aprender.',
-      multiplier: 2, corridor: 135, tell: .15, patterns: 3,
-    },
-  };
 
   /* ---------- la camara de recitados ---------- */
   /* Ocho organos, tres movimientos cada uno. Cada movimiento es una breve

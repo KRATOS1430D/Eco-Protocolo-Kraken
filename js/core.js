@@ -1655,7 +1655,6 @@
     focusTouch: false,
     focusToggleLatch: false,
     safeTime: 0,
-    sealed: false,
     sealBroken: false,
     grazeFlash: 0,
     purgeReady: false,
@@ -1882,7 +1881,7 @@
     'el tercio inferior izquierdo', 'el tercio inferior', 'el tercio inferior derecho',
   ];
   const READING_TRAITS = [
-    { id: 'zone', antibody: 'roots', antibodyLabel: 'raices que sellan ese carril' },
+    { id: 'zone', antibody: 'roots', antibodyLabel: 'raices que cierran ese carril' },
     { id: 'edge', antibody: 'edge', label: 'te pegas a los bordes', antibodyLabel: 'barrido de borde' },
     { id: 'fire', antibody: 'volley', label: 'disparas sin parar', antibodyLabel: 'rafaga que castiga la quietud' },
     { id: 'focus', antibody: 'pulse', label: 'te concentras para esquivar', antibodyLabel: 'pulso que lo contrarresta' },

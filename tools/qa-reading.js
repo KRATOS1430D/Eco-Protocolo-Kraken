@@ -51,7 +51,8 @@ const NK = sandbox.window.NK;
 let serial = 0;
 /* Fuerza una incursion: zona fija u oscilante, disparo, poderes y Nodo. */
 function forceRun(opts) {
-  const o = Object.assign({ node: 0, frames: 720, firing: true, focus: false, powers: [], x: 450, y: 350, sweep: null }, opts);
+  const o = Object.assign({ node: 0, frames: 720, firing: true, focus: false, powers: [], x: 450, y: 350, sweep: null, diff: NK.DIFFICULTIES.maximo }, opts);
+  NK.state.diff = o.diff;
   NK.state.mode = 'playing';
   NK.state.W = 900;
   NK.state.H = 700;
@@ -82,7 +83,7 @@ const vectorCamp = forceRun({ node: 0, x: 90, y: 660, firing: true });
 const lineCamp = NK.reading.lineNow();
 check('A: zona inferior izquierda', lineCamp.indexOf('VIVES EN EL TERCIO INFERIOR IZQUIERDO') > 0, lineCamp);
 check('A: anota el disparo constante', lineCamp.indexOf('DISPARAS SIN PARAR') > 0, lineCamp);
-check('A: nombra los dos anticuerpos', lineCamp.indexOf('RAICES QUE SELLAN ESE CARRIL') > 0 && lineCamp.indexOf('RAFAGA QUE CASTIGA LA QUIETUD') > 0, lineCamp);
+check('A: nombra los dos anticuerpos', lineCamp.indexOf('RAICES QUE CIERRAN ESE CARRIL') > 0 && lineCamp.indexOf('RAFAGA QUE CASTIGA LA QUIETUD') > 0, lineCamp);
 check('A: solo ASCII', /^[\x20-\x7E]+$/.test(lineCamp), lineCamp);
 
 /* Escenario B: moverse por el centro con un unico poder y sin disparar. */

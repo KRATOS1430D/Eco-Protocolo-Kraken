@@ -79,7 +79,6 @@
     state.activeRoute = null;
     state.anatomy = null;
     state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
-    state.sealed = ((options && options.sealMode) || save.data.settings.sealMode || 'off') === 'sellado';
     state.sealBroken = false;
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
@@ -194,8 +193,7 @@
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
     // En FOCO la puntuacion del roce se multiplica: la concentracion renta.
     const grazeMult = Math.min(2.5, (1 + Math.floor((state.graze || 0) / 20) * .1) * (state.focus ? 1.3 : 1));
-    const sealMult = state.sealed ? 2 : 1;
-    const amount = Math.round(base * state.diff.score * multiplier * grazeMult * sealMult);
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');

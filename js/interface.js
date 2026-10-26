@@ -2193,12 +2193,9 @@
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
     const seal = byId('hud-seal');
     if (seal) {
-      const on = !!st.sealed;
-      seal.hidden = !on;
-      if (on) {
-        seal.textContent = st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO';
-        seal.classList.toggle('broken', !!st.sealBroken);
-      }
+      seal.hidden = false;
+      seal.textContent = st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO';
+      seal.classList.toggle('broken', !!st.sealBroken);
     }
     const graze = byId('hud-graze');
     if (graze) {
@@ -2513,7 +2510,6 @@
     }).join('');
     const runMode = NK.RUN_MODES[save.settings.runMode] || NK.RUN_MODES.campana;
     const chainTier = NK.CHAIN_TIERS[save.settings.chainTier] || NK.CHAIN_TIERS.contenida;
-    const sealMode = NK.SEAL_MODES[save.settings.sealMode] || NK.SEAL_MODES.off;
     const record = NK.save.record(diff.key);
     const shipButtons = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
@@ -2555,7 +2551,7 @@
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
-      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Sello</span><select class="select-control" id="seal-mode">' + Object.keys(NK.SEAL_MODES).map((key) => '<option value="' + key + '" ' + (key === sealMode.key ? 'selected' : '') + '>' + escapeHtml(NK.SEAL_MODES[key].label) + '</option>').join('') + '</select></label><p class="ship-desc" id="seal-mode-desc">' + escapeHtml(sealMode.desc) + '</p><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">PROTOCOLO CERO - 1 vida y escudo maximo 1. Sin vidas extra, sin rescate y sin Taller (sus mejoras y preparativos no se aplican); TITAN entra sin escudo inicial. Score x3.00 y record separado. KRAKEN RELEE: la primera muerte de un Nodo lo reabre con el patron que te mato; la segunda cierra la incursion.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">PROTOCOLO ABISMO se habilita al vencer CERCO y reunir tres logros de dominio.</p>') + '</div></div>' +
+      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">PROTOCOLO CERO - 1 vida y escudo maximo 1. Sin vidas extra, sin rescate y sin Taller (sus mejoras y preparativos no se aplican); TITAN entra sin escudo inicial. Score x3.00 y record separado. KRAKEN RELEE: la primera muerte de un Nodo lo reabre con el patron que te mato; la segunda cierra la incursion.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">PROTOCOLO ABISMO se habilita al vencer CERCO y reunir tres logros de dominio.</p>') + '</div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
 
 
@@ -3369,7 +3365,6 @@
     if (event.target.id === 'difficulty') setSetting('difficulty', event.target.value);
     if (event.target.id === 'run-mode') setSetting('runMode', event.target.value);
     if (event.target.id === 'chain-tier') setSetting('chainTier', event.target.value);
-    if (event.target.id === 'seal-mode') setSetting('sealMode', event.target.value);
     if (event.target.id === 'volume') NK.audio.setVolume(event.target.value, true);
     if (event.target.id === 'volume-music') NK.audio.setMusicVolume(event.target.value, true);
     if (event.target.id === 'volume-sfx') NK.audio.setSfxVolume(event.target.value, true);

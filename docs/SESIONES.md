@@ -464,3 +464,48 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente / Riesgos**
 - No se implemento ninguna modificacion del Sello (tarea de evaluacion y propuesta unicamente).
 - Paso 3d (pulso) y Paso 4 continuan pendientes.
+
+## 2026-10-25 - Ruta 2: Conversion del Sello a estado de integridad
+
+**Paso:** Conversion del Sello de modo de incursion a estado de integridad (Pasos 0 a 5).
+
+**Archivos tocados**
+- js/config.js: eliminado NK.SEAL_MODES; comentario SAFE_PATH_FACTOR actualizado a cierre de carril.
+- js/interface.js: eliminado select seal-mode y listener; HUD hud-seal siempre visible (SELLO INTACTO / SELLO ROTO).
+- js/bosses.js: minTellFor fijo (sin +0.15 por sello); applyGenomeAntibodies y setupPhase sin recortes por sello; textos RAICES QUE CIERRAN ESE CARRIL y RAICES - CARRIL CERRADO.
+- js/director.js: eliminado state.sealed de startRun; addScore sin multiplicador x2 de sello.
+- js/entities.js: state.sealBroken se activa en damagePlayer junto a runHits con banner unico; eliminada muerte instantanea de sello; hazardCorridor fijo en 110.
+- js/core.js: antibodyLabel de zone actualizado a raices que cierran ese carril; conservado sealMode en settings.
+- tools/qa-seal.js: nuevo arnes de prueba (9 casos completados 9/9 y verificacion contra codigo viejo 3/9).
+- tools/qa-reading.js y tools/qa-roots.js: actualizados para esperar RAICES QUE CIERRAN ESE CARRIL.
+
+**Verificacion**
+- node tools/qa-seal.js: 9/9 OK.
+- node tools/qa-seal.js [pre-sello temp]: 3/9 OK (6 fallos reales demostrados contra codigo viejo).
+- node --check en los 7 modulos js/ y todos los qa-*.js: 0 errores de sintaxis.
+- Ejecucion de qa-*.js: qa-antibodies (12/12), qa-edge (10/10), qa-roots (11/11), qa-visible-width (4/4), qa-volley (9/9).
+
+**Pendiente**
+- Commits pendientes por permiso denegado en .git/index.lock (comandos provistos en reporte para el usuario).
+
+
+## 2026-10-25 - Ruta 2: Cierre de puntos debiles de la prueba del Sello
+
+**Paso:** Robustecimiento de qa-seal, comportamiento de minTellFor y hazardCorridor, reinicio, mutacion en qa-reading y canon en AGENTS.md.
+
+**Archivos tocados**
+- AGENTS.md: agregada linea del canon para SELLO (linea 17).
+- js/bosses.js: expuesto _minTellFor en NK.bosses (1 linea).
+- js/entities.js: expuesto _hazardCorridor en NK.entities (1 linea).
+- tools/qa-seal.js: caso a incluye reinicio tras rotura en las 4 dificultades; caso g cubre combinatoria 4 estados (sealed x sealBroken); caso h evalua comportamiento real llamando a _minTellFor y _hazardCorridor.
+- tools/qa-reading.js: corregida prueba A configurando dificultad con anticuerpos (14/14). Prueba de mutacion con SELLAN fallida y con CIERRAN aprobada.
+
+**Verificacion**
+- node tools/qa-seal.js: 9/9 OK.
+- node tools/qa-seal.js [pre-sello temp]: 1/9 OK (8 fallos reales demostrados contra codigo viejo).
+- node tools/qa-reading.js: 14/14 OK (mutacion demostrada: 13/14 con SELLAN).
+- node --check en todos los js y qa-*: todos 0 errores.
+
+**Pendiente**
+- Commits pendientes por permiso denegado en .git/index.lock (comandos provistos en reporte para el usuario).
+

@@ -75,7 +75,7 @@ const corridorSafeW = (NK.SAFE_PATH_FACTOR || 2.5) * SHIP_RADIUS * 2; const corr
 check('A: corredor libre >= 2.5 x ancho nave', corredorReal >= corridorSafeW, 'corredor=' + corredorReal + ' minimo=' + corridorSafeW);
 
 /* (b)/* (b) El aviso (hatch) es >= 1.0 s y >= BOSS_MIN_TELL. */
-const ROOT_SPEC = { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' };
+const ROOT_SPEC = { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE CIERRAN ESE CARRIL' };
 const BOSS_MIN = { roots: 0.55, aimed: 0.88, ring: 0.96, homing: 1.02, beam: 1.4 };
 const minTellRoots = Math.max(1.0, BOSS_MIN.roots || 0.55);
 check('B: aviso raiz >= 1.0 s', ROOT_SPEC.tell >= 1.0, 'hatch=' + ROOT_SPEC.tell);
@@ -95,7 +95,7 @@ function countRootsManual(diffKey) {
   resetScenario(diffKey, 3);
   NK.bosses.spawn();
   if (NK.bosses.antibodyLimit && NK.bosses.antibodyLimit() <= 0) return 0;
-  const spec = { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' };
+  const spec = { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE CIERRAN ESE CARRIL' };
   for (let i = 0; i < 3; i++) {
     NK.bosses.fireRoots(spec);
   }

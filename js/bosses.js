@@ -27,7 +27,7 @@
     plate_wall: 1.50,
     volley: 0.60,
   };
-  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55) + (state.sealed ? 0.15 : 0);
+  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55);
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -247,7 +247,7 @@
     // roots ya existe; edge, volley y pulse llegan en el Paso 3c y por ahora
     // disparan el patron mas cercano que ya tiene el organo.
     const specs = {
-      roots: { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE SELLAN ESE CARRIL' },
+      roots: { type: 'roots', tell: 1.0, duration: 2.2, label: 'RAICES QUE CIERRAN ESE CARRIL' },
       edge: { type: 'edge', tell: 0.6, duration: 1.4, label: 'BARRIDO DE BORDE' },
       volley: { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA QUE CASTIGA LA QUIETUD' },
       pulse: { type: 'ring', count: 12, speed: 175, tone: 2, label: 'PULSO QUE LO CONTRARESTA' },
@@ -269,13 +269,6 @@
   function applyGenomeAntibodies(boss) {
     const antibodies = boss && boss.genomeAntibodies;
     if (!antibodies || !antibodies.length) return;
-    if (state.sealed) {
-      const slots = Math.min(antibodies.length, 2);
-      const kept = Math.max(0, 3 - slots);
-      boss.attacks = boss.attacks.slice(0, kept).concat(antibodies.slice(0, slots));
-      boss.timers = boss.attacks.map((spec) => spec.delay || 1);
-      return;
-    }
     boss.attacks = boss.attacks.concat(antibodies);
     boss.timers = boss.timers.concat(antibodies.map((spec) => spec.delay || 1));
   }
@@ -468,9 +461,6 @@
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
     boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
     boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
-    // Con sello quedan solo tres patrones: menos cosas que no controlas y mas
-    // densas. Lo que se repite, se aprende.
-    if (state.sealed && boss.attacks.length > 3) boss.attacks = boss.attacks.slice(0, 3);
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
     applyGenomeAntibodies(boss);
     boss.attackGap = 0;
@@ -1220,7 +1210,7 @@
       // En este caso no se activa (laneWReport = viewW/3 = 50% < 60%),
       // pero la regla esta implementada para cumplir con el requisito.
     }
-    if (NK.ui) NK.ui.showBanner('RAICES - CARRIL SELLADO');
+    if (NK.ui) NK.ui.showBanner('RAICES - CARRIL CERRADO');
   }
 
   /* Rafaga que castiga la quietud: 3 salvas apuntadas a la posicion CONGELADA
@@ -1809,6 +1799,7 @@
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },
+    _minTellFor: minTellFor,
   };
 })(window.NK = window.NK || {});
 
