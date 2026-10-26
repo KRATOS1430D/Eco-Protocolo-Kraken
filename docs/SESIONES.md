@@ -785,3 +785,69 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - El toast sigue abajo a la derecha y tapa EVADIR en los tres tamanos; se corrige en M2g-3.
 - La camara no se toco en esta tanda; el encuadre con dedo sigue pendiente del paso aprobado.
 - El HTML autonomo se regenera aparte y no se commitea (artefacto ignorado).
+
+## 2026-10-26 - M2g-3: buffs compactos y toasts tactiles
+
+**Fecha:** 2026-10-26
+**Paso:** Fase 2.3. Commit `54f8e07`.
+
+**Archivos tocados**
+- `js/interface.js`: `updateHUD` pinta maximo 2 chips + `+N` en touch usando `NK.layout.compactBuffs`; chip oculto con `title`/`aria-label`; `showBossBar`/`showMiniBossBar`/`hideBossBar` publican `html[data-boss]`.
+- `css/game.css`: chips con ellipsis y ancho maximo, `+N` discontinuo, toasts tactiles arriba (y=100, o y=156 con jefe), ancho 92vw con safe-area, tipografia compacta.
+
+**Mediciones (touch forzado, 6 buffs y 3 toasts)**
+- `412x915`: buffs 235.8x24 en (88.1,807.2); chips `QUINTUPLE - 12s`, `ENJAMBRE - 8s`, `+4`. Toasts 388x103.3 en (12,100), 7.8 px bajo el HUD; con jefe bajan a y=156..259.3, 8.4 px bajo el boss. Sin solape con FOCO, EVADIR ni pista.
+- `912x670`: buffs 235.8x24 en (338.1,562.4); toasts 420x103.3 en (246,100); con jefe y=156.
+- `915x412`: buffs 235.8x24 en (339.7,304); toasts 420x103.3 en (247.6,100); con jefe y=156. Sin solape con pista (262..290) ni controles (338..402).
+- Nombres largos (`SOBRECARGA DE FORJA`, `RECICLAJE SINAPTICO II`) caben en 160.4 y 171.7 px con `max-width:173px` a 412; `+4` mide 30.9 px y lleva la lista oculta en `title`/`aria-label`.
+- PC 912x670: sin cambios; todos los buffs y toasts abajo a la derecha.
+
+**Verificacion**
+- `node --check js/interface.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+
+**Pendiente**
+- Probar en telefono real el nuevo sitio de los toasts con el jefe en pantalla.
+
+**Riesgos**
+- Los toasts ocupan la franja superior central (hasta 103 px con tres); son transitorios, pero pueden tapar enemigos unos segundos.
+- Las mediciones siguen siendo de iframe de escritorio.
+
+## 2026-10-26 - M2g-4: selector Auto/Movil/PC y ajustes de PC
+
+**Fecha:** 2026-10-26
+**Paso:** Fase 2.4. Este commit.
+
+**Archivos tocados**
+- `js/core.js`: `settings.uiMode` por defecto `auto`; saneado al cargar; `saveSetting` rechaza valores fuera de `NK.layout.MODES`.
+- `js/interface.js`: tarjeta Interfaz en Ajustes con Auto/Movil/PC, descripcion y leyenda de controles segun el modo efectivo; el selector guarda `uiMode`, aplica el layout y vuelve a pintar Ajustes. Guarda `state.mode === 'playing'`. `openMenu` y `pauseRun` reevaluan Auto; `refreshViewportLayout` no reaplica el modo durante la partida.
+- `css/game.css`: botones del selector a 38 px de alto.
+
+**Mediciones (selector y paneles)**
+- `412x915`: panel de Ajustes 396x838.6 en (8,38.3); fila Auto/Movil/PC 278.4x38; botones 60.2 / 66.9 / 46.9 px; sin desbordamiento horizontal (panel 348/348, documento 412/412).
+- `912x670`: panel 860x670.4 en (26,0); fila 711.2x38; sin desbordamiento (panel 765/765).
+- `915x412`: panel 860x412 en (27.6,0), con scroll vertical; fila 691.2x38; sin desbordamiento (panel 765/765).
+- PC auto 912x670: HUD 762x97.4 en (12,12); FOCO/EVADIR `display:none`; pista oculta; `#pc-keys` 202.5x8.8 en (354.8,647.6); selector en Auto y leyenda de teclado.
+- Persistencia: Movil guardado en `settings.uiMode`; iframe nuevo en 412x915 arranca en `touch`; Auto en escritorio vuelve a `pc`; valor invalido `otro` se sanea a `auto` al cargar y `saveSetting` lo rechaza.
+- Guarda en partida: con `state.mode='playing'`, pulsar Movil deja `mode/saved` en `pc/auto`.
+- `back-settings` vuelve al Hangar (`Preparar incursion`) y cierra la tarjeta.
+
+**Verificacion**
+- `node --check js/core.js`, `node --check js/interface.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+- `git status --short` antes del commit: `css/game.css`, `js/core.js`, `js/interface.js`, `docs/SESIONES.md`.
+
+**Pendiente**
+- Probar en telefono real el selector manual y comprobar que Movil/PC sobreviven a recargar.
+- El solape de portada en 912x670 sigue en el paso propio de portada.
+- M2g-5 (Fase 3) queda fuera de esta tanda.
+
+**Riesgos**
+- En 912x670 el panel mide 670.4 px (0.4 mas que el viewport): el overlay tiene scroll y no hay recorte horizontal, pero el borde inferior queda al limite.
+- Las mediciones no reproducen la barra dinamica de Android ni el notch; safe-area real NO VERIFICADA.
+- El selector cambia el HUD en pausa, no durante la partida; si se cambia en pausa, al reanudar se usa el nuevo layout.
+- El HTML autonomo se regenera aparte y no se commitea.

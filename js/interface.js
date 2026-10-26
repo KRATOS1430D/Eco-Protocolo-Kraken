@@ -2696,7 +2696,20 @@
     const save = NK.save.data.settings;
     const musicVolume = typeof save.musicVolume === 'number' ? save.musicVolume : 1;
     const sfxVolume = typeof save.sfxVolume === 'number' ? save.sfxVolume : 1;
+    const uiPref = NK.layout.MODES.indexOf(save.uiMode) >= 0 ? save.uiMode : 'auto';
+    const uiLabels = { auto: 'Auto', touch: 'Movil', pc: 'PC' };
+    const uiDescriptions = {
+      auto: 'Auto detecta el dispositivo. El cambio se aplica al salir de la incursion o al pausar.',
+      touch: 'Movil: HUD compacto, arrastre y botones FOCO / EVADIR.',
+      pc: 'PC: HUD completo, teclado y leyenda de teclas.',
+    };
+    const controlLines = currentUiMode() === 'touch'
+      ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
+      : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
     return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SENAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
+      '<div class="settings-card"><span class="field-label">Interfaz</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Modo de interfaz">' +
+      NK.layout.MODES.map((key) => '<button type="button" class="ship-pick' + (uiPref === key ? ' active' : '') + '" data-ui-mode="' + key + '" aria-pressed="' + (uiPref === key ? 'true' : 'false') + '">' + uiLabels[key] + '</button>').join('') +
+      '</div><p class="ship-desc">' + uiDescriptions[uiPref] + '</p><p class="control-note" id="ui-mode-controls">' + controlLines + '</p></div>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
@@ -3366,6 +3379,7 @@
   function openMenu(tab) {
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
+    applyUiMode();
     settingsOpen = false;
     activeTab = tab || 'jugar';
     overlay.hidden = false;
@@ -3395,6 +3409,7 @@
   function pauseRun() {
     if (state.mode !== 'playing') return;
     state.mode = 'paused';
+    applyUiMode();
     state.focusToggleLatch = false;
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     overlay.hidden = false;
@@ -3412,6 +3427,16 @@
   panel.addEventListener('click', (event) => {
     const route = event.target.closest('[data-route]');
     if (route) { if (!NK.director.chooseRoute(route.dataset.route)) NK.audio.sfxError(); return; }
+    const uiModeButton = event.target.closest('button[data-ui-mode]');
+    if (uiModeButton) {
+      const mode = uiModeButton.dataset.uiMode;
+      if (NK.layout.MODES.indexOf(mode) < 0) return;
+      if (state.mode === 'playing') return;
+      NK.save.saveSetting('uiMode', mode);
+      applyUiMode();
+      renderScreen('ajustes');
+      return;
+    }
     const archivePage = event.target.closest('[data-archive-page]');
     if (archivePage) { activeArchivePage = archivePage.dataset.archivePage; renderScreen('archivo'); return; }
     const playTheme = event.target.closest('[data-play-theme]');
@@ -3615,7 +3640,7 @@
     if (viewportLayoutTimer) clearTimeout(viewportLayoutTimer);
     viewportLayoutTimer = window.setTimeout(() => {
       viewportLayoutTimer = 0;
-      applyUiMode();
+      if (state.mode !== 'playing') applyUiMode();
       NK.canvas.resize();
       drawGenomeCover();
     }, 80);

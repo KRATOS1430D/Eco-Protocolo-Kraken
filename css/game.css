@@ -589,3 +589,7 @@ html[data-ui-mode="touch"] .toast{
   font-size:11px;
   line-height:1.35;
 }
+
+/* M2g-4 - selector de interfaz Auto / Movil / PC. */
+.ui-mode-row{flex-wrap:wrap}
+.ui-mode-row .ship-pick{min-height:38px;padding:0 16px;font:700 10px var(--mono);letter-spacing:.08em}

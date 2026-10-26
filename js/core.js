@@ -192,6 +192,7 @@
         highContrast: false,
         focusToggle: false,
         autoFire: false,
+        uiMode: 'auto',
       },
       stats: {
         runs: 0,
@@ -331,6 +332,7 @@
       if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
       if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
+      if (NK.layout.MODES.indexOf(this.data.settings.uiMode) < 0) this.data.settings.uiMode = 'auto';
       this.evaluateMaxProtocolUnlock();
       // Un save antiguo puede traer ABISMO seleccionado sin el acceso ganado.
       // Se corrige una sola vez al cargar para que el Hangar y la partida coincidan.
@@ -807,6 +809,7 @@
         if (!NK.DIFFICULTIES[value]) return;
         if (value === 'maximo' && !this.data.maxProtocolUnlocked) return;
       }
+      if (key === 'uiMode' && NK.layout.MODES.indexOf(value) < 0) return;
       this.data.settings[key] = value;
       this.persist();
     },
