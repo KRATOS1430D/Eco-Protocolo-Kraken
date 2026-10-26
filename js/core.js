@@ -2158,6 +2158,27 @@
     },
   };
 
+  /* Modo de interfaz: movil (touch) o PC. La deteccion es pura para poder
+     probarla sin navegador; la aplicacion al DOM vive en interface.js. */
+  NK.layout = {
+    MODES: ['auto', 'touch', 'pc'],
+    detect(env) {
+      const e = env || {};
+      const touchPoints = Math.max(0, Number(e.touchPoints) || 0);
+      return (e.hoverNone && (e.coarse || touchPoints > 0)) ? 'touch' : 'pc';
+    },
+    resolve(preference, env) {
+      return preference === 'touch' || preference === 'pc'
+        ? preference
+        : NK.layout.detect(env);
+    },
+    compactBuffs(entries, max) {
+      const list = Array.isArray(entries) ? entries : [];
+      const limit = Math.max(0, Math.floor(max == null ? 2 : Number(max) || 0));
+      return { visible: list.slice(0, limit), hidden: list.slice(limit) };
+    },
+  };
+
   NK.visibleWidth = function (st) {
     const s = st || NK.state;
     if (!s) return 0;

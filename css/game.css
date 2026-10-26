@@ -351,3 +351,80 @@ html,body{background:#080d1a;color:var(--text)}
 .archive-protocol-sprite{display:block;width:58px;height:58px;border:1px solid rgba(198,108,104,.3);background-color:#111728;background-size:400% 400%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated}
 .archive-protocol-record{margin:0 0 10px}
 @media(max-width:700px){.archive-route-grid,.archive-scar-grid,.archive-protocol-grid{grid-template-columns:1fr}.archive-route-record,.archive-scar-record{grid-template-columns:56px minmax(0,1fr);}.archive-route-record .status-label,.archive-scar-record .status-label{grid-column:2}.archive-page-nav{margin-right:-4px}}
+
+/* M2g-1 - HUD compacto en modo touch.
+   La deteccion de modo vive en NK.layout (js/core.js) y se aplica con
+   html[data-ui-mode]. En PC no cambia ninguna regla. */
+html[data-ui-mode="touch"] .hud{
+  top:8px;
+  left:8px;
+  right:8px;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  grid-template-areas:"score campaign" "status status";
+  gap:3px;
+}
+html[data-ui-mode="touch"] .hud-card{
+  min-height:0;
+  padding:3px 7px;
+  border-radius:8px;
+  background:rgba(8,13,26,.72);
+  backdrop-filter:blur(4px);
+}
+html[data-ui-mode="touch"] .hud-score{grid-area:score;overflow:hidden}
+html[data-ui-mode="touch"] .hud-score>.eyebrow{margin:0 0 1px;font-size:6px;line-height:1;letter-spacing:.12em}
+html[data-ui-mode="touch"] .hud-score strong{font-size:clamp(24px,6.8vw,28px);line-height:1;letter-spacing:.03em}
+html[data-ui-mode="touch"] .hud-score-meta{justify-content:flex-start;gap:6px;margin-top:1px;font-size:7px;line-height:1}
+html[data-ui-mode="touch"] .hud-caption{display:none}
+html[data-ui-mode="touch"] .hud-timer{font-size:7px;line-height:1}
+html[data-ui-mode="touch"] .hud-seal{position:absolute;top:4px;right:5px;padding:1px 3px;border-radius:2px;font-size:6px;letter-spacing:.04em}
+html[data-ui-mode="touch"] .score-chain{gap:1px;margin-top:2px;font-size:6px;line-height:1}
+html[data-ui-mode="touch"] .score-chain>i{height:2px}
+html[data-ui-mode="touch"] .hud-campaign{
+  grid-area:campaign;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+}
+html[data-ui-mode="touch"] .hud-campaign-top{gap:4px;margin:0;font-size:7px;line-height:1}
+html[data-ui-mode="touch"] .hud-campaign-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-ui-mode="touch"] .threat-track{height:3px}
+html[data-ui-mode="touch"] .hud-campaign-bottom{margin-top:0;font-size:7px;line-height:1}
+html[data-ui-mode="touch"] .hud-status{
+  grid-area:status;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  min-height:0;
+  padding:3px 7px;
+  overflow:hidden;
+}
+html[data-ui-mode="touch"] .hud-status>.eyebrow{display:none}
+html[data-ui-mode="touch"] .hud-status .status-bottom{display:contents}
+html[data-ui-mode="touch"] .hud-status .hud-memory{display:none}
+html[data-ui-mode="touch"] .hud-status #hud-focus{display:none}
+html[data-ui-mode="touch"] .hud-status .life-pips{min-height:0;margin:0;gap:3px}
+html[data-ui-mode="touch"] .hud-status .life-pip{width:9px;height:4px}
+html[data-ui-mode="touch"] #hud-shield,
+html[data-ui-mode="touch"] #hud-scrap,
+html[data-ui-mode="touch"] #hud-graze{font-size:8px;gap:4px;white-space:nowrap}
+html[data-ui-mode="touch"] #hud-graze-mult{font-size:8px;white-space:nowrap}
+html[data-ui-mode="touch"] .boss-hud{top:100px}
+
+.pause-readout{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 18px;
+  margin:0 0 8px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:rgba(23,30,48,.4);
+  color:var(--muted);
+  font:8px var(--mono);
+  letter-spacing:.06em;
+}
+.pause-readout b{color:var(--cyan);font-weight:700}
+

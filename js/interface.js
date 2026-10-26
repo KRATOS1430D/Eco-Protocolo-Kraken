@@ -144,7 +144,41 @@
   const onboardingKey = byId('onboarding-hint-key');
   const onboardingText = byId('onboarding-hint-text');
   const onboarding = { active: false, step: 0, current: 0, hideAt: 0, token: 0 };
-  const touchUI = () => 'ontouchstart' in window || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  /* Modo de interfaz (touch/PC). La deteccion pura vive en NK.layout
+     (js/core.js); aqui solo se lee el entorno y se aplica al documento. */
+  function inputEnv() {
+    const match = window.matchMedia ? window.matchMedia.bind(window) : null;
+    return {
+      coarse: !!(match && match('(pointer: coarse)').matches),
+      hoverNone: !!(match && match('(hover: none)').matches),
+      touchPoints: Math.max(0, Number(navigator.maxTouchPoints) || 0),
+    };
+  }
+  function currentUiMode() {
+    const applied = document.documentElement.dataset.uiMode;
+    if (applied === 'touch' || applied === 'pc') return applied;
+    return NK.layout.resolve(NK.save.data.settings.uiMode, inputEnv());
+  }
+  function applyUiMode() {
+    const mode = NK.layout.resolve(NK.save.data.settings.uiMode, inputEnv());
+    document.documentElement.dataset.uiMode = mode;
+    return mode;
+  }
+  function watchUiMode() {
+    if (!window.matchMedia) return;
+    const onChange = () => {
+      if (state.mode === 'playing') return;
+      applyUiMode();
+    };
+    ['(pointer: coarse)', '(hover: none)'].forEach((query) => {
+      const media = window.matchMedia(query);
+      if (media.addEventListener) media.addEventListener('change', onChange);
+      else if (media.addListener) media.addListener(onChange);
+    });
+  }
+  const touchUI = () => currentUiMode() === 'touch';
+
 
   function hideOnboardingHint() {
     if (!onboardingHint) return;
@@ -2178,6 +2212,8 @@
 
   const ui = {
     onResize() {},
+    applyUiMode,
+    currentMode: currentUiMode,
     refreshAchievementCover() { refreshAchievementCover(); },
     syncVolume() {
       const input = byId('volume');
@@ -2282,7 +2318,7 @@
       const ss = total % 60;
       timer.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     }
-      byId('hud-node').textContent = 'SECTOR 5 - NODO ' + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
+      byId('hud-node').textContent = (currentUiMode() === 'touch' ? 'NODO ' : 'SECTOR 5 - NODO ') + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryLabel = byId('hud-memory-label');
@@ -3267,7 +3303,9 @@
     }
     if (view === 'pause') {
       settingsOpen = false;
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      const genomeArchive = NK.save.data.genomeArchive || {};
+      const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
       return;
     }
     if (view === 'route') {
@@ -3533,7 +3571,8 @@
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   canvas.addEventListener('lostpointercapture', releasePointer);
-  window.addEventListener('resize', () => { NK.canvas.resize(); drawGenomeCover(); });
+  window.addEventListener('resize', () => { applyUiMode(); NK.canvas.resize(); drawGenomeCover(); });
+  window.addEventListener('orientationchange', () => { applyUiMode(); NK.canvas.resize(); drawGenomeCover(); });
 
   let gamepadIndex = null;
   function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }
@@ -3652,6 +3691,8 @@
   function clearRenderFault() { frameFault = false; faultRetry = 0; }
 
   NK.save.load();
+  applyUiMode();
+  watchUiMode();
   drawGenomeCover();
   (function ensureHighContrastStyle() {
     if (!document.getElementById('high-contrast-style')) {
