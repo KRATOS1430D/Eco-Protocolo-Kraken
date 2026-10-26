@@ -6,9 +6,10 @@
    Usa las funciones reales del juego para la fisica:
      NK.input.touchBegin / touchMove / touchEnd  (js/core.js)
      NK.entities.updatePlayer                   (js/entities.js)
-   La camara NO se puede importar (updateCamera vive dentro de interface.js,
-   que necesita DOM), asi que se copia su cuerpo literal de
-   js/interface.js (updateCamera). Si alli cambia, cambiar aqui igual.
+     NK.camera.update                           (js/core.js)
+   La camara es la MISMA que usa el juego (js/interface.js updateCamera solo
+   delega en NK.camera.update). El guard I0 falla si esa delegacion desaparece,
+   para no volver a medir una copia que se desincronice del juego.
 
    Casos: 6 naves x 3 viewports x dt {1/60,1/30} x {derecha, izquierda}.
    (i1) un arrastre de dedo mueve la nave EN PANTALLA casi lo mismo que el dedo
@@ -63,18 +64,22 @@ function check(name, ok, detail) {
   results.push({ name, ok, detail });
 }
 
-/* Espejo literal de js/interface.js updateCamera(). */
+/* La camara REAL del juego. NK.camera vive en js/core.js, que el test ya carga
+   en el sandbox; updateCamera() de la interfaz solo delega en ella. */
+const interfaceSource = fs.readFileSync(path.join(root, 'js/interface.js'), 'utf8');
+check(
+  'I0/camara-real',
+  !!NK.camera && typeof NK.camera.update === 'function',
+  'NK.camera.update debe existir en js/core.js'
+);
+check(
+  'I0/interfaz-delega',
+  /function updateCamera\(dt\)\s*\{\s*NK\.camera\.update\(dt\);/.test(interfaceSource),
+  'js/interface.js updateCamera() debe delegar en NK.camera.update(dt)'
+);
+
 function cameraStep(dt) {
-  const st = NK.state;
-  const view = st.viewW || st.W;
-  const maxCam = Math.max(0, st.W - view);
-  const target = (st.boss && st.bossActive) ? (st.player.x + st.boss.x) / 2 : st.player.x;
-  let wanted = NK.utils.clamp(target - view / 2, 0, maxCam);
-  const lo = NK.utils.clamp(st.player.x - view + 60, 0, maxCam);
-  const hi = NK.utils.clamp(st.player.x - 60, 0, maxCam);
-  wanted = NK.utils.clamp(wanted, Math.min(lo, hi), Math.max(lo, hi));
-  if (!st.camInit) { st.camX = wanted; st.camInit = true; return; }
-  st.camX += (wanted - st.camX) * Math.min(1, dt * 3.4);
+  NK.camera.update(dt);
 }
 
 function makeScenario(shipKey, vp) {

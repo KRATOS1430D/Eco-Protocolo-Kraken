@@ -1519,22 +1519,11 @@
   // Ventana de reaccion antes de que dispare el laser de calibracion.
   const CALIBRATION_MARK = 0.45;
 
-  /* La camara recorre el mundo: encuadra al piloto y al jefe a la vez, para
-     que ninguno de los dos se salga de la pantalla. */
+  /* La camara recorre el mundo (T5). La implementacion vive en NK.camera
+     (js/core.js) para que las pruebas ejecuten la misma funcion que el juego:
+     zona muerta de 22 px, el piloto se mueve 1:1 dentro del encuadre. */
   function updateCamera(dt) {
-    const st = state;
-    if (!st.player) return;
-    const view = st.viewW || st.W;
-    const maxCam = Math.max(0, st.W - view);
-    const target = (st.boss && st.bossActive) ? (st.player.x + st.boss.x) / 2 : st.player.x;
-    let wanted = U.clamp(target - view / 2, 0, maxCam);
-    // El piloto nunca se sale de la pantalla: la camara cede al organo, nunca
-    // a costa del que tiene que esquivar.
-    const lo = U.clamp(st.player.x - view + 60, 0, maxCam);
-    const hi = U.clamp(st.player.x - 60, 0, maxCam);
-    wanted = U.clamp(wanted, Math.min(lo, hi), Math.max(lo, hi));
-    if (!st.camInit) { st.camX = wanted; st.camInit = true; return; }
-    st.camX += (wanted - st.camX) * Math.min(1, dt * 3.4);
+    NK.camera.update(dt);
   }
 
   /* El organo puede quedar fuera del encuadre si el piloto se va al borde

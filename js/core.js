@@ -2133,6 +2133,31 @@
     },
   };
 
+  /* Camara horizontal con zona muerta de pantalla. Solo corrige cuando la nave
+     toca un borde visible (22 px, el mismo margen de entities.js): dentro del
+     encuadre la nave se mueve 1:1 con el dedo y se queda donde la dejas.
+     El mundo sigue midiendo WORLD_SCALE; la camara solo lo recorre. */
+  NK.camera = {
+    margin: 22,
+    update(dt) {
+      const st = NK.state;
+      if (!st || !st.player) return;
+      const view = st.viewW || st.W;
+      const maxCam = Math.max(0, st.W - view);
+      if (!st.camInit) {
+        st.camX = NK.utils.clamp(st.player.x - view / 2, 0, maxCam);
+        st.camInit = true;
+        return;
+      }
+      const margin = NK.camera.margin;
+      const sx = st.player.x - st.camX;
+      let wanted = st.camX;
+      if (sx < margin) wanted = st.camX + (sx - margin);
+      else if (sx > view - margin) wanted = st.camX + (sx - (view - margin));
+      st.camX = NK.utils.clamp(wanted, 0, maxCam);
+    },
+  };
+
   NK.visibleWidth = function (st) {
     const s = st || NK.state;
     if (!s) return 0;
