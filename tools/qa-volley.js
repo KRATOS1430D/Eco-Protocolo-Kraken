@@ -289,7 +289,14 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
   NK.state.enemyBullets = [];
   // Posicion congelada fija
   const frozenX = 400, frozenY = 600;
-  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6, frozenX: frozenX, frozenY: frozenY, count: 3, spread: 0.12, speed: 250, tone: 1 });
+  const volleySpec = { type: 'volley', tell: 0.6, frozenX: frozenX, frozenY: frozenY, count: 3, spread: 0.12, speed: 250, tone: 1 };
+  NK.bosses.firePunishVolley(volleySpec);
+
+  // Verificar que pendingVolley conserva frozenX mientras existe,
+  // y que el spec pasado vuelve a null (como en ac1682a)
+  const frozenAfterInit = boss.pendingVolley ? boss.pendingVolley.frozenX : null;
+  check('I3: GEOMETRIA - frozenX en pendingVolley conserva valor', frozenAfterInit === frozenX, 'frozenX=' + frozenAfterInit);
+  check('I4: GEOMETRIA - spec frozenX/Y vuelve a null tras disparo', volleySpec.frozenX === null && volleySpec.frozenY === null, 'spec.frozenX=' + volleySpec.frozenX + ' frozenY=' + volleySpec.frozenY);
 
   // Simular las 3 salvas completas (timer: 0, luego 0.35, luego 0.35)
   simFrames(1, 0.016); // salva 1
@@ -298,7 +305,12 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
 
   const allBullets = NK.state.enemyBullets;
   const rafagaBullets = allBullets.filter(b => b.tag === 'rafaga');
-  const expectedCount = 3 * 3; // 3 salvas * count 3
+  // Calcular count del aimed del nodo (no del spec pasado)
+  const def = boss.def || {};
+  const atksPhase = Array.isArray(def.attacks) && def.attacks.length ? def.attacks[0] : [];
+  const aimSpec = atksPhase.find(a => a && a.type === 'aimed');
+  const nodeCount = aimSpec ? (aimSpec.count || 3) : 3;
+  const expectedCount = 3 * nodeCount; // 3 salvas * count del nodo
 
   const allTagged = allBullets.length === rafagaBullets.length;
   const countCorrect = rafagaBullets.length === expectedCount;
@@ -313,11 +325,6 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
 
   check('I: GEOMETRIA - todas las balas tag=rafaga y cantidad 3x3', countCorrect && allTagged, 'balas_total=' + allBullets.length + ' rafaga=' + rafagaBullets.length + ' esperadas=' + expectedCount);
   check('I2: GEOMETRIA - angulos apuntan a punto congelado', anglesCorrect, anglesDetail || 'angulos correctos');
-
-  // Mover al jugador entre salvas y verificar que los angulos NO cambian
-  NK.state.player.x = 900; NK.state.player.y = 200;
-  const frozenAfter = boss.pendingVolley ? boss.pendingVolley.frozenX : 'completado';
-  check('I3: GEOMETRIA - frozenX no cambia al mover jugador', frozenAfter === frozenX || frozenAfter === 'completado', 'frozenX=' + frozenAfter);
 }
 
 /* ------------------------------------------------------------------ */

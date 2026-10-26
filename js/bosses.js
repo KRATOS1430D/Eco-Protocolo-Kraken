@@ -1238,12 +1238,12 @@
     // de lo contrario congelar la posicion actual del jugador.
     const frozenX = (spec && spec.frozenX != null) ? spec.frozenX : (state.player ? state.player.x : state.W / 2);
     const frozenY = (spec && spec.frozenY != null) ? spec.frozenY : (state.player ? state.player.y : state.H / 2);
-    if (spec) { spec.frozenX = frozenX; spec.frozenY = frozenY; }
+    if (spec) { spec.frozenX = null; spec.frozenY = null; }
 
     // Guardar rafaga pendiente: 3 salvas separadas 0.35 s
     boss.pendingVolley = {
       frozenX, frozenY,
-      count: (spec && spec.count != null) ? spec.count : aimCount,
+      count: aimCount,
       spread: aimSpread,
       speed: aimSpeed,
       tone: aimTone,
