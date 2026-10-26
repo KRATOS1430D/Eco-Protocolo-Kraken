@@ -990,7 +990,7 @@
       const row = Math.floor(index / 4);
       const x = (column / 3) * 100;
       const y = (row / 3) * 100;
-      return '<span class="achievement-cover-slot ' + (isUnlocked ? 'unlocked' : 'locked') + '" role="listitem" aria-label="LOGRO ' + pad2(index + 1) + (isUnlocked ? ' DESBLOQUEADO' : ' BLOQUEADO') + '" style="--badge-x:' + x + '%;--badge-y:' + y + '"></span>';
+      return '<span class="achievement-cover-slot ' + (isUnlocked ? 'unlocked' : 'locked') + '" role="listitem" aria-label="LOGRO ' + pad2(index + 1) + (isUnlocked ? ' DESBLOQUEADO' : ' BLOQUEADO') + '" style="--badge-x:' + x + '%;--badge-y:' + y + '%"></span>';
     }).join('');
     count.textContent = pad2(unlocked.size) + '/' + pad2(ids.length);
     grid.setAttribute('aria-label', 'Insignias: ' + unlocked.size + ' de ' + ids.length + ' desbloqueadas');

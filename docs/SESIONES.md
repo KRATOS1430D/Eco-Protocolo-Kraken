@@ -905,3 +905,47 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Los botones de la pausa miden 24 px de alto (estilo compacto existente): cumplen el area por reach, pero no son los 38 px del selector de interfaz.
 - Al volver a la portada se conserva el estado interno de la incursion (enemigos, jefe) aunque la portada lo tapa; la siguiente incursion lo reinicia con `director.startRun()`. No se detectaron residuos visibles.
 - El HTML autonomo se regenera aparte y no se commitea.
+
+## 2026-10-26 - Portada: 16 insignias distintas y columna sin solape
+
+**Fecha:** 2026-10-26
+**Paso:** Arreglo visual de la portada pedido por el usuario (insignias repetidas y titulo encima del panel).
+
+**Archivos tocados**
+- `js/interface.js`: `refreshAchievementCover()` escribe `--badge-y` con `%`. Antes iba sin unidad, la declaracion completa era invalida y los 12 slots de las filas 1-3 calculaban `background-position-y: 0px` (todos caian en la celda (0,0): el mismo icono repetido). Los 4 de la fila 0 si funcionaban.
+- `index.html`: `#landing-screen` envuelve `.landing-achievements` y `.landing-copy` en `<div class="landing-column">`. No cambia ningun id ni el orden del DOM interno.
+- `css/game.css`: `.landing-column` (columna flex centrada verticalmente, panel arriba y texto debajo, `overflow-y:auto` como respaldo); bloque compacto `(min-width:701px) and (min-height:521px) and (max-height:820px)` (panel 430 y titulo `clamp(34px,5vw,60px)`); `display:contents` en `max-height:520px` para conservar el layout horizontal ya verificado (logros arriba, copia abajo).
+
+**Mediciones (iframe, animaciones terminadas)**
+
+| Viewport | Panel (bottom) | Kicker (y) | Solape | Columna scroll/client | overflowX | Posiciones de insignia |
+|---|---|---|---|---|---|---|
+| 412x915 | 284.1 | 304.2 | no | 581/581 | no | 16 |
+| 412x740 | 198.4 | 214.7 | no | 577/577 | no | 16 |
+| 360x640 | 152.2 | 166.2 | no | 543/543 | no | 16 |
+| 912x670 | 211.3 | 226.0 | no | 517/517 | no | 16 |
+| 1126x768 | 243.3 | 260.2 | no | 551/551 | no | 16 |
+| 1280x720 | 214.4 | 230.2 | no | 560/560 | no | 16 |
+| 1366x768 | 237.9 | 254.7 | no | 561/561 | no | 16 |
+| 1440x900 | 272.1 | 291.9 | no | 690/690 | no | 16 |
+| 915x412 | 136.0 | 150.8 | no | columna `display:contents` | no | 16 |
+
+- `scroll == client` en los nueve: la columna no necesita scroll con este contenido.
+- Botones de accion y bloque de audio dentro del viewport en los nueve.
+- Capturas: 912x670 real y 1366x768 / 412x915 escalados para revision visual.
+
+**Verificacion (comandos)**
+- `node --check js/interface.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+
+**Pendiente**
+- Telefono real: NO HECHO. Solo lo confirma el usuario.
+- Insignias desbloqueadas a color: NO VERIFICADO. La captura de pruebas tiene 00/16 (todas bloqueadas en gris); se ven 16 iconos distintos, pero el estado `unlocked` solo se puede ver con logros abiertos.
+- El texto de la portada ahora arranca a la misma x que el panel (12-32 px) en vez de a 8vw; es el cambio de composicion buscado, pendiente de OK visual del usuario.
+
+**Riesgos**
+- En altura 521-820 px con ancho >700 el titulo baja a 60 px y el panel a 430 px para que todo quepa; en pantallas mas altas vuelve el tamano grande (76 px).
+- Bajo 520 px de alto se mantiene el layout horizontal anterior (sin columna), que ya estaba verificado.
+- `overflow-y:auto` sin `max-height` valido en navegadores sin `dvh` no limita nada: en esos casos manda el recorte de `.landing-screen`.

@@ -593,3 +593,38 @@ html[data-ui-mode="touch"] .toast{
 /* M2g-4 - selector de interfaz Auto / Movil / PC. */
 .ui-mode-row{flex-wrap:wrap}
 .ui-mode-row .ship-pick{min-height:38px;padding:0 16px;font:700 10px var(--mono);letter-spacing:.08em}
+
+/* Portada: insignias y texto en una sola columna.
+   El panel de logros deja de flotar fijo arriba a la izquierda: ahora abre la
+   misma columna que el bloque de texto, de modo que el kicker y el titulo
+   nunca se cruzan con las insignias. En horizontal (max-height:520px) se
+   deshace la columna y se conserva el reparto ya verificado. */
+@media (min-height:521px){
+  .landing-column{
+    position:absolute;
+    z-index:4;
+    left:clamp(12px,2.4vw,32px);
+    top:50%;
+    display:flex;
+    flex-direction:column;
+    gap:clamp(10px,2.2vh,22px);
+    width:min(560px,calc(100vw - 24px));
+    max-height:calc(100dvh - 20px);
+    transform:translateY(-50%);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+  .landing-column > .landing-achievements{position:static;width:100%;margin:0}
+  .landing-column > .landing-copy{position:static;width:min(560px,100%);margin:0;transform:none}
+}
+@media (min-width:701px) and (min-height:521px) and (max-height:820px){
+  .landing-column > .landing-achievements{width:min(430px,100%)}
+  .landing-column > .landing-copy h1{margin:16px 0 10px;font-size:clamp(34px,5vw,60px)}
+  .landing-column .landing-actions{margin-top:18px}
+  .landing-column .landing-foot{margin-top:20px}
+  .landing-column .landing-signal{margin-top:12px}
+}
+@media (max-height:520px){
+  .landing-column{display:contents}
+}
