@@ -3473,6 +3473,7 @@
   }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
+  canvas.addEventListener('lostpointercapture', releasePointer);
   window.addEventListener('resize', () => { NK.canvas.resize(); drawGenomeCover(); });
 
   let gamepadIndex = null;
