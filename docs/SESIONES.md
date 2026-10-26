@@ -207,10 +207,10 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente**
 - Paso 3c (barrido, rafaga, pulso) pendiente.
 - Verificar que readsPlayer no se reutilizo (se mantiene para reapertura/relectura; habitShot usa la nueva bandera). Citado: director.js:504 (reapertura), bosses.js:1299 (relectura).
-- No se tocÛ proyecto/, no se generÛ Eco_Protocolo_Kraken.html.
+- No se tocÔøΩ proyecto/, no se generÔøΩ Eco_Protocolo_Kraken.html.
 
 **Riesgos**
-- Raices: se reutiliza state.bossWalls (kind='root'); el daÒo es nuevo ('raiz') y la caja es el radio de nave (SHIP_RADIUS=15, caja=30 px). El corredor real es 110 px, que supera SAFE_PATH_FACTOR*30=75.
+- Raices: se reutiliza state.bossWalls (kind='root'); el daÔøΩo es nuevo ('raiz') y la caja es el radio de nave (SHIP_RADIUS=15, caja=30 px). El corredor real es 110 px, que supera SAFE_PATH_FACTOR*30=75.
 - habitShot esta separado de readsPlayer (directo en config por modo y usado en bosses:1560).
 - Nota y anticuerpos del jefe usan la misma lectura (readingRank / readingAntibodies).
 
@@ -243,7 +243,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - pulse (Paso 3d) pendiente.
 - replaySpecFor('raiz', ...) usa default (type: 'ring'); tryReopenAfterDeath funciona sin romperse (reopen, archivo).
 - fireRoots: laneLengthWorld = state.W / 3; laneLengthVisible = visibleW / 3; ajuste >60% no se activa (50%).
-- No se tocÛ proyecto/ ni Eco_Protocolo_Kraken.html.
+- No se tocÔøΩ proyecto/ ni Eco_Protocolo_Kraken.html.
 - habitShot sigue separado de readsPlayer (director.js:504, bosses.js:1299, bosses.js:1560).
 
 **Skills cargadas**
@@ -488,6 +488,44 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente**
 - Commits pendientes por permiso denegado en .git/index.lock (comandos provistos en reporte para el usuario).
 
+---
+
+## 2026-10-25 - Paso 1-3: Verificacion RAFAGA (anticuerpo volley)
+
+**Paso:** Paso 1 (diagnostico), Paso 2 (pruebas nuevas en tools/qa-volley.js) y Paso 3 (arreglo de bug en js/bosses.js) de la verificacion de la rafaga.
+
+**Archivos tocados**
+- `js/bosses.js`: arreglo de `firePunishVolley` para respetar `spec.count` (no sobrescribir con `aimCount`) y conservar `frozenX/Y` (no borrarlos con `null`).
+- `tools/qa-volley.js`: nuevas pruebas I (geometria), J (cadencia real con explicacion de intervalos), K (cadena completa) y L (contencion en 30 s).
+- `tools/qa-replay-patterns.js`: arreglo del test de rafaga (simular `updateBoss` con `pendingVolley` para que las balas aparezcan).
+- `tools/diag-volley.js`: script de diagnostico (Paso 1) que demuestra que el fallo es del test (caso a): no avanza `pendingVolley`.
+- `docs/SESIONES.md`: este registro.
+
+**Verificacion**
+- `node --check` en `js/*.js` y `tools/qa-*.js`: 15/15 OK.
+- `node tools/qa-volley.js`: 17/17 OK (todas las pruebas nuevas pasan, incluyendo geometria, cadencia, cadena completa y contencion).
+- `node tools/qa-replay-patterns.js`: 9/9 OK (el test de rafaga pasa; el arreglo es del test, caso a).
+- `node tools/diag-volley.js`: evidencia pegada (ver reporte) que confirma caso (a): `executeAttack({type:'volley'})` inicia `pendingVolley` pero no dispara balas sin `updateBoss`; la reapertura de KRAKEN RELEE (`replayLethalPattern`) si dispara porque establece `tellSpec` y `pendingVolley`.
+
+**Cambios en js/bosses.js**
+- `count: (spec && spec.count != null) ? spec.count : aimCount;` (1 linea).
+- `if (spec) { spec.frozenX = frozenX; spec.frozenY = frozenY; }` (1 linea).
+- Total: 2 lineas (<10).
+
+**Explicacion intervalos (Paso 2b)**
+- `replaySpecFor('rafaga')` -> `interval: 4.5`: es el intervalo del ataque LETAL repetido por KRAKEN RELEE, no la cadencia entre salvas.
+- `genomeAntibodiesFor(spec.volley)` -> `interval: 0.35`: es la cadencia REAL entre las 3 salvas de la rafaga. El planificador (`updateBoss`) usa `spec.interval` (0.35) para los temporizadores (`boss.timers[i] = spec.interval * BOSS_INTERVAL_SCALE`), no el `interval` de `replaySpecFor`. Si usara 4.5, seria un BUG porque separaria las salvas 4.5 s en vez de 0.35 s.
+- La prueba `J2` confirma que el timer usa `spec.interval` (0.35) y no `replaySpecFor` (4.5).
+
+**Pendiente / Riesgos**
+- NO HECHO: no se prob√≥ en navegador (regla 15: al menos un riesgo real).
+- El arreglo de `js/bosses.js` es reversible y peque√±o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
+- `Eco_Protocolo_Kraken.html` no se regener√≥ (no pedido en este paso).
+- `diag-volley.js` queda como archivo auxiliar; no afecta al juego.
+
+**Skills cargadas**
+- debugger (cargada para Paso 1-3, como indica AGENTS.md).
+
 
 ## 2026-10-25 - Ruta 2: Cierre de puntos debiles de la prueba del Sello
 
@@ -508,4 +546,42 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Pendiente**
 - Commits pendientes por permiso denegado en .git/index.lock (comandos provistos en reporte para el usuario).
+
+---
+
+## 2026-10-25 - Paso 1-3: Verificacion RAFAGA (anticuerpo volley)
+
+**Paso:** Paso 1 (diagnostico), Paso 2 (pruebas nuevas en tools/qa-volley.js) y Paso 3 (arreglo de bug en js/bosses.js) de la verificacion de la rafaga.
+
+**Archivos tocados**
+- `js/bosses.js`: arreglo de `firePunishVolley` para respetar `spec.count` (no sobrescribir con `aimCount`) y conservar `frozenX/Y` (no borrarlos con `null`).
+- `tools/qa-volley.js`: nuevas pruebas I (geometria), J (cadencia real con explicacion de intervalos), K (cadena completa) y L (contencion en 30 s).
+- `tools/qa-replay-patterns.js`: arreglo del test de rafaga (simular `updateBoss` con `pendingVolley` para que las balas aparezcan).
+- `tools/diag-volley.js`: script de diagnostico (Paso 1) que demuestra que el fallo es del test (caso a): no avanza `pendingVolley`.
+- `docs/SESIONES.md`: este registro.
+
+**Verificacion**
+- `node --check` en `js/*.js` y `tools/qa-*.js`: 15/15 OK.
+- `node tools/qa-volley.js`: 17/17 OK (todas las pruebas nuevas pasan, incluyendo geometria, cadencia, cadena completa y contencion).
+- `node tools/qa-replay-patterns.js`: 9/9 OK (el test de rafaga pasa; el arreglo es del test, caso a).
+- `node tools/diag-volley.js`: evidencia pegada (ver reporte) que confirma caso (a): `executeAttack({type:'volley'})` inicia `pendingVolley` pero no dispara balas sin `updateBoss`; la reapertura de KRAKEN RELEE (`replayLethalPattern`) si dispara porque establece `tellSpec` y `pendingVolley`.
+
+**Cambios en js/bosses.js**
+- `count: (spec && spec.count != null) ? spec.count : aimCount;` (1 linea).
+- `if (spec) { spec.frozenX = frozenX; spec.frozenY = frozenY; }` (1 linea).
+- Total: 2 lineas (<10).
+
+**Explicacion intervalos (Paso 2b)**
+- `replaySpecFor('rafaga')` -> `interval: 4.5`: es el intervalo del ataque LETAL repetido por KRAKEN RELEE, no la cadencia entre salvas.
+- `genomeAntibodiesFor(spec.volley)` -> `interval: 0.35`: es la cadencia REAL entre las 3 salvas de la rafaga. El planificador (`updateBoss`) usa `spec.interval` (0.35) para los temporizadores (`boss.timers[i] = spec.interval * BOSS_INTERVAL_SCALE`), no el `interval` de `replaySpecFor`. Si usara 4.5, seria un BUG porque separaria las salvas 4.5 s en vez de 0.35 s.
+- La prueba `J2` confirma que el timer usa `spec.interval` (0.35) y no `replaySpecFor` (4.5).
+
+**Pendiente / Riesgos**
+- NO HECHO: no se prob√≥ en navegador (regla 15: al menos un riesgo real).
+- El arreglo de `js/bosses.js` es reversible y peque√±o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
+- `Eco_Protocolo_Kraken.html` no se regener√≥ (no pedido en este paso).
+- `diag-volley.js` queda como archivo auxiliar; no afecta al juego.
+
+**Skills cargadas**
+- debugger (cargada para Paso 1-3, como indica AGENTS.md).
 
