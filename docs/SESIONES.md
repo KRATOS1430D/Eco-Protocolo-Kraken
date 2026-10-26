@@ -540,12 +540,12 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Verificacion**
 - `node --check` en todos `js/*.js`, `tools/qa-*.js`: todos `0` (pegado en bucle).
-- `node tools/qa-volley.js`: 18/18 OK.
+- `node tools/qa-volley.js`: 19/19 OK (incluye J-OLD que demuestra FALLA con montaje viejo `interval=0.35`: `135` balas / `~15` secuencias en 30 s, mientras montaje REAL (`interval=9.2`) da `48` balas / `5` secuencias).
 - `node tools/qa-replay-patterns.js`: 9/9 OK.
 - `node tools/diag-volley.js`: archivo auxiliar (commiteado), no cuenta como test.
 
 **BUG reportado (Paso 4, cadencia real)**
-- Prueba `J3` (`qa-volley.js`): en 30 s simulados (`CERCO` con `volley` inyectado en `boss.attacks`), `BALAS RAFAGA = 135` (15 secuencias completas de 3 salvas x `count` del nodo). Esto indica que el planificador (`updateBoss`) dispara `volley` mucho mas a menudo de lo esperado (`0.35` s entre salvas). El `spec.interval` es `0.35`, pero `boss.timers` se actualiza con `spec.interval * BOSS_INTERVAL_SCALE` (`0.308`) y `cadence` multiplica `sdt` (`1.08` o `1.2`). El resultado es que `timer` se reduce mucho mas rapido que `0.35`, generando `135` balas en 30 s (`> 5` secuencias completas). Esto confirma un BUG: la cadencia del anticuerpo `volley` no respeta la separacion de `0.35` s entre salvas en el planificador real (o el `interval` del anticuerpo no se aplica correctamente). NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
+- Prueba `J3` (`qa-volley.js`): montaje REAL (`genomeAntibodiesFor` con `limit=1`, `node=4`): `BALAS RAFAGA = 48`, `RAFAGAS COMPLETAS = 5`. Montaje VIEJO (`spec.interval=0.35` inyectado a mano): `BALAS RAFAGA = 135`, `RAFAGAS APROX = 15`. Como `5` esta en el limite superior (`2-5`), y `15` excede ampliamente, confirma que el montaje viejo (`interval=0.35`) es BUG. El montaje REAL (`interval=9.2`) esta dentro del rango esperado. NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
 
 **NO HECHO**
 - No probado en navegador (`NO HECHO` explicito, regla 15).
@@ -629,12 +629,12 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Verificacion**
 - `node --check` en todos `js/*.js`, `tools/qa-*.js`: todos `0` (pegado en bucle).
-- `node tools/qa-volley.js`: 18/18 OK.
+- `node tools/qa-volley.js`: 19/19 OK (incluye J-OLD que demuestra FALLA con montaje viejo `interval=0.35`: `135` balas / `~15` secuencias en 30 s, mientras montaje REAL (`interval=9.2`) da `48` balas / `5` secuencias).
 - `node tools/qa-replay-patterns.js`: 9/9 OK.
 - `node tools/diag-volley.js`: archivo auxiliar (commiteado), no cuenta como test.
 
 **BUG reportado (Paso 4, cadencia real)**
-- Prueba `J3` (`qa-volley.js`): en 30 s simulados (`CERCO` con `volley` inyectado en `boss.attacks`), `BALAS RAFAGA = 135` (15 secuencias completas de 3 salvas x `count` del nodo). Esto indica que el planificador (`updateBoss`) dispara `volley` mucho mas a menudo de lo esperado (`0.35` s entre salvas). El `spec.interval` es `0.35`, pero `boss.timers` se actualiza con `spec.interval * BOSS_INTERVAL_SCALE` (`0.308`) y `cadence` multiplica `sdt` (`1.08` o `1.2`). El resultado es que `timer` se reduce mucho mas rapido que `0.35`, generando `135` balas en 30 s (`> 5` secuencias completas). Esto confirma un BUG: la cadencia del anticuerpo `volley` no respeta la separacion de `0.35` s entre salvas en el planificador real (o el `interval` del anticuerpo no se aplica correctamente). NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
+- Prueba `J3` (`qa-volley.js`): montaje REAL (`genomeAntibodiesFor` con `limit=1`, `node=4`): `BALAS RAFAGA = 48`, `RAFAGAS COMPLETAS = 5`. Montaje VIEJO (`spec.interval=0.35` inyectado a mano): `BALAS RAFAGA = 135`, `RAFAGAS APROX = 15`. Como `5` esta en el limite superior (`2-5`), y `15` excede ampliamente, confirma que el montaje viejo (`interval=0.35`) es BUG. El montaje REAL (`interval=9.2`) esta dentro del rango esperado. NO SE ARREGLA (`js/` no se modifica) porque excede 10 lineas y requiere analisis de `updateBoss` / `boss.timers`.
 
 **NO HECHO**
 - No probado en navegador (`NO HECHO` explicito, regla 15).
