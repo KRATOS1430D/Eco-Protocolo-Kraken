@@ -12,6 +12,7 @@
    (a) alcance derecho  (b) alcance izquierdo  (c) tope de velocidad
    (d) asentamiento    (e) dedo quieto lejos del centro no arrastra al borde
    (f) camX no cambia el resultado  (g) oscilacion con el dedo quieto
+   (h) golpe de dedo: salto unico de un extremo al otro y tiempo de llegada
 */
 'use strict';
 const fs = require('fs');
@@ -52,6 +53,9 @@ const SETTLE_TOL = 8.5;
 const REACH_TOL = 10;
 const HOLD_S = 1.5;
 const OSC_S = 1.0;
+/* (h) Tope de tiempo para un golpe de dedo. Provisional y FIJO: no se
+   deriva de NK.TOUCH_SPEED_MULT para que una nave lenta haga fallar el test. */
+const HIT_S = 0.5;
 
 const MULT = NK.TOUCH_SPEED_MULT;
 const SHIP_KEYS = Object.keys(NK.SHIPS);
@@ -282,6 +286,33 @@ function runDiagonal(shipKey, vp, camX, dt) {
   return { maxStep };
 }
 
+/* (h) golpe de dedo: la nave espera en un borde, el dedo apoyado en el mismo
+   lado salta al opuesto con UN solo touchMove y se queda quieto. Se mide el
+   tiempo hasta quedar a SETTLE_TOL del objetivo. */
+function runFingerHit(shipKey, vp, camX, dt, dir) {
+  const y = Math.round(vp.h * 0.55);
+  const startX = dir > 0 ? 40 : vp.w - 40;
+  const restX = dir > 0 ? 20 : vp.w - 20;
+  const jumpX = dir > 0 ? vp.w - 20 : 20;
+  const st = makeScenario(shipKey, vp, camX, startX, y);
+  press(st, restX, y);
+  hold(st, restX, y, 0.3, dt);
+  put(st, jumpX, y);
+  const tx = st.touch.targetX;
+  const ty = st.touch.targetY;
+  let hitAt = -1;
+  let finalDist = Infinity;
+  const n = Math.round(HIT_S / dt);
+  for (let i = 0; i < n; i++) {
+    put(st, jumpX, y);
+    frame(st, dt);
+    finalDist = Math.hypot(st.player.x - tx, st.player.y - ty);
+    if (finalDist <= SETTLE_TOL) { hitAt = (i + 1) * dt; break; }
+  }
+  release(st);
+  return { ok: hitAt > 0, hitAt, finalDist, tx, ty };
+}
+
 function runCombo(shipKey, vp, camX, dt) {
   const rR = runReach(shipKey, vp, camX, dt, 1);
   const rL = runReach(shipKey, vp, camX, dt, -1);
@@ -316,10 +347,14 @@ for (const vp of VIEWPORTS) {
     const step60 = v / 60;
     const step30 = v / 30;
     const combo = {};
+    const hit = {};
     for (const cam of CAM_KEYS) {
       for (const d of DTS) {
         const camX = cam === '0' ? 0 : (worldW(vp) - vp.w);
         combo[cam + '/' + d.key] = runCombo(shipKey, vp, camX, d.dt);
+        const right = runFingerHit(shipKey, vp, camX, d.dt, 1);
+        const left = runFingerHit(shipKey, vp, camX, d.dt, -1);
+        hit[cam + '/' + d.key] = { right, left, ok: right.ok && left.ok };
       }
     }
 
@@ -349,6 +384,10 @@ for (const vp of VIEWPORTS) {
         ' (x=' + o.ampX.toFixed(2) + ' y=' + o.ampY.toFixed(2) + ')' +
         ' signos=' + o.flips;
     }));
+    const fmtHit = (r) => (r.hitAt > 0 ? r.hitAt.toFixed(2) : '>' + HIT_S.toFixed(2));
+    console.log('  (h) ' + cells(hit, (r) => (r.ok ? 'OK' : 'FALLA') +
+      ' der=' + fmtHit(r.right) + 's izq=' + fmtHit(r.left) + 's' +
+      ' tope=' + HIT_S.toFixed(2) + 's'));
 
     const sig = (r) => [
       r.rR.dist, r.rR.passes, r.rL.dist, r.rL.passes,
@@ -375,6 +414,9 @@ for (const vp of VIEWPORTS) {
       check('E/' + tag, r.rf.ok, 'drift=' + r.rf.driftX.toFixed(2) + '/' + r.rf.driftY.toFixed(2));
       check('G/' + tag, r.rs.osc.amp <= 1 && r.rs.osc.flips <= 2,
         'amp=' + r.rs.osc.amp.toFixed(2) + 'px signos=' + r.rs.osc.flips);
+      const h = hit[c.key];
+      check('H/' + tag, h.ok,
+        'der=' + fmtHit(h.right) + 's izq=' + fmtHit(h.left) + 's tope=' + HIT_S.toFixed(2) + 's');
     }
   }
 }

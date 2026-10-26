@@ -209,7 +209,9 @@
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
       const focusSpeed = state.focus ? .45 : 1;
       const touchMul = (state.touch && state.touch.active) ? (NK.TOUCH_SPEED_MULT || 1) : 1;
-      if (state.touch && state.touch.active) {
+      // dt puede valer 0 (clamp inferior del bucle): sin esta guardia el paso
+      // queda en 0 y step / dt produce NaN en la velocidad de la nave.
+      if (state.touch && state.touch.active && dt > 0) {
         // Tactil: el paso se acota por la distancia que falta, de modo que la
         // nave nunca pasa del objetivo y un dedo quieto no oscila. Sin
         // suavizado y con zona muerta tactil de 0.5 px.
