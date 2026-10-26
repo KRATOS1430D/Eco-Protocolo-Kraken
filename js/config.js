@@ -550,6 +550,10 @@
       key: 'descarga', label: 'CONTINUA',
       desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
     },
+    calibration: {
+      key: 'calibration', label: 'CALIBRACION',
+      desc: 'Incursion diaria con semilla fija y sin amenaza: mide tu patron y actualiza el registro diario.',
+    },
   };
   NK.ENDINGS = {
     repair: { key: 'repair', name: 'LA CAMARA VUELVE A RESPIRAR', title: 'Ruta de restauracion', lore: 'ECO usa las rutas de mantenimiento para separar tu senal de la defensa. KRAKEN no se apaga: por primera vez, deja de perseguirte y dirige sus recursos a sanar la Quinta Camara.' },

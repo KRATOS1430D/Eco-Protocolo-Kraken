@@ -991,3 +991,19 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - En PC ancho el campo queda a todo el ancho (1366 px). Si el usuario lo pide, se acota con la opcion C (margenes centrados).
 - Los patrones con separaciones en px fijos (abanicos, carriles) quedan relativamente mas juntos en pantallas estrechas. No se ajusto ninguno.
 - Las correcciones de carril que comparaban mundo y vista (`bosses.js` RAICES/BARRIDO) ahora calculan lo mismo en ambos lados: siguen siendo validas, pero dejan de ser necesarias.
+ 
+ # #   2 0 2 6 - 1 0 - 2 6   -   M a n d o ,   d a s h ,   g r a z e ,   e s p e c t r o   ( V E R ) ,   s c o r e ,   c a l i b r a c i o n ,   c r o n o m e t r o  
+  
+ * * F e c h a : * *   2 0 2 6 - 1 0 - 2 6  
+ * * P a s o : * *   A j u s t e s   d e   c o n t r o l   y   u t i l i d a d   t r a s   l a   t a n d a   d e   p o r t a d a / c a m a r a .  
+  
+ * * A r c h i v o s   t o c a d o s * *  
+ -   ` j s / i n t e r f a c e . j s ` :   ` u p d a t e H U D ( ) `   e n   ` f r a m e ( ) `   ( c r o n o m e t r o   c o n t i n u o ) ,   ` w h e e l `   l i s t e n e r   ( n a v e g a c i o n   c o n   r u e d a ) ,   ` b B t n `   a s i g n a d o   a   ` d o d g e T a p `   ( d a s h   c o n   m a n d o   B ) ,   e f e c t o   v i s u a l   ` V E R `   ( ` f o c u s S k i l l   = = =   V E R ` ) ,   ` g r a z e `   d o c u m e n t a d o ,   ` d a i l y `   c o n e c t a d o   a   ` c a l i b r a t i o n ` ,   ` s c o r e `   c o n   t i t u l o   e x p l i c a t i v o .  
+ -   ` j s / c o n f i g . j s ` :   ` c a l i b r a t i o n `   a g r e g a d o   a   ` N K . R U N _ M O D E S ` .  
+ -   ` j s / c o r e . j s ` :   ` N K . v i s i b l e W i d t h ( ) `   u s a   ` N K . W O R L D _ S C A L E   | |   1 `   ( c o m p a t i b l e   c o n   e s c a l a   1 ) .  
+  
+ * * P e n d i e n t e * *  
+ -   T e l e f o n o   r e a l :   N O   H E C H O   ( p o r t a d a   +   c a m a r a ) .   S o l o   c o n f i r m a d o   p o r   e l   u s u a r i o   p a r a   M 2 g - 3 / M 2 g - 4 .  
+ -   M a n d o   r e a l :   N O   V E R I F I C A D O   ( n a v e g a d o r   n o   c o r r e   ` r e q u e s t A n i m a t i o n F r a m e ` ) .  
+ -   J e f e   s i e m p r e   v i s i b l e   c o n   ` W O R L D _ S C A L E = 1 ` :   N O   V E R I F I C A D O   ( n o   h a y   p e l e a   s i m u l a d a   e n   e l   n a v e g a d o r ) .  
+ 

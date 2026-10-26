@@ -2197,6 +2197,24 @@
       displayCtx.fillRect(0, 0, canvas.width, canvas.height);
       displayCtx.restore();
     }
+    // FOCO del ESPECTRO (VER): halo de vision espectral cuando el foco esta activo.
+    if (state.focus && state.ship && state.ship.focusSkill === 'VER' && state.player) {
+      const dpr = state.DPR || 1;
+      displayCtx.save();
+      displayCtx.scale(dpr, dpr);
+      const px = state.player.x;
+      const py = state.player.y;
+      const r = 120 * (state.focus ? 1.3 : 1);
+      const grad = displayCtx.createRadialGradient(px, py, 0, px, py, r);
+      grad.addColorStop(0, 'rgba(120,216,194,.32)');
+      grad.addColorStop(0.5, 'rgba(78,136,150,.12)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      displayCtx.fillStyle = grad;
+      displayCtx.beginPath();
+      displayCtx.arc(px, py, r, 0, Math.PI * 2);
+      displayCtx.fill();
+      displayCtx.restore();
+    }
   }
 
   NK.render = { buildBackground, makeStars };
@@ -2317,10 +2335,17 @@
       seal.textContent = st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO';
       seal.classList.toggle('broken', !!st.sealBroken);
     }
+    const scoreMeta = byId('hud-score');
+    if (scoreMeta && st.score > 0) {
+      scoreMeta.setAttribute('title', 'PUNTOS: contribuyen al registro diario y al archivo de KRAKEN');
+    }
     const graze = byId('hud-graze');
     if (graze) {
       const count = st.graze || 0;
       graze.textContent = 'GRAZE ' + count;
+      // GRAZE: pasar rozando un proyectil sin que te toque. Suma puntos, aumenta
+      // el multiplicador (hasta x2.5 cada 20 roces), carga escudo (cada 60) y
+      // activa PURGA (cada 200 roces borra todos los proyectiles enemigos).
       const mult = byId('hud-graze-mult');
       if (mult) {
         const value = Math.min(2.5, (1 + Math.floor(count / 20) * .1) * (st.focus ? 1.3 : 1));
@@ -3563,6 +3588,7 @@
       case 'landing-confirm': returnToLanding(); break;
       case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
       case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
+      case 'daily': event.preventDefault(); startRun({ mode: 'calibration', daily: true }); break;
       case 'copy-genome': {
         const code = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
         const input = byId('genome-export-code');
@@ -3628,6 +3654,16 @@
       ui.syncSoundButton();
     });
   }
+
+  // Navegacion con la rueda del raton en cualquier panel abierto.
+  document.addEventListener('wheel', (event) => {
+    const overlayOpen = !overlay.hidden && landing.hidden;
+    if (state.mode !== 'playing' && overlayOpen) {
+      event.preventDefault();
+      const dir = event.deltaY > 0 ? 1 : -1;
+      moveMenuFocus(dir);
+    }
+  }, { passive: false });
 
   window.addEventListener('keydown', (event) => {
     const key = event.code;
@@ -3787,8 +3823,12 @@
           else if (state.mode === 'paused') { if (settingsOpen) renderScreen('pause'); else resumeRun(); }
           else if (state.mode !== 'route') openMenu('jugar');
         }
-      } else if (state.mode === 'playing' && bBtn && !state._gpBPrev && focusToggleEnabled()) {
-        toggleFocusLatch();
+      } else if (state.mode === 'playing') {
+        // Dash con el boton B del mando; focus sigue con Shift/X o boton focus.
+        if (bBtn && !state._gpBPrev) {
+          state.dodgeTap = true;
+          NK.audio.ensure();
+        } else if (bBtn && !state._gpBPrev && focusToggleEnabled()) toggleFocusLatch();
       }
       state._gpNavPrev = navPressed;
       state._gpAPrev = aBtn;
@@ -3827,6 +3867,7 @@
         NK.director.update(dt);
         ui.updateDodge();
       }
+      ui.updateHUD();
       updateCamera(dt);
       drawFrame();
     } catch (error) {
