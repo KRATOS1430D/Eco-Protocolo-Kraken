@@ -558,3 +558,34 @@ html[data-ui-mode="pc"] .pc-keys:not([hidden]){display:flex}
 }
 
 
+
+/* M2g-3 - buffs compactos y toasts tactiles.
+   En touch se muestran dos chips y "+N" con los ocultos en title/aria-label.
+   Los toasts pasan arriba, justo bajo el HUD, y bajan al aparecer el jefe. */
+html[data-ui-mode="touch"] .buff-chip{
+  display:inline-block;
+  max-width:min(180px,calc((100vw - 66px) / 2));
+  overflow:hidden;
+  text-overflow:ellipsis;
+  vertical-align:middle;
+}
+html[data-ui-mode="touch"] .buff-chip.buff-more{
+  max-width:none;
+  border-style:dashed;
+  color:var(--muted);
+}
+html[data-ui-mode="touch"] .toast-stack{
+  top:calc(var(--safe-t) + 100px);
+  left:50%;
+  right:auto;
+  bottom:auto;
+  transform:translateX(-50%);
+  width:min(420px,calc(100vw - var(--safe-l) - var(--safe-r) - 24px));
+  gap:6px;
+}
+html[data-ui-mode="touch"][data-boss="1"] .toast-stack{top:calc(var(--safe-t) + 156px)}
+html[data-ui-mode="touch"] .toast{
+  padding:7px 10px;
+  font-size:11px;
+  line-height:1.35;
+}

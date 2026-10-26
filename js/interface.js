@@ -2361,7 +2361,7 @@
       byId('hud-shield').textContent = 'ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
       byId('hud-scrap').textContent = 'CHATARRA ' + format(NK.save.data.scrap);
       this.updateDodge();
-      byId('buffs').innerHTML = Object.entries(st.buffs || {}).filter((entry) => entry[1] > 0).map((entry) => {
+      const activeBuffs = Object.entries(st.buffs || {}).filter((entry) => entry[1] > 0).map((entry) => {
         const def = NK.POWERUPS[entry[0]] || {};
         const rank = st.buffRanks && st.buffRanks[entry[0]] || 0;
         const name = entry[0] === 'triple' && rank >= 2 ? 'QUINTUPLE' :
@@ -2381,8 +2381,23 @@
           entry[0] === 'sentry' && rank >= 2 ? 'VIGIA EN FASE' :
           entry[0] === 'brood' && rank >= 2 ? 'ECLOSION RAPIDA' :
           entry[0] === 'synapse' && rank >= 2 ? 'RECICLAJE SINAPTICO II' : (def.name || entry[0]);
-        return '<span class="buff-chip">' + escapeHtml(name) + ' - ' + Math.ceil(entry[1]) + 's</span>';
-      }).join('');
+        const seconds = Math.ceil(entry[1]);
+        const label = name + ' - ' + seconds + 's';
+        return {
+          key: entry[0],
+          label,
+          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + escapeHtml(name) + ' - ' + seconds + 's</span>',
+        };
+      });
+      const buffLayout = currentUiMode() === 'touch'
+        ? NK.layout.compactBuffs(activeBuffs, 2)
+        : { visible: activeBuffs, hidden: [] };
+      let buffsHtml = buffLayout.visible.map((entry) => entry.html).join('');
+      if (buffLayout.hidden.length) {
+        const hiddenLabel = buffLayout.hidden.map((entry) => entry.label).join(', ');
+        buffsHtml += '<span class="buff-chip buff-more" title="' + escapeHtml(hiddenLabel) + '" aria-label="' + escapeHtml('Buffs ocultos: ' + hiddenLabel) + '">+' + buffLayout.hidden.length + '</span>';
+      }
+      byId('buffs').innerHTML = buffsHtml;
     },
     updateDodge() {
       const dodge = byId('dodge-button');
@@ -2439,8 +2454,8 @@
       const banner = byId('farewell');
       if (banner) banner.hidden = true;
     },
-    showBossBar(boss) { byId('boss-hud').hidden = false; this.updateBossBar(boss); },
-    showMiniBossBar(mini) { byId('boss-hud').hidden = false; this.updateMiniBossBar(mini); },
+    showBossBar(boss) { byId('boss-hud').hidden = false; document.documentElement.dataset.boss = '1'; this.updateBossBar(boss); },
+    showMiniBossBar(mini) { byId('boss-hud').hidden = false; document.documentElement.dataset.boss = '1'; this.updateMiniBossBar(mini); },
     updateMiniBossBar(mini) {
       if (!mini) return;
       byId('boss-name').textContent = 'GUARDIAN - ' + mini.def.name;
@@ -2448,7 +2463,7 @@
       byId('boss-fill').style.width = Math.max(0, mini.hp / mini.maxHp * 100) + '%';
       byId('boss-fill').style.background = mini.def.color;
     },
-    hideBossBar() { byId('boss-hud').hidden = true; },
+    hideBossBar() { byId('boss-hud').hidden = true; document.documentElement.dataset.boss = '0'; },
     updateBossBar(boss) {
       if (!boss) return;
       byId('boss-fill').style.background = '';
