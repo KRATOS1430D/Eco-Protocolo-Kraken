@@ -660,7 +660,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - `js/core.js:2117` fija `state.W = viewW * 1.5` y `js/interface.js:1524-1538` hace que la camara siga al jugador; `interface.js:2064` dibuja con `-camX`.
 - Reproduccion real en iframe 412x915 con frames y camara reales: nave en pantalla 206 (centro, camX 103). Gesto con dedo en 309 (75 %) y salto a 391: objetivo mundo 391, camX 184.5, nave en pantalla 206.5 (+0.5 px); tras soltar vuelve a 206 (0 px). Dedo en el centro -> borde: 164 px. La zona derecha no mueve porque la camara absorbe el arrastre.
 - `elementFromPoint(320,600)`, `(360,650)` y `(400,700)` devuelven `game`: no hay overlay bloqueando ahi. Canvas 412x915 en 0,0.
-- `tools/qa-touch-reach.js` medía solo mundo (`player.x - targetX`), por eso daba 540/540.
+- `tools/qa-touch-reach.js` medï¿½a solo mundo (`player.x - targetX`), por eso daba 540/540.
 
 **Verificacion**
 - `node --check js/interface.js`: sin salida. `node --check tools/qa-touch-screen.js`: sin salida.
@@ -712,3 +712,38 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Con la zona muerta el jefe puede salir de cuadro cuando el piloto ocupa un borde; en PC el cambio es notable (35,4 % fuera con el jugador centrado en 912x670).
 - No probado en telefono real; solo lo confirma el usuario.
 - `drawBossPointer` no da distancia ni aim; si el jefe dispara desde fuera, el aviso es solo direccional.
+
+## 2026-10-26 - M2g-diag: recorte del HUD movil, plan Fase 2/3 y estudio de mando
+
+**Fecha:** 2026-10-26
+**Paso:** Diagnostico previo a la Fase 2 (HUD adaptativo), plan conjunto Fase 2+3 y estudio de Fase 4. Sin cambios de juego.
+
+**Archivos tocados**
+- `docs/PLAN_HUD_ADAPTATIVO.md` (nuevo): diagnostico, plan de commits, evaluacion de camara por modo, plan de vuelta a portada y estudio de mando.
+- `docs/SESIONES.md`: este registro.
+
+**Diagnostico (evidencia)**
+- Viewport `width=device-width, initial-scale=1, viewport-fit=cover` (`index.html:5`). No hay ningun `env(safe-area-inset-*)` en `css/` ni en `js/`.
+- `NK.canvas.resize` dimensiona el canvas con `window.innerWidth/innerHeight` (`js/core.js:2115-2123`); a 412x915 el canvas es 412x915 en (0,0) y el HUD flota encima.
+- 412x915: HUD 386x161.4 en (8,8); score 85.1, campaÃ±a 85.1, estado 68.4. `boss-hud` en y=132..179.6 solapa 37.6 px con el HUD (termina en 169.4).
+- 412x915: FOCO 74x62 en (14,837); EVADIR 74x62 en (324,837); AUDIO/PAUSA 100x38 en (200,859). Cuatro buffs miden 189.5x56 en (12,847) y solapan FOCO.
+- 912x670: HUD 762x97.4 en 3 columnas (layout de PC). Sin touch (`pointer:coarse=false`, `hover:none=false`, `maxTouchPoints=0`), FOCO y EVADIR siguen visibles (82x68) porque `showHUD()` los muestra siempre (`js/interface.js:2224-2230`).
+- 915x412: `landing-copy` empieza en y=-32.4 y mide 476.7; la portada queda recortada.
+- No hay deteccion de modo: `touchUI()` (`js/interface.js:147`) solo alimenta el onboarding y el hint usa `'ontouchstart' in window` (`2230`). El HUD cambia por `max-width:700px` y `max-width:860px`.
+
+**Verificacion**
+- `git log --oneline -12`: HEAD `379ed56`; camara `42202f6`, hint `3ec1b80`.
+- Medicion con `index.html?debug=1` en iframes reales 412x915, 912x670 y 915x412; cajas y `getComputedStyle` leidas con `browser.evaluate`.
+- PC real 912x670 tras DESCENDER: `state.mode='playing'`, `#dodge-button` y `#focus-button` con `hidden=false` y `display:grid`; confirma el fallo de controles tactiles en PC.
+- `node --check` de los 7 modulos: 7/7 sin errores (no se toco ningun JS).
+- `git status --short`: limpio antes del registro.
+
+**Pendiente**
+- Aprobacion del plan de `docs/PLAN_HUD_ADAPTATIVO.md` antes de implementar Fase 2.
+- Safe-area real, notch y barra de Chrome: NO VERIFICADO en telefono.
+- Camara antigua en PC: solo evaluada; no implementada.
+
+**Riesgos**
+- Las mediciones vienen de iframes de escritorio; no reproducen touch, notch ni la barra dinamica de Android.
+- El plan de HUD oculta MEMORIA ECO y la etiqueta de FOCO en touch para caber en 90 px; requiere OK.
+- Ajustar la safe-area del campo de juego toca el limite del piloto (`core.js:2128-2130`) y se deja fuera de esta fase.
