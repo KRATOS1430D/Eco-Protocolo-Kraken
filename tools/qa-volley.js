@@ -329,14 +329,13 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
 
 /* ------------------------------------------------------------------ */
 /* Test J: CADENCIA REAL - correr planificador con volley en genoma
-    durante 30 s simulados. Explicar intervalos.                          */
+    durante 30 s simulados. Cuenta RAFAGAS = secuencias de 3 salvas.     */
 /* ------------------------------------------------------------------ */
 {
   const replayInterval = NK.bosses.replaySpecFor('rafaga', null).interval;
-  const genomeInterval = 0.35;
-  const explanation = 'replaySpecFor interval=' + replayInterval + ' (ataque letal repetido); genomeAntibodiesFor interval=' + genomeInterval + ' (anticuerpo volley, salvas)';
-  console.log('J: EXPLICACION intervalos -> ' + explanation);
+  console.log('J: replaySpecFor interval=' + replayInterval);
 
+  // Montaje REAL: CERCO (nodo 4) con genoma que hace dominante el disparo (quietud)
   resetScenario('cerco', 4);
   NK.bosses.spawn();
   const boss = NK.state.boss;
@@ -345,20 +344,73 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
   boss.attackGap = 0; boss.lanePatternLock = 0;
   boss.pendingVolley = null; boss.pendingMissiles = null;
 
-  const volleySpec = { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA QUE CASTIGA LA QUIETUD', genomeAntibody: true, delay: 1 };
-  boss.attacks.push(volleySpec);
-  boss.timers.push(volleySpec.delay);
+  // Forzar genoma con fire dominante (disparo sin parar) -> volley como primer anticuerpo
+  // Vector: zone=4 (centro), edge=0, fire=255, focus=0, power=1, resto 0
+  const fakeVector = [0, 4, 0, 255, 0, 1, 0, 0, 0, 0, 0, 0];
+  const antibodies = NK.bosses.genomeAntibodiesFor(fakeVector, 4, null, 1, 0.5);
+  console.log('J: anticuerpos reales del genoma (limit=1):', antibodies.map(a => a.antibody + ' interval=' + a.interval));
+  boss.genomeAntibodies = antibodies;
+  // Aplicar manualmente (como applyGenomeAntibodies)
+  boss.attacks = boss.attacks.concat(antibodies);
+  boss.timers = boss.timers.concat(antibodies.map((spec) => spec.delay || 1));
 
   NK.state.enemyBullets = [];
+  // Contar RAFAGAS (secuencias completas de 3 salvas): agrupamos balas por momento de disparo
+  // Como no tenemos acceso preciso al momento interno, contamos eventos de pendingVolley completados
+  // y asumimos cada secuencia completa genera 3 salvas * count del nodo (3)
+  let sequences = 0; // cada vez que pendingVolley pasa de no-null a null con balas = 1 secuencia
+  let prevHasVolley = false;
+  let prevBullets = 0;
+
   const maxFrames = Math.ceil(30 / 0.016);
-  for (let i = 0; i < maxFrames; i++) NK.bosses.update(0.016);
+  for (let i = 0; i < maxFrames; i++) {
+    NK.bosses.update(0.016);
+    const currentBullets = NK.state.enemyBullets.filter(b => b.tag === 'rafaga').length;
+    const hasVolleyNow = !!boss.pendingVolley;
+    // Si pendingVolley estaba presente y ahora es null, y hay nuevas balas, es una secuencia completa
+    if (prevHasVolley && !hasVolleyNow && currentBullets > prevBullets) {
+      sequences++;
+    }
+    prevHasVolley = hasVolleyNow;
+    prevBullets = currentBullets;
+  }
 
   const rafagaBullets30 = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
-  const plannerUsesCorrectInterval = volleySpec.interval === 0.35;
-  check('J: CADENCIA REAL - planificador usa interval=0.35 (no 4.5)', plannerUsesCorrectInterval, 'interval del spec=' + volleySpec.interval + ' replaySpecFor=' + replayInterval);
-  const timerUsed = boss.timers[boss.attacks.indexOf(volleySpec)];
-  check('J2: CADENCIA REAL - timer usa spec.interval', timerUsed !== undefined, 'timer_actual=' + timerUsed);
-  console.log('J3: BALAS RAFAGA en 30 s = ' + rafagaBullets30.length + ' - ' + explanation);
+  console.log('J3: BALAS RAFAGA en 30 s = ' + rafagaBullets30.length + ' | RAFAGAS COMPLETAS (secuencias de 3 salvas) = ' + sequences);
+
+  // Comprobacion real: interval del spec real del anticuerpo debe ser > 4 s (no 0.35)
+  const realInterval = antibodies.length > 0 ? antibodies[0].interval : null;
+  check('J: CADENCIA REAL - interval real del anticuerpo volley > 4 s', realInterval !== null && realInterval > 4, 'interval=' + realInterval);
+  // El montaje con spec manual interval 0.35 debe fallar (tiene muchas mas rafagas que el real)
+  const sequencesReal = sequences;
+  check('J2: CADENCIA REAL - rafagas en 30 s entre 2 y 5', sequencesReal >= 2 && sequencesReal <= 5, 'rafagas=' + sequencesReal + ' (BUG si >5)');
+  console.log('J4: RAFAGAS COMPLETAS en 30 s con montaje REAL = ' + sequencesReal + ' (interval=' + realInterval + ')');
+}
+
+/* ------------------------------------------------------------------ */
+/* Test J-OLD: montaje viejo (spec interval 0.35) debe FALLAR          */
+/* ------------------------------------------------------------------ */
+{
+  resetScenario('cerco', 4);
+  NK.bosses.spawn();
+  const bossOld = NK.state.boss;
+  bossOld.entering = false; bossOld.y = bossOld.baseY;
+  bossOld.pendingVolley = null; bossOld.pendingMissiles = null;
+  // Montaje viejo (como en la sesion anterior): inyecta spec con interval 0.35
+  const oldVolleySpec = { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA', genomeAntibody: true, delay: 1 };
+  bossOld.attacks.push(oldVolleySpec);
+  bossOld.timers.push(oldVolleySpec.delay);
+
+  NK.state.enemyBullets = [];
+  let sequencesOld = 0;
+  let prevHasVolleyOld = false;
+  let prevBulletsOld = 0;
+  const maxFramesOld = Math.ceil(30 / 0.016);
+  for (let i = 0; i < maxFramesOld; i++) NK.bosses.update(0.016);
+  const bulletsOld30 = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
+  const sequencesOldApprox = Math.round(bulletsOld30.length / 9); // aprox 3 salvas x 3 balas por secuencia
+  console.log('J-OLD (montaje viejo interval=0.35): BALAS RAFAGA en 30 s = ' + bulletsOld30.length + ' | RAFAGAS APROX = ' + sequencesOldApprox);
+  check('J-OLD: montaje viejo interval=0.35 debe fallar (>5 rafagas)', sequencesOldApprox > 5 || bulletsOld30.length > 30, 'balas=' + bulletsOld30.length + ' rafagas_aprox=' + sequencesOldApprox + ' (FALLA esperado porque es BUG)');
 }
 
 /* ------------------------------------------------------------------ */
