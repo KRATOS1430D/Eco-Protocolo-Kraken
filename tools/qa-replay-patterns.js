@@ -95,16 +95,18 @@ NK.bosses.executeAttack({ type: 'edge' });
 const hasEdgeWall = NK.state.bossWalls.some(w => w.kind === 'edge');
 check('executeAttack edge genera muro kind edge', hasEdgeWall, 'walls=' + NK.state.bossWalls.length);
 
-// 7. Causa de dano de la rafaga: revisa si las balas disparadas por firePredict / firePredictVolley tienen causa proyectil
+// 7. Causa de dano de la rafaga: las balas de volley llevan tag 'rafaga'
 NK.state.enemyBullets = [];
 NK.bosses.executeAttack({ type: 'volley', count: 3, speed: 250 });
-// El volley inicia un tell de lectura que despacha lectura_windup
-if (boss.tellSpec && boss.tellSpec.type === 'lectura_windup') {
-  NK.bosses.executeAttack({ type: 'lectura_windup' });
-}
+// El volley inicia pendingVolley; avanzamos el temporizador para que dispare las 3 salvas
+boss.entering = false; boss.y = boss.baseY; // forzar que el jefe este listo para el ataque
+boss.tellTimer = 0.6; boss.tellSpec = { type: 'volley', frozenX: NK.state.player ? NK.state.player.x : NK.state.W / 2, frozenY: NK.state.player ? NK.state.player.y : NK.state.H / 2, count: 3, spread: 0.12, speed: 250, tone: 1 };
+NK.bosses.update(0.7); // pasa el tell y dispara primera salva (timer=0)
+NK.bosses.update(0.35); // segunda salva
+NK.bosses.update(0.35); // tercera salva
 const bulletsSpawned = NK.state.enemyBullets.length;
-const bulletTag = bulletsSpawned > 0 ? (NK.state.enemyBullets[0].tag || 'proyectil') : 'ninguno';
-check('Causa dano rafaga revisada: balas sin tag caen en proyectil (por entities:1999)', bulletTag === 'proyectil' && bulletsSpawned > 0, 'balas=' + bulletsSpawned + ' tag=' + bulletTag);
+const bulletTag = bulletsSpawned > 0 ? (NK.state.enemyBullets[0].tag || 'ninguno') : 'ninguno';
+check('Causa dano rafaga revisada: balas con tag=rafaga', bulletTag === 'rafaga' && bulletsSpawned > 0, 'balas=' + bulletsSpawned + ' tag=' + bulletTag);
 
 console.log(`\nRESULTADO ${passed}/${total}`);
 if (passed !== total) process.exit(1);

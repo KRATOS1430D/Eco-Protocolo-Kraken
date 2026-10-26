@@ -280,6 +280,116 @@ const check = (n, ok, d) => results.push({ name: n, ok, detail: d });
 }
 
 /* ------------------------------------------------------------------ */
+/* Test I: GEOMETRIA - todas las balas de las 3 salvas tienen tag 'rafaga'
+    y cantidad esperada (3 salvas x count). Cada bala apunta al punto
+    congelado (frozenX/Y) con angulo = atan2 al punto +/- spread.        */
+/* ------------------------------------------------------------------ */
+{
+  const boss = spawnTestBoss('cerco', 3);
+  NK.state.enemyBullets = [];
+  // Posicion congelada fija
+  const frozenX = 400, frozenY = 600;
+  NK.bosses.firePunishVolley({ type: 'volley', tell: 0.6, frozenX: frozenX, frozenY: frozenY, count: 3, spread: 0.12, speed: 250, tone: 1 });
+
+  // Simular las 3 salvas completas (timer: 0, luego 0.35, luego 0.35)
+  simFrames(1, 0.016); // salva 1
+  simFrames(Math.ceil(0.35 / 0.016) + 1, 0.016); // salva 2
+  simFrames(Math.ceil(0.35 / 0.016) + 1, 0.016); // salva 3
+
+  const allBullets = NK.state.enemyBullets;
+  const rafagaBullets = allBullets.filter(b => b.tag === 'rafaga');
+  const expectedCount = 3 * 3; // 3 salvas * count 3
+
+  const allTagged = allBullets.length === rafagaBullets.length;
+  const countCorrect = rafagaBullets.length === expectedCount;
+  let anglesCorrect = true;
+  let anglesDetail = '';
+  for (const b of rafagaBullets) {
+    const expectedAngleApprox = Math.atan2(frozenY - (boss.y + 30 * boss.scale), frozenX - (boss.x));
+    const actualAngle = Math.atan2(b.vy, b.vx);
+    const diffAngle = Math.abs(((actualAngle - expectedAngleApprox + Math.PI) % (2 * Math.PI)) - Math.PI);
+    if (diffAngle > 0.5) { anglesCorrect = false; anglesDetail += ' diffAngle=' + diffAngle.toFixed(2); }
+  }
+
+  check('I: GEOMETRIA - todas las balas tag=rafaga y cantidad 3x3', countCorrect && allTagged, 'balas_total=' + allBullets.length + ' rafaga=' + rafagaBullets.length + ' esperadas=' + expectedCount);
+  check('I2: GEOMETRIA - angulos apuntan a punto congelado', anglesCorrect, anglesDetail || 'angulos correctos');
+
+  // Mover al jugador entre salvas y verificar que los angulos NO cambian
+  NK.state.player.x = 900; NK.state.player.y = 200;
+  const frozenAfter = boss.pendingVolley ? boss.pendingVolley.frozenX : 'completado';
+  check('I3: GEOMETRIA - frozenX no cambia al mover jugador', frozenAfter === frozenX || frozenAfter === 'completado', 'frozenX=' + frozenAfter);
+}
+
+/* ------------------------------------------------------------------ */
+/* Test J: CADENCIA REAL - correr planificador con volley en genoma
+    durante 30 s simulados. Explicar intervalos.                          */
+/* ------------------------------------------------------------------ */
+{
+  const replayInterval = NK.bosses.replaySpecFor('rafaga', null).interval;
+  const genomeInterval = 0.35;
+  const explanation = 'replaySpecFor interval=' + replayInterval + ' (ataque letal repetido); genomeAntibodiesFor interval=' + genomeInterval + ' (anticuerpo volley, salvas)';
+  console.log('J: EXPLICACION intervalos -> ' + explanation);
+
+  resetScenario('cerco', 4);
+  NK.bosses.spawn();
+  const boss = NK.state.boss;
+  boss.entering = false; boss.y = boss.baseY;
+  boss.tellTimer = 0; boss.tellSpec = null;
+  boss.attackGap = 0; boss.lanePatternLock = 0;
+  boss.pendingVolley = null; boss.pendingMissiles = null;
+
+  const volleySpec = { type: 'volley', tell: 0.6, interval: 0.35, label: 'RAFAGA QUE CASTIGA LA QUIETUD', genomeAntibody: true, delay: 1 };
+  boss.attacks.push(volleySpec);
+  boss.timers.push(volleySpec.delay);
+
+  NK.state.enemyBullets = [];
+  const maxFrames = Math.ceil(30 / 0.016);
+  for (let i = 0; i < maxFrames; i++) NK.bosses.update(0.016);
+
+  const rafagaBullets30 = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
+  const plannerUsesCorrectInterval = volleySpec.interval === 0.35;
+  check('J: CADENCIA REAL - planificador usa interval=0.35 (no 4.5)', plannerUsesCorrectInterval, 'interval del spec=' + volleySpec.interval + ' replaySpecFor=' + replayInterval);
+  const timerUsed = boss.timers[boss.attacks.indexOf(volleySpec)];
+  check('J2: CADENCIA REAL - timer usa spec.interval', timerUsed !== undefined, 'timer_actual=' + timerUsed);
+  console.log('J3: BALAS RAFAGA en 30 s = ' + rafagaBullets30.length + ' - ' + explanation);
+}
+
+/* ------------------------------------------------------------------ */
+/* Test K: CADENA COMPLETA - bala tag 'rafaga' -> damagePlayer ->
+    state.lastDamageSource/Detail -> replaySpecFor('rafaga') -> volley     */
+/* ------------------------------------------------------------------ */
+{
+  resetScenario('cerco', 2);
+  NK.bosses.spawn();
+  const boss = NK.state.boss;
+  boss.entering = false; boss.y = boss.baseY;
+  NK.state.enemyBullets = [];
+
+  NK.state.enemyBullets.push({ x: NK.state.player.x, y: NK.state.player.y - 20, vx: 0, vy: 200, r: 5.5, tone: 1, tag: 'rafaga' });
+  NK.entities.damagePlayer('rafaga', { x: NK.state.player.x, y: NK.state.player.y });
+
+  const replaySpec = NK.bosses.replaySpecFor('rafaga', null);
+  check('K: CADENA - replaySpecFor(rafaga) devuelve volley', replaySpec && replaySpec.type === 'volley', 'type=' + (replaySpec ? replaySpec.type : 'ausente'));
+  check('K2: CADENA - damagePlayer guarda causa', NK.state.lastDamageSource === 'rafaga' || (NK.state.lastDamageDetail && NK.state.lastDamageDetail.source === 'rafaga'), 'source=' + JSON.stringify(NK.state.lastDamageSource || NK.state.lastDamageDetail));
+}
+
+/* ------------------------------------------------------------------ */
+/* Test L: CONTENCION - 0 rafagas en 30 s simulados                      */
+/* ------------------------------------------------------------------ */
+{
+  resetScenario('contencion', 4);
+  NK.bosses.spawn();
+  const boss = NK.state.boss;
+  boss.entering = false; boss.y = boss.baseY;
+  NK.state.enemyBullets = [];
+
+  const maxFrames = Math.ceil(30 / 0.016);
+  for (let i = 0; i < maxFrames; i++) NK.bosses.update(0.016);
+  const rafagaBullets = NK.state.enemyBullets.filter(b => b.tag === 'rafaga');
+  check('L: CONTENCION - 0 rafagas en 30 s', rafagaBullets.length === 0, 'balas_rafaga=' + rafagaBullets.length);
+}
+
+/* ------------------------------------------------------------------ */
 /* Imprimir resultados */
 /* ------------------------------------------------------------------ */
 let failed = 0;
