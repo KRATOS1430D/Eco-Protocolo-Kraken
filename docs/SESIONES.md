@@ -810,6 +810,8 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Pendiente**
 - Probar en telefono real el nuevo sitio de los toasts con el jefe en pantalla.
+  RESUELTO: el usuario probo en telefono real el 2026-10-26 y reporto "todo bien
+  de momento". Confirmado por el usuario; no verificado por el agente.
 
 **Riesgos**
 - Los toasts ocupan la franja superior central (hasta 103 px con tres); son transitorios, pero pueden tapar enemigos unos segundos.
@@ -843,6 +845,8 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 
 **Pendiente**
 - Probar en telefono real el selector manual y comprobar que Movil/PC sobreviven a recargar.
+  RESUELTO: el usuario probo en telefono real el 2026-10-26 y reporto "todo bien
+  de momento". Confirmado por el usuario; no verificado por el agente.
 - El solape de portada en 912x670 sigue en el paso propio de portada.
 - M2g-5 (Fase 3) queda fuera de esta tanda.
 
