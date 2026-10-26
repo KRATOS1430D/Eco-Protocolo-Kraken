@@ -1568,6 +1568,75 @@
     c.restore();
   }
 
+  /* Modo diagnostico tactil (?debug=1): dibuja en pantalla donde cae el dedo,
+     el objetivo de la nave y los limites reales del mundo. No altera la
+     simulacion; sirve para hacer capturas desde el telefono. */
+  const touchDebugQuery = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
+  let touchDebugOn = touchDebugQuery;
+  // Permite encenderlo desde consola o desde una prueba sin recargar.
+  NK.debugTouch = { set(on) { touchDebugOn = !!on; }, get() { return touchDebugOn; } };
+
+  function drawTouchDebug(c, w, h) {
+    if (!touchDebugOn) return;
+    const st = state;
+    const p = st.player;
+    const t = st.touch || {};
+    const camX = st.camX || 0;
+    const left = 22 - camX;
+    const right = st.W - 22 - camX;
+    const top = 68;
+    const bottom = st.H - 26;
+    c.save();
+    c.lineWidth = 1;
+    c.setLineDash([5, 4]);
+    c.strokeStyle = 'rgba(214,92,86,.85)';
+    c.strokeRect(left + .5, top + .5, Math.max(0, right - left) - 1, Math.max(0, bottom - top) - 1);
+    c.setLineDash([]);
+    const cross = (x, y, color, label) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      c.strokeStyle = color;
+      c.beginPath();
+      c.moveTo(x - 7, y); c.lineTo(x + 7, y);
+      c.moveTo(x, y - 7); c.lineTo(x, y + 7);
+      c.stroke();
+      c.fillStyle = color;
+      c.font = '10px monospace';
+      c.fillText(label, Math.min(w - 60, Math.max(2, x + 9)), Math.max(70, Math.min(h - 6, y - 9)));
+    };
+    const fingerX = Number(t.x);
+    const fingerY = Number(t.y);
+    const hasFinger = Number.isFinite(fingerX) && Number.isFinite(fingerY);
+    cross(fingerX, fingerY, '#f0b46a', 'DEDO');
+    if (p) cross(p.x - camX, p.y, '#e8e2d2', 'NAVE');
+    if (Number.isFinite(t.targetX) && Number.isFinite(t.targetY)) cross(t.targetX - camX, t.targetY, '#78d8c2', 'OBJ');
+    const hasTarget = Number.isFinite(t.targetX) && Number.isFinite(t.targetY);
+    const rect = canvas.getBoundingClientRect();
+    const lines = [
+      'DEBUG TOQUE  ?debug=1',
+      'VISTA ' + Math.round(st.viewW) + 'x' + Math.round(st.viewH) + '  MUNDO ' + Math.round(st.W) + 'x' + Math.round(st.H),
+      'DPR ' + (st.DPR || 1) + '  CANVAS ' + Math.round(rect.width) + 'x' + Math.round(rect.height) + ' en ' + Math.round(rect.left) + ',' + Math.round(rect.top),
+      'CAMX ' + Math.round(camX),
+      'DEDO ' + (hasFinger ? 'pant ' + Math.round(fingerX) + ',' + Math.round(fingerY) + '  mundo ' + Math.round(fingerX + camX) + ',' + Math.round(fingerY) : 'sin toque') + '  ACTIVO ' + (t.active ? 'SI' : 'NO'),
+      'OBJ ' + (hasTarget ? Math.round(t.targetX) + ',' + Math.round(t.targetY) + '  pant ' + Math.round(t.targetX - camX) : '-') + '  ACTIVO ' + (t.active ? 'SI' : 'NO'),
+      'NAVE ' + (p ? Math.round(p.x) + ',' + Math.round(p.y) + '  pant ' + Math.round(p.x - camX) : '-'),
+      'LIM X 22..' + Math.round(st.W - 22) + '  pant ' + Math.round(left) + '..' + Math.round(right),
+      'LIM Y 68..' + Math.round(st.H - 26)
+    ];
+    c.font = '10px monospace';
+    const lineH = 12;
+    const boxW = Math.min(260, w - 16);
+    const boxH = 10 + lines.length * lineH;
+    const boxX = 8;
+    const boxY = Math.max(8, Math.min(h - boxH - 8, 168));
+    c.fillStyle = 'rgba(4,10,18,.82)';
+    c.fillRect(boxX, boxY, boxW, boxH);
+    c.strokeStyle = 'rgba(120,216,194,.5)';
+    c.strokeRect(boxX + .5, boxY + .5, boxW - 1, boxH - 1);
+    c.fillStyle = '#e8e2d2';
+    for (let i = 0; i < lines.length; i++) c.fillText(lines[i], boxX + 6, boxY + 15 + i * lineH);
+    c.restore();
+  }
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -2068,6 +2137,7 @@
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
     drawBossPointer(c, sceneWidth, sceneHeight);
+    drawTouchDebug(c, sceneWidth, sceneHeight);
     displayCtx.imageSmoothingEnabled = false;
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
     displayCtx.clearRect(0, 0, canvas.width, canvas.height);
