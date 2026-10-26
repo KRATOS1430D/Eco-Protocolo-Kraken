@@ -855,3 +855,53 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Las mediciones no reproducen la barra dinamica de Android ni el notch; safe-area real NO VERIFICADA.
 - El selector cambia el HUD en pausa, no durante la partida; si se cambia en pausa, al reanudar se usa el nuevo layout.
 - El HTML autonomo se regenera aparte y no se commitea.
+
+## 2026-10-26 - M2g-5: volver a la portada (Fase 3)
+
+**Fecha:** 2026-10-26
+**Paso:** Fase 3. Commit de este paso.
+
+**Archivos tocados**
+- `js/interface.js`:
+  - `returnToLanding()`: abandona la incursion y deja la portada limpia (`state.mode = 'menu'`, teclas/tactil/FOCO a cero, HUD y jefe ocultos, toasts/buffs/banner vaciados, animacion de score cancelada, `panel` vacio, audio `focusMusic(false)` + `musicScene('portada')`, `refreshAchievementCover()` y `drawGenomeCover()`). No toca `NK.save`.
+  - `clearRunOverlays()`: limpia toasts, chips y banner de la incursion abandonada.
+  - Pausa: boton "Volver a la portada" (cuarto boton). Ajustes: boton "Volver a la portada" junto a "Volver al Hangar/pausa".
+  - Confirmacion en el mismo panel (`confirmLandingMarkup`): "Se perdera la partida actual..." + "Volver a la portada" / "Seguir jugando". Sin `window.confirm`. Desde Ajustes abiertos en pausa la confirmacion tambien sale dentro de Ajustes; desde Ajustes del Hangar se vuelve directo (no hay partida que perder).
+  - Escape/P cancela la confirmacion y deja la pausa (no reanuda). Enter no arranca partida con la portada visible.
+  - Mando: la navegacion de menu funciona en cualquier overlay (`state.mode !== 'playing'`, overlay visible y portada oculta); A activa el control enfocado (si no hay foco, solo mueve el foco; `startRun` solo desde Hangar), B cancela/atras (confirmacion -> pausa, ajustes -> pausa, pausa -> reanudar), Start sigue siendo pausa/reanudar. `route` no se puede abandonar con B. Mapeo de botones sin cambios.
+- `docs/SESIONES.md`: esta entrada.
+
+**Mediciones (paneles nuevos, iframe)**
+- `412x915` touch: pausa 396x331.9 sin desbordamiento; la fila de 4 botones pasa a 2 lineas (60 px); confirmacion 396x385.1 con dos botones (91.7 y 76.1 px); Ajustes 396x838.6 con la fila final de 2 botones (81.9 + 91.7) y `scrollHeight 791 = clientHeight 791`.
+- `912x670` PC: pausa 860x321.9 (4 botones en una linea, 740 px); confirmacion 860x351.6; Ajustes 860x670.4 con scroll interno (728 vs 590), el boton de portada queda debajo del pliegue.
+- `915x412` touch: pausa 860x351.9; confirmacion 860x381.6; Ajustes 860x412 con scroll (758 vs 332).
+- `overflowX: false` en los nueve casos (documento y panel).
+
+**Verificacion funcional (iframe 912x670, eventos reales)**
+- Cancelar (`Seguir jugando`): sigue `paused`, panel de pausa, overlay visible, musica `combate`.
+- Escape en la confirmacion: sigue `paused`, panel de pausa, portada oculta.
+- Confirmar: `landing` visible, overlay y HUD ocultos, `panel` vacio, 0 chips, 0 toasts, `data-boss="0"`, `music.scene = "portada"`, `state.mode = "menu"`.
+- Enter con la portada visible: no arranca partida (`mode = "menu"`).
+- Portada -> Hangar: `music.scene = "hangar"`. Ajustes del Hangar -> "Volver a la portada": directo, sin confirmacion, `music.scene = "portada"`.
+- Nueva incursion tras volver: `score 0`, `nodeIndex 0`, 0 enemigos, 0 balas, buffs a 0, HUD visible.
+- Guardado intacto: `settings`, `records`, `achievements`, `genomeArchive` y `scrap` identicos antes/despues de abandonar (`saveUntouched: true`).
+- Sin errores de pagina durante el recorrido (`errors: []`).
+
+**Verificacion (comandos)**
+- `node --check js/interface.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+
+**Pendiente**
+- Mando real: NO VERIFICADO. El bucle `requestAnimationFrame` no corre en el navegador de pruebas (0 ticks en 600 ms), asi que `updateGamepad` no se pudo ejercitar; solo se reviso el codigo.
+- Probar en telefono real el boton, la confirmacion y la vuelta a la portada: NO HECHO.
+- El record de la incursion abandonada no se actualiza (limite acordado y avisado en la confirmacion).
+- Solape de portada en 912x670: sigue en su paso propio.
+- M2g-6 (registro final de la fase) queda para el cierre de la tanda.
+
+**Riesgos**
+- En 912x670 y 915x412 el boton de portada de Ajustes queda por debajo del pliegue: hay que desplazar el panel.
+- Los botones de la pausa miden 24 px de alto (estilo compacto existente): cumplen el area por reach, pero no son los 38 px del selector de interfaz.
+- Al volver a la portada se conserva el estado interno de la incursion (enemigos, jefe) aunque la portada lo tapa; la siguiente incursion lo reinicia con `director.startRun()`. No se detectaron residuos visibles.
+- El HTML autonomo se regenera aparte y no se commitea.

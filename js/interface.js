@@ -133,6 +133,9 @@
   let activeArchivePage = 'overview';
   let settingsReturnView = 'jugar';
   let settingsOpen = false;
+  // Confirmacion en el propio panel antes de abandonar la incursion.
+  let confirmReturn = false;
+  let confirmReturnView = 'pause';
   let hangarPreviewToken = 0;
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
@@ -2718,7 +2721,7 @@
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
-      '<div class="action-row"><button class="primary-button" data-action="back-settings">' + (settingsReturnView === 'pause' ? 'Volver a la pausa' : 'Volver al Hangar') + '</button></div>';
+      '<div class="action-row"><button class="primary-button" data-action="back-settings">' + (settingsReturnView === 'pause' ? 'Volver a la pausa' : 'Volver al Hangar') + '</button><button class="secondary-button" data-action="landing">Volver a la portada</button></div>';
   }
 
   function workshopMarkup() {
@@ -3341,6 +3344,11 @@
     return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + actionRow;
   }
 
+  function confirmLandingMarkup() {
+    return '<div class="section-head"><div><span class="eyebrow">ECO - CONFIRMACION</span><h2>Volver a la portada</h2><p>Se perdera la partida actual. KRAKEN conserva lo que ya leyo: logros, records y ajustes siguen guardados.</p></div><span class="tag">SALIR DE LA INCURSION</span></div>' +
+      '<div class="settings-card"><p class="ship-desc">Si sales ahora, el record de esta incursion no se actualiza.</p><div class="action-row"><button class="primary-button" data-action="landing-confirm">Volver a la portada</button><button class="secondary-button" data-action="landing-cancel">Seguir jugando</button></div></div>';
+  }
+
   function renderScreen(view, run) {
     byId('panel-shell').classList.toggle('title-shell', view === 'jugar');
     overlay.classList.toggle('title-overlay', view === 'jugar');
@@ -3354,9 +3362,10 @@
     }
     if (view === 'pause') {
       settingsOpen = false;
+      if (confirmReturn && confirmReturnView === 'pause') { panel.innerHTML = confirmLandingMarkup(); return; }
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
       return;
     }
     if (view === 'route') {
@@ -3365,7 +3374,11 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
       return;
     }
-    if (view === 'ajustes') { settingsOpen = true; panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return; }
+    if (view === 'ajustes') {
+      settingsOpen = true;
+      if (confirmReturn && confirmReturnView === 'ajustes') { panel.innerHTML = confirmLandingMarkup(); return; }
+      panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return;
+    }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
     if (view === 'taller') panel.innerHTML = workshopMarkup();
@@ -3381,11 +3394,55 @@
     state.mode = 'menu';
     applyUiMode();
     settingsOpen = false;
+    confirmReturn = false;
     activeTab = tab || 'jugar';
     overlay.hidden = false;
     ui.showHUD(false);
     ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
     renderScreen(activeTab);
+  }
+
+  // Limpia los avisos que viven fuera del HUD. Sin esto, los toasts y los
+  // chips de la incursion abandonada seguirian en pantalla al volver.
+  function clearRunOverlays() {
+    const toasts = byId('toasts');
+    if (toasts) toasts.innerHTML = '';
+    const buffs = byId('buffs');
+    if (buffs) buffs.innerHTML = '';
+    const banner = byId('banner');
+    if (banner) banner.classList.remove('show');
+    window.clearTimeout(bannerTimer);
+    bannerTimer = 0;
+    if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+    scoreAnimFrame = 0;
+  }
+
+  // Vuelta limpia a la portada: se abandona la incursion, no el progreso meta.
+  // NK.save no se toca; logros, records, chatarra y ajustes ya estan guardados.
+  function returnToLanding() {
+    confirmReturn = false;
+    state.mode = 'menu';
+    state.focusTouch = false;
+    state.dodgeTap = false;
+    state.focusToggleLatch = false;
+    lastSpaceTap = -Infinity;
+    state.keys = Object.create(null);
+    hideOnboardingHint();
+    ui.showHUD(false);
+    ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
+    clearRunOverlays();
+    overlay.hidden = true;
+    landing.hidden = false;
+    // El panel queda vacio: no debe conservar la confirmacion ni la pausa
+    // anterior detras de la portada.
+    panel.innerHTML = '';
+    activeTab = 'jugar';
+    if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
+    if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
+    refreshAchievementCover();
+    drawGenomeCover();
+    ui.syncSoundButton();
   }
 
   function startRun(options) {
@@ -3497,6 +3554,15 @@
       case 'resume': resumeRun(); break;
       case 'rescue': if (NK.director.rescueRun()) { overlay.hidden = true; ui.showHUD(true); } else NK.audio.sfxError(); break;
       case 'menu': openMenu('jugar'); break;
+      case 'landing': {
+        confirmReturnView = settingsOpen ? 'ajustes' : 'pause';
+        if (confirmReturnView === 'ajustes' && settingsReturnView !== 'pause') { returnToLanding(); break; }
+        confirmReturn = true;
+        renderScreen(confirmReturnView);
+        break;
+      }
+      case 'landing-confirm': returnToLanding(); break;
+      case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
       case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
       case 'copy-genome': {
         const code = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
@@ -3569,6 +3635,8 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
     if (key === 'Escape' || key === 'KeyP') {
       if (event.repeat) return;
+      // Escape cancela la confirmacion; nunca reanuda la partida por accidente.
+      if (confirmReturn) { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); return; }
       if (state.mode === 'playing') pauseRun();
       else if (state.mode === 'paused' && settingsOpen) renderScreen('pause');
       else if (state.mode === 'paused') resumeRun();
@@ -3586,7 +3654,7 @@
       else lastSpaceTap = now;
     }
     if (state.mode === 'playing' && (key === 'KeyM')) NK.audio.toggleMute();
-    if (!event.repeat && state.mode === 'menu' && key === 'Enter' && activeTab === 'jugar') startRun();
+    if (!event.repeat && state.mode === 'menu' && key === 'Enter' && activeTab === 'jugar' && landing.hidden) startRun();
   });
   window.addEventListener('keyup', (event) => { state.keys[event.code] = false; });
   window.addEventListener('blur', () => {
@@ -3686,7 +3754,7 @@
   function activateMenuControl() {
     const control = document.activeElement;
     if (control && panel.contains(control) && typeof control.click === 'function') { control.click(); return; }
-    if (activeTab === 'jugar') startRun();
+    if (state.mode === 'menu' && activeTab === 'jugar') startRun();
     else moveMenuFocus(1);
   }
   function updateGamepad() {
@@ -3709,10 +3777,17 @@
       const startBtn = gamepadPressed(gp, 9);
       state.gamepad = mapped;
       const navPressed = left || right || up || down;
-      if (state.mode === 'menu') {
+      // La navegacion de mando sirve en cualquier panel abierto, no solo en el
+      // Hangar: pausa, ajustes, confirmacion, resultados y eleccion de ruta.
+      const overlayOpen = !overlay.hidden && landing.hidden;
+      if (state.mode !== 'playing' && overlayOpen) {
         if (navPressed && !state._gpNavPrev) moveMenuFocus((right || down) ? 1 : -1);
         if (aBtn && !state._gpAPrev) activateMenuControl();
-        if (bBtn && !state._gpBPrev) openMenu('jugar');
+        if (bBtn && !state._gpBPrev) {
+          if (confirmReturn) { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); }
+          else if (state.mode === 'paused') { if (settingsOpen) renderScreen('pause'); else resumeRun(); }
+          else if (state.mode !== 'route') openMenu('jugar');
+        }
       } else if (state.mode === 'playing' && bBtn && !state._gpBPrev && focusToggleEnabled()) {
         toggleFocusLatch();
       }
