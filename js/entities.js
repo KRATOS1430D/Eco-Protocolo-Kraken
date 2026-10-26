@@ -673,6 +673,8 @@
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
+    // Vibracion al recibir dano (mando / movil)
+    try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(100); } catch (e) { /* ignore */ }
     if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
     if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {

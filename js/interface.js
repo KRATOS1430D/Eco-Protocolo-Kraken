@@ -3764,7 +3764,7 @@
     const right = lx > 0 || gamepadPressed(gp, 15);
     const up = ly < 0 || gamepadPressed(gp, 12);
     const down = ly > 0 || gamepadPressed(gp, 13);
-    return { connected: true, index, left, right, up, down, fire: gamepadPressed(gp, 0) || gamepadPressed(gp, 5), focus: gamepadPressed(gp, 1) || gamepadPressed(gp, 4) };
+    return { connected: true, index, left, right, up, down, fire: gamepadPressed(gp, 0) || gamepadPressed(gp, 5), focus: gamepadPressed(gp, 4) };
   }
   // Helper sin efectos para el arnes y para conservar el mapeo comprobable.
   ui.mapGamepad = mapGamepad;
@@ -3775,6 +3775,7 @@
     state._gpAPrev = false;
     state._gpBPrev = false;
     state._gpNavPrev = false;
+    state._gpFocusPrev = false;
   }
   function menuControls() {
     return Array.from(panel.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled])'));
@@ -3824,15 +3825,18 @@
           else if (state.mode !== 'route') openMenu('jugar');
         }
       } else if (state.mode === 'playing') {
+        // Boton de FOCO del mando (`buttons[4]`, `mapped.focus`): activa foco.
+        if (mapped.focus && !state._gpFocusPrev && focusToggleEnabled()) toggleFocusLatch();
         // Dash con el boton B del mando; focus sigue con Shift/X o boton focus.
         if (bBtn && !state._gpBPrev) {
           state.dodgeTap = true;
           NK.audio.ensure();
-        } else if (bBtn && !state._gpBPrev && focusToggleEnabled()) toggleFocusLatch();
+        }
       }
       state._gpNavPrev = navPressed;
       state._gpAPrev = aBtn;
       state._gpBPrev = bBtn;
+      state._gpFocusPrev = mapped.focus;
       if (startBtn && !state._gpStartPrev) {
         if (state.mode === 'playing') pauseRun();
         else if (state.mode === 'paused') resumeRun();
