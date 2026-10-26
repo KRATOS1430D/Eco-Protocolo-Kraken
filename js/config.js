@@ -12,7 +12,7 @@
   /* El mundo es mas ancho que la pantalla: la camara lo recorre. Solo en
      horizontal, porque el encuadre vertical (jefe arriba, piloto abajo) no se toca. */
   NK.WORLD_SCALE = 1.5;
-  NK.MAX_CYCLE = 99;
+  NK.TOUCH_SPEED_MULT = 2.5;  NK.MAX_CYCLE = 99;
 
   /* ---------- campana / amenaza ---------- */
   /* Puntos de Amenaza (no puntos de score) necesarios para cada Nodo. */

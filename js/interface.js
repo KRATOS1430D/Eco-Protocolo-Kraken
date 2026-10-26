@@ -3439,18 +3439,15 @@
     if (state.mode !== 'playing') return;
     NK.audio.ensure();
     const rect = canvas.getBoundingClientRect();
-    state.touch.active = true;
-    state.touch.x = event.clientX - rect.left;
-    state.touch.y = event.clientY - rect.top;
+    if (NK.input && NK.input.touchBegin) NK.input.touchBegin(event.clientX - rect.left, event.clientY - rect.top);
     if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
     if (!state.touch.active) return;
     const rect = canvas.getBoundingClientRect();
-    state.touch.x = event.clientX - rect.left;
-    state.touch.y = event.clientY - rect.top;
+    if (NK.input && NK.input.touchMove) NK.input.touchMove(event.clientX - rect.left, event.clientY - rect.top);
   });
-  const releasePointer = () => { state.touch.active = false; };
+  const releasePointer = () => { if (NK.input && NK.input.touchEnd) NK.input.touchEnd(); };
   // Boton de FOCO para tactil: se mantiene pulsado mientras se concentra.
   const focusButton = byId('focus-button');
   function focusToggleEnabled() {

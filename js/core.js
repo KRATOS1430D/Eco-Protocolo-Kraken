@@ -1714,8 +1714,7 @@
     slowFactor: 1,
 
     keys: Object.create(null),
-    touch: { active: false, x: 0, y: 0 },
-    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
+    touch: { active: false, x: 0, y: 0, dedoX: 0, dedoY: 0, naveX: 0, naveY: 0, targetX: 0, targetY: 0 },    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
     // y tactil sin borrar una pulsacion que sigue activa.
     gamepad: { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false },
     dodgeTap: false,
@@ -2037,9 +2036,40 @@
       }
       return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
+    touchBegin(screenX, screenY) {
+      const st = NK.state;
+      if (!st.player) return;
+      st.touch.active = true;
+      st.touch.dedoX = screenX; st.touch.dedoY = screenY;
+      st.touch.naveX = st.player.x; st.touch.naveY = st.player.y;
+      st.touch.targetX = st.player.x; st.touch.targetY = st.player.y;
+      st.touch.x = screenX; st.touch.y = screenY;
+    },
+    touchMove(screenX, screenY) {
+      const st = NK.state;
+      if (!st.touch.active || !st.player) return;
+      const factor = 1;
+      const W = st.W, H = st.H;
+      let tx = st.touch.naveX + (screenX - st.touch.dedoX) * factor;
+      let ty = st.touch.naveY + (screenY - st.touch.dedoY) * factor;
+      const cx = Math.max(22, Math.min(W - 22, tx));
+      const cy = Math.max(68, Math.min(H - 26, ty));
+      if (cx !== tx || cy !== ty) {
+        st.touch.dedoX = screenX - (cx - st.touch.naveX) / factor;
+        st.touch.naveX = cx;
+        st.touch.dedoY = screenY - (cy - st.touch.naveY) / factor;
+        st.touch.naveY = cy;
+        tx = cx; ty = cy;
+      }
+      st.touch.targetX = tx; st.touch.targetY = ty;
+      st.touch.x = screenX; st.touch.y = screenY;
+    },
+    touchEnd() {
+      const st = NK.state;
+      st.touch.active = false;
+    },
     movement(dt) {
-      if (NK.genome) NK.genome.observe(dt);
-      let x = 0;
+      if (NK.genome) NK.genome.observe(dt);      let x = 0;
       let y = 0;
       const k = NK.state.keys;
       if (k.ArrowLeft || k.KeyA) x -= 1;
@@ -2052,8 +2082,9 @@
       if (gp.up) y -= 1;
       if (gp.down) y += 1;
       if (NK.state.touch.active) {
-        const dx = NK.state.touch.x - NK.state.player.x;
-        const dy = NK.state.touch.y - NK.state.player.y;
+        const t = NK.state.touch;
+        const dx = t.targetX - NK.state.player.x;
+        const dy = t.targetY - NK.state.player.y;
         const d = Math.hypot(dx, dy);
         if (d > 8) {
           x = dx / d;

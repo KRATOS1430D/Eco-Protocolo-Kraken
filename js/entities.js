@@ -208,8 +208,9 @@
       const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
       const focusSpeed = state.focus ? .45 : 1;
-      player.vx += (move.x * ship.speed * swimBoost * navigation * focusSpeed - player.vx) * smooth;
-      player.vy += (move.y * ship.speed * swimBoost * navigation * focusSpeed - player.vy) * smooth;
+      const touchMul = (state.touch && state.touch.active) ? (NK.TOUCH_SPEED_MULT || 1) : 1;
+      player.vx += (move.x * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vx) * smooth;
+      player.vy += (move.y * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vy) * smooth;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     }
