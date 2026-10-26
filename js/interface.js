@@ -178,6 +178,26 @@
     });
   }
   const touchUI = () => currentUiMode() === 'touch';
+  let touchHintTimer = 0;
+  let touchHintToken = 0;
+  function hideTouchHint() {
+    touchHintToken += 1;
+    if (touchHintTimer) { clearTimeout(touchHintTimer); touchHintTimer = 0; }
+    const hint = byId('touch-hint');
+    if (hint) hint.hidden = true;
+  }
+  function showTouchHint() {
+    if (!touchUI()) { hideTouchHint(); return; }
+    const hint = byId('touch-hint');
+    if (!hint) return;
+    hint.hidden = false;
+    const token = ++touchHintToken;
+    if (touchHintTimer) clearTimeout(touchHintTimer);
+    touchHintTimer = window.setTimeout(() => {
+      if (token === touchHintToken) { hint.hidden = true; touchHintTimer = 0; }
+    }, 6000);
+  }
+
 
 
   function hideOnboardingHint() {
@@ -2263,7 +2283,10 @@
       byId('dodge-button').hidden = !show;
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.hidden = !show;
-      byId('touch-hint').hidden = !show || !('ontouchstart' in window);
+      const pcKeys = byId('pc-keys');
+      if (pcKeys) pcKeys.hidden = !show;
+      if (show) showTouchHint();
+      else hideTouchHint();
     },
     setScoreNeon(color) {
       const score = byId('hud-score');
@@ -3543,6 +3566,7 @@
     if (!state.touch.active) return;
     const rect = canvas.getBoundingClientRect();
     if (NK.input && NK.input.touchMove) NK.input.touchMove(event.clientX - rect.left, event.clientY - rect.top);
+    hideTouchHint();
   });
   const releasePointer = () => { if (NK.input && NK.input.touchEnd) NK.input.touchEnd(); };
   // Boton de FOCO para tactil: se mantiene pulsado mientras se concentra.
@@ -3571,8 +3595,21 @@
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   canvas.addEventListener('lostpointercapture', releasePointer);
-  window.addEventListener('resize', () => { applyUiMode(); NK.canvas.resize(); drawGenomeCover(); });
-  window.addEventListener('orientationchange', () => { applyUiMode(); NK.canvas.resize(); drawGenomeCover(); });
+  let viewportLayoutTimer = 0;
+  function refreshViewportLayout() {
+    if (viewportLayoutTimer) clearTimeout(viewportLayoutTimer);
+    viewportLayoutTimer = window.setTimeout(() => {
+      viewportLayoutTimer = 0;
+      applyUiMode();
+      NK.canvas.resize();
+      drawGenomeCover();
+    }, 80);
+  }
+  window.addEventListener('resize', refreshViewportLayout);
+  window.addEventListener('orientationchange', refreshViewportLayout);
+  if (window.visualViewport && window.visualViewport.addEventListener) {
+    window.visualViewport.addEventListener('resize', refreshViewportLayout);
+  }
 
   let gamepadIndex = null;
   function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }

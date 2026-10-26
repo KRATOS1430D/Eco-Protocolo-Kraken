@@ -747,3 +747,41 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Las mediciones vienen de iframes de escritorio; no reproducen touch, notch ni la barra dinamica de Android.
 - El plan de HUD oculta MEMORIA ECO y la etiqueta de FOCO en touch para caber en 90 px; requiere OK.
 - Ajustar la safe-area del campo de juego toca el limite del piloto (`core.js:2128-2130`) y se deja fuera de esta fase.
+
+## 2026-10-26 - M2g-1 y M2g-2: deteccion de modo, HUD compacto y controles touch
+
+**Fecha:** 2026-10-26
+**Paso:** Fase 2 del plan de HUD adaptativo. Dos commits: `aa6b318` (M2g-1) y este commit (M2g-2). Se para antes de M2g-3.
+
+**Archivos tocados**
+- `js/core.js`: `NK.layout.detect/resolve/compactBuffs` (deteccion pura, sin DOM).
+- `js/interface.js`: aplicacion de `data-ui-mode`, `currentUiMode()`, pista de arrastre con temporizador, lectura de MEMORIA/FOCO en pausa, `showHUD()` por modo, refresco con debounce de `visualViewport`/orientacion.
+- `css/game.css`: bloque `M2g-1` (HUD touch <=90 px) y bloque `M2g-2` (safe-area, AUDIO/PAUSA arriba, FOCO/EVADIR 64 px, buffs centrados, pista, toasts, leyenda PC, portada horizontal).
+- `index.html`: texto de la pista y leyenda `#pc-keys`.
+- `tools/qa-layout.js` (nuevo en M2g-1): 20 pruebas puras de deteccion y recorte de buffs.
+
+**Mediciones (iframes reales con `?debug=1`, modo touch forzado)**
+- `412x915`: HUD 302x86.2 en (6,6), bottom 92.2; boss y=100..147.6, hueco +7.8. AUDIO/PAUSA 92x32 en (314,6). FOCO 64x64 en (10,841.2); EVADIR 64x64 en (338,841.2). Buffs 298.9x24 en (56.6,807.2); sin solape con FOCO. Pista 136.4x28 en (137.8,765.2). Portada: logros 10..127.8, copy 217.4..661.1, hueco +89.6.
+- `912x670`: HUD 802x86.2 en (6,6); boss hueco +7.8. FOCO/EVADIR 64x64 en y=596.4..660.4. Buffs en (306.6,562.4); sin solape. Pista en y=520.4..548.4. Portada: logros 13.4..183, copy 97.2..573.2, solape 85.8 (layout base de PC, ya existia; no es el telefono horizontal).
+- `915x412`: HUD 805.2x86.2 en (6,6); boss hueco +7.8. FOCO/EVADIR 64x64 en y=338..402. Buffs en (308.2,304); sin solape. Pista en y=262..290. Portada: logros 8..136, copy 150.8..400, hueco +14.8 y cabe entera (bottom 400 <= 412).
+- `912x670` en PC: modo `pc`, HUD 762x97.4 en (12,12) sin cambios; FOCO/EVADIR `display:none`, pista oculta, `#pc-keys` visible 202.5x8.8 en (354.8,647.6); nodo sigue "SECTOR 5 - NODO 01".
+- Pista: visible al mostrar HUD en touch y oculta a los 6.5 s (comprobado en iframe).
+
+**Verificacion**
+- `node --check js/core.js`, `node --check js/interface.js`, `node --check tools/qa-layout.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+- `git status --short` antes del commit: solo `css/game.css`, `index.html`, `js/interface.js`, `docs/SESIONES.md`.
+
+**Pendiente**
+- M2g-3: recorte real de buffs a 2 + "+N" (la funcion pura existe, aun no se usa al pintar), toasts moviles sin tapar EVADIR, ajustes finales de safe-area.
+- M2g-4: selector persistente Auto/Movil/PC (`settings.uiMode`) y ajustes completos de PC.
+- Probar en telefono real: safe-area, notch, barra de Chrome, arrastre, FOCO/EVADIR y portada. Solo lo confirma el usuario.
+- El solape de portada en 912x670 (85.8 px) es previo a esta tanda y afecta al layout base; se deja para un paso de portada, no para M2g-3 sin OK.
+
+**Riesgos**
+- Mediciones de iframe de escritorio; no reproducen touch, notch ni `visualViewport` real.
+- El toast sigue abajo a la derecha y tapa EVADIR en los tres tamanos; se corrige en M2g-3.
+- La camara no se toco en esta tanda; el encuadre con dedo sigue pendiente del paso aprobado.
+- El HTML autonomo se regenera aparte y no se commitea (artefacto ignorado).
