@@ -678,3 +678,37 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Nada probado en telefono real; lo confirma el usuario.
 - El espejo de `updateCamera()` en `qa-touch-screen.js` puede desincronizarse si cambia `interface.js`.
 - El candidato de camara (zona muerta en los bordes) no esta probado en campana completa ni con jefes fuera de cuadro.
+
+## 2026-10-26 - M2f-fix: camara con zona muerta, QA con camara real y touch-hint sin bloquear
+
+**Fecha:** 2026-10-26
+**Paso:** Arreglo aprobado del toque (camara con zona muerta), punto 1 (test con la camara real) y punto 2 (hint sin `pointer-events`) del encargo. Puntos 3-4 medidos; el aviso de PC queda pendiente de decision.
+
+**Archivos tocados**
+- `js/core.js`: nuevo `NK.camera` (zona muerta de 22 px). `update(dt)` mueve `camX` solo cuando la nave entra en el margen; sin suavizado ni encuadre de jefe.
+- `js/interface.js`: `updateCamera(dt)` delega en `NK.camera.update(dt)` (una sola implementacion).
+- `tools/qa-touch-screen.js`: usa `NK.camera.update(dt)` (la funcion real, no una copia). Nuevo guard `I0/interfaz-delega` que falla si `interface.js` deja de delegar.
+- `css/game.css`: `.touch-hint{pointer-events:none}`.
+- `docs/SESIONES.md`: este registro.
+
+**Verificacion**
+- `node --check js/core.js`, `js/interface.js`, `tools/qa-touch-screen.js`: sin salida.
+- `node tools/qa-touch-screen.js`: `RESULTADO TOUCH PANTALLA 146/146` (144 casos + 2 guards I0).
+- `node tools/qa-touch-reach.js`: `RESULTADO TOUCH REACH 540/540`.
+- Hint: en iframe 412x915, caja 206x38 en (103,787), `pointer-events:none`, `elementFromPoint` en su centro devuelve `game`.
+- Flecha de jefe: con el jefe forzado fuera de cuadro a la derecha, el pixel de la punta de la flecha en `x=381,y=220` da `[167,126,85]` (color `#d19a62` con alfa) y el control en `x=322` da `[20,29,43]`: `drawBossPointer` dibuja.
+
+**Encuadre con jefe (60 s por caso, jugador fijo en un borde del mundo, simulacion directa con `NK.director.update` + `NK.camera.update`)**
+- 412x915: jefes 1,2,3,4,6,7,9,10 quedan totalmente fuera de cuadro entre 9 % y 25 % de los frames; 5 y 8 (`hunt`/`intercept`) siempre visibles. Parcialmente fuera: 7-17 %.
+- 912x670 (jugador en el centro, jefe 1): con la camara nueva el jefe queda totalmente fuera 35,4 % del tiempo y parcial 17,3 %; con la camara anterior 0 % / 0 %.
+- `drawBossPointer` senala el lado correcto, pero no permite disparar al jefe mientras esta fuera.
+
+**Pendiente**
+- Decision sobre el encuadre de jefe en PC (aceptar flecha o ajustar camara). No se sigue con el HUD hasta esa decision.
+- Punto 3 del encargo (prueba en Nodo completo con jugador real y PC) medido en simulacion, no jugado.
+- Regenerar `Eco_Protocolo_Kraken.html` y probar en telefono real: NO HECHO.
+
+**Riesgos**
+- Con la zona muerta el jefe puede salir de cuadro cuando el piloto ocupa un borde; en PC el cambio es notable (35,4 % fuera con el jugador centrado en 912x670).
+- No probado en telefono real; solo lo confirma el usuario.
+- `drawBossPointer` no da distancia ni aim; si el jefe dispara desde fuera, el aviso es solo direccional.
