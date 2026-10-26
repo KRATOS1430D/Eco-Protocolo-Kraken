@@ -209,8 +209,24 @@
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
       const focusSpeed = state.focus ? .45 : 1;
       const touchMul = (state.touch && state.touch.active) ? (NK.TOUCH_SPEED_MULT || 1) : 1;
-      player.vx += (move.x * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vx) * smooth;
-      player.vy += (move.y * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vy) * smooth;
+      if (state.touch && state.touch.active) {
+        // Tactil: el paso se acota por la distancia que falta, de modo que la
+        // nave nunca pasa del objetivo y un dedo quieto no oscila. Sin
+        // suavizado y con zona muerta tactil de 0.5 px.
+        const dx = state.touch.targetX - player.x;
+        const dy = state.touch.targetY - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= .5) {
+          player.vx = 0; player.vy = 0;
+        } else {
+          const step = Math.min(dist, ship.speed * touchMul * swimBoost * navigation * focusSpeed * dt);
+          player.vx = dx / dist * step / dt;
+          player.vy = dy / dist * step / dt;
+        }
+      } else {
+        player.vx += (move.x * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vx) * smooth;
+        player.vy += (move.y * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vy) * smooth;
+      }
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     }
