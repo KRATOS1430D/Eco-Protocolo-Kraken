@@ -2377,6 +2377,8 @@
       const ss = total % 60;
       timer.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     }
+    const btn = byId('copy-score-btn');
+    if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu');
       byId('hud-node').textContent = (currentUiMode() === 'touch' ? 'NODO ' : 'SECTOR 5 - NODO ') + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const genomeArchive = NK.save.data.genomeArchive || {};
@@ -2621,6 +2623,46 @@
       if (copied) { try { ui.showToast('ENLACE COPIADO', 'memory'); } catch (e) {} }
       else { fallbackCopy(full); }
     },
+    copyScoreResult() {
+      const st = state;
+      try {
+        const score = st.score || 0;
+        const nodeIndex = st.nodeIndex || 0;
+        const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+        const runMode = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.runMode) || 'campana';
+        const seed = (NK.rng && typeof NK.rng.getSeed === 'function') ? NK.rng.getSeed() : '';
+        const graze = st.graze || 0;
+        const sealBroken = !!st.sealBroken;
+        const text = 'SCORE: ' + score + ' | NODO: ' + nodeIndex + ' | RUTA: ' + String(difficulty).toUpperCase() + ' | MODO: ' + String(runMode) + ' | SEMILLA: ' + String(seed) + ' | GRAZE: ' + graze + ' | SELLO: ' + (sealBroken ? 'ROTO' : 'INTACTO');
+        let copied = false;
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            const pr = navigator.clipboard.writeText(text);
+            if (pr && typeof pr.then === 'function') {
+              pr.then(function () { try { ui.showToast('RESULTADO COPIADO', 'memory'); } catch (e) {} }, function () {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+                document.body.appendChild(ta); ta.focus(); ta.select();
+                const ok = (typeof document.execCommand === 'function') && document.execCommand('copy');
+                document.body.removeChild(ta);
+                try { ui.showToast(ok ? 'RESULTADO COPIADO' : 'RESULTADO VISIBLE PARA COPIAR', 'memory'); } catch (e2) {}
+              });
+              return;
+            }
+            copied = true;
+          }
+        } catch (e) { copied = false; }
+        if (copied) { try { ui.showToast('RESULTADO COPIADO', 'memory'); } catch (e) {} }
+        else {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          const ok = (typeof document.execCommand === 'function') && document.execCommand('copy');
+          document.body.removeChild(ta);
+          try { ui.showToast(ok ? 'RESULTADO COPIADO' : 'RESULTADO VISIBLE PARA COPIAR', 'memory'); } catch (e) {}
+        }
+      } catch (err) { try { ui.showToast('ERROR AL COPIAR RESULTADO', 'memory'); } catch (e2) {} }
+    },
     showRouteChoice(route) { overlay.hidden = false; ui.showHUD(false); renderScreen('route', route); },
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
@@ -2628,6 +2670,20 @@
   ui.drawEcosystemState = drawEcosystemState;
   ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
   NK.ui = ui;
+
+  // Boton dinamico para copiar resultado de la partida (idea 5, tanda 3)
+  (function initCopyButton() {
+    if (document.getElementById('copy-score-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'copy-score-btn';
+    btn.textContent = 'COPIAR RESULTADO (SCORE + RUTA + SEMILLA)';
+    btn.style.cssText = 'position:fixed;bottom:12px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78d8c2;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.hidden = true;
+    btn.addEventListener('click', function () {
+      try { ui.copyScoreResult(); } catch (e) { try { ui.showToast('ERROR AL COPIAR RESULTADO', 'memory'); } catch (e2) {} }
+    });
+    document.body.appendChild(btn);
+  })();
 
   function setSetting(key, value) {
     NK.save.saveSetting(key, value);
