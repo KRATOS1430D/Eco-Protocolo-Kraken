@@ -4233,10 +4233,29 @@
   let frameFault = false;
   let faultRetry = 0;
   function frame(now) {
-    // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
-    // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
-    // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
-    window.requestAnimationFrame(frame);
+    // --- T7: Medicion de rendimiento (?debug=1) ---
+    const perfDebug = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
+    if (perfDebug) {
+      if (!window.__krakenPerf) window.__krakenPerf = { times: [], last: now, panel: null };
+      const perf = window.__krakenPerf;
+      const dt = now - perf.last;
+      if (dt > 0 && dt < 200) perf.times.push(dt);
+      if (perf.times.length > 1000) perf.times.shift();
+      perf.last = now;
+      if (!perf.panel) {
+        perf.panel = document.createElement('div');
+        perf.panel.id = 'perf-panel';
+        perf.panel.style.cssText = 'position:fixed;z-index:9998;top:12px;right:12px;min-width:180px;padding:8px 10px;background:rgba(17,23,40,.92);border:1px solid #78d8c2;border-radius:6px;font:10px var(--mono);color:#78d8c2;pointer-events:none;line-height:1.5;';
+        document.body.appendChild(perf.panel);
+      }
+      if (perf.times.length >= 10) {
+        const sorted = [...perf.times].sort((a,b)=>a-b);
+        const avg = (sorted.reduce((a,b)=>a+b,0)/sorted.length).toFixed(2);
+        const p95 = sorted[Math.floor(sorted.length*0.95)].toFixed(2);
+        const max = sorted[sorted.length-1].toFixed(2);
+        perf.panel.textContent = 'Frame: avg ' + avg + 'ms | p95 ' + p95 + 'ms | max ' + max + 'ms | FPS: ' + (1000/avg).toFixed(1);
+      }
+    }
     if (frameFault) {
       // Un fallo puntual no puede matar la partida: se reintenta cada dos
       // segundos y, sobre todo, una incursion nueva limpia el estado.
@@ -4307,5 +4326,48 @@
   window.addEventListener('blur', () => NK.audio.suspendForBackground());
   window.addEventListener('focus', () => NK.audio.resumeFromBackground());
   window.addEventListener('pagehide', () => NK.audio.stopEverything());
+
+  // --- T6: Panel global de errores (window.onerror + unhandledrejection) ---
+  const errorPanel = document.createElement('div');
+  errorPanel.id = 'global-error-panel';
+  errorPanel.hidden = true;
+  errorPanel.style.cssText = 'position:fixed;z-index:9999;bottom:12px;right:12px;max-width:420px;padding:10px 12px;background:rgba(17,23,40,.95);border:1px solid #c66c68;border-radius:8px;font:11px var(--mono);color:#e8e2d2;box-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:auto;';
+  errorPanel.innerHTML = '<div id="error-msg" style="margin-bottom:6px;word-break:break-word;"></div><div style="display:flex;gap:6px;justify-content:flex-end;"><button id="error-copy" style="padding:4px 10px;background:#302733;border:1px solid #78d8c2;border-radius:4px;color:#78d8c2;cursor:pointer;font:inherit;">Copiar</button><button id="error-close" style="padding:4px 10px;background:#302733;border:1px solid #9ca9b4;border-radius:4px;color:#9ca9b4;cursor:pointer;font:inherit;">Cerrar</button></div>';
+  document.body.appendChild(errorPanel);
+  const errorMsgEl = byId('error-msg');
+  byId('error-close').addEventListener('click', () => { errorPanel.hidden = true; });
+  byId('error-copy').addEventListener('click', () => {
+    const text = errorMsgEl.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => ui.showToast('ERROR COPIADO', 'loot'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ui.showToast('ERROR COPIADO', 'loot'); } catch (e) {}
+      ta.remove();
+    }
+  });
+  function showGlobalError(msg, file, line, col, err) {
+    const build = (NK.BUILD && NK.BUILD.id) ? ' | Build: ' + NK.BUILD.id : '';
+    const loc = file ? ' | ' + file + (line ? ':' + line : '') + (col ? ':' + col : '') : '';
+    errorMsgEl.textContent = String(msg || err && err.message || 'Error desconocido') + loc + build;
+    errorPanel.hidden = false;
+  }
+  window.addEventListener('error', (e) => {
+    // No duplicar el aviso de recuperacion del menu (ya existe en startRun try/catch)
+    if (e.filename && e.filename.includes('interface.js') && e.message && e.message.includes('NO SE PUDO INICIAR')) return;
+    showGlobalError(e.message, e.filename, e.lineno, e.colno, e.error);
+    return false; // permitir propagacion
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    showGlobalError('Promise rechazada: ' + (e.reason && e.reason.message || String(e.reason)), '', 0, 0, e.reason);
+    e.preventDefault(); // evitar log en consola
+  });
+  // Test: forzar error con ?test-error=1
+  if (/(?:^|[?&])test-error=1(?:&|$)/.test(location.search)) {
+    setTimeout(() => { throw new Error('Test error panel global'); }, 1000);
+  }
+
   window.requestAnimationFrame(frame);
 })(window.NK);

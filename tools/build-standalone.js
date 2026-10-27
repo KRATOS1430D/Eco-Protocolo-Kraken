@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+/* ============================================================
+   build-standalone.js - Genera HTML autonomo (version Node.js)
+   Incluye NK.BUILD con hash, fecha y dirty flag
+   ============================================================ */
+
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+
+const projectRoot = path.resolve(__dirname, '..');
+const indexPath = path.join(projectRoot, 'index.html');
+const cssPath = path.join(projectRoot, 'css', 'game.css');
+const spriteDirectory = path.join(projectRoot, 'assets', 'sprites');
+const runtimeSpriteDirectories = ['atlases', 'buttons', 'cover', 'effects', 'hud', 'ui'];
+
+// Get build info
+function getBuildInfo() {
+  let hash = 'nogit';
+  try {
+    hash = execSync('git rev-parse --short HEAD', { cwd: projectRoot, encoding: 'utf8' }).trim();
+  } catch (e) {}
+  const date = new Date().toISOString();
+  let dirty = false;
+  try {
+    const status = execSync('git status --porcelain', { cwd: projectRoot, encoding: 'utf8' }).trim();
+    dirty = status.length > 0;
+  } catch (e) {}
+  const buildId = hash + (dirty ? '+dirty' : '');
+  return { hash, date, dirty, buildId };
+}
+
+const buildInfo = getBuildInfo();
+const outputPath = path.join(projectRoot, `Eco_Protocolo_Kraken_${buildInfo.buildId}.html`);
+
+console.log('Ejecutando check-all.js...');
+const checkResult = require('child_process').spawnSync('node', ['tools/check-all.js'], { cwd: projectRoot, encoding: 'utf8' });
+if (checkResult.status !== 0) {
+  console.error('check-all FALLÓ - no se generará el HTML');
+  console.error(checkResult.stdout.toString());
+  console.error(checkResult.stderr.toString());
+  process.exit(1);
+}
+console.log('check-all: PASS');
+
+if (!fs.existsSync(spriteDirectory)) {
+  throw new Error('No se encontró assets/sprites para incrustar los sprites.');
+}
+
+const spriteData = {};
+let atlasCount = 0;
+for (const directory of runtimeSpriteDirectories) {
+  const assetDirectory = path.join(spriteDirectory, directory);
+  if (!fs.existsSync(assetDirectory)) continue;
+  const files = fs.readdirSync(assetDirectory, { recursive: true });
+  for (const file of files) {
+    if (!file.endsWith('.png')) continue;
+    const fullPath = path.join(assetDirectory, file);
+    const stat = fs.statSync(fullPath);
+    if (!stat.isFile()) continue;
+    const relative = path.relative(projectRoot, fullPath).replace(/\\/g, '/');
+    const data = fs.readFileSync(fullPath);
+    const b64 = data.toString('base64');
+    spriteData[relative] = 'data:image/png;base64,' + b64;
+    if (directory === 'atlases') atlasCount++;
+  }
+}
+if (atlasCount < 10) {
+  throw new Error('Falta uno o más atlas; se esperaban diez hojas locales.');
+}
+
+let html = fs.readFileSync(indexPath, 'utf8');
+let css = fs.readFileSync(cssPath, 'utf8');
+
+for (const [relative, dataUri] of Object.entries(spriteData)) {
+  css = css.replace(new RegExp('../' + relative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), dataUri);
+  css = css.replace(new RegExp(relative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), dataUri);
+  html = html.replace(new RegExp(relative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), dataUri);
+}
+
+const styleLink = '<link rel="stylesheet" href="css/game.css">';
+if (!html.includes(styleLink)) throw new Error('No se encontró el enlace local a css/game.css en index.html.');
+html = html.replace(styleLink, "<style>\r\n" + css + "\r\n</style>");
+
+const portadaPath = path.join(projectRoot, 'assets', 'portada.jpg');
+if (fs.existsSync(portadaPath)) {
+  const portadaData = 'data:image/jpeg;base64,' + fs.readFileSync(portadaPath).toString('base64');
+  html = html.replace('src="assets/portada.jpg"', 'src="' + portadaData + '"');
+}
+
+const modules = ['rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js'];
+for (const module of modules) {
+  const tag = '  <script src="js/' + module + '"></script>';
+  const modulePath = path.join(projectRoot, 'js', module);
+  if (!html.includes(tag)) throw new Error('No se encontró el enlace local a ' + module + ' en index.html.');
+  let source = fs.readFileSync(modulePath, 'utf8');
+  for (const [relative, dataUri] of Object.entries(spriteData)) {
+    source = source.replace(new RegExp(relative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), dataUri);
+  }
+  const inline = "  <script>\r\n" + source + "\r\n  </script>";
+  html = html.replace(tag, inline);
+}
+
+if (/<script\s+src=|<link\s+rel="stylesheet"/.test(html)) {
+  throw new Error('El HTML generado aun contiene recursos locales externos; no es autonomo.');
+}
+if (/assets\/sprites\/(atlases|buttons|cover|effects|hud|ui)\//.test(html)) {
+  throw new Error('El HTML generado aun contiene rutas locales de sprites.');
+}
+if (!html.includes('Jefes de ABISMO') || !html.includes('data-boss-atlas-tab')) {
+  throw new Error('El HTML generado no contiene la segunda pestaña del Codice de jefes ABISMO.');
+}
+
+// Inyectar NK.BUILD antes de cerrar </body>
+const buildScript = `  <script>
+    NK.BUILD = {
+      hash: "${buildInfo.hash}",
+      date: "${buildInfo.date}",
+      dirty: ${buildInfo.dirty},
+      id: "${buildInfo.buildId}"
+    };
+  </script>`;
+html = html.replace('</body>', buildScript + "\r\n</body>");
+
+fs.writeFileSync(outputPath, html, 'utf8');
+console.log('Generado: ' + outputPath);
+console.log('Sprites incrustados: ' + Object.keys(spriteData).length + ' PNG');
+console.log('Galeria de jefes ABISMO: incluida');

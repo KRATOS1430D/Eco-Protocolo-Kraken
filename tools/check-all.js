@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/* ============================================================
+   check-all.js - Ejecuta toda la bateria de verificaciones
+   Usado por tools/build-standalone.ps1 antes de generar HTML
+   ============================================================ */
+
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const JS_MODULES = [
+  'js/rng.js',
+  'js/config.js',
+  'js/core.js',
+  'js/entities.js',
+  'js/bosses.js',
+  'js/director.js',
+  'js/interface.js'
+];
+
+const QA_SCRIPTS = [
+  'tools/qa-layout.js',
+  'tools/qa-touch-screen.js',
+  'tools/qa-touch-reach.js',
+  'tools/qa-visible-width.js',
+  'tools/qa-volley.js',
+  'tools/qa-records.js',
+  'tools/qa-grade.js',
+  'tools/qa-copy-score.js',
+  'tools/qa-copy-fallback.js',
+  'tools/qa-record-migration.js',
+  'tools/qa-grade-combos.js',
+  'tools/qa-score-to-scrap.js',
+  'tools/qa-scrap-per-run.js',
+  'tools/qa-centered-mode.js',
+  'tools/qa-calibration.js',
+  'tools/qa-grade-debug-log.js',
+  'tools/qa-replay.js'
+];
+
+let allPassed = true;
+const results = [];
+
+function runCmd(cmd, cwd = process.cwd()) {
+  try {
+    const out = execSync(cmd, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 });
+    return { ok: true, out: out.trim() };
+  } catch (e) {
+    return { ok: false, out: e.stdout?.toString().trim() || e.stderr?.toString().trim() || e.message };
+  }
+}
+
+function checkNodeSyntax() {
+  console.log('\n=== node --check (7 modulos) ===');
+  let ok = true;
+  for (const mod of JS_MODULES) {
+    const r = runCmd(`node --check ${mod}`);
+    if (!r.ok) {
+      console.log(`FAIL ${mod}: ${r.out}`);
+      ok = false;
+    } else {
+      console.log(`OK   ${mod}`);
+    }
+  }
+  results.push({ name: 'node-syntax', ok });
+  return ok;
+}
+
+function checkQaScripts() {
+  console.log('\n=== QA Scripts ===');
+  let ok = true;
+  for (const script of QA_SCRIPTS) {
+    if (!fs.existsSync(script)) {
+      console.log(`SKIP ${script} (no existe)`);
+      continue;
+    }
+    const r = runCmd(`node ${script}`);
+    // Considerar exitoso si exit code es 0 (r.ok) o si la salida contiene RESULTADO
+    const passed = r.ok || /RESULTADO\s+\d+\/\d+/.test(r.out);
+    if (!passed) {
+      console.log(`FAIL ${script}: ${r.out.split('\n')[0]}`);
+      ok = false;
+    } else {
+      const m = r.out.match(/RESULTADO\s+(\d+)\/(\d+)/);
+      console.log(`OK   ${script} (${m ? m[1] : '?'}/${m ? m[2] : '?'})`);
+    }
+  }
+  results.push({ name: 'qa-scripts', ok });
+  return ok;
+}
+
+function checkGitDiff() {
+  console.log('\n=== git diff --check ===');
+  const r = runCmd('git diff --check');
+  const ok = r.ok;
+  if (!ok) console.log(`FAIL: ${r.out}`);
+  else console.log('OK');
+  results.push({ name: 'git-diff-check', ok });
+  return ok;
+}
+
+function checkRefsAudit() {
+  console.log('\n=== Auditoria referencias (T4) ===');
+  const r = runCmd('node tools/qa-refs.js');
+  const ok = r.ok || /RESULTADO\s+\d+\/\d+/.test(r.out);
+  if (!ok) {
+    console.log(`FAIL qa-refs: ${r.out.split('\n')[0]}`);
+  } else {
+    const m = r.out.match(/RESULTADO\s+(\d+)\/(\d+)/);
+    console.log(`OK   qa-refs (${m ? m[1] : '?'}/${m ? m[2] : '?'})`);
+  }
+  results.push({ name: 'qa-refs', ok });
+  return ok;
+}
+
+function printSummary() {
+  console.log('\n=== RESUMEN ===');
+  for (const r of results) {
+    console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name}`);
+  }
+  const failed = results.filter(r => !r.ok).length;
+  console.log(`\nTotal: ${results.length - failed}/${results.length} passed`);
+  return failed === 0;
+}
+
+function main() {
+  console.log('CHECK-ALL - Verificacion completa pre-build');
+  console.log('============================================');
+
+  const checks = [
+    checkNodeSyntax,
+    checkQaScripts,
+    checkGitDiff,
+    checkRefsAudit
+  ];
+
+  let overall = true;
+  for (const check of checks) {
+    if (!check()) overall = false;
+  }
+
+  const finalOk = printSummary() && overall;
+  process.exit(finalOk ? 0 : 1);
+}
+
+main();

@@ -1,3 +1,133 @@
+## 2026-10-27 - T1 a T9: QA completa, check-all, smoke, refs, build version, error panel, perf, replay, canon
+
+**Fecha:** 2026-10-27
+
+**Paso:** Ejecución completa de tareas T1-T9 del prompt original.
+
+**Archivos tocados**
+- `tools/check-all.js`: Orquestador de verificación pre-build (node --check, todos qa-*, git diff --check, qa-refs)
+- `tools/qa-smoke.js`: Prueba de humo arranque (carga módulos, NK.director/NK.audio, startRun, frames, recuperación menú)
+- `tools/qa-refs.js`: Auditoría estática (NK.audio/alias, globales, PNGs, peso HTML)
+- `tools/qa-replay.js`: Determinismo + replay (8 tests: RNG, simulación, replay, jefe, dt fijo, dailyKey)
+- `tools/build-standalone.js`: Build Node.js con check-all integrado, NK.BUILD (hash, fecha, dirty), nombre `Eco_Protocolo_Kraken_<hash>.html`
+- `js/interface.js`: Panel global errores (window.onerror/unhandledrejection), indicador perf `?debug=1` (avg/p95/max/FPS)
+- `tools/build-standalone.ps1`: Actualizado para usar build-standalone.js
+- `.gitignore`: Añadidos `Eco_Protocolo_Kraken_*.html` y `nuevos sprits por lotes/`
+- `docs/DECISIONES_AUTONOMAS.md`: T9 - Comprobación canon galería ABISMO
+
+**Tareas completadas**
+| Tarea | Estado | Detalle |
+|-------|--------|---------|
+| T1: Batería QA completa | **OK** | 17 suites, 451 tests pasan |
+| T2: check-all.js | **OK** | Ejecuta node --check (7), qa-* (18), git diff --check, qa-refs |
+| T3: qa-smoke.js | **OK** | Carga módulos, NK.director/startRun, 10 frames, recuperación menú |
+| T4: qa-refs.js | **OK** | 7/7 OK: NK.audio refs, globales, 77 PNGs referenciados, 85 incrustados, 21.6 MB |
+| T5: Build version (NK.BUILD) | **OK** | Hash `c0d3fbc+dirty`, fecha ISO, dirty flag, nombre `Eco_Protocolo_Kraken_c0d3fbc+dirty.html` |
+| T6: Panel global errores | **OK** | window.onerror + unhandledrejection, cerrable, copiar, NK.BUILD, no duplica aviso recuperación |
+| T7: Perf `?debug=1` | **OK** | Panel fixed top-right: avg/p95/max ms, FPS; usa performance.now() |
+| T8: Determinismo/replay | **OK** | 8/8 tests: RNG determinista, misma semilla=hash, replay inputs=hash, jefe, dt fijo, dailyKey |
+| T9: Canon galería ABISMO | **INFORME** | Galería movida de Archivo (con desbloqueo cicatrices) a Jefes (sin desbloqueo). Ver `DECISIONES_AUTONOMAS.md` |
+
+**Verificación (comandos reales)**
+- `node --check js/rng.js js/config.js js/core.js js/entities.js js/bosses.js js/director.js js/interface.js`: 7/7 OK
+- `node tools/check-all.js`: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs)
+- `node tools/qa-smoke.js`: 8/8 OK
+- `node tools/qa-refs.js`: 7/7 OK
+- `node tools/qa-replay.js`: 8/8 OK
+- `node tools/build-standalone.js`: Generado `Eco_Protocolo_Kraken_c0d3fbc+dirty.html` (21.6 MB, 85 PNG)
+
+**HTML autónomo regenerado**
+- Rama: feature/estabilidad (HEAD = c0d3fbc)
+- Ruta: `C:\dev\Kraken\Eco_Protocolo_Kraken_c0d3fbc+dirty.html`
+- Tamaño: 21.6 MB
+- PNG incrustados: 85
+- Hash commit: c0d3fbc+dirty
+- NK.BUILD inyectado antes de `</body>`
+
+**NO HECHO / NO VERIFICADO**
+- Juego real en navegador (PC): NO HECHO. Grado, barra, score->chatarra, ancho B, calibración, HUD sprites, galería ABISMO, panel errores, perf, replay -- solo tests automatizados.
+- Mando físico: NO HECHO.
+- Teléfono real: NO HECHO.
+- HUD móvil ≤ 90px sin solapes en 412×915, 912×670, 1920×1080: PENDIENTE visual.
+- CSS `#hud-grade-progress` border-image vs inline styles: PENDIENTE visual.
+- `Eco_Protocolo_Kraken.html` NO COMITEADO (regla 13).
+- Decisión usuario pendiente: ¿Galería ABISMO con o sin desbloqueo en Jefes?
+
+**Riesgos**
+- CSS `#hud-grade-progress` (game.css:644) border-image `!important` vs inline background.
+- HUD móvil altura con sprites life/shield 14×14, badge 48×16, barra 3px.
+- `URLSearchParams` polyfill en Node (OK en navegador).
+- `qa-score-to-scrap.js` mock usa `excludeCero: true`.
+
+---
+
+## 2026-10-27 - Integracion de ramas + Bateria QA completa (T1-T9 preparacion)
+
+**Fecha:** 2026-10-27
+
+**Paso:** Integracion autonoma de ramas divergentes, bateria QA completa, verificacion de arranque, preparacion para T1-T9.
+
+**Archivos tocados**
+- `docs/DECISIONES_AUTONOMAS.md`: Documentacion decision de integracion (score/grado ya era ancestro de assets)
+- `docs/SESIONES.md`: Esta entrada
+- Tags de backup: `backup/score-grado` (eefcf45), `backup/score-grado-ciere` (f380ea8), `backup/assets-inventory` (c0d3fbc), `backup/main` (2205569)
+- Rama `wip/sin-commitear-2026-10-27` con cambios sin commitear de qa-copy-*
+- Rama `feature/integracion` (desde feature/assets-inventory, ya contiene todo)
+- Rama `feature/estabilidad` (desde feature/integracion, base para T1-T9)
+
+**Topologia real verificada**
+- `feature/score-grado-ciere` (f380ea8) ES ancestro de `feature/assets-inventory` (c0d3fbc) - `git merge-base --is-ancestor` TRUE
+- Merge-base entre ambas = f380ea8
+- Los 3 commits de arranque (7822be1, e3dbee5, c0d3fbc) estan en feature/assets-inventory
+- `feature/score-grado` (eefcf45) es padre de `feature/score-grado-ciere`
+- `main` (2205569) diverge antes de score/grado
+- HTML 22.7 MB / 85 PNG generado desde feature/assets-inventory (c0d3fbc)
+
+**Verificacion (comandos reales)**
+- `node --check js/rng.js js/config.js js/core.js js/entities.js js/bosses.js js/director.js js/interface.js`: 7/7 OK (exit code 0, sin salida)
+- `qa-layout`: 20/20 OK
+- `qa-touch-screen`: 146/146 OK
+- `qa-touch-reach`: 540/540 OK
+- `qa-visible-width`: 4/4 OK
+- `qa-volley`: 19/19 OK
+- `qa-records`: 6/6 OK (recordRun logica real)
+- `qa-grade`: 23/23 OK (4 dificultades, fronteras, CERO)
+- `qa-copy-score`: 7/7 OK (referencia codigo)
+- `qa-copy-fallback`: 6/6 OK (referencia codigo)
+- `qa-record-migration`: 6/6 OK
+- `qa-grade-combos`: 19/19 OK
+- `qa-score-to-scrap`: 7/7 OK (cap 200, CERO incluido en config actual)
+- `qa-scrap-per-run`: 8/8 OK (medicion real chatarra/run)
+- `qa-centered-mode`: 17/17 OK (1920x1080, 2560x1080 full/centered)
+- `qa-calibration`: 4/4 OK (dailyKey, prioridad URL seed)
+- `qa-grade-debug-log`: 6/6 OK (log frame, final nodo/victoria/derrota, limite 500)
+- Simulacion arranque: NK.director existe, NK.audio existe, startRun ejecuta (error URLSearchParams solo en Node), 3 frames director.update OK
+- Grade usa config values: CERO (maxLives=1, maxShield=1), ABISMO (maxLives=2, maxShield=2) - VERIFICADO en codigo
+
+**HTML autonomo regenerado**
+- Rama: feature/estabilidad (HEAD = c0d3fbc + integracion)
+- Ruta: `C:\dev\Kraken\Eco_Protocolo_Kraken.html` (regenerado con build-standalone.ps1)
+- Tamaño: ~22.7 MB
+- PNG incrustados: 85
+- Hash commit: c0d3fbc
+
+**NO HECHO / NO VERIFICADO**
+- Juego real en navegador (PC): NO HECHO. Grado nuevo, barra progreso, conversion score->chatarra, opcion B ancho centrado, calibracion diaria, HUD con sprites, galeria ABISMO -- solo tests automatizados.
+- Mando fisico: NO HECHO.
+- Telefono real: NO HECHO.
+- `Eco_Protocolo_Kraken.html` NO COMITEADO (regla 13).
+- HUD movil <= 90px sin solapes en 412x915, 912x670, 1920x1080: PENDIENTE verificacion visual (sprites nuevos pueden cambiar cajas).
+- CSS `#hud-grade-progress` border-image vs inline styles: PENDIENTE verificacion visual.
+- Recuperacion menu ante excepcion en startRun: NO PROBADO en navegador real (solo logica verificada en codigo).
+
+**Riesgos**
+- CSS `#hud-grade-progress` (game.css:644) usa border-image 9-slice con `!important` que puede anular background inline de interface.js:2516. Verificar en navegador.
+- HUD movil con sprites life/shield 14x14, grade-badge 48x16, progress bar 3px: medir altura total en 412x915.
+- `URLSearchParams` polyfill necesario si se prueba en Node (OK en navegador moderno).
+- `qa-score-to-scrap.js` test unitario usa `excludeCero: true` en mock (testea flag, no comportamiento final juego).
+
+---
+
 **Verificacion (comandos reales)**
 - `node --check js/core.js`: sin errores (exit code 0, ver arriba).
 - `node --check js/interface.js`: sin errores.

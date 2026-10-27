@@ -280,3 +280,58 @@ git rm docs/PROMPTS_CHATGPT.md
 **HEAD actual:** `a7b8c4a` (rama `feature/assets-inventory`)
 
 **HTML autonomo:** `Eco_Protocolo_Kraken.html` (24.1 MB) regenerado en commit `a7b8c4a`. NO COMITEADO.
+
+---
+
+## INTEGRACION RAMAS (2026-10-27)
+
+**Decision:** La rama `feature/assets-inventory` (c0d3fbc) YA CONTENIA todo el trabajo de `feature/score-grado-ciere` (f380ea8) como ancestros. No fue necesario merge: la topologia revela que los commits de score/grado (T1-T5: 20f0908, c92ac02, b53ac1d, 1b8b609, 5df727e, eefcf45, f380ea8) son ancestros directos de los commits de assets (8344a22...c0d3fbc). La rama `feature/integracion` creada desde `feature/assets-inventory` y `feature/estabilidad` desde esa, ya tienen todo integrado.
+
+**Verificacion topologia:**
+- `git merge-base --is-ancestor f380ea8 c0d3fbc` -> TRUE (score/grado es ancestro de assets)
+- `git merge-base feature/assets-inventory feature/score-grado-ciere` = f380ea8
+- Los 3 commits de arranque (7822be1, e3dbee5, c0d3fbc) estan en feature/assets-inventory
+- HTML 22.7 MB con 85 PNG generado desde feature/assets-inventory
+
+**Como revertir (si fuera necesario separar):**
+```bash
+# feature/assets-inventory contiene ambos trabajos; para separar:
+git checkout feature/assets-inventory
+git checkout -b solo-assets 8344a22  # volver al primer commit de assets
+# O usar git rebase -i para reordenar
+```
+
+**Riesgos identificados:**
+- CSS `#hud-grade-progress` (linea 644 game.css) usa border-image 9-slice con `!important` que puede chocar con estilos inline de interface.js (linea 2516). Verificar visualmente en navegador.
+- HUD movil con sprites nuevos (life 14x14, shield 14x14, grade-badge 48x16, progress bar 3px) debe medir <= 90px sin solapes en 412x915. Pendiente verificacion visual.
+- `URLSearchParams` no definido en Node causa error en startRun simulado (OK en navegador real).
+
+---
+
+## T9 - Comprobación de Canon: Galería ABISMO (2026-10-27)
+
+**Hallazgo:** La galería ABISMO se movió del **Archivo** (con desbloqueo por cicatrices) a la pestaña **Jefes** (sin desbloqueo visible).
+
+**Evidencia del código:**
+
+1. **Commit `e9e9dff` (2026-10-27)**: Añadió pestaña ABISMO **dentro del Archivo** (`archiveScarsPage`, js/interface.js:3413-3430). SESIONES.md: "La galeria queda abierta **sin cambiar el desbloqueo de variantes durante el combate**".
+
+2. **Commit `7822be1` (2026-10-27)**: Movió galería a pantalla **Jefes** (`codexMarkup`, js/interface.js:3138-3165). SESIONES.md: "la galeria previa estaba dentro de `archiveScarsPage()` y **dependia del desbloqueo de cicatrices**. La segunda pestaña ABISMO ahora esta en la pantalla Jefes".
+
+3. **`archiveProtocolsPage` (js/interface.js:3462-3475)** conserva lógica de desbloqueo:
+   ```javascript
+   const variantsUnlocked = save.achievements.includes('maximo_anatomia');
+   const leviathanCollapseUnlocked = save.achievements.includes('leviatan_sin_margen');
+   ```
+
+**Canon (AGENTS.md):**
+- "PROTOCOLO ABISMO... **Significado en el lore: KRAKEN abre su archivo de invasores y usa todo lo que ha leido de ti**."
+- `maxProtocolUnlocked` es la "puerta" para acceder a ABISMO.
+
+**Conclusión:**
+- **Antes**: Galería ABISMO en Archivo → requería desbloquear cicatrices (derrotar jefes)
+- **Ahora**: Galería ABISMO en pestaña Jefes → **sin desbloqueo**, visible desde el inicio
+- El cambio fue intencional (commit `7822be1` lo documenta), pero el desbloqueo por logros (`maximo_anatomia`, `leviatan_sin_margen`) se eliminó de la vista pública aunque sigue en `archiveProtocolsPage` para el Registro de Protocolos.
+- Según el lore ("KRAKEN abre su archivo de invasores"), tendría sentido que la galería ABISMO reflejara lo aprendido (requiriendo progreso), pero la decisión de moverla a Jefes sin desbloqueo fue explícita.
+
+**Decisión requerida del usuario:** ¿Mantener galería ABISMO accesible sin desbloqueo en Jefes, o restaurar requisito de desbloqueo (cicatrices/logros)?

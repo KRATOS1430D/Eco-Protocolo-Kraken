@@ -4,7 +4,35 @@ $indexPath = Join-Path $projectRoot 'index.html'
 $cssPath = Join-Path $projectRoot 'css\game.css'
 $spriteDirectory = Join-Path $projectRoot 'assets\sprites'
 $runtimeSpriteDirectories = @('atlases', 'buttons', 'cover', 'effects', 'hud', 'ui')
-$outputPath = Join-Path $projectRoot 'Eco_Protocolo_Kraken.html'
+
+# --- T5: NK.BUILD con hash, fecha y dirty ---
+function Get-BuildInfo {
+    $repoRoot = $projectRoot
+    $gitExe = 'git'
+    $hash = & $gitExe -C $repoRoot rev-parse --short HEAD 2>$null
+    if (-not $hash) { $hash = 'nogit' }
+    $date = Get-Date -Format 'yyyy-MM-ddTHH:mm:ss'
+    $status = & $gitExe -C $repoRoot status --porcelain 2>$null
+    $dirty = $false
+    if ($status -and $status.Trim() -ne '') { $dirty = $true }
+    $buildId = $hash
+    if ($dirty) { $buildId = $hash + '+dirty' }
+    return @{ Hash = $hash; Date = $date; Dirty = $dirty; BuildId = $buildId }
+}
+$buildInfo = Get-BuildInfo
+$buildId = $buildInfo.BuildId
+$outputPath = Join-Path $projectRoot "Eco_Protocolo_Kraken_$buildId.html"
+
+# Ejecutar check-all antes de generar
+Write-Output "Ejecutando check-all.js..."
+$checkAllPath = Join-Path $PSScriptRoot 'check-all.js'
+$checkResult = & node $checkAllPath 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "check-all FALLÓ - no se generará el HTML"
+    Write-Error $checkResult
+    exit 1
+}
+Write-Output "check-all: PASS"
 
 if (-not (Test-Path -LiteralPath $spriteDirectory -PathType Container)) {
   throw 'No se encontró assets/sprites para incrustar los sprites.'
@@ -27,8 +55,6 @@ if ($atlasCount -lt 10) {
 
 $html = Get-Content -LiteralPath $indexPath -Raw
 $css = Get-Content -LiteralPath $cssPath -Raw
-# Los iconos del HUD y el marco del panel viven en el CSS: se incrustan
-# igual que los atlas de interface.js para que el HTML siga siendo autonomo.
 foreach ($relative in $spriteData.Keys) {
   $css = $css.Replace('../' + $relative, $spriteData[$relative])
   $css = $css.Replace($relative, $spriteData[$relative])
@@ -41,10 +67,11 @@ $html = $html.Replace($styleLink, "<style>`r`n$css`r`n</style>")
 $portadaPath = Join-Path $projectRoot 'assets\portada.jpg'
 if (Test-Path -LiteralPath $portadaPath) {
   $portadaData = 'data:image/jpeg;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($portadaPath))
-  $html = $html.Replace('src="assets/portada.jpg"', "src=`"$portadaData`"")
+  $html = $html.Replace('src="assets/portada.jpg"', 'src="' + $portadaData + '"')
 }
 
-foreach ($module in @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')) {
+$modules = @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')
+foreach ($module in $modules) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
   if (-not $html.Contains($tag)) { throw "No se encontró el enlace local a $module en index.html." }
@@ -52,7 +79,9 @@ foreach ($module in @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.j
   foreach ($relative in $spriteData.Keys) {
     $source = $source.Replace($relative, $spriteData[$relative])
   }
-  $inline = "  <script>`r`n$source`r`n  </script>"
+  $scriptOpen = [char]60 + "script" + [char]62
+  $scriptClose = [char]60 + "/script" + [char]62
+  $inline = "  $scriptOpen`r`n$source`r`n  $scriptClose"
   $html = $html.Replace($tag, $inline)
 }
 
@@ -66,7 +95,21 @@ if (-not $html.Contains('Jefes de ABISMO') -or -not $html.Contains('data-boss-at
   throw 'El HTML generado no contiene la segunda pestaña del Codice de jefes ABISMO.'
 }
 
+# Inyectar NK.BUILD antes de cerrar </body>
+$scriptOpen = [char]60 + "script" + [char]62
+$scriptClose = [char]60 + "/script" + [char]62
+$buildScript = "  $scriptOpen`r`n" +
+  '    NK.BUILD = {' + "`r`n" +
+  '      hash: "' + $buildInfo.Hash + '",' + "`r`n" +
+  '      date: "' + $buildInfo.Date + '",' + "`r`n" +
+  '      dirty: ' + ([string]::ToLower($buildInfo.Dirty.ToString())) + ',' + "`r`n" +
+  '      id: "' + $buildId + '"' + "`r`n" +
+  '    };' + "`r`n" +
+  "  $scriptClose"
+$html = $html.Replace('</body>', $buildScript + "`r`n</body>")
+
 [IO.File]::WriteAllText($outputPath, $html, (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Generado: $outputPath"
-Write-Output "Sprites incrustados: $($spriteData.Count) PNG"
+$count = $spriteData.Count
+Write-Output "Sprites incrustados: $count PNG"
 Write-Output 'Galeria de jefes ABISMO: incluida'
