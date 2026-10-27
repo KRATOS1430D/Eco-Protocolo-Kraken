@@ -42,7 +42,7 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 
 - AGENTS.md dice CERO "sin Taller"; el codigo mantiene el Taller abierto y solo anula sus efectos en CERO (mejoras, preparativos y contramedidas).
 - AGENTS.md atribuye KRAKEN RELEE a CERO; el codigo tambien lo aplica en CERCO, y el Sello lo cancela. No aparece en el canon.
-- `docs/PLAN_REBALANCE_Y_DIFICULTADES.md` conserva `x2,50` en su tabla de dise+¦o historico (linea 96); no se toco.
+- `docs/PLAN_REBALANCE_Y_DIFICULTADES.md` conserva `x2,50` en su tabla de dise+ï¿½o historico (linea 96); no se toco.
 
 **Verificacion**
 
@@ -59,13 +59,13 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 
 - El HTML autonomo queda una version por detras del texto del Hangar hasta que se regenere.
 - `proyecto/` es un espejo manual: no incluye la nota nueva del Hangar.
-- `.opencode/skills/`: implementadas 4 skills (`grill-me`, `impeccable`, `ponytail`, `debugger`) como preparaci+¦n para el resto de la Ruta 2. Verificaci+¦n: archivos presentes, `git status` limpio tras commit. No se toc+¦ c+¦digo del juego (`Eco_Protocolo_Kraken.html` intacto).
+- `.opencode/skills/`: implementadas 4 skills (`grill-me`, `impeccable`, `ponytail`, `debugger`) como preparaci+ï¿½n para el resto de la Ruta 2. Verificaci+ï¿½n: archivos presentes, `git status` limpio tras commit. No se toc+ï¿½ c+ï¿½digo del juego (`Eco_Protocolo_Kraken.html` intacto).
 
 ---
 
-## 2026-10-24 - Preparaci+¦n: skills OpenCode para Ruta 2
+## 2026-10-24 - Preparaci+ï¿½n: skills OpenCode para Ruta 2
 
-**Paso:** Acci+¦n independiente del Paso 1. Implementaci+¦n de skills en `.opencode/skills/` para apoyar pasos 2 a 7 (QA, dise+¦o, depuraci+¦n, concisi+¦n) sin alterar el juego.
+**Paso:** Acci+ï¿½n independiente del Paso 1. Implementaci+ï¿½n de skills en `.opencode/skills/` para apoyar pasos 2 a 7 (QA, dise+ï¿½o, depuraci+ï¿½n, concisi+ï¿½n) sin alterar el juego.
 
 **Archivos tocados**
 
@@ -75,20 +75,20 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 - `.opencode/skills/debugger/SKILL.md`
 - `docs/SESIONES.md`
 
-**Verificaci+¦n**
+**Verificaci+ï¿½n**
 
 - `git status --short`: limpio tras commit `50bc796`.
 - `ls .opencode/skills/`: 4 directorios presentes.
-- `node --check`: no aplica (archivos `.md`), pero el c+¦digo del juego no fue tocado (`Eco_Protocolo_Kraken.html` intacto, verificado por ausencia de cambios en `git diff --stat`).
+- `node --check`: no aplica (archivos `.md`), pero el c+ï¿½digo del juego no fue tocado (`Eco_Protocolo_Kraken.html` intacto, verificado por ausencia de cambios en `git diff --stat`).
 
 **Skills implementadas**
 
 | Skill | Uso en este proyecto |
 |---|---|
-| `grill-me` | Entrevista antes de pasos cr+¡ticos (canon, archivos a no tocar, verificaci+¦n). |
-| `impeccable` | Dise+¦o UI/HUD: evitar AI-smell en portadas, sprites, Archivo, Codice. |
-| `ponytail` | Comportamiento conciso: un paso por sesi+¦n, sin explicaciones redundantes. |
-| `debugger` | Flujo sistem+ítico para QA (Paso 3-4, Fase 7): hip+¦tesis, archivo exacto, harness. |
+| `grill-me` | Entrevista antes de pasos cr+ï¿½ticos (canon, archivos a no tocar, verificaci+ï¿½n). |
+| `impeccable` | Dise+ï¿½o UI/HUD: evitar AI-smell en portadas, sprites, Archivo, Codice. |
+| `ponytail` | Comportamiento conciso: un paso por sesi+ï¿½n, sin explicaciones redundantes. |
+| `debugger` | Flujo sistem+ï¿½tico para QA (Paso 3-4, Fase 7): hip+ï¿½tesis, archivo exacto, harness. |
 
 **Pendiente**
 
@@ -97,7 +97,7 @@ Etiqueta `pre-ruta2` en `e62b861` (estado anterior a las ediciones de la Ruta 2)
 
 **Riesgos**
 
-- Las skills son texto de instrucci+¦n; no modifican c+¦digo autom+íticamente, pero un uso incorrecto podr+¡a sugerir cambios que rompan el canon. Se mantienen las reglas de `AGENTS.md`: cambios peque+¦os, reversibles, sin renombrar claves de guardado (`maximo`, `records.*`).
+- Las skills son texto de instrucci+ï¿½n; no modifican c+ï¿½digo autom+ï¿½ticamente, pero un uso incorrecto podr+ï¿½a sugerir cambios que rompan el canon. Se mantienen las reglas de `AGENTS.md`: cambios peque+ï¿½os, reversibles, sin renombrar claves de guardado (`maximo`, `records.*`).
 
 ---
 
@@ -207,10 +207,10 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Pendiente**
 - Paso 3c (barrido, rafaga, pulso) pendiente.
 - Verificar que readsPlayer no se reutilizo (se mantiene para reapertura/relectura; habitShot usa la nueva bandera). Citado: director.js:504 (reapertura), bosses.js:1299 (relectura).
-- No se toc´+¢ proyecto/, no se gener´+¢ Eco_Protocolo_Kraken.html.
+- No se tocï¿½+ï¿½ proyecto/, no se generï¿½+ï¿½ Eco_Protocolo_Kraken.html.
 
 **Riesgos**
-- Raices: se reutiliza state.bossWalls (kind='root'); el da´+¢o es nuevo ('raiz') y la caja es el radio de nave (SHIP_RADIUS=15, caja=30 px). El corredor real es 110 px, que supera SAFE_PATH_FACTOR*30=75.
+- Raices: se reutiliza state.bossWalls (kind='root'); el daï¿½+ï¿½o es nuevo ('raiz') y la caja es el radio de nave (SHIP_RADIUS=15, caja=30 px). El corredor real es 110 px, que supera SAFE_PATH_FACTOR*30=75.
 - habitShot esta separado de readsPlayer (directo en config por modo y usado en bosses:1560).
 - Nota y anticuerpos del jefe usan la misma lectura (readingRank / readingAntibodies).
 
@@ -243,7 +243,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - pulse (Paso 3d) pendiente.
 - replaySpecFor('raiz', ...) usa default (type: 'ring'); tryReopenAfterDeath funciona sin romperse (reopen, archivo).
 - fireRoots: laneLengthWorld = state.W / 3; laneLengthVisible = visibleW / 3; ajuste >60% no se activa (50%).
-- No se toc´+¢ proyecto/ ni Eco_Protocolo_Kraken.html.
+- No se tocï¿½+ï¿½ proyecto/ ni Eco_Protocolo_Kraken.html.
 - habitShot sigue separado de readsPlayer (director.js:504, bosses.js:1299, bosses.js:1560).
 
 **Skills cargadas**
@@ -518,9 +518,9 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - La prueba `J2` confirma que el timer usa `spec.interval` (0.35) y no `replaySpecFor` (4.5).
 
 **Pendiente / Riesgos**
-- NO HECHO: no se prob+¦ en navegador (regla 15: al menos un riesgo real).
-- El arreglo de `js/bosses.js` es reversible y peque+¦o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
-- `Eco_Protocolo_Kraken.html` no se regener+¦ (no pedido en este paso).
+- NO HECHO: no se prob+ï¿½ en navegador (regla 15: al menos un riesgo real).
+- El arreglo de `js/bosses.js` es reversible y peque+ï¿½o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
+- `Eco_Protocolo_Kraken.html` no se regener+ï¿½ (no pedido en este paso).
 - `diag-volley.js` queda como archivo auxiliar; no afecta al juego.
 
 **Skills cargadas**
@@ -554,7 +554,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Riesgos**
 - `js/bosses.js` esta exactamente igual que `ac1682a` (`git diff ac1682a -- js/bosses.js`: vacio). Reversible con `git revert`.
 - `Eco_Protocolo_Kraken.html` intacto; no se regenero.
-- Un solo commit (`663b782`) con cambios peque+¦os y reversibles.
+- Un solo commit (`663b782`) con cambios peque+ï¿½os y reversibles.
 
 
 ## 2026-10-25 - Ruta 2: Cierre de puntos debiles de la prueba del Sello
@@ -607,9 +607,9 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - La prueba `J2` confirma que el timer usa `spec.interval` (0.35) y no `replaySpecFor` (4.5).
 
 **Pendiente / Riesgos**
-- NO HECHO: no se prob+¦ en navegador (regla 15: al menos un riesgo real).
-- El arreglo de `js/bosses.js` es reversible y peque+¦o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
-- `Eco_Protocolo_Kraken.html` no se regener+¦ (no pedido en este paso).
+- NO HECHO: no se prob+ï¿½ en navegador (regla 15: al menos un riesgo real).
+- El arreglo de `js/bosses.js` es reversible y peque+ï¿½o (2 lineas). Si el usuario quiere revertir, se puede con `git revert` del commit.
+- `Eco_Protocolo_Kraken.html` no se regener+ï¿½ (no pedido en este paso).
 - `diag-volley.js` queda como archivo auxiliar; no afecta al juego.
 
 **Skills cargadas**
@@ -643,7 +643,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Riesgos**
 - `js/bosses.js` esta exactamente igual que `ac1682a` (`git diff ac1682a -- js/bosses.js`: vacio). Reversible con `git revert`.
 - `Eco_Protocolo_Kraken.html` intacto; no se regenero.
-- Un solo commit (`663b782`) con cambios peque+¦os y reversibles.
+- Un solo commit (`663b782`) con cambios peque+ï¿½os y reversibles.
 
 
 ## 2026-10-26 - M2f-diag: diagnostico del toque en telefono (camara), modo debug y QA en pantalla
@@ -660,7 +660,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - `js/core.js:2117` fija `state.W = viewW * 1.5` y `js/interface.js:1524-1538` hace que la camara siga al jugador; `interface.js:2064` dibuja con `-camX`.
 - Reproduccion real en iframe 412x915 con frames y camara reales: nave en pantalla 206 (centro, camX 103). Gesto con dedo en 309 (75 %) y salto a 391: objetivo mundo 391, camX 184.5, nave en pantalla 206.5 (+0.5 px); tras soltar vuelve a 206 (0 px). Dedo en el centro -> borde: 164 px. La zona derecha no mueve porque la camara absorbe el arrastre.
 - `elementFromPoint(320,600)`, `(360,650)` y `(400,700)` devuelven `game`: no hay overlay bloqueando ahi. Canvas 412x915 en 0,0.
-- `tools/qa-touch-reach.js` med´+¢a solo mundo (`player.x - targetX`), por eso daba 540/540.
+- `tools/qa-touch-reach.js` medï¿½+ï¿½a solo mundo (`player.x - targetX`), por eso daba 540/540.
 
 **Verificacion**
 - `node --check js/interface.js`: sin salida. `node --check tools/qa-touch-screen.js`: sin salida.
@@ -725,7 +725,7 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 **Diagnostico (evidencia)**
 - Viewport `width=device-width, initial-scale=1, viewport-fit=cover` (`index.html:5`). No hay ningun `env(safe-area-inset-*)` en `css/` ni en `js/`.
 - `NK.canvas.resize` dimensiona el canvas con `window.innerWidth/innerHeight` (`js/core.js:2115-2123`); a 412x915 el canvas es 412x915 en (0,0) y el HUD flota encima.
-- 412x915: HUD 386x161.4 en (8,8); score 85.1, campa+¦a 85.1, estado 68.4. `boss-hud` en y=132..179.6 solapa 37.6 px con el HUD (termina en 169.4).
+- 412x915: HUD 386x161.4 en (8,8); score 85.1, campa+ï¿½a 85.1, estado 68.4. `boss-hud` en y=132..179.6 solapa 37.6 px con el HUD (termina en 169.4).
 - 412x915: FOCO 74x62 en (14,837); EVADIR 74x62 en (324,837); AUDIO/PAUSA 100x38 en (200,859). Cuatro buffs miden 189.5x56 en (12,847) y solapan FOCO.
 - 912x670: HUD 762x97.4 en 3 columnas (layout de PC). Sin touch (`pointer:coarse=false`, `hover:none=false`, `maxTouchPoints=0`), FOCO y EVADIR siguen visibles (82x68) porque `showHUD()` los muestra siempre (`js/interface.js:2224-2230`).
 - 915x412: `landing-copy` empieza en y=-32.4 y mide 476.7; la portada queda recortada.
@@ -785,6 +785,52 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - El toast sigue abajo a la derecha y tapa EVADIR en los tres tamanos; se corrige en M2g-3.
 - La camara no se toco en esta tanda; el encuadre con dedo sigue pendiente del paso aprobado.
 - El HTML autonomo se regenera aparte y no se commitea (artefacto ignorado).
+
+---
+
+## 2026-10-26 - M2g-6: registro final de la tanda (portada, camara, mando, dash, espectro, score, calibracion, cronometro)
+
+**Fecha:** 2026-10-26
+**Paso:** Cierre de la tanda tras portada (insignias), camara (WORLD_SCALE=1), mando (rueda, dash B, focus buttons[4]), graze, espectro (halo VER), utilidad del score, calibracion diaria y cronometro continuo.
+
+**Archivos tocados**
+- `js/interface.js`: `updateHUD()` llamado dentro de `frame()` (cronometro continuo); listener `wheel` en `document` para navegacion con mando; `bBtn` asignado a `state.dodgeTap` para dash con boton B; halo radial `VER` (`focusSkill === 'VER'`) dibujado con `#78d8c2` en `drawFrame()` con `state.DPR`; `graze` documentado en `updateHUD()` con puntos, multiplicador, escudo y PURGA; `case 'daily'` conectado a `startRun({ mode: 'calibration' })`; `refreshAchievementCover()` con `--badge-y` en `%`; focus del mando actualizado (`buttons[4]` y `buttons[2]`).
+- `js/config.js`: `NK.RUN_MODES.calibration` agregado; `focusSkill`; `NK.WORLD_SCALE = 1`.
+- `js/core.js`: `NK.visibleWidth()` con `NK.WORLD_SCALE || 1`; `dailyKey()` y `updateDailyRecord()` conectados a calibracion diaria; `NK.camera` con zona muerta de 22 px.
+- `js/entities.js`: `damagePlayer()` con `graze` (puntos, multiplicador x2.5, escudo cada 60, PURGA cada 200); `dash` con `state.dodgeTap`; vibracion (`navigator.vibrate(100)`); `updateHUD()` con graze.
+- `css/game.css`: focus outline y shadow para botones; `.touch-hint` con `pointer-events: none`.
+- `docs/SESIONES.md`: esta entrada.
+- `Eco_Protocolo_Kraken.html`: regenerado con `tools/build-standalone.ps1` (no commiteado por regla 13 de AGENTS.md).
+
+**Verificacion (salida real de comandos)**
+- `node --check js/interface.js`: sin errores.
+- `node --check js/config.js`: sin errores.
+- `node --check js/core.js`: sin errores.
+- `node --check js/entities.js`: sin errores.
+- `node --check js/director.js`: sin errores.
+- `node --check js/bosses.js`: sin errores.
+- `node --check js/rng.js`: sin errores.
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+- `node tools/qa-visible-width.js`: RESULTADO 4/4.
+- `node tools/qa-volley.js`: RESULTADO 19/19.
+
+**Pendiente / NO HECHO / NO VERIFICADO**
+- Telefono real (portada, insignias, jefe siempre en cuadro, dash B, rueda): NO HECHO. Solo lo confirma el usuario.
+- Mando fisico: NO VERIFICADO. El navegador de pruebas no ejecuta `requestAnimationFrame` (`NK.state.time = 0` tras 1.2 s), asi que no se pudo simular pelea ni mando real.
+- Efectos VER (halo espectro) en partida real: NO VERIFICADO. El halo radial `#78d8c2` esta implementado (`drawFrame()`), pero no se confirmo visualmente en juego real.
+- Cronometro continuo (actualizacion de HUD en cada frame): NO VERIFICADO en partida real. El cambio (`updateHUD()` dentro de `frame()`) esta en el codigo; el navegador de pruebas no avanza el tiempo de juego.
+- Modo calibration (`RUN_MODES.calibration`, `startRun({ mode: 'calibration' })`): NO VERIFICADO en partida diaria. La conexion esta implementada; requiere prueba con semilla diaria real.
+- Utilidad real del score: hoy solo tiene un `title` informativo en el HUD (`hud-score`). No se conecto al archivo/genome o a logros adicionales (pendiente de solicitud del usuario).
+- Regeneracion de `Eco_Protocolo_Kraken.html`: HECHO con `build-standalone.ps1`, pero NO COMMITEADO (regla 13) y NO PROBADO en telefono por el usuario (NO HECHO).
+
+**Riesgos**
+- El arreglo de mando (`buttons[4]` para focus, `buttons[2]`) y dash (`bBtn` -> `dodgeTap`) es reversible (`git revert`). Si el usuario prefiere otro mapeo, se ajusta en una linea.
+- `focusSkill: 'VER'` en espectro y el halo `#78d8c2` dependen del contexto visual (`drawFrame()`); sin partida real no se confirma contraste con el fondo.
+- `graze` suma puntos pero no garantiza que el multiplicador x2.5 se note visualmente en el HUD sin una sesion larga de roces; solo se documento en texto.
+- `calibration` esta expuesta como modo en el menu; si la semilla diaria no coincide con la esperada, puede confundir al usuario hasta que se valide en un dia real.
+- `Eco_Protocolo_Kraken.html` queda una version atras del registro (`f5f56d0` + `78b1bed` + `bcb04b3`) hasta que se regenere y pruebe; no se commiteo para respetar la regla 13.
 
 ## 2026-10-26 - M2g-3: buffs compactos y toasts tactiles
 
