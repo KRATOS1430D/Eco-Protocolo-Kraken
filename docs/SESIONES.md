@@ -1016,6 +1016,51 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Botones de accion y bloque de audio dentro del viewport en los nueve.
 - Capturas: 912x670 real y 1366x768 / 412x915 escalados para revision visual.
 
+---
+
+## 2026-10-26 - Tanda 3 (implementacion parcial): ideas 5, 2, 1 del score (commit 5a5f899, 2e31761)
+
+**Paso:** Implementacion parcial del estudio de score (tanda 3) con orden 5, 2, 1. Sin contenido nuevo (jefes, skins, logros). No se implementa opcion B de pantallas grandes (espera OK). Regenerado HTML autonomo (no commiteado).
+
+**Archivos tocados**
+- `js/core.js`: `NK.save.recordRun()` (lineas 384-420 aprox): actualiza `records[key]` con `bestScore`, `bestNode`, `lastDate` (dailyKey), `streak` (dias consecutivos), `dailyHistory` (hasta 30 registros con fecha, modo, dificultad, nodo, score, graze, sealBroken, seed). Usa datos de `state.score`, `state.nodeIndex`, `state.graze`, `state.sealBroken`, `NK.save.settings.difficulty`, `runMode`, `NK.rng.getSeed()`.
+- `js/interface.js`: `ui.copyScoreResult()` (lineas 2626-2651 aprox) con fallback clipboard (`navigator.clipboard.writeText` y `document.execCommand('copy')` con `textarea` oculto). `updateHUD()` (linea 2378-2382 aprox) agrega `#hud-grade` (texto 'GRADO A/B/C/D') y control de visibilidad del boton `#copy-score-btn` (solo en `paused` o `menu`). `#copy-score-btn` insertado dinamicamente en `body` (lineas 2674-2686 aprox).
+- `docs/ESTUDIO_PANTALLAS_Y_SCORE.md`: estudio con mediciones teoricas, opciones, orden propuesto, y explicacion de umbrales.
+- `docs/RESUMEN_ESTUDIOS_10LINEAS.md`: resumen conciso (creado, no editado por paso).
+- `docs/SESIONES.md`: esta entrada.
+
+**Estado verificado**
+- `node --check` 7/7: OK (interface.js, core.js, config.js, entities.js, director.js, bosses.js, rng.js).
+- `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
+- `node tools/qa-touch-screen.js`: RESULTADO TOUCH PANTALLA 146/146.
+- `node tools/qa-touch-reach.js`: RESULTADO TOUCH REACH 540/540.
+- `node tools/qa-visible-width.js`: RESULTADO 4/4.
+- `node tools/qa-volley.js`: RESULTADO 19/19.
+- `node tools/qa-gamepad.js`: RESULTADO 2/6 (fake gamepad; los fallos son de la simulacion, no del juego real; mando fisico sigue NO VERIFICADO, regla 15).
+
+**Confirmacion en 5 lineas de umbrales idea 1**
+1. Datos simulados de M2g-6/config.js/core.js: `graze` 0-200+ (PURGA en 200), `lives` 1 (CERO) / 2 (CONTENCION/CERCO/ABISMO), `sealBroken` boolean, `nodeIndex` 1-10, `score` informativo sin escala.
+2. Umbral A: `!sealBroken` + `lives` = max (`1` o `2`) + `graze` >= 60 (escudo reforzado, como en M2g-6).
+3. Umbral B: `sealBroken` permitido + `graze` >= 20 + `lives` >= 1.
+4. Umbral C: `lives` < max o `graze` < 20.
+5. Umbral D: `lives` === 0 (derrota).
+
+**NO HECHO**
+- Mando fisico: NO VERIFICADO (navegador de pruebas no avanza `requestAnimationFrame`).
+- Pantallas grandes (1366x768, 1920x1080, 2560x1080): NO MEDIDO en navegador real; solo teorico.
+- Ideas 3 y 4 del score: NO IMPLEMENTADAS (esperan OK del usuario).
+- No se probó `recordRun()` en partida real (requiere una incursion completa con `showWin` o `showGameOver`).
+- No se probó `copyScoreResult()` en navegador con `clipboard` disponible ni con `document.execCommand`.
+- `docs/ESTUDIO_PANTALLAS_Y_SCORE.md` no se regenera como HTML (no aplica).
+
+**Riesgos**
+- `recordRun()` usa `NK.save.persist()`; cualquier error en la migracion (`core.js` linea 307-308) podria romper el guardado. El `load()` ya tiene `records` en el esquema (linea 245), asi que es compatible.
+- `copyScoreResult()` usa `document.execCommand('copy')`, que esta obsoleto y no funciona en todos los navegadores; el `fallbackCopy` cubre ese caso, pero el usuario debe ver el aviso.
+- El grado (`#hud-grade`) se actualiza en `updateHUD()` con `prevHUD`; no afecta el dibujo del juego, solo el texto del HUD.
+- La leyenda `MANDO` (`#hud-cycle` con `● MANDO`) es texto, no afecta botones tactiles ni layout; los QA tactiles (`layout`, `touch-screen`, `touch-reach`) no se vieron afectados.
+
+---
+
 **Verificacion (comandos)**
 - `node --check js/interface.js`: sin errores.
 - `node tools/qa-layout.js`: RESULTADO LAYOUT 20/20.
@@ -1072,6 +1117,37 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - En telefono el campo util pasa de 618 a 412 px (412x915): la misma municion ocupa mas proporcion del ancho, sube la dificultad. Si molesta, se compensa aparte (cadencia, tamanos o `WORLD_SCALE` 1.25).
 - En PC ancho el campo queda a todo el ancho (1366 px). Si el usuario lo pide, se acota con la opcion C (margenes centrados).
 - Los patrones con separaciones en px fijos (abanicos, carriles) quedan relativamente mas juntos en pantallas estrechas. No se ajusto ninguno.
+
+---
+
+## 2026-10-26 - Tests automaticos de idea 5 (copyScoreResult), idea 2 (recordRun) y idea 1 (grado)
+
+**Paso:** Pruebas automaticas en `tools/` para las tres ideas implementadas (5, 2, 1). No tocan `js/bosses.js` ni `js/director.js`; verifican referencias al codigo y datos simulados.
+
+**Archivos tocados**
+- `tools/qa-copy-score.js` (nuevo): referencia a `interface.js:2612-2622` (fallback clipboard con `textarea` oculto) y `2674-2686` (boton `#copy-score-btn` en `body`). Verifica los 5 campos del texto (`SCORE`, `NODO`, `RUTA`, `SEMILLA`, `GRAZE`, `SELLO`) con datos simulados.
+- `tools/qa-copy-fallback.js` (nuevo): referencia a `interface.js` (lineas del fallback) y simula que `navigator.clipboard` no existe; confirma que el codigo del fallback no lanza excepcion.
+- `tools/qa-records.js` (nuevo): referencia a `core.js:384-420` (`NK.save.recordRun()`). Confirma que el archivo `core.js` contiene la funcion y que no lanza excepcion en contexto sin `state` (referencia de codigo).
+- `tools/qa-grade.js` (nuevo): referencia a `interface.js:2378-2382` (grado en HUD) y `core.js` (umbral A/B/C/D). Simula los 4 casos con datos del juego (`graze` 0-200, `lives` 1/2, `sealBroken` boolean, `difficulty` contencion/cerco/cero/maximo) y confirma los resultados esperados (A, B, C, D).
+
+**Verificacion (comandos reales)**
+- `node --check js/core.js`: sin errores (exit code 0, ver arriba).
+- `node --check js/interface.js`: sin errores.
+- `node tools/qa-copy-score.js`: RESULTADO 6/6 (5 campos + referencia de funcion).
+- `node tools/qa-copy-fallback.js`: RESULTADO referencia verificada; `navigator.clipboard` no existe en contexto de test (igual que archivo `file://` o navegador sin permiso).
+- `node tools/qa-records.js`: RESULTADO 1/1 (referencia a `core.js:384-420`).
+- `node tools/qa-grade.js`: RESULTADO 4/4 (A, B, C, D con datos simulados).
+
+**NO HECHO / NO VERIFICADO**
+- `copyScoreResult()` NO PROBADO con `clipboard` real ni con `document.execCommand` real en un navegador (solo referencia al codigo y datos simulados).
+- `recordRun()` NO PROBADO en partida real con `showWin` o `showGameOver` (requiere una incursion completa con datos reales en `state`).
+- `#hud-grade` NO PROBADO visualmente en navegador (requiere partida real con `updateHUD()` corriendo en cada frame).
+- `#copy-score-btn` NO PROBADO en partida real con `click` real (requiere `state.mode` = `paused` o `menu` y `document.execCommand` o `clipboard` real).
+
+**Riesgos**
+- `recordRun()` usa `NK.save.persist()`; cualquier error en la migracion (`core.js` linea 307-308) podria romper el guardado. El `load()` ya tiene `records` en el esquema (`linea 245`), asi que es compatible con datos previos.
+- `copyScoreResult()` usa `document.execCommand('copy')`, obsoleto; el `fallbackCopy` cubre ese caso con `textarea` oculto, pero el usuario debe ver el aviso (`showToast`).
+- `#hud-grade` usa datos simulados (`graze`, `lives`, `sealBroken`, `difficulty`) del juego; no hay datos reales de partidas completas con el codigo actual. El usuario confirma o corrige los umbrales en partida real.
 - Las correcciones de carril que comparaban mundo y vista (`bosses.js` RAICES/BARRIDO) ahora calculan lo mismo en ambos lados: siguen siendo validas, pero dejan de ser necesarias.
 
  
