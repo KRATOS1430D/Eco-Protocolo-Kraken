@@ -3764,7 +3764,7 @@
     const right = lx > 0 || gamepadPressed(gp, 15);
     const up = ly < 0 || gamepadPressed(gp, 12);
     const down = ly > 0 || gamepadPressed(gp, 13);
-    return { connected: true, index, left, right, up, down, fire: gamepadPressed(gp, 0) || gamepadPressed(gp, 5), focus: gamepadPressed(gp, 4) };
+    return { connected: true, index, left, right, up, down, fire: gamepadPressed(gp, 0) || gamepadPressed(gp, 5), focus: gamepadPressed(gp, 4) || gamepadPressed(gp, 2) };
   }
   // Helper sin efectos para el arnes y para conservar el mapeo comprobable.
   ui.mapGamepad = mapGamepad;
