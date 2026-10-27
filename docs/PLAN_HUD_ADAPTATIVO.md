@@ -240,8 +240,7 @@ subir `WORLD_SCALE` (la camara y `NK.visibleWidth()` siguen en el codigo).
   velocidad es fija, no analogica.
 - `mapGamepad()` (`interface.js:3541-3548`): deadzone **por eje** de 0.22;
   A (0) o RB (5) disparan; B (1) o LB (4) dan FOCO.
-- **No hay evasion con mando.** `state.dodgeTap` solo se activa con doble
-  Espacio o con el boton tactil.
+- **Evasion con mando:** `B` (1) activa `state.dodgeTap` (dash); `state.dodgeTap` ya se activa con `B`. No requiere doble pulsacion.
 - `updateGamepad()` (`interface.js:3576-3611`) navega con D-pad solo en
   `state.mode === 'menu'`; A activa el control enfocado; B vuelve al Hangar;
   Start pausa/reanuda. En pausa, ajustes, ruta y resultados no hay navegacion.
