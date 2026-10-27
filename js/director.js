@@ -24,7 +24,7 @@
   function convertScoreToScrap() {
     const cfg = NK.SCORE_TO_SCRAP;
     if (!cfg || !cfg.enabled) return 0;
-    if (cfg.excludeCero && state.diff && state.diff.oneLife) return 0;
+    // CERO ya no esta excluido: tiene economia propia (~1300 scrap/run) y conversion es proporcional (cap 200 ~15%)
     const score = Math.floor(state.score || 0);
     if (score < (cfg.minScore || 1000)) return 0;
     const scrap = Math.min(cfg.cap || 200, Math.floor(score * (cfg.rate || 0.05)));
@@ -642,6 +642,9 @@
         NK.ui.showToast('NAVE DESBLOQUEADA - ' + NK.SHIPS[meta.ship].name, 'ship');
       }
       if (def.id === 10 && state.leviathanMemory) NK.ui.showToast('ECO ARCHIVA - ' + state.leviathanMemory.name, 'memory');
+    }
+    // Debug: log al completar nodo
+    if (NK.gradeDebugLog) NK.gradeDebugLog({ endOfNode: true, node: def.id, victory: false });
       if (def.id >= NK.BOSSES.length) {
         endRunVictory();
         return;
@@ -861,6 +864,8 @@
       }
       if (state.lastRun.maxProtocolUnlocked) NK.ui.showToast('PROTOCOLO ABISMO DISPONIBLE', 'loot');
     }
+    // Debug: log final de partida (victoria)
+    if (NK.gradeDebugLog) NK.gradeDebugLog({ victory: true, node: NK.BOSSES.length, endOfNode: true });
     A.sfxVictory();
      if (NK.audio && NK.audio.music) NK.audio.music.focusLock = false;
      if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('final-' + endingKey);
@@ -931,6 +936,8 @@
       NK.ui.hideThreat(true);
       NK.ui.showGameOver(state.lastRun);
     }
+    // Debug: log final de partida (derrota)
+    if (NK.gradeDebugLog) NK.gradeDebugLog({ victory: false, node: state.nodeIndex, endOfNode: true });
     A.sfxGameOver();
   }
 

@@ -2492,6 +2492,7 @@
     }
 
     // Debug: guardar registro en localStorage (clave aparte, NO en NK.save)
+    // Se guarda en dos momentos: (1) cada frame en modo playing, (2) al terminar nodo/partida via NK.gradeDebugLog()
     if (gc.enabled && gc.debugKey && st.mode === 'playing' && st.lives > 0) {
       try {
         const debugData = {
@@ -2512,10 +2513,12 @@
           scoreRel: scoreRel,
           resistance: resistance,
           grazeNorm: grazeNorm,
+          scrapConverted: state.lastRun && typeof state.lastRun.scoreScrap === 'number' ? state.lastRun.scoreScrap : 0,
+          isFrameLog: true,
         };
         const arr = JSON.parse(localStorage.getItem(gc.debugKey) || '[]');
         arr.push(debugData);
-        if (arr.length > 200) arr.splice(0, arr.length - 200);
+        if (arr.length > 500) arr.splice(0, arr.length - 500);
         localStorage.setItem(gc.debugKey, JSON.stringify(arr));
       } catch (e) { /* ignorar errores de storage */ }
     }
@@ -2850,6 +2853,43 @@
     });
     document.body.appendChild(btn);
   })();
+
+  // API publica para log al final de nodo/partida
+  NK.gradeDebugLog = function(data) {
+    const gc = NK.GRADE_CONFIG || {};
+    const key = gc.debugKey || 'kraken_grade_debug';
+    if (!gc.enabled || !key) return;
+    try {
+      const diff = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+      const route = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.runMode) || 'campana';
+      const diffObj = NK.DIFFICULTIES[diff] || NK.DIFFICULTIES.contencion;
+      const maxLives = diffObj.oneLife ? 1 : (diffObj.lives || 2);
+      const maxShield = diffObj.maxShield || 2;
+      const entry = {
+        t: Date.now(),
+        diff: diff,
+        route: route,
+        node: (data && data.node !== undefined) ? data.node : (state.nodeIndex || 0) + 1,
+        score: (data && data.score) || state.score || 0,
+        lives: (data && data.lives !== undefined) ? data.lives : state.lives || 0,
+        maxLives: maxLives,
+        shield: (data && data.shield !== undefined) ? data.shield : (state.player && typeof state.player.shield === 'number') ? state.player.shield : 0,
+        maxShield: maxShield,
+        graze: (data && data.graze) || state.graze || 0,
+        sealBroken: (data && data.sealBroken !== undefined) ? data.sealBroken : !!state.sealBroken,
+        elapsed: (data && data.elapsed) || state.elapsed || 0,
+        grade: data && data.grade ? data.grade : (byId('hud-grade') ? byId('hud-grade').textContent.replace('GRADO ', '') : '?'),
+        scrapConverted: (data && data.scrapConverted !== undefined) ? data.scrapConverted : (state.lastRun && typeof state.lastRun.scoreScrap === 'number' ? state.lastRun.scoreScrap : 0),
+        isFrameLog: false,
+        endOfNode: !!data && !!data.endOfNode,
+        victory: !!data && !!data.victory,
+      };
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr.push(entry);
+      if (arr.length > 500) arr.splice(0, arr.length - 500);
+      localStorage.setItem(key, JSON.stringify(arr));
+    } catch (e) { /* ignorar errores de storage */ }
+  };
 
   function setSetting(key, value) {
     NK.save.saveSetting(key, value);

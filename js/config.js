@@ -1268,13 +1268,14 @@
   /* ---------- T3: conversion score -> chatarra (PROVISIONAL) ---------- */
   /* Al terminar la partida, convierte parte del score en chatarra.
      Tasa baja (5%) y tope (200) para no romper economia (~1800-2000 chatarra/run).
+     CERO incluido: tiene economia propia (~1300 scrap/run) y cap 200 es ~15% proporcional.
      Interruptor enabled para apagar con un cambio. */
   NK.SCORE_TO_SCRAP = {
     enabled: true,
     rate: 0.05,       // 5% del score
     cap: 200,         // maximo 200 chatarra por conversion
     minScore: 1000,   // solo si score >= 1000
-    excludeCero: true, // no aplica en PROTOCOLO CERO (sin economia)
+    // excludeCero: false, // CERO incluido: cap 200 es ~15% de su ingreso base (~1300)
   };
 
   /* ---------- textos de lore / interfaz ---------- */
