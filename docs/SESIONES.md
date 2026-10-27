@@ -241,3 +241,11 @@
 - Verificacion: `node --check js/interface.js` salio con codigo 0 (sin salida); `git diff --check -- js/interface.js css/game.css docs/SESIONES.md` salio con codigo 0.
 - Pendiente: abrir el Archivo en navegador y comprobar el cambio entre ambas vistas.
 - Riesgos: NO HECHO - verificacion visual en navegador.
+
+## 2026-10-27 - Regenerar HTML autonomo con galeria ABISMO
+
+- Archivos: `tools/build-standalone.ps1`, `js/interface.js`, `docs/SESIONES.md`; generado `Eco_Protocolo_Kraken.html` (no se incluye en Git).
+- Cambios: el empaquetador ahora incrusta los PNG de las carpetas runtime `atlases`, `buttons`, `cover`, `effects`, `hud` y `ui`; las rutas de los iconos HUD quedaron declaradas como rutas literales para empaquetarlas tambien.
+- Verificacion: `node --check js/interface.js` codigo 0; parser PowerShell devolvio `PowerShell parse: OK`; `tools/build-standalone.ps1` devolvio `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html` y `Sprites incrustados: 85 PNG`; tamano por metadatos: 22,672,891 bytes.
+- Pendiente: NO HECHO - confirmar la vista en un navegador.
+- Riesgos: el HTML generado no se comitea por regla del proyecto; hay que volver a abrir o recargar el archivo local para ver esta version.

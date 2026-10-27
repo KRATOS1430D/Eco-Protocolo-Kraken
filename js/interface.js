@@ -72,6 +72,24 @@
     'cover-cero': 'assets/sprites/atlases/cover-cero.png',
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6 };
+  const HUD_SPRITES = {
+    life: 'assets/sprites/ui/life.png',
+    shield: 'assets/sprites/ui/shield.png',
+    grades: {
+      s: 'assets/sprites/ui/grade-s.png', a: 'assets/sprites/ui/grade-a.png',
+      b: 'assets/sprites/ui/grade-b.png', c: 'assets/sprites/ui/grade-c.png', d: 'assets/sprites/ui/grade-d.png',
+    },
+    buffs: {
+      rapid: 'assets/sprites/ui/buff-rapid.png', triple: 'assets/sprites/ui/buff-triple.png',
+      shield: 'assets/sprites/ui/buff-shield.png', life: 'assets/sprites/ui/buff-life.png',
+      emp: 'assets/sprites/ui/buff-emp.png', repair: 'assets/sprites/ui/buff-repair.png',
+      prism: 'assets/sprites/ui/buff-prism.png', pierce: 'assets/sprites/ui/buff-pierce.png',
+      chain: 'assets/sprites/ui/buff-chain.png', magnet: 'assets/sprites/ui/buff-magnet.png',
+      overdrive: 'assets/sprites/ui/buff-overdrive.png', homing: 'assets/sprites/ui/buff-homing.png',
+      slow: 'assets/sprites/ui/buff-slow.png', singularity: 'assets/sprites/ui/buff-singularity.png',
+      echo: 'assets/sprites/ui/buff-echo.png',
+    },
+  };
   function trackSpriteImage(image, path) {
     image.__krakenDecoded = false;
     image.__krakenReadyCallbacks = [];
@@ -2482,7 +2500,7 @@
       gradeEl.style.cssText = 'font-size:10px;color:#78d8c2;margin-left:6px;letter-spacing:1px;';
       byId('hud-cycle').parentNode.appendChild(gradeEl);
     }
-    const gradeFile = 'assets/sprites/ui/grade-' + grade.toLowerCase() + '.png';
+    const gradeFile = HUD_SPRITES.grades[grade.toLowerCase()];
     gradeEl.dataset.grade = grade;
     gradeEl.setAttribute('aria-label', 'GRADO ' + grade);
     gradeEl.innerHTML = '<span class="grade-label">GRADO</span><img class="grade-badge" src="' + gradeFile + '" alt="">';
@@ -2554,11 +2572,11 @@
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
         const pip = document.createElement('img');
         pip.className = 'life-pip' + (i >= st.lives ? ' off' : '');
-        pip.src = 'assets/sprites/ui/life.png';
+        pip.src = HUD_SPRITES.life;
         pip.alt = '';
         lives.appendChild(pip);
       }
-      byId('hud-shield').innerHTML = '<img class="hud-shield-icon" src="assets/sprites/ui/shield.png" alt=""> ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
+      byId('hud-shield').innerHTML = '<img class="hud-shield-icon" src="' + HUD_SPRITES.shield + '" alt=""> ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
       byId('hud-scrap').textContent = 'CHATARRA ' + format(NK.save.data.scrap);
       this.updateDodge();
       const activeBuffs = Object.entries(st.buffs || {}).filter((entry) => entry[1] > 0).map((entry) => {
@@ -2583,10 +2601,11 @@
           entry[0] === 'synapse' && rank >= 2 ? 'RECICLAJE SINAPTICO II' : (def.name || entry[0]);
         const seconds = Math.ceil(entry[1]);
         const label = name + ' - ' + seconds + 's';
+        const buffSprite = HUD_SPRITES.buffs[entry[0]];
         return {
           key: entry[0],
           label,
-          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + (['rapid','triple','shield','life','emp','repair','prism','pierce','chain','magnet','overdrive','homing','slow','singularity','echo'].includes(entry[0]) ? '<img src="assets/sprites/ui/buff-' + entry[0] + '.png" alt="">' : '') + escapeHtml(name) + ' - ' + seconds + 's</span>',
+          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + (buffSprite ? '<img src="' + buffSprite + '" alt="">' : '') + escapeHtml(name) + ' - ' + seconds + 's</span>',
         };
       });
       const buffLayout = currentUiMode() === 'touch'
