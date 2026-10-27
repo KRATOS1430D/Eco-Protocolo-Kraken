@@ -660,4 +660,3 @@ html[data-ui-mode="touch"] .focus-button span{display:none}
 .boss-atlas-tab small{font:7px var(--mono);color:#687483}
 .boss-atlas-tab.active{border-color:rgba(120,216,194,.55);background:rgba(120,216,194,.1);color:var(--text)}
 .boss-atlas-tab.active small{color:var(--cyan)}
-.boss-abismo-grid .archive-protocol-sprite{border-color:rgba(120,216,194,.42)}

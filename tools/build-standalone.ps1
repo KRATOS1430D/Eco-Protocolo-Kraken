@@ -62,7 +62,11 @@ if ($html -match '<script\s+src=|<link\s+rel="stylesheet"') {
 if ($html -match 'assets/sprites/(atlases|buttons|cover|effects|hud|ui)/') {
   throw 'El HTML generado aun contiene rutas locales de sprites.'
 }
+if (-not $html.Contains('Jefes de ABISMO') -or -not $html.Contains('data-boss-atlas-tab')) {
+  throw 'El HTML generado no contiene la segunda pestaña del Codice de jefes ABISMO.'
+}
 
 [IO.File]::WriteAllText($outputPath, $html, (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Generado: $outputPath"
 Write-Output "Sprites incrustados: $($spriteData.Count) PNG"
+Write-Output 'Galeria de jefes ABISMO: incluida'

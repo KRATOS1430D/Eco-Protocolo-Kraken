@@ -804,7 +804,7 @@
   }
 
   function drawBossAtlasFrame(boss, c, radius) {
-    const useMaxVariant = maxBossVariantActive();
+    const useMaxVariant = !!boss.forceMaxAtlas || maxBossVariantActive();
     const key = useMaxVariant ? MAX_BOSS_ATLAS_KEYS[boss.def.id] : BOSS_ATLAS_KEYS[boss.def.id];
     if (!key) return false;
     let atlas = ensureSpriteAtlas(key);
@@ -818,7 +818,7 @@
       row = 3;
       const progress = NK.utils.clamp(1 - boss.dying / NK.BOSS_DEFEAT_DELAY, 0, .999);
       col = Math.floor(progress * 4);
-      if (useMaxVariant && boss.def.id === 10 && !NK.save.hasAchievement('leviatan_sin_margen')) col = Math.min(2, col);
+      if (useMaxVariant && !boss.forceMaxAtlas && boss.def.id === 10 && !NK.save.hasAchievement('leviatan_sin_margen')) col = Math.min(2, col);
     } else if (boss.tellTimer > 0 && boss.tellSpec) {
       row = 1;
       const duration = Math.max(.01, boss.tellDuration || boss.tellTimer);
@@ -837,7 +837,7 @@
   }
 
   function drawVigiaAtlasFrame(boss, c, radius) {
-    const useMaxVariant = maxBossVariantActive();
+    const useMaxVariant = !!boss.forceMaxAtlas || maxBossVariantActive();
     let atlas = useMaxVariant ? ensureSpriteAtlas('boss-vigia-max') : vigiaAtlas;
     if ((!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) && useMaxVariant) atlas = vigiaAtlas;
     if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
@@ -3138,6 +3138,19 @@
   }
 
   function codexMarkup() {
+    const atlasTabs = '<nav class="boss-atlas-nav" role="tablist" aria-label="Atlas de jefes">' +
+      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'base' ? 'active' : '') + '" data-boss-atlas-tab="base" aria-selected="' + (activeBossAtlasTab === 'base') + '"><span>JEFES</span><small>FORMA BASE</small></button>' +
+      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'abismo' ? 'active' : '') + '" data-boss-atlas-tab="abismo" aria-selected="' + (activeBossAtlasTab === 'abismo') + '"><span>ABISMO</span><small>VARIANTES</small></button>' +
+      '</nav>';
+    if (activeBossAtlasTab === 'abismo') {
+      const variantRows = NK.BOSSES.map((boss) => {
+        const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
+          .map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-boss-preview-max="true" data-pose="' + pose[0] + '" aria-label="' + escapeHtml('ABISMO - ' + boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>')
+          .join('');
+        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>Atlas visual de PROTOCOLO ABISMO.</p></div><span class="status-label done">ATLAS</span></article>';
+      }).join('');
+      return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Jefes de ABISMO</h2><p>Las cuatro poses de cada variante del atlas de los diez Nodos.</p></div><span class="tag">' + NK.BOSSES.length + ' JEFES</span></div><div class="boss-codex-grid boss-codex-abismo-grid">' + variantRows + '</div>';
+    }
     const unlocked = new Set(NK.save.data.codex);
     const rows = NK.BOSSES.map((boss) => {
       const known = unlocked.has(boss.id);
@@ -3152,7 +3165,7 @@
     const liveReading = NK.reading ? NK.reading.liveLine() : '';
     const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibodyLabel.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
     const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN te lee desde el primer Nodo; desde el Nodo 4 los anticuerpos salen de esta incursion. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
-    return tabsMarkup() + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
+    return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
   }
 
   let bossCodexFrame = 0;
@@ -3182,6 +3195,7 @@
       const boss = {
         def, x: portrait.width / 2 + Math.sin(t * .8) * 1.4,
         y: 48 + Math.sin(t * .8) * 1.1, r: radius, scale: .25,
+        forceMaxAtlas: portrait.dataset.bossPreviewMax === 'true',
         genomeVector: NK.genome && NK.genome.current ? NK.genome.current() : null,
         t, hp: pose === 'herida' || pose === 'quiebre' || pose === 'colapso' ? def.hp * .48 : def.hp,
         maxHp: def.hp, phase: cycle > .55 ? Math.min(def.phases, 2) : 1,
@@ -3432,17 +3446,6 @@
   }
 
   function archiveScarsPage(save) {
-    const nav = '<nav class="boss-atlas-nav" role="tablist" aria-label="Atlas de jefes">' +
-      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'base' ? 'active' : '') + '" data-boss-atlas-tab="base" aria-selected="' + (activeBossAtlasTab === 'base') + '"><span>JEFES</span><small>FORMA BASE</small></button>' +
-      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'abismo' ? 'active' : '') + '" data-boss-atlas-tab="abismo" aria-selected="' + (activeBossAtlasTab === 'abismo') + '"><span>ABISMO</span><small>VARIANTES</small></button>' +
-      '</nav>';
-    if (activeBossAtlasTab === 'abismo') {
-      const variants = NK.BOSSES.map((boss) => {
-        const atlas = SPRITE_FILES[MAX_BOSS_ATLAS_KEYS[boss.id]] || '';
-        return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + ' // ABISMO</span><h3>' + escapeHtml(boss.name) + '</h3><p>Atlas ABISMO - vista de archivo.</p></div></article>';
-      }).join('');
-      return nav + '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Jefes ABISMO</h2><p>Variantes visuales de los diez Nodos en PROTOCOLO ABISMO.</p></div><span class="tag">' + NK.BOSSES.length + ' ATLAS</span></div><div class="archive-protocol-grid boss-abismo-grid" role="list">' + variants + '</div>';
-    }
     const defeated = new Set((Array.isArray(save.bosses) ? save.bosses : []).map(Number));
     const cards = NK.BOSSES.map((boss, index) => {
       const column = index % 5;
@@ -3452,7 +3455,7 @@
       const found = defeated.has(Number(boss.id));
       return '<article class="archive-scar-record ' + (found ? 'found' : 'pending') + '"><span class="archive-scar-mark" aria-hidden="true" style="--scar-x:' + x + '%;--scar-y:' + y + '%"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + (found ? 'La marca anatomica de este organo queda archivada.' : 'Vence este Nodo para guardar su cicatriz.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'ARCHIVADA' : 'VELADA') + '</span></article>';
     }).join('');
-    return nav + '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>La ruptura de los diez puntos debiles abre este registro de los organos.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>La ruptura de los diez puntos debiles abre este registro de los organos.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
   }
 
   function archiveProtocolsPage(save) {
@@ -3812,15 +3815,32 @@
     landing.hidden = true;
     // Una incursion nueva siempre parte de un lienzo sano.
     clearRenderFault();
-    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
-    const opts = options || {};
-    if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
-    NK.audio.ensure();
-    NK.director.startRun();
-    beginOnboarding();
-    ui.showHUD(true);
-    ui.updateHUD(); ui.updateThreat();
-    if (opts.guided) ui.showToast('ECO: la amenaza llama a los Nodos; el score registra tus puntos.', 'memory');
+    try {
+      if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+      const opts = options || {};
+      if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
+      NK.audio.ensure();
+      NK.director.startRun();
+      beginOnboarding();
+      ui.showHUD(true);
+      ui.updateHUD(); ui.updateThreat();
+      if (opts.guided) ui.showToast('ECO: la amenaza llama a los Nodos; el score registra tus puntos.', 'memory');
+    } catch (error) {
+      console.error('No se pudo iniciar la incursion:', error);
+      state.mode = 'menu';
+      activeTab = 'jugar';
+      overlay.hidden = false;
+      landing.hidden = true;
+      try {
+        if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
+        ui.showHUD(false);
+        ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
+        renderScreen('jugar');
+        ui.showToast('NO SE PUDO INICIAR LA INCURSION. ERROR: ' + String(error && error.message || error), 'memory');
+      } catch (recoveryError) {
+        console.error('No se pudo restaurar el menu despues del fallo:', recoveryError);
+      }
+    }
   }
 
   function pauseRun() {
@@ -3868,7 +3888,7 @@
     const archivePage = event.target.closest('[data-archive-page]');
     if (archivePage) { activeArchivePage = archivePage.dataset.archivePage; renderScreen('archivo'); return; }
     const bossAtlasTab = event.target.closest('[data-boss-atlas-tab]');
-    if (bossAtlasTab) { activeBossAtlasTab = bossAtlasTab.dataset.bossAtlasTab; renderScreen('archivo'); return; }
+    if (bossAtlasTab) { activeBossAtlasTab = bossAtlasTab.dataset.bossAtlasTab; activeTab = 'codice'; renderScreen('codice'); return; }
     const playTheme = event.target.closest('[data-play-theme]');
     if (playTheme) { if (NK.audio && NK.audio.playTheme) NK.audio.playTheme(playTheme.dataset.playTheme); return; }
     const tab = event.target.closest('[data-tab]');

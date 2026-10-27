@@ -249,3 +249,11 @@
 - Verificacion: `node --check js/interface.js` codigo 0; parser PowerShell devolvio `PowerShell parse: OK`; `tools/build-standalone.ps1` devolvio `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html` y `Sprites incrustados: 85 PNG`; tamano por metadatos: 22,672,891 bytes.
 - Pendiente: NO HECHO - confirmar la vista en un navegador.
 - Riesgos: el HTML generado no se comitea por regla del proyecto; hay que volver a abrir o recargar el archivo local para ver esta version.
+
+## 2026-10-27 - Corregir ubicacion de la galeria ABISMO y recuperar inicio fallido
+
+- Archivos: `js/interface.js` (`codexMarkup`, `startRun`, manejador `data-boss-atlas-tab`, render de atlas), `css/game.css`, `tools/build-standalone.ps1`, `docs/SESIONES.md`; generado `Eco_Protocolo_Kraken.html` (no se incluye en Git).
+- Cambios: causa de la pestaña ausente identificada: el boton superior `Jefes` renderiza `codexMarkup()`, pero la galeria previa estaba dentro de `archiveScarsPage()` y dependia del desbloqueo de cicatrices. La segunda pestaña ABISMO ahora esta en la pantalla Jefes y muestra los atlas de los diez Nodos con cuatro poses cada uno. El empaquetador valida que la galeria se incluya en el HTML. `startRun()` restaura el Hangar y muestra el mensaje de error si falla la inicializacion, en vez de dejar la pantalla vacia.
+- Verificacion: `node --check js/interface.js` salio con codigo 0 (sin salida); parser PowerShell: `PowerShell parse: OK`; `git diff --check -- js/interface.js css/game.css tools/build-standalone.ps1` salio con codigo 0 (`git diff --check: OK`); `tools/build-standalone.ps1` salio con codigo 0: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html`, `Sprites incrustados: 85 PNG`, `Galeria de jefes ABISMO: incluida`.
+- Pendiente: NO HECHO - identificar la excepcion concreta que dispara el fallo al iniciar, porque no se reprodujo la incursion por indicacion del usuario; tampoco se hizo verificacion visual en navegador.
+- Riesgos: el HTML generado puede variar de tamano por optimizacion de sprites; la salida explicita del empaquetador confirma la galeria y los 85 PNG incrustados. Recargar el HTML local para ver la version regenerada.
