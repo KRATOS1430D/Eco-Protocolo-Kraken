@@ -67,6 +67,19 @@
       if (NK.ui) NK.ui.showToast('ECO PREPARO SENUELO / RUIDO', 'memory');
     }
     state.cycle = Math.max(1, Math.min(NK.MAX_CYCLE, opts.cycle || 1));
+
+    // Determinar runMode ANTES de la logica de semilla
+    state.runMode = (opts && opts.runMode) || save.data.settings.runMode || 'campana';
+    if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
+
+    // T5: calibracion diaria - semilla fija por fecha (SOLO si no hay seed en URL)
+    const urlParams = new URLSearchParams(location.search || '');
+    const hasUrlSeed = urlParams.get('seed') != null;
+    if (!hasUrlSeed && state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
+      const dailySeed = NK.core && typeof NK.core.dailyKey === 'function' ? NK.core.dailyKey() : new Date().toISOString().split('T')[0];
+      NK.rng.setSeed(dailySeed);
+    }
+
     state.mode = 'playing';
     state.autoFireTimer = 0;
     state.score = 0;
