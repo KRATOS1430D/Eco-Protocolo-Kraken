@@ -3767,8 +3767,15 @@
   function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }
   function gamepadPressed(gp, index) { return !!(gp.buttons[index] && gp.buttons[index].pressed); }
   function mapGamepad(gp, index) {
-    const lx = deadzone(gp.axes[0] || 0);
-    const ly = deadzone(gp.axes[1] || 0);
+    const rawLx = gp.axes[0] || 0;
+    const rawLy = gp.axes[1] || 0;
+    const r = Math.hypot(rawLx, rawLy);
+    let lx = 0, ly = 0;
+    if (r >= 0.15) {
+      const scale = r < 0.2 ? (r - 0.15) / 0.05 : 1;
+      lx = (rawLx / r) * scale;
+      ly = (rawLy / r) * scale;
+    }
     const left = lx < 0 || gamepadPressed(gp, 14);
     const right = lx > 0 || gamepadPressed(gp, 15);
     const up = ly < 0 || gamepadPressed(gp, 12);
