@@ -36,7 +36,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace('src="assets/portada.jpg"', "src=`"$portadaData`"")
 }
 
-foreach ($module in @('rng.js', 'config.js', 'core.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')) {
+foreach ($module in @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
   if (-not $html.Contains($tag)) { throw "No se encontró el enlace local a $module en index.html." }
