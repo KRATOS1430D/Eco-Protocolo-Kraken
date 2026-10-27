@@ -15,6 +15,9 @@
   NK.WORLD_SCALE = 1;
   NK.TOUCH_SPEED_MULT = 2.5;  NK.MAX_CYCLE = 99;
 
+  /* T4: ancho maximo para modo 'centered' (pantallas grandes) */
+  NK.MAX_GAME_WIDTH = 1920;
+
   /* ---------- campana / amenaza ---------- */
   /* Puntos de Amenaza (no puntos de score) necesarios para cada Nodo. */
   NK.THRESHOLDS = [30, 80, 145, 225, 325, 445, 585, 745, 925, 1125];

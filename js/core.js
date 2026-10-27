@@ -193,6 +193,7 @@
         focusToggle: false,
         autoFire: false,
         uiMode: 'auto',
+        gameWidthMode: 'full', // 'full' = mapa completo, 'centered' = ancho maximo centrado (T4)
       },
       stats: {
         runs: 0,
@@ -2140,18 +2141,38 @@
     },
     resize() {
       const st = NK.state;
-      // Mundo y vista: el lienzo es la pantalla, el mundo es mas ancho.
-      st.viewW = Math.max(320, window.innerWidth);
-      st.viewH = Math.max(320, window.innerHeight);
+      // Modo ancho de juego (T4): 'full' = mapa completo, 'centered' = ancho maximo centrado
+      const gameWidthMode = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.gameWidthMode) || 'full';
+      const isCentered = gameWidthMode === 'centered';
+      const maxGameW = isCentered ? NK.MAX_GAME_WIDTH : window.innerWidth;
+      const gameW = Math.max(320, Math.min(maxGameW, window.innerWidth));
+      const gameH = Math.max(320, window.innerHeight);
+
+      st.viewW = gameW;
+      st.viewH = gameH;
       st.W = Math.round(st.viewW * NK.WORLD_SCALE);
       st.H = st.viewH;
       st.DPR = Math.min(window.devicePixelRatio || 1, 2);
+
       const canvas = st.canvas;
       if (!canvas) return;
       canvas.width = Math.round(st.viewW * st.DPR);
       canvas.height = Math.round(st.viewH * st.DPR);
-      canvas.style.width = st.viewW + 'px';
-      canvas.style.height = st.viewH + 'px';
+
+      // En modo centered, centrar el canvas con bandas laterales
+      if (isCentered && window.innerWidth > maxGameW) {
+        const offset = Math.round((window.innerWidth - gameW) / 2);
+        canvas.style.width = gameW + 'px';
+        canvas.style.height = gameH + 'px';
+        canvas.style.marginLeft = offset + 'px';
+        canvas.style.marginRight = offset + 'px';
+      } else {
+        canvas.style.width = st.viewW + 'px';
+        canvas.style.height = st.viewH + 'px';
+        canvas.style.marginLeft = '0';
+        canvas.style.marginRight = '0';
+      }
+
       if (NK.render && NK.render.buildBackground) NK.render.buildBackground();
       if (NK.render && NK.render.makeStars) NK.render.makeStars();
       if (st.player) {

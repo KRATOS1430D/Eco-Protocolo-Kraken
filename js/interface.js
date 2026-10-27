@@ -2961,6 +2961,12 @@
       touch: 'Movil: HUD compacto, arrastre y botones FOCO / EVADIR.',
       pc: 'PC: HUD completo, teclado y leyenda de teclas.',
     };
+    const gwPref = save.gameWidthMode || 'full';
+    const gwLabels = { full: 'Completo', centered: 'Centrado' };
+    const gwDescriptions = {
+      full: 'Mapa completo: el juego ocupa todo el ancho de la ventana. En pantallas ultra-anchas el jefe es mas pequeno pero hay mas espacio para esquivar.',
+      centered: 'Ancho maximo centrado (1920px): el juego se centra con bandas laterales. El jefe mantiene su tamano relativo y la dificultad no cambia con la pantalla.',
+    };
     const controlLines = currentUiMode() === 'touch'
       ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
@@ -2968,6 +2974,9 @@
       '<div class="settings-card"><span class="field-label">Interfaz</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Modo de interfaz">' +
       NK.layout.MODES.map((key) => '<button type="button" class="ship-pick' + (uiPref === key ? ' active' : '') + '" data-ui-mode="' + key + '" aria-pressed="' + (uiPref === key ? 'true' : 'false') + '">' + uiLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + uiDescriptions[uiPref] + '</p><p class="control-note" id="ui-mode-controls">' + controlLines + '</p></div>' +
+      '<div class="settings-card"><span class="field-label">Ancho de juego</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Ancho de juego">' +
+      Object.keys(gwLabels).map((key) => '<button type="button" class="ship-pick' + (gwPref === key ? ' active' : '') + '" data-game-width-mode="' + key + '" aria-pressed="' + (gwPref === key ? 'true' : 'false') + '">' + gwLabels[key] + '</button>').join('') +
+      '</div><p class="ship-desc">' + gwDescriptions[gwPref] + '</p></div>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
@@ -3749,6 +3758,17 @@
       if (state.mode === 'playing') return;
       NK.save.saveSetting('uiMode', mode);
       applyUiMode();
+      renderScreen('ajustes');
+      return;
+    }
+    const gwButton = event.target.closest('button[data-game-width-mode]');
+    if (gwButton) {
+      const mode = gwButton.dataset.gameWidthMode;
+      if (!['full', 'centered'].includes(mode)) return;
+      if (state.mode === 'playing') return;
+      NK.save.saveSetting('gameWidthMode', mode);
+      // Recalcular canvas inmediatamente
+      if (NK.canvas && NK.canvas.resize) NK.canvas.resize();
       renderScreen('ajustes');
       return;
     }
