@@ -3854,7 +3854,7 @@
     } catch (e) { /* ignore */ }
   }
   window.addEventListener('gamepadconnected', (e) => { gamepadIndex = e.gamepad.index; });
-  window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) clearGamepad(); });
+  window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) { clearGamepad(); if (state.mode === 'playing') { pauseRun(); if (NK.ui) NK.ui.showToast('MANDO DESCONECTADO - PARTIDA PAUSADA. CONECTA DE NUEVO PARA CONTINUAR.', 'memory'); } } });
   let previous = NK.utils.now();
   let frameFault = false;
   let faultRetry = 0;
