@@ -225,3 +225,11 @@
 - Verificacion: salida real del chequeo Python: los 15 archivos reportaron `20x20 RGBA alpha=[0, 255]`; cada archivo abrio como PNG.
 - Pendiente: integrar los sprites en `assets/sprites/ui/` y revisar el resultado dentro del juego.
 - Riesgos: la hoja de origen no tenia canal alfa; se removieron la tarjeta oscura y el fondo exterior con mascara por color y se redujo con nearest-neighbor. Conviene revisar los contornos al integrarlos.
+
+## 2026-10-27 - Integracion visual de lotes 1 a 7
+
+- Archivos: sprites procesados en `assets/sprites/{ui,buttons,effects,hud,cover,atlases}`, `index.html`, `css/game.css`, `js/interface.js`, `js/entities.js`, `docs/SESIONES.md`.
+- Cambios: conectados vida, escudo, grados, buffs, barras 9-slice, botones tactiles, efectos de graze/dash/EMP/purga, logo animado y diez atlas de jefes ABISMO.
+- Verificacion: `node --check js/interface.js` y `node --check js/entities.js` salieron con codigo 0. Chequeo Python real: `RESULT 45/45 PNG files valid`; dimensiones y canal RGBA coinciden con las rutas del manifiesto.
+- Pendiente: revision de una partida en navegador y regeneracion del HTML autonomo; no se ejecutaron pruebas QA.
+- Riesgos: el HTML autonomo no integra aun las nuevas rutas de imagen porque esta sesion se limito a `js/`, `css/` e `index.html` segun las reglas del proyecto. Las fuentes originales permanecen en `nuevos sprits por lotes/`.

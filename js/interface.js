@@ -57,6 +57,10 @@
     'ship-skins': 'assets/sprites/atlases/ship-skins.png',
     'effects-explosions': 'assets/sprites/atlases/effects-explosions.png',
     'effects-energy': 'assets/sprites/atlases/effects-energy.png',
+    'effect-purge': 'assets/sprites/effects/purge.png',
+    'effect-graze': 'assets/sprites/effects/graze.png',
+    'effect-dash': 'assets/sprites/effects/dash.png',
+    'effect-emp': 'assets/sprites/effects/emp.png',
     'ui-icons': 'assets/sprites/atlases/ui-icons.png',
     'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.png',
     'ui-powers-2': 'assets/sprites/atlases/ui-powers-2.png',
@@ -67,6 +71,7 @@
     'cover-memory': 'assets/sprites/atlases/cover-memory.png',
     'cover-cero': 'assets/sprites/atlases/cover-cero.png',
   };
+  const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6 };
   function trackSpriteImage(image, path) {
     image.__krakenDecoded = false;
     image.__krakenReadyCallbacks = [];
@@ -516,7 +521,15 @@
     c.globalAlpha = fade;
     c.translate(fx.x, fx.y);
     if (fx.rotation) c.rotate(fx.rotation);
-    drawAtlasCell(c, atlas, 4, 4, frame, fx.row, -fx.size / 2, -fx.size / 2, fx.size, fx.size);
+    const stripFrames = SPRITE_STRIP_FRAMES[fx.atlas];
+    if (stripFrames) {
+      const stripFrame = Math.min(stripFrames - 1, Math.floor(progress * stripFrames));
+      const frameW = atlas.naturalWidth / stripFrames;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(atlas, stripFrame * frameW, 0, frameW, atlas.naturalHeight, -fx.size / 2, -fx.size / 2, fx.size, fx.size);
+    } else {
+      drawAtlasCell(c, atlas, 4, 4, frame, fx.row, -fx.size / 2, -fx.size / 2, fx.size, fx.size);
+    }
     c.restore();
   }
 
@@ -2468,7 +2481,10 @@
       gradeEl.style.cssText = 'font-size:10px;color:#78d8c2;margin-left:6px;letter-spacing:1px;';
       byId('hud-cycle').parentNode.appendChild(gradeEl);
     }
-    gradeEl.textContent = 'GRADO ' + grade;
+    const gradeFile = 'assets/sprites/ui/grade-' + grade.toLowerCase() + '.png';
+    gradeEl.dataset.grade = grade;
+    gradeEl.setAttribute('aria-label', 'GRADO ' + grade);
+    gradeEl.innerHTML = '<span class="grade-label">GRADO</span><img class="grade-badge" src="' + gradeFile + '" alt="">';
 
     // Barra de progreso del SCORE hacia siguiente grado (solo en modo PC, compacto en touch)
     if (gc.enabled && st.lives > 0 && grade !== 'S' && grade !== 'D') {
@@ -2535,11 +2551,13 @@
       const lives = byId('hud-lives');
       lives.innerHTML = '';
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
-        const pip = document.createElement('i');
+        const pip = document.createElement('img');
         pip.className = 'life-pip' + (i >= st.lives ? ' off' : '');
+        pip.src = 'assets/sprites/ui/life.png';
+        pip.alt = '';
         lives.appendChild(pip);
       }
-      byId('hud-shield').textContent = 'ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
+      byId('hud-shield').innerHTML = '<img class="hud-shield-icon" src="assets/sprites/ui/shield.png" alt=""> ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
       byId('hud-scrap').textContent = 'CHATARRA ' + format(NK.save.data.scrap);
       this.updateDodge();
       const activeBuffs = Object.entries(st.buffs || {}).filter((entry) => entry[1] > 0).map((entry) => {
@@ -2567,7 +2585,7 @@
         return {
           key: entry[0],
           label,
-          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + escapeHtml(name) + ' - ' + seconds + 's</span>',
+          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + (['rapid','triple','shield','life','emp','repair','prism','pierce','chain','magnet','overdrive','homing','slow','singularity','echo'].includes(entry[0]) ? '<img src="assets/sprites/ui/buff-' + entry[0] + '.png" alt="">' : '') + escapeHtml(name) + ' - ' + seconds + 's</span>',
         };
       });
       const buffLayout = currentUiMode() === 'touch'
@@ -2882,7 +2900,7 @@
         graze: (data && data.graze) || state.graze || 0,
         sealBroken: (data && data.sealBroken !== undefined) ? data.sealBroken : !!state.sealBroken,
         elapsed: (data && data.elapsed) || state.elapsed || 0,
-        grade: data && data.grade ? data.grade : (byId('hud-grade') ? byId('hud-grade').textContent.replace('GRADO ', '') : '?'),
+        grade: data && data.grade ? data.grade : (byId('hud-grade') ? byId('hud-grade').dataset.grade || '?' : '?'),
         scrapConverted: (data && data.scrapConverted !== undefined) ? data.scrapConverted : (state.lastRun && typeof state.lastRun.scoreScrap === 'number' ? state.lastRun.scoreScrap : 0),
         isFrameLog: false,
         endOfNode: !!data && !!data.endOfNode,

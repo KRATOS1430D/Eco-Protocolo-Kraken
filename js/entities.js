@@ -177,7 +177,7 @@
         state.dodgeCooldown = 1.9;
         state.invuln = Math.max(state.invuln, .52);
         // Estela de la evasiva, orientada hacia donde se lanza la nave.
-        spawnSpriteEffect('effects-energy', 2, player.x, player.y, 76, 0.28, Math.atan2(player.dodgeY, player.dodgeX), 'back');
+        spawnSpriteEffect('effect-dash', 0, player.x, player.y, 76, 0.28, Math.atan2(player.dodgeY, player.dodgeX), 'back');
         // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
         if (player.dodgeX < -0.25) {
           state.dodgeHabit = -1;
@@ -1788,7 +1788,7 @@
     if (state.miniboss) damageMiniBoss(8);
 
     spawnShockwave(state.player.x, state.player.y, Math.max(state.W, state.H) * 0.8);
-    spawnSpriteEffect('effects-energy', 1, state.player.x, state.player.y, 200, 0.46, 0, 'front');
+    spawnSpriteEffect('effect-emp', 0, state.player.x, state.player.y, 200, 0.46, 0, 'front');
     state.flash = Math.max(state.flash, 0.8);
     state.shake = Math.max(state.shake, 18);
     popText(state.player.x, state.player.y - 34, 'PULSO EMP!', '#e8e2d2');
@@ -1972,6 +1972,7 @@
           state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
           state.grazeFlash = .25;
           A.sfxGraze();
+          spawnSpriteEffect('effect-graze', 0, b.x, b.y, 24, 0.18, 0, 'front');
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
           if (state.graze % 60 === 0) {
@@ -1991,6 +1992,7 @@
             const cleared = state.enemyBullets.length;
             state.enemyBullets.length = 0;
             state.purgeReady = false;
+            spawnSpriteEffect('effect-purge', 0, state.player.x, state.player.y, 128, 0.42, 0, 'front');
             state.flash = Math.max(state.flash, .5);
             A.sfxPurge();
             if (NK.ui) NK.ui.showToast('PURGA - ' + cleared + ' PROYECTILES BORRADOS', 'memory');
