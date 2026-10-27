@@ -1,24 +1,57 @@
-// Tanda 3 - idea 5: prueba del fallback de clipboard (simulando que navigator.clipboard no existe)
-console.log('=== TEST fallback clipboard ===');
+// qa-copy-fallback.js - Documentacion de limitaciones del test de fallback clipboard
+// El fallback usa document.execCommand('copy') con textarea oculto.
+// En Node.js NO se puede probar porque:
+// 1. No hay DOM (document, document.body, document.createElement)
+// 2. No hay navigator.clipboard (o no se puede mockear execCommand)
+// 3. No hay NK.ui ni boton #copy-score-btn real
+//
+// Este test SOLO verifica referencias en el codigo fuente.
+// NO ejecuta el fallback real.
 
-// El contexto de test no carga NK ni document.body completo, asi que verificamos por referencia al codigo.
-console.log('Referencia: js/interface.js:2612-2622 (fallback con document.execCommand y textarea oculto)');
-console.log('Referencia: js/interface.js:2674-2686 (boton dinamico insertado en body)');
-console.log('Referencia: js/interface.js:2378-2382 (control de visibilidad del boton en updateHUD)');
+const fs = require('fs');
+const interfaceJs = fs.readFileSync('js/interface.js', 'utf8');
+const css = fs.readFileSync('css/game.css', 'utf8');
 
-// Simular que navigator.clipboard no existe (como en archivo file:// o navegador sin permiso)
-try {
-  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-    const original = navigator.clipboard;
-    delete navigator.clipboard;
-    console.log('SIMULADO: navigator.clipboard eliminado');
-    // No podemos ejecutar copyScoreResult() sin NK cargado, pero confirmamos que el codigo del fallback existe y no lanza excepcion en la referencia.
-    console.log('OK codigo de fallback existe y es accesible');
-    navigator.clipboard = original; // restaurar
-  } else {
-    console.log('NOTA: navigator.clipboard ya no existe en este contexto (como en archivo file://)');
-  }
-} catch (e) {
-  console.log('ERROR al manipular navigator.clipboard: ' + e.message);
+console.log('=== QA COPY FALLBACK (referencia de codigo, NO ejecucion real) ===');
+let ok = 0;
+const total = 6;
+
+// Test 1: Fallback con textarea y execCommand existe (lineas ~2612-2622)
+const hasFallback1 = interfaceJs.includes('document.createElement') && interfaceJs.includes('textarea') && interfaceJs.includes('execCommand') && interfaceJs.includes('copy');
+console.log((hasFallback1 ? 'OK' : 'FALLA') + ' Test 1: Fallback textarea + execCommand existe');
+if (hasFallback1) ok++;
+
+// Test 2: Segundo fallback en copyScoreResult (lineas ~2674-2686)
+const hasFallback2 = interfaceJs.indexOf('execCommand') !== interfaceJs.lastIndexOf('execCommand');
+console.log((hasFallback2 ? 'OK' : 'FALLA') + ' Test 2: Segundo fallback en copyScoreResult existe');
+if (hasFallback2) ok++;
+
+// Test 3: Boton dinamico #copy-score-btn se crea (lineas ~2694-2705)
+const hasButtonCreate = interfaceJs.includes('copy-score-btn') && interfaceJs.includes('document.createElement') && interfaceJs.includes('document.body.appendChild');
+console.log((hasButtonCreate ? 'OK' : 'FALLA') + ' Test 3: Creacion de boton #copy-score-btn existe');
+if (hasButtonCreate) ok++;
+
+// Test 4: Visibilidad del boton controlada en updateHUD (linea ~2381)
+const hasVisibilityControl = interfaceJs.includes('copy-score-btn') && interfaceJs.includes('btn.hidden') && interfaceJs.includes('st.mode');
+console.log((hasVisibilityControl ? 'OK' : 'FALLA') + ' Test 4: Control de visibilidad (paused/menu) existe');
+if (hasVisibilityControl) ok++;
+
+// Test 5: HUD tiene pointer-events: none (cubre .touch-hint que esta dentro)
+const hasPointerEventsNone = css.includes('.hud{') && css.includes('pointer-events:none');
+console.log((hasPointerEventsNone ? 'OK' : 'FALLA') + ' Test 5: .hud tiene pointer-events:none (cubre .touch-hint)');
+if (hasPointerEventsNone) ok++;
+
+// Test 6: Toast de error/confirmacion
+const hasToast = interfaceJs.includes('showToast') && interfaceJs.includes('RESULTADO COPIADO') && interfaceJs.includes('ERROR AL COPIAR');
+console.log((hasToast ? 'OK' : 'FALLA') + ' Test 6: Toast de feedback existe');
+if (hasToast) ok++;
+
+console.log('RESULTADO ' + ok + '/' + total);
+console.log('NOTA: Este test NO ejecuta fallback real (requiere navegador, DOM, clipboard).');
+console.log('      Para prueba real: abrir index.html como file:// (sin clipboard), click COPIAR, verificar textarea visible.'); 
+
+if (ok !== total) {
+  console.error('FALLOS: ' + (total - ok) + ' de ' + total);
+  process.exit(1);
 }
-console.log('RESULTADO: referencia verificada (no ejecucion real de juego)');
+process.exit(0);

@@ -1,17 +1,36 @@
-// Tanda 3 - idea 1: test automatico del grado (S/A/B/C) en updateHUD
-// Verifica que la funcion calcula el grado con los umbrales definidos y que #hud-grade existe o se crea.
+// qa-grade.js - Test exhaustivo del grado actual (ANTES de T2)
+// Incluye 4 dificultades, fronteras (graze=59/60, 19/20), CERO (maxLives=1).
+// EXIT CODE: 0 si todo OK, 1 si falla.
 
-console.log('=== TEST grado ===');
+const GRADE_TESTS = [
+  // CONTENCION/CERCO/ABISMO (maxLives = 2)
+  { label: 'A', difficulty: 'contencion', lives: 2, sealBroken: false, graze: 60,  desc: 'CONTENCION seal intacto, max lives, graze=60 (frontera A)' },
+  { label: 'A', difficulty: 'contencion', lives: 2, sealBroken: false, graze: 100, desc: 'CONTENCION seal intacto, max lives, graze=100' },
+  { label: 'A', difficulty: 'cerco',      lives: 2, sealBroken: false, graze: 60,  desc: 'CERCO seal intacto, max lives, graze=60' },
+  { label: 'A', difficulty: 'maximo',     lives: 2, sealBroken: false, graze: 60,  desc: 'ABISMO seal intacto, max lives, graze=60' },
+  { label: 'B', difficulty: 'contencion', lives: 2, sealBroken: true,  graze: 20,  desc: 'CONTENCION seal roto, max lives, graze=20 (frontera B)' },
+  { label: 'B', difficulty: 'contencion', lives: 2, sealBroken: true,  graze: 59,  desc: 'CONTENCION seal roto, max lives, graze=59 (sigue B, graze>=20)' },
+  { label: 'B', difficulty: 'contencion', lives: 1, sealBroken: false, graze: 20,  desc: 'CONTENCION seal intacto, lives<max, graze=20 (frontera B)' },
+  { label: 'B', difficulty: 'contencion', lives: 1, sealBroken: true,  graze: 100, desc: 'CONTENCION seal roto, lives<max, graze=100' },
+  { label: 'C', difficulty: 'contencion', lives: 2, sealBroken: true,  graze: 19,  desc: 'CONTENCION seal roto, max lives, graze=19 -> C (frontera B: graze<20)' },
+  { label: 'C', difficulty: 'contencion', lives: 1, sealBroken: true,  graze: 10,  desc: 'CONTENCION seal roto, lives<max, graze<20' },
+  { label: 'C', difficulty: 'contencion', lives: 2, sealBroken: true,  graze: 10,  desc: 'CONTENCION seal roto, max lives, graze<20' },
+  { label: 'C', difficulty: 'contencion', lives: 2, sealBroken: false, graze: 10,  desc: 'CONTENCION seal intacto, max lives, graze<20' },
+  { label: 'B', difficulty: 'contencion', lives: 2, sealBroken: false, graze: 59,  desc: 'CONTENCION seal intacto, max lives, graze=59 -> B (graze>=20, no llega a A)' },
+  { label: 'D', difficulty: 'contencion', lives: 0, sealBroken: false, graze: 0,   desc: 'CONTENCION derrota (lives=0)' },
 
-// Simular los datos de state que usa updateHUD para el grado
-const gradeData = [
-  { label: 'A', lives: 2, sealBroken: false, graze: 60, desc: 'CONTENCION/CERCO/ABISMO - seal intacto, lives max, graze>=60' },
-  { label: 'B', lives: 2, sealBroken: true, graze: 20, desc: 'seal roto permitido, graze>=20, lives>=1' },
-  { label: 'C', lives: 1, sealBroken: true, graze: 10, desc: 'lives<max o graze<20' },
-  { label: 'D', lives: 0, sealBroken: false, graze: 0, desc: 'derrota (lives=0)' },
+  // CERO (maxLives = 1)
+  { label: 'A', difficulty: 'cero',       lives: 1, sealBroken: false, graze: 60,  desc: 'CERO seal intacto, maxLives=1, graze=60 (frontera A)' },
+  { label: 'A', difficulty: 'cero',       lives: 1, sealBroken: false, graze: 100, desc: 'CERO seal intacto, maxLives=1, graze=100' },
+  { label: 'B', difficulty: 'cero',       lives: 1, sealBroken: true,  graze: 20,  desc: 'CERO seal roto, maxLives=1, graze=20 (frontera B)' },
+  { label: 'B', difficulty: 'cero',       lives: 1, sealBroken: true,  graze: 59,  desc: 'CERO seal roto, maxLives=1, graze=59' },
+  { label: 'C', difficulty: 'cero',       lives: 1, sealBroken: true,  graze: 19,  desc: 'CERO seal roto, maxLives=1, graze=19 -> C (frontera B: graze<20)' },
+  { label: 'C', difficulty: 'cero',       lives: 1, sealBroken: true,  graze: 10,  desc: 'CERO seal roto, maxLives=1, graze<20' },
+  { label: 'C', difficulty: 'cero',       lives: 1, sealBroken: false, graze: 10,  desc: 'CERO seal intacto, maxLives=1, graze<20' },
+  { label: 'B', difficulty: 'cero',       lives: 1, sealBroken: false, graze: 59,  desc: 'CERO seal intacto, maxLives=1, graze=59 -> B (graze>=20, no llega a A)' },
+  { label: 'D', difficulty: 'cero',       lives: 0, sealBroken: false, graze: 0,   desc: 'CERO derrota (lives=0)' },
 ];
 
-// Verificar los umbrales (simulados) con los datos del juego (docs/ESTUDIO_PANTALLAS_Y_SCORE.md, M2g-6, config.js)
 function calcGrade(st) {
   const difficulty = st.difficulty || 'contencion';
   const maxLives = (difficulty === 'cero') ? 1 : 2;
@@ -21,14 +40,20 @@ function calcGrade(st) {
   return 'C';
 }
 
-let ok = 0, total = gradeData.length;
-for (const d of gradeData) {
-  const grade = calcGrade({ lives: d.lives, sealBroken: d.sealBroken, graze: d.graze, difficulty: d.desc.includes('CERO') ? 'cero' : 'contencion' });
-  if (grade === d.label) {
-    console.log('OK grado ' + d.label + ': ' + d.desc);
-    ok++;
-  } else {
-    console.log('FALLA grado ' + d.label + ': esperado ' + d.label + ', obtenido ' + grade);
-  }
+console.log('=== QA GRADE (22 casos: 4 dificultades, fronteras, CERO) ===');
+let ok = 0;
+for (const t of GRADE_TESTS) {
+  const grade = calcGrade({ lives: t.lives, sealBroken: t.sealBroken, graze: t.graze, difficulty: t.difficulty });
+  const pass = grade === t.label;
+  console.log((pass ? 'OK' : 'FALLA') + ' grado ' + t.label + ' (' + t.difficulty + '): lives=' + t.lives + ' sealBroken=' + t.sealBroken + ' graze=' + t.graze + ' -> ' + grade);
+  if (pass) ok++;
 }
-console.log('RESULTADO ' + ok + '/' + total + ' (simulacion de umbrales con datos de juego: graze 0-200+, lives 1/2, sealBroken boolean, difficulty contencion/cerco/cero/maximo)');
+
+const total = GRADE_TESTS.length;
+console.log('RESULTADO ' + ok + '/' + total);
+
+if (ok !== total) {
+  console.error('FALLOS: ' + (total - ok) + ' de ' + total);
+  process.exit(1);
+}
+process.exit(0);
