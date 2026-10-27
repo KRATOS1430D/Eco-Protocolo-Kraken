@@ -2553,8 +2553,8 @@
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
-    showGameOver(run) { overlay.hidden = false; renderScreen('over', run); },
-    showWin(run) { overlay.hidden = false; renderScreen('win', run); },
+    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); },
+    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); },
     copyRunLink() {
       let full = '';
       try {

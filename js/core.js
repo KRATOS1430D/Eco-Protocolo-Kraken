@@ -384,6 +384,32 @@
       return true;
     },
 
+    recordRun() {
+      const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+      const runMode = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.runMode) || 'campana';
+      const key = String(difficulty).toLowerCase();
+      if (!this.data.records[key]) {
+        this.data.records[key] = { bestScore: 0, bestNode: 0, bestCycle: 1, lastDate: '', streak: 0, dailyHistory: [] };
+      }
+      const rec = this.data.records[key];
+      const score = (typeof state !== 'undefined' && state.score) ? Math.max(0, Math.floor(Number(state.score) || 0)) : 0;
+      const nodeIndex = (typeof state !== 'undefined' && state.nodeIndex) ? Math.max(1, Math.floor(Number(state.nodeIndex) || 0)) : 1;
+      const graze = (typeof state !== 'undefined' && state.graze) ? Math.max(0, Math.floor(Number(state.graze) || 0)) : 0;
+      const sealBroken = !!(typeof state !== 'undefined' && state.sealBroken);
+      const seed = (NK.rng && typeof NK.rng.getSeed === 'function') ? NK.rng.getSeed() : '';
+      const today = (typeof NK.core !== 'undefined' && NK.core && typeof NK.core.dailyKey === 'function') ? NK.core.dailyKey() : new Date().toISOString().split('T')[0];
+      if (score > rec.bestScore) rec.bestScore = score;
+      if (nodeIndex > rec.bestNode) rec.bestNode = nodeIndex;
+      if (today === rec.lastDate) { rec.streak = (rec.streak || 0) + 1; }
+      else if (rec.lastDate && rec.streak && rec.streak > 0) { rec.streak = 1; }
+      else { rec.streak = 1; }
+      rec.lastDate = today;
+      if (!Array.isArray(rec.dailyHistory)) rec.dailyHistory = [];
+      rec.dailyHistory.push({ date: today, mode: String(runMode), difficulty: String(difficulty), node: nodeIndex, score, graze, sealBroken: sealBroken, seed: String(seed) });
+      if (rec.dailyHistory.length > 30) rec.dailyHistory = rec.dailyHistory.slice(-30);
+      this.persist();
+    },
+
     awardAchievement(id) {
       if (!ACHIEVEMENT_IDS.includes(id)) return false;
       if (!Array.isArray(this.data.achievements)) this.data.achievements = [];
