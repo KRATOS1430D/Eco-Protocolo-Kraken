@@ -190,6 +190,7 @@
       const ok = applyBait(spec);
       if (ok) {
         state.countermeasures.bait = false;
+        A.sfxBait();
         if (NK.ui) NK.ui.showToast('SENUELO DE LECTURA - LADO INVERTIDO', 'memory');
       }
     }

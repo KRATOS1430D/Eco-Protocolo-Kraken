@@ -2690,6 +2690,10 @@
       toast.textContent = text;
       byId('toasts').appendChild(toast);
       window.setTimeout(() => toast.remove(), Number(ms) || 3900);
+      // Sonidos por tipo de toast
+      if (type === 'loot') A.sfxToastLoot();
+      else if (type === 'memory') A.sfxToastMemory();
+      else if (type === 'error') A.sfxToastError();
     },
     /* La lectura de KRAKEN se queda un poco mas en pantalla que un aviso. */
     showKrakenNote(text) {
@@ -4146,7 +4150,7 @@
     } catch (e) { /* ignore */ }
   }
   window.addEventListener('gamepadconnected', (e) => { gamepadIndex = e.gamepad.index; });
-  window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) { clearGamepad(); if (state.mode === 'playing') { pauseRun(); if (NK.ui) NK.ui.showToast('MANDO DESCONECTADO - PARTIDA PAUSADA. CONECTA DE NUEVO PARA CONTINUAR.', 'memory'); } } });
+  window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) { clearGamepad(); if (state.mode === 'playing') { pauseRun(); A.sfxGamepadDisconnect(); if (NK.ui) NK.ui.showToast('MANDO DESCONECTADO - PARTIDA PAUSADA. CONECTA DE NUEVO PARA CONTINUAR.', 'memory'); } } });
   let previous = NK.utils.now();
   let frameFault = false;
   let faultRetry = 0;

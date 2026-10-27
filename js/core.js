@@ -1231,6 +1231,64 @@
     },
     sfxError() { this.tone(260, 160, 0.16, 'square', 0.025); },
 
+    /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
+    /* Dash/Esquiva - CRITICO: accion mas frecuente sin sonido propio */
+    sfxDash() { this.tone(800, 400, 0.04, 'square', 0.02); this.noise(0.08, 0.1, 2000); },
+
+    /* Graze (rozadura) - CRITICA: mecanica central bullet hell sin audio */
+    sfxGraze() { this.tone(2000, 2500, 0.015, 'sine', 0.008); },
+
+    /* PURGA activada - ALTA: mecanica poderosa sin audio */
+    sfxPurge() {
+      this.tone(80, 30, 0.5, 'sawtooth', 0.05);
+      this.noise(0.3, 0.1, 500);
+      window.setTimeout(() => this.tone(800, 1200, 0.1, 'sine', 0.02), 400);
+    },
+
+    /* Escudo rota (hit sin escudo) - ALTA: distinguir de hit con escudo */
+    sfxShieldBreak() { this.tone(120, 60, 0.3, 'triangle', 0.06); this.noise(0.3, 0.12, 600); },
+
+    /* FOCO on/off - MEDIA: cambio de modo sin feedback audio propio */
+    sfxFocusOn() { this.tone(800, 1600, 0.2, 'sine', 0.015); },
+    sfxFocusOff() { this.tone(1600, 800, 0.2, 'sine', 0.015); },
+
+    /* Graze shield regen - MEDIA: feedback regeneracion por graze */
+    sfxGrazeShield() { this.tone(1000, 1500, 0.1, 'sine', 0.01); window.setTimeout(() => this.tone(2000, 3000, 0.05, 'sine', 0.005), 50); },
+
+    /* Graze PURGA cargada - MEDIA: feedback PURGA lista por graze */
+    sfxGrazePurge() { this.tone(400, 300, 0.15, 'triangle', 0.02); window.setTimeout(() => this.tone(800, 600, 0.1, 'sine', 0.01), 100); },
+
+    /* Rescate/Reimpresion - MEDIA: mecanica importante sin audio */
+    sfxRescue() {
+      this.tone(200, 800, 0.4, 'sine', 0.03);
+      window.setTimeout(() => this.tone(1200, 1600, 0.08, 'sine', 0.015), 300);
+    },
+
+    /* Desconexion mando - MEDIA: feedback hardware */
+    sfxGamepadDisconnect() { this.tone(120, 80, 0.3, 'square', 0.04); this.noise(0.2, 0.08, 400); },
+
+    /* KRAKEN RELEE aviso - MEDIA: evento especial sin audio */
+    sfxKrakenRelee() {
+      [0, 150, 300].forEach((ms, i) => window.setTimeout(
+        () => this.tone(170, 140, 0.2, 'sawtooth', 0.03), ms
+      ));
+    },
+
+    /* SENUELO activado - MEDIA: contramedida bait */
+    sfxBait() { this.tone(1000, 600, 0.2, 'sawtooth', 0.025); },
+
+    /* PURGA LIMPIA - BAJA: logro sin dano en descarga */
+    sfxPurgeClean() {
+      [523, 659, 784, 1046].forEach((f, i) => window.setTimeout(
+        () => this.tone(f, f * 1.01, 0.15, 'triangle', 0.03), i * 125
+      ));
+    },
+
+    /* Toast tipos - BAJA: feedback UI */
+    sfxToastLoot() { this.tone(800, 1000, 0.08, 'triangle', 0.012); },
+    sfxToastMemory() { this.tone(600, 800, 0.1, 'sine', 0.01); },
+    sfxToastError() { this.tone(200, 150, 0.15, 'square', 0.02); },
+
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
@@ -1246,10 +1304,12 @@
         this.music.focusLock = true;
         this.music.focusReturn = this.music.scene === 'foco' ? (this.music.focusReturn || 'combate') : this.music.scene;
         this.musicScene('foco');
+        this.sfxFocusOn();
       } else {
         if (!this.music.focusLock) return;
         this.music.focusLock = false;
         this.musicScene(this.music.focusReturn || 'combate');
+        this.sfxFocusOff();
       }
     },
 

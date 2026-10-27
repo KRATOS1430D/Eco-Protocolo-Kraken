@@ -540,6 +540,7 @@
     state.bossBeams = [];
     state.calibrationLines = [];
     NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
+    A.sfxKrakenRelee();
     if (NK.ui) {
       NK.ui.showBanner('KRAKEN RELEE - REPITE TU MUERTE');
       NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
@@ -815,6 +816,7 @@
     // PURGA LIMPIA: encadenar los diez sin recibir un impacto tiene premio.
     if (state.runMode === 'descarga' && (state.chainHits || 0) === 0) {
       addScore(5000, state.W / 2, state.H * .24);
+      A.sfxPurgeClean();
       if (NK.ui) NK.ui.showToast('PURGA LIMPIA - LA CAMARA NO TE TOCO', 'memory');
     }
     const endingKey = state.runMode === 'descarga'
@@ -975,6 +977,7 @@
       NK.ui.updateHUD();
       NK.ui.updateThreat();
       NK.ui.showBanner('ECO REIMPRIME - ULTIMA OPORTUNIDAD');
+      A.sfxRescue();
       NK.ui.showToast('Rescate usado - invulnerabilidad breve - no disponible otra vez', 'memory');
     }
     return true;

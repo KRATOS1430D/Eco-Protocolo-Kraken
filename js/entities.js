@@ -193,7 +193,7 @@
         }
         state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: radius, life: .32, maxLife: .32, color: '#78d8c2' });
         burst(player.x, player.y, 12, '#7fcd9f', 150, 1.8, .28);
-        A.sfxShield();
+        A.sfxDash();
       }
     }
     const smooth = Math.min(1, dt * 11);
@@ -704,7 +704,7 @@
     state.shake = 20;
     burst(player.x, player.y, 30, '#c66c68', 350, 3.2, 0.8);
     burst(player.x, player.y, 10, '#ffffff', 190, 2, 0.5);
-    A.sfxHit();
+    A.sfxShieldBreak();
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
 
     if (state.lives <= 0) {
@@ -1971,15 +1971,18 @@
           // En FOCO el roce vale doble: acercar la nave al proyectil renta.
           state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
           state.grazeFlash = .25;
+          A.sfxGraze();
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
           if (state.graze % 60 === 0) {
             // Cada 60 roces: un escudo extra o la purga de pantalla.
             if (state.player.shield < state.maxShield) {
               state.player.shield += 1;
+              A.sfxGrazeShield();
               if (NK.ui) NK.ui.showToast('GRAZE - ESCUDO REFORJADO', 'loot');
             } else {
               state.purgeReady = true;
+              A.sfxGrazePurge();
               if (NK.ui) NK.ui.showToast('GRAZE - PURGA CARGADA', 'loot');
             }
           }
@@ -1989,7 +1992,7 @@
             state.enemyBullets.length = 0;
             state.purgeReady = false;
             state.flash = Math.max(state.flash, .5);
-            A.sfxEMP();
+            A.sfxPurge();
             if (NK.ui) NK.ui.showToast('PURGA - ' + cleared + ' PROYECTILES BORRADOS', 'memory');
           }
         }
