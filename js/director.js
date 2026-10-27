@@ -643,9 +643,8 @@
         NK.ui.showToast('NAVE DESBLOQUEADA - ' + NK.SHIPS[meta.ship].name, 'ship');
       }
       if (def.id === 10 && state.leviathanMemory) NK.ui.showToast('ECO ARCHIVA - ' + state.leviathanMemory.name, 'memory');
-    }
-    // Debug: log al completar nodo
-    if (NK.gradeDebugLog) NK.gradeDebugLog({ endOfNode: true, node: def.id, victory: false });
+      // Debug: log al completar nodo
+      if (NK.gradeDebugLog) NK.gradeDebugLog({ endOfNode: true, node: def.id, victory: false });
       if (def.id >= NK.BOSSES.length) {
         endRunVictory();
         return;

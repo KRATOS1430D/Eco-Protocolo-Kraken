@@ -257,3 +257,11 @@
 - Verificacion: `node --check js/interface.js` salio con codigo 0 (sin salida); parser PowerShell: `PowerShell parse: OK`; `git diff --check -- js/interface.js css/game.css tools/build-standalone.ps1` salio con codigo 0 (`git diff --check: OK`); `tools/build-standalone.ps1` salio con codigo 0: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html`, `Sprites incrustados: 85 PNG`, `Galeria de jefes ABISMO: incluida`.
 - Pendiente: NO HECHO - identificar la excepcion concreta que dispara el fallo al iniciar, porque no se reprodujo la incursion por indicacion del usuario; tampoco se hizo verificacion visual en navegador.
 - Riesgos: el HTML generado puede variar de tamano por optimizacion de sprites; la salida explicita del empaquetador confirma la galeria y los 85 PNG incrustados. Recargar el HTML local para ver la version regenerada.
+
+## 2026-10-27 - Reparar error al iniciar partida
+
+- Archivos: `js/director.js` (`onBossDefeated`), `docs/SESIONES.md`; regenerado `Eco_Protocolo_Kraken.html` (no se incluye en Git).
+- Cambios: la captura mostraba que `NK.director` no estaba registrado. La causa era una llave de cierre prematura en `onBossDefeated`, que dejaba un bloque `if` sin pareja y provocaba que el navegador rechazara todo `director.js` por sintaxis. Reubique la llave para conservar el bloque `if (NK.ui)` completo; asi el modulo vuelve a registrar `NK.director.startRun`.
+- Verificacion: `node --check js/director.js` salio con codigo 0 (`node --check js/director.js: OK`); `node --check js/interface.js` salio con codigo 0 (`node --check js/interface.js: OK`); `git diff --check -- js/director.js` salio con codigo 0 (`git diff --check: OK`); `tools/build-standalone.ps1` salio con codigo 0: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html`, `Sprites incrustados: 85 PNG`, `Galeria de jefes ABISMO: incluida`.
+- Pendiente: NO HECHO - prueba visual en navegador; no se inicio una partida para reproducir el error.
+- Riesgos: tras recargar el HTML, cualquier otro error de inicializacion sera distinto y aparecera con su mensaje en el Hangar.
