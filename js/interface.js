@@ -2380,16 +2380,87 @@
     const btn = byId('copy-score-btn');
     if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu');
 
-    // Grado S/A/B/C por nodo (idea 1, tanda 3): basado en datos simulados del juego
-    // Umbral A: sello intacto, vidas maximas (2 en CONTENCION/CERCO, 1 en CERO), graze >= 60
-    // Umbral B: sello roto o graze >= 20, vidas >= 1
-    // Umbral C: vidas < max o graze < 20
-    // Umbral D: derrota (lives = 0)
-    // Fuente de datos: docs/SESIONES.md M2g-6 (graze 0-200+, lives 1/2, sealBroken boolean),
-    // config.js (CONTENCION/CERCO = 2 vidas, CERO = 1 vida), core.js (state.graze, state.lives, state.sealBroken).
-    const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
-    const maxLives = (difficulty === 'cero') ? 1 : 2;
-    const grade = (st.lives === 0) ? 'D' : (!st.sealBroken && st.lives >= maxLives && (st.graze || 0) >= 60) ? 'A' : ((st.graze || 0) >= 20 && st.lives >= 1) ? 'B' : 'C';
+    // NUEVO GRADO (T2): Indice = 0.6*scoreRel + 0.3*resistencia + 0.1*grazeNorm
+    // scoreRel = score / scoreRef[difficulty][node] (score YA escalado por diff.score en addScore)
+    // resistencia = (vidas + escudos) / (maxVidas + maxEscudos) - igual en CERO (1+1) y otros (vidas+2)
+    // grazeNorm = Math.min(1, graze / 100)
+    // sealBroken: -0.15 al indice, impide S si true
+    // Umbrales en NK.GRADE_CONFIG.thresholds (PROVISIONAL)
+    // Barra de progreso del SCORE hacia siguiente grado (no del indice total)
+    const gc = NK.GRADE_CONFIG || { enabled: false };
+    let grade = 'D';
+    let gradeIndex = 0;
+    let scoreRel = 0;
+    let resistance = 0;
+    let grazeNorm = 0;
+    let nextGradeThreshold = 0;
+    let scoreProgress = 0; // 0-1 hacia siguiente grado basado solo en scoreRel
+
+    if (gc.enabled && st.lives > 0) {
+      const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+      const diff = NK.DIFFICULTIES[difficulty] || NK.DIFFICULTIES.contencion;
+      const maxLives = diff.oneLife ? 1 : (diff.lives || 2); // vidas iniciales segun dificultad
+      const maxShield = diff.maxShield || 2;
+
+      // Resistencia: (vidas actuales + escudos actuales) / (maxVidas + maxEscudos)
+      const curLives = Math.max(0, st.lives || 0);
+      const curShield = (st.player && typeof st.player.shield === 'number') ? st.player.shield : 0;
+      resistance = (curLives + curShield) / (maxLives + maxShield);
+
+      // Score relativo: score / referencia para este nodo y dificultad
+      const nodeIdx = Math.min((st.nodeIndex || 0), NK.BOSSES.length - 1);
+      const scoreRefArr = gc.scoreRef && gc.scoreRef[difficulty] ? gc.scoreRef[difficulty] : [];
+      const scoreRef = scoreRefArr[nodeIdx] || scoreRefArr[scoreRefArr.length - 1] || 100000;
+      scoreRel = Math.min(2, (st.score || 0) / scoreRef); // cap 2x para no inflar
+
+      // Graze normalizado
+      grazeNorm = Math.min(1, (st.graze || 0) / (gc.grazeMax || 100));
+
+      // Indice combinado
+      const w = gc.weights || { score: 0.6, resistance: 0.3, graze: 0.1 };
+      gradeIndex = w.score * scoreRel + w.resistance * resistance + w.graze * grazeNorm;
+
+      // Penalizacion por sello roto
+      if (st.sealBroken) {
+        gradeIndex = Math.max(0, gradeIndex - (gc.sealBrokenPenalty || 0.15));
+      }
+
+      // Determinar grado por umbrales
+      const th = gc.thresholds || { S: 0.85, A: 0.70, B: 0.50, C: 0.30, D: 0 };
+      if (gradeIndex >= th.S && !(st.sealBroken && gc.sealBrokenBlocksS)) grade = 'S';
+      else if (gradeIndex >= th.A) grade = 'A';
+      else if (gradeIndex >= th.B) grade = 'B';
+      else if (gradeIndex >= th.C) grade = 'C';
+      else grade = 'D';
+
+      // Progreso del SCORE hacia siguiente grado (para barra HUD)
+      // Buscar el umbral de scoreRel que corresponde al siguiente grado
+      const gradeOrder = ['D', 'C', 'B', 'A', 'S'];
+      const currentIdx = gradeOrder.indexOf(grade);
+      if (currentIdx < gradeOrder.length - 1) {
+        const nextGrade = gradeOrder[currentIdx + 1];
+        const nextTh = th[nextGrade];
+        // Invertir: que scoreRel hace falta para llegar al siguiente umbral
+        // gradeIndex = w.score*scoreRel + w.resistance*resistance + w.graze*grazeNorm
+        // scoreRelNeeded = (nextTh - w.resistance*resistance - w.graze*grazeNorm) / w.score
+        const neededScoreRel = Math.max(0, (nextTh - w.resistance * resistance - w.graze * grazeNorm) / w.score);
+        if (neededScoreRel > 0) {
+          scoreProgress = Math.min(1, scoreRel / neededScoreRel);
+        } else {
+          scoreProgress = 1;
+        }
+        nextGradeThreshold = neededScoreRel * scoreRef;
+      }
+    } else if (st.lives === 0) {
+      grade = 'D';
+    } else {
+      // Fallback al sistema antiguo si GC deshabilitado
+      const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+      const maxLives = (difficulty === 'cero') ? 1 : 2;
+      grade = (!st.sealBroken && st.lives >= maxLives && (st.graze || 0) >= 60) ? 'A' : ((st.graze || 0) >= 20 && st.lives >= 1) ? 'B' : 'C';
+    }
+
+    // Elemento GRADO
     let gradeEl = byId('hud-grade');
     if (!gradeEl) {
       gradeEl = document.createElement('span');
@@ -2398,6 +2469,56 @@
       byId('hud-cycle').parentNode.appendChild(gradeEl);
     }
     gradeEl.textContent = 'GRADO ' + grade;
+
+    // Barra de progreso del SCORE hacia siguiente grado (solo en modo PC, compacto en touch)
+    if (gc.enabled && st.lives > 0 && grade !== 'S' && grade !== 'D') {
+      let progressEl = byId('hud-grade-progress');
+      const isTouch = currentUiMode() === 'touch';
+      if (!progressEl) {
+        progressEl = document.createElement('div');
+        progressEl.id = 'hud-grade-progress';
+        progressEl.style.cssText = 'height:3px;margin-top:2px;background:rgba(120,216,194,.15);border-radius:2px;overflow:hidden;' + (isTouch ? 'max-width:60px;' : 'max-width:100px;');
+        const fill = document.createElement('i');
+        fill.style.cssText = 'display:block;height:100%;width:0%;background:linear-gradient(90deg,#78d8c2,#35f6ff);transition:width .3s ease;';
+        progressEl.appendChild(fill);
+        gradeEl.parentNode.insertBefore(progressEl, gradeEl.nextSibling);
+      }
+      const fill = progressEl.querySelector('i');
+      if (fill) fill.style.width = Math.round(scoreProgress * 100) + '%';
+      progressEl.hidden = false;
+    } else {
+      const progressEl = byId('hud-grade-progress');
+      if (progressEl) progressEl.hidden = true;
+    }
+
+    // Debug: guardar registro en localStorage (clave aparte, NO en NK.save)
+    if (gc.enabled && gc.debugKey && st.mode === 'playing' && st.lives > 0) {
+      try {
+        const debugData = {
+          t: Date.now(),
+          diff: (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion',
+          route: (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.runMode) || 'campana',
+          node: (st.nodeIndex || 0) + 1,
+          score: st.score || 0,
+          lives: st.lives || 0,
+          maxLives: (NK.DIFFICULTIES[(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion'] || NK.DIFFICULTIES.contencion).oneLife ? 1 : (NK.DIFFICULTIES[(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion'] || NK.DIFFICULTIES.contencion).lives || 2,
+          shield: (st.player && typeof st.player.shield === 'number') ? st.player.shield : 0,
+          maxShield: (NK.DIFFICULTIES[(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion'] || NK.DIFFICULTIES.contencion).maxShield || 2,
+          graze: st.graze || 0,
+          sealBroken: !!st.sealBroken,
+          elapsed: st.elapsed || 0,
+          grade: grade,
+          index: gradeIndex,
+          scoreRel: scoreRel,
+          resistance: resistance,
+          grazeNorm: grazeNorm,
+        };
+        const arr = JSON.parse(localStorage.getItem(gc.debugKey) || '[]');
+        arr.push(debugData);
+        if (arr.length > 200) arr.splice(0, arr.length - 200);
+        localStorage.setItem(gc.debugKey, JSON.stringify(arr));
+      } catch (e) { /* ignorar errores de storage */ }
+    }
       byId('hud-node').textContent = (currentUiMode() === 'touch' ? 'NODO ' : 'SECTOR 5 - NODO ') + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const genomeArchive = NK.save.data.genomeArchive || {};
@@ -2700,6 +2821,32 @@
     btn.hidden = true;
     btn.addEventListener('click', function () {
       try { ui.copyScoreResult(); } catch (e) { try { ui.showToast('ERROR AL COPIAR RESULTADO', 'memory'); } catch (e2) {} }
+    });
+    document.body.appendChild(btn);
+  })();
+
+  // Boton para copiar debug del nuevo grado (T2) - visible con ?debug=1
+  (function initGradeDebugButton() {
+    const isDebug = (typeof location !== 'undefined' && location.search && location.search.includes('debug=1')) || (typeof NK !== 'undefined' && NK.debugGrade);
+    if (!isDebug) return;
+    if (document.getElementById('copy-grade-debug-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'copy-grade-debug-btn';
+    btn.textContent = 'COPIAR DEBUG GRADO (JSON)';
+    btn.style.cssText = 'position:fixed;bottom:50px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#78d8c2;border:1px solid #78d8c2;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.addEventListener('click', function () {
+      try {
+        const gc = NK.GRADE_CONFIG || {};
+        const key = gc.debugKey || 'kraken_grade_debug';
+        const data = JSON.parse(localStorage.getItem(key) || '[]');
+        const text = JSON.stringify(data, null, 2);
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        const ok = (typeof document.execCommand === 'function') && document.execCommand('copy');
+        document.body.removeChild(ta);
+        try { ui.showToast(ok ? 'DEBUG GRADO COPIADO (' + data.length + ' entradas)' : 'DEBUG GRADO VISIBLE PARA COPIAR', 'memory'); } catch (e) {}
+      } catch (e) { try { ui.showToast('ERROR AL COPIAR DEBUG', 'memory'); } catch (e2) {} }
     });
     document.body.appendChild(btn);
   })();

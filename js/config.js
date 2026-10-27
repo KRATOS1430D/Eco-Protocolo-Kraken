@@ -508,6 +508,34 @@
     { key: 'blind-sight', node: 9, name: 'LA CAMARA MIRA HACIA DENTRO', tool: 'volley', log: 'echo', paint: 'bone', text: 'El foco del Oraculo se quiebra. Una bobina, una memoria y una pintura de nacar llegan al Archivo.' },
   ];
 
+  /* ---------- NUEVO GRADO (T2, PROVISIONAL) ---------- */
+  /* Indice = 0.6*scoreRel + 0.3*resistencia + 0.1*grazeNorm
+     scoreRel = score / scoreRef[difficulty][node] (score YA escalado por diff.score)
+     resistencia = (vidas + escudos) / (maxVidas + maxEscudos)
+     grazeNorm = Math.min(1, graze / 100)
+     sealBroken: -0.15 al indice, impide grado S si true
+     Umbrales PROVISIONALES - ajustar tras pruebas reales */
+  NK.GRADE_CONFIG = {
+    enabled: true,
+    weights: { score: 0.6, resistance: 0.3, graze: 0.1 },
+    sealBrokenPenalty: 0.15,
+    sealBrokenBlocksS: true,
+    // Puntuaciones de referencia por dificultad y nodo (score YA escalado por diff.score)
+    // Basado en simulacion: nodo 10 completado ~150k-300k segun dificultad
+    scoreRef: {
+      contencion: [8000, 18000, 30000, 45000, 62000, 80000, 100000, 122000, 145000, 170000],
+      cerco:      [12000, 25000, 40000, 58000, 78000, 100000, 124000, 150000, 178000, 210000],
+      cero:       [20000, 40000, 65000, 95000, 130000, 170000, 215000, 265000, 320000, 380000],
+      maximo:     [15000, 32000, 52000, 75000, 102000, 132000, 165000, 200000, 240000, 285000],
+    },
+    // Umbrales de indice para S/A/B/C/D (0-1)
+    thresholds: { S: 0.85, A: 0.70, B: 0.50, C: 0.30, D: 0 },
+    // Graze para normalizacion (100 = grazeNorm=1)
+    grazeMax: 100,
+    // Clave localStorage para debug (NO en NK.save)
+    debugKey: 'kraken_grade_debug',
+  };
+
   NK.LEVIATHAN_MEMORIES = [
     { key: 'shelter', name: 'MEMORIA DE REFUGIO', title: 'La salida que evitaste', lanes: [0, 2, 1], lore: 'El LEVIATAN conserva la ruta de mantenimiento. En la ultima camara desplaza las salidas hacia los corredores que evitaste; ECO marca cada apertura antes del cierre.' },
     { key: 'pressure', name: 'MEMORIA DE PRESION', title: 'La ruta que atravesaste', lanes: [2, 0, 1], lore: 'El LEVIATAN recuerda los conductos de alta presion. Su secuencia de cierre comienza por el carril opuesto al nervio que atravesaste; el aviso senala siempre el hueco seguro.' },
