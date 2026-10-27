@@ -265,3 +265,11 @@
 - Verificacion: `node --check js/director.js` salio con codigo 0 (`node --check js/director.js: OK`); `node --check js/interface.js` salio con codigo 0 (`node --check js/interface.js: OK`); `git diff --check -- js/director.js` salio con codigo 0 (`git diff --check: OK`); `tools/build-standalone.ps1` salio con codigo 0: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html`, `Sprites incrustados: 85 PNG`, `Galeria de jefes ABISMO: incluida`.
 - Pendiente: NO HECHO - prueba visual en navegador; no se inicio una partida para reproducir el error.
 - Riesgos: tras recargar el HTML, cualquier otro error de inicializacion sera distinto y aparecera con su mensaje en el Hangar.
+
+## 2026-10-27 - Corregir audio de avisos y deteccion de mando
+
+- Archivos: `js/interface.js` (inicializacion del modulo, `updateGamepad`, eventos `gamepadconnected`), `docs/SESIONES.md`; regenerado `Eco_Protocolo_Kraken.html` (no se incluye en Git).
+- Cambios: `interface.js` llamaba `A.sfxToastMemory()` y otros sonidos sin declarar `A`, lo que producia `A is not defined` al mostrar avisos durante el inicio. Ahora `A` apunta a `NK.audio`. La deteccion del mando descarta entradas con `connected === false`, vuelve a buscar otro mando si el indice activo se desconecta y muestra un aviso al llegar `gamepadconnected`.
+- Verificacion: `node --check js/interface.js` salio con codigo 0 (`node --check js/interface.js: OK`); `node --check js/director.js` salio con codigo 0 (`node --check js/director.js: OK`); `git diff --check -- js/interface.js` salio con codigo 0 (`git diff --check: OK`); `tools/build-standalone.ps1` salio con codigo 0: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken.html`, `Sprites incrustados: 85 PNG`, `Galeria de jefes ABISMO: incluida`.
+- Pendiente: NO HECHO - prueba con el mando fisico y verificacion visual; no se inicio una partida.
+- Riesgos: el navegador puede ocultar el mando hasta que se pulse un boton despues de conectarlo; la confirmacion fisica sigue pendiente.

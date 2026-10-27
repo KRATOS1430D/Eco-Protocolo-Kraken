@@ -8,6 +8,7 @@
 
   const state = NK.state;
   const U = NK.utils;
+  const A = NK.audio;
   const byId = (id) => document.getElementById(id);
   const canvas = byId('game');
   const displayCtx = canvas.getContext('2d', { alpha: false });
@@ -4172,13 +4173,15 @@
   function updateGamepad() {
     try {
       const gps = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
+      if (gamepadIndex !== null && (!gps || !gps[gamepadIndex] || gps[gamepadIndex].connected === false)) clearGamepad();
       if (gamepadIndex === null && gps) {
-        for (let i = 0; i < gps.length; i++) { if (gps[i]) { gamepadIndex = i; break; } }
+        for (let i = 0; i < gps.length; i++) {
+          if (gps[i] && gps[i].connected !== false) { gamepadIndex = i; break; }
+        }
       }
-      if (gamepadIndex !== null && (!gps || !gps[gamepadIndex])) clearGamepad();
       if (gamepadIndex === null) return;
       const gp = gps[gamepadIndex];
-      if (!gp) return;
+      if (!gp || gp.connected === false) return;
       const mapped = mapGamepad(gp, gamepadIndex);
       const left = mapped.left;
       const right = mapped.right;
@@ -4220,7 +4223,11 @@
       state._gpStartPrev = startBtn;
     } catch (e) { /* ignore */ }
   }
-  window.addEventListener('gamepadconnected', (e) => { gamepadIndex = e.gamepad.index; });
+  window.addEventListener('gamepadconnected', (e) => {
+    gamepadIndex = e.gamepad.index;
+    state.gamepad = mapGamepad(e.gamepad, gamepadIndex);
+    if (NK.ui) NK.ui.showToast('MANDO CONECTADO', 'memory');
+  });
   window.addEventListener('gamepaddisconnected', (e) => { if (gamepadIndex === e.gamepad.index) { clearGamepad(); if (state.mode === 'playing') { pauseRun(); A.sfxGamepadDisconnect(); if (NK.ui) NK.ui.showToast('MANDO DESCONECTADO - PARTIDA PAUSADA. CONECTA DE NUEVO PARA CONTINUAR.', 'memory'); } } });
   let previous = NK.utils.now();
   let frameFault = false;
