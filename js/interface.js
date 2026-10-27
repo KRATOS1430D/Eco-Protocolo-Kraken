@@ -2379,6 +2379,25 @@
     }
     const btn = byId('copy-score-btn');
     if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu');
+
+    // Grado S/A/B/C por nodo (idea 1, tanda 3): basado en datos simulados del juego
+    // Umbral A: sello intacto, vidas maximas (2 en CONTENCION/CERCO, 1 en CERO), graze >= 60
+    // Umbral B: sello roto o graze >= 20, vidas >= 1
+    // Umbral C: vidas < max o graze < 20
+    // Umbral D: derrota (lives = 0)
+    // Fuente de datos: docs/SESIONES.md M2g-6 (graze 0-200+, lives 1/2, sealBroken boolean),
+    // config.js (CONTENCION/CERCO = 2 vidas, CERO = 1 vida), core.js (state.graze, state.lives, state.sealBroken).
+    const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
+    const maxLives = (difficulty === 'cero') ? 1 : 2;
+    const grade = (st.lives === 0) ? 'D' : (!st.sealBroken && st.lives >= maxLives && (st.graze || 0) >= 60) ? 'A' : ((st.graze || 0) >= 20 && st.lives >= 1) ? 'B' : 'C';
+    let gradeEl = byId('hud-grade');
+    if (!gradeEl) {
+      gradeEl = document.createElement('span');
+      gradeEl.id = 'hud-grade';
+      gradeEl.style.cssText = 'font-size:10px;color:#78d8c2;margin-left:6px;letter-spacing:1px;';
+      byId('hud-cycle').parentNode.appendChild(gradeEl);
+    }
+    gradeEl.textContent = 'GRADO ' + grade;
       byId('hud-node').textContent = (currentUiMode() === 'touch' ? 'NODO ' : 'SECTOR 5 - NODO ') + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
       byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
       const genomeArchive = NK.save.data.genomeArchive || {};
