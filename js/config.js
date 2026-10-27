@@ -1262,6 +1262,18 @@
   NK.VICTORY_SCRAP_BONUS = 100;
   NK.SCRAP_PER_KILL_CHANCE = 0.22;
 
+  /* ---------- T3: conversion score -> chatarra (PROVISIONAL) ---------- */
+  /* Al terminar la partida, convierte parte del score en chatarra.
+     Tasa baja (5%) y tope (200) para no romper economia (~1800-2000 chatarra/run).
+     Interruptor enabled para apagar con un cambio. */
+  NK.SCORE_TO_SCRAP = {
+    enabled: true,
+    rate: 0.05,       // 5% del score
+    cap: 200,         // maximo 200 chatarra por conversion
+    minScore: 1000,   // solo si score >= 1000
+    excludeCero: true, // no aplica en PROTOCOLO CERO (sin economia)
+  };
+
   /* ---------- textos de lore / interfaz ---------- */
   NK.LORE = {
     tagline: 'Sector 5 no termina. KRAKEN se reconstruye. Tu eres la amenaza que no puede dejar de volver.',

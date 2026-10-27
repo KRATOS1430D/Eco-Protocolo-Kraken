@@ -20,6 +20,18 @@
     return Math.round(base * (1 + (state.cycle - 1) * (NK.THRESHOLD_CYCLE_MULT - 1)));
   }
 
+  /* T3: conversion score -> chatarra al final de la partida */
+  function convertScoreToScrap() {
+    const cfg = NK.SCORE_TO_SCRAP;
+    if (!cfg || !cfg.enabled) return 0;
+    if (cfg.excludeCero && state.diff && state.diff.oneLife) return 0;
+    const score = Math.floor(state.score || 0);
+    if (score < (cfg.minScore || 1000)) return 0;
+    const scrap = Math.min(cfg.cap || 200, Math.floor(score * (cfg.rate || 0.05)));
+    if (scrap > 0) addScrapRun(scrap);
+    return scrap;
+  }
+
   function startRun(options) {
     const opts = options || {};
     const save = NK.save;
@@ -801,11 +813,14 @@
     state.echoEvent = null;
     state.echoActor = null;
     addScrapRun(NK.VICTORY_SCRAP_BONUS);
+    // T3: conversion score -> chatarra
+    const scoreScrap = convertScoreToScrap();
     state.lastRun = {
       score: Math.floor(state.score),
       node: NK.BOSSES.length,
       cycle: state.cycle,
       scrap: state.runScrap,
+      scoreScrap: scoreScrap,
       victory: true,
       ending: endingKey,
       endingName: ending.name,
@@ -869,11 +884,14 @@
     }
     // Lo que KRAKEN se lleva de esta caida: dos rasgos y su anticuerpo.
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
+    // T3: conversion score -> chatarra (tambien en derrota)
+    const scoreScrap = convertScoreToScrap();
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
       cycle: state.cycle,
       scrap: state.runScrap,
+      scoreScrap: scoreScrap,
       victory: false,
       ship: state.ship.name,
       difficulty: state.diff.label,
