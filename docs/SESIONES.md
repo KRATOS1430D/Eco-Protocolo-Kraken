@@ -218,3 +218,10 @@
 **Decisiones autonomas registradas en `docs/DECISIONES_AUTONOMAS.md`**
 
 - Ver archivo para 10 decisiones (T1-T5 + assets), alternativas y como revertir.
+
+## 2026-10-27 - Lote 3: separar iconos de buffs
+
+- Archivos: `nuevos sprits por lotes/lote 3/ui/buff-*.png` (15 PNG), `docs/SESIONES.md`.
+- Verificacion: salida real del chequeo Python: los 15 archivos reportaron `20x20 RGBA alpha=[0, 255]`; cada archivo abrio como PNG.
+- Pendiente: integrar los sprites en `assets/sprites/ui/` y revisar el resultado dentro del juego.
+- Riesgos: la hoja de origen no tenia canal alfa; se removieron la tarjeta oscura y el fondo exterior con mascara por color y se redujo con nearest-neighbor. Conviene revisar los contornos al integrarlos.
