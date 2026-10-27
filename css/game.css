@@ -654,3 +654,10 @@ html[data-ui-mode="touch"] .focus-button{background-image:url('../assets/sprites
 html[data-ui-mode="touch"] .focus-button.on{background-position:50% 0;box-shadow:none}
 html[data-ui-mode="touch"] .dodge-button span,
 html[data-ui-mode="touch"] .focus-button span{display:none}
+.boss-atlas-nav{display:flex;gap:7px;margin:0 0 15px;padding-bottom:5px;overflow-x:auto}
+.boss-atlas-tab{display:grid;gap:4px;min-width:130px;padding:9px 11px;border:1px solid var(--line);background:rgba(23,30,48,.4);color:var(--muted);text-align:left;cursor:pointer}
+.boss-atlas-tab span{font:700 8px var(--mono);letter-spacing:.04em}
+.boss-atlas-tab small{font:7px var(--mono);color:#687483}
+.boss-atlas-tab.active{border-color:rgba(120,216,194,.55);background:rgba(120,216,194,.1);color:var(--text)}
+.boss-atlas-tab.active small{color:var(--cyan)}
+.boss-abismo-grid .archive-protocol-sprite{border-color:rgba(120,216,194,.42)}

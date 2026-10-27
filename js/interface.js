@@ -136,6 +136,7 @@
   };
   let activeTab = 'jugar';
   let activeArchivePage = 'overview';
+  let activeBossAtlasTab = 'base';
   let settingsReturnView = 'jugar';
   let settingsOpen = false;
   // Confirmacion en el propio panel antes de abandonar la incursion.
@@ -3412,6 +3413,17 @@
   }
 
   function archiveScarsPage(save) {
+    const nav = '<nav class="boss-atlas-nav" role="tablist" aria-label="Atlas de jefes">' +
+      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'base' ? 'active' : '') + '" data-boss-atlas-tab="base" aria-selected="' + (activeBossAtlasTab === 'base') + '"><span>JEFES</span><small>FORMA BASE</small></button>' +
+      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'abismo' ? 'active' : '') + '" data-boss-atlas-tab="abismo" aria-selected="' + (activeBossAtlasTab === 'abismo') + '"><span>ABISMO</span><small>VARIANTES</small></button>' +
+      '</nav>';
+    if (activeBossAtlasTab === 'abismo') {
+      const variants = NK.BOSSES.map((boss) => {
+        const atlas = SPRITE_FILES[MAX_BOSS_ATLAS_KEYS[boss.id]] || '';
+        return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + ' // ABISMO</span><h3>' + escapeHtml(boss.name) + '</h3><p>Atlas ABISMO - vista de archivo.</p></div></article>';
+      }).join('');
+      return nav + '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Jefes ABISMO</h2><p>Variantes visuales de los diez Nodos en PROTOCOLO ABISMO.</p></div><span class="tag">' + NK.BOSSES.length + ' ATLAS</span></div><div class="archive-protocol-grid boss-abismo-grid" role="list">' + variants + '</div>';
+    }
     const defeated = new Set((Array.isArray(save.bosses) ? save.bosses : []).map(Number));
     const cards = NK.BOSSES.map((boss, index) => {
       const column = index % 5;
@@ -3421,7 +3433,7 @@
       const found = defeated.has(Number(boss.id));
       return '<article class="archive-scar-record ' + (found ? 'found' : 'pending') + '"><span class="archive-scar-mark" aria-hidden="true" style="--scar-x:' + x + '%;--scar-y:' + y + '%"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + (found ? 'La marca anatomica de este organo queda archivada.' : 'Vence este Nodo para guardar su cicatriz.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'ARCHIVADA' : 'VELADA') + '</span></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>La ruptura de los diez puntos debiles abre este registro de los organos.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
+    return nav + '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>La ruptura de los diez puntos debiles abre este registro de los organos.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
   }
 
   function archiveProtocolsPage(save) {
@@ -3836,6 +3848,8 @@
     }
     const archivePage = event.target.closest('[data-archive-page]');
     if (archivePage) { activeArchivePage = archivePage.dataset.archivePage; renderScreen('archivo'); return; }
+    const bossAtlasTab = event.target.closest('[data-boss-atlas-tab]');
+    if (bossAtlasTab) { activeBossAtlasTab = bossAtlasTab.dataset.bossAtlasTab; renderScreen('archivo'); return; }
     const playTheme = event.target.closest('[data-play-theme]');
     if (playTheme) { if (NK.audio && NK.audio.playTheme) NK.audio.playTheme(playTheme.dataset.playTheme); return; }
     const tab = event.target.closest('[data-tab]');

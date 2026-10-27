@@ -233,3 +233,11 @@
 - Verificacion: `node --check js/interface.js` y `node --check js/entities.js` salieron con codigo 0. Chequeo Python real: `RESULT 45/45 PNG files valid`; dimensiones y canal RGBA coinciden con las rutas del manifiesto.
 - Pendiente: revision de una partida en navegador y regeneracion del HTML autonomo; no se ejecutaron pruebas QA.
 - Riesgos: el HTML autonomo no integra aun las nuevas rutas de imagen porque esta sesion se limito a `js/`, `css/` e `index.html` segun las reglas del proyecto. Las fuentes originales permanecen en `nuevos sprits por lotes/`.
+
+## 2026-10-27 - Segunda vista de jefes ABISMO en el Archivo
+
+- Archivos: `js/interface.js` (`archiveScarsPage`, manejador `data-boss-atlas-tab`), `css/game.css`, `docs/SESIONES.md`.
+- Cambios: anadida una segunda pestana ABISMO dentro del Atlas de cicatrices; muestra los diez atlas ABISMO en tarjetas del mismo formato visual que el registro de protocolos. La galeria queda abierta sin cambiar el desbloqueo de variantes durante el combate.
+- Verificacion: `node --check js/interface.js` salio con codigo 0 (sin salida); `git diff --check -- js/interface.js css/game.css docs/SESIONES.md` salio con codigo 0.
+- Pendiente: abrir el Archivo en navegador y comprobar el cambio entre ambas vistas.
+- Riesgos: NO HECHO - verificacion visual en navegador.
