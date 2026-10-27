@@ -20,6 +20,7 @@
 
 
 
+
 ## 2026-10-26 - Mando, dash, graze, espectro (VER), score, calibracion, cronometro
 
 
@@ -43,6 +44,8 @@
 
 
 
+
+
 **Pendiente**
 
 - Telefono real: NO HECHO (portada + camara). Solo confirmado por el usuario para M2g-3/M2g-4.
@@ -50,6 +53,10 @@
 - Mando real: NO VERIFICADO (navegador no corre `requestAnimationFrame`).
 
 - Jefe siempre visible con `WORLD_SCALE=1`: NO VERIFICADO (no hay pelea simulada en el navegador).
+
+
+
+
 
 
 
@@ -80,7 +87,6 @@
 
 
 
-
 **Verificacion (comandos reales)**
 
 - `node --check js/rng.js js/config.js js/core.js js/entities.js js/bosses.js js/director.js js/interface.js`: 7/7 OK.
@@ -104,13 +110,11 @@
 
 
 
-
 **HTML autonomo regenerado**
 
 - Ruta: `C:\dev\Kraken\Eco_Protocolo_Kraken.html`
 - Tamaño: 24.1 MB (24,143,706 bytes)
 - Commit de origen: `5df727e` (HEAD de `feature/score-grado-ciere`)
-
 
 
 
@@ -143,3 +147,74 @@
 **Decisiones autonomas registradas en `docs/DECISIONES_AUTONOMAS.md`**
 
 - Ver archivo para detalle de cada decision, alternativas y como revertir.
+
+
+
+---
+
+## 2026-10-26 - T1 a T5: Inventario, Especificacion, Infraestructura, Prompts, Sintetizados (Assets)
+
+**Fecha:** 2026-10-26
+
+**Paso:** Trabajo autonomo T1-T5 (Rama `feature/assets-inventory`, commit base `f380ea8`).
+
+**Archivos tocados**
+
+- `docs/INVENTARIO_RECURSOS.md` (T1): Inventario completo sonidos (45 eventos) y visuales (sprites existentes + 45 elementos CSS->sprite).
+- `docs/ESPECIFICACION_RECURSOS.md` (T2): Especificacion tecnica completa (paleta exacta, formatos, presupuestos, reglas assets).
+- `js/assets.js` (T3): `NK.assets` manifiesto con carga tolerante a fallos, patch a `ensureSpriteAtlas`, cache, stats.
+- `tools/process-assets.js` (T3): Procesador PNG (nearest neighbor 16px, cuantizacion paleta, validaciones, reporte).
+- `docs/PROMPTS_CHATGPT.md` (T4): 7 lotes prompts listos para ChatGPT (43 assets visuales) + implementacion directa 15 sonidos WebAudio.
+- `js/core.js` (T5): 15 nuevos `sfx*` sintetizados WebAudio (0 KB) enganchados a eventos.
+- `js/entities.js`, `js/director.js`, `js/bosses.js`, `js/interface.js`: Enganches de nuevos sonidos a eventos.
+- `tools/build-standalone.ps1`: Incluye `assets.js` en HTML autonomo.
+- `js/assets.js`, `tools/process-assets.js`, `tools/build-standalone.ps1`: Nuevos archivos infraestructura.
+- `docs/INVENTARIO_RECURSOS.md`, `docs/ESPECIFICACION_RECURSOS.md`, `docs/PROMPTS_CHATGPT.md`: Documentacion completa.
+
+**Verificacion (comandos reales)**
+
+- `node --check js/rng.js js/config.js js/core.js js/entities.js js/bosses.js js/director.js js/interface.js js/assets.js`: 8/8 OK.
+- `qa-layout`: 20/20 OK.
+- `qa-touch-screen`: 146/146 OK.
+- `qa-touch-reach`: 540/540 OK.
+- `qa-visible-width`: 4/4 OK.
+- `qa-volley`: 19/19 OK.
+- `qa-records`: 6/6 OK.
+- `qa-grade`: 23/23 OK.
+- `qa-copy-score`: 9/9 OK.
+- `qa-copy-fallback`: 8/8 OK.
+- `qa-record-migration`: 6/6 OK.
+- `qa-grade-combos`: 19/19 OK.
+- `qa-score-to-scrap`: 7/7 OK.
+- `qa-calibration`: 4/4 OK.
+- `qa-grade-debug-log`: 6/6 OK.
+- `qa-scrap-per-run`: 8/8 OK.
+- `qa-centered-mode`: 17/17 OK.
+
+**HTML autonomo regenerado**
+
+- Ruta: `C:\dev\Kraken\Eco_Protocolo_Kraken.html`
+- Tamaño: 24.1 MB (24,159,109 bytes)
+- Commit de origen: `a7b8c4a` (HEAD de `feature/assets-inventory`)
+
+**NO HECHO / NO VERIFICADO**
+
+- Juego real en navegador (PC): NO HECHO. Sprites nuevos, sonidos nuevos, opcion B, calibracion -- solo tests automatizados.
+- Mando fisico: NO HECHO.
+- Telefono real: NO HECHO.
+- `Eco_Protocolo_Kraken.html` NO COMITEADO (regla 13).
+- Assets visuales (sprites): PENDIENTES generacion via ChatGPT (43 assets en 7 lotes prompts listos).
+- Sprites jefes ABISMO `-max`: 10 atlas por completar (prompts listos, 1 por jefe).
+- `tools/process-assets.js`: Requiere `npm install canvas` para procesamiento real PNG (actual fallback basico).
+
+**Riesgos / Valores PROVISIONALES**
+
+- `NK.GRADE_CONFIG` (PROVISIONAL): umbrales y scoreRef simulados, ajustar con partidas reales.
+- `NK.SCORE_TO_SCRAP`: CERO incluido (cap 200 ~15% ingreso base ~1300).
+- `NK.MAX_GAME_WIDTH` = 1920 (opcion B, default `full`).
+- `NK.assets` manifiesto: placeholders para assets no generados; carga tolerante a fallos usa fallback CSS/particulas.
+- `tools/process-assets.js`: Implementacion Node pura limitada (requiere `canvas` npm para procesamiento real PNG).
+
+**Decisiones autonomas registradas en `docs/DECISIONES_AUTONOMAS.md`**
+
+- Ver archivo para 10 decisiones (T1-T5 + assets), alternativas y como revertir.

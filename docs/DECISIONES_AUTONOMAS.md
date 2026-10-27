@@ -1,10 +1,10 @@
-# DECISIONES AUTONOMAS - Rama feature/score-grado (2026-10-26)
+# DECISIONES AUTONOMAS - Rama feature/score-grado + feature/assets-inventory (2026-10-26)
 
 Documentacion de decisiones tomadas sin confirmacion explicita del usuario, con alternativas y como revertir.
 
 ---
 
-## T1: Limpieza y tests reales
+## T1 (Score): Limpieza y tests reales
 
 **Decision:** Renombrar tests auxiliares a `qa-grade-combos.js` y `qa-record-migration.js`; reescribir `qa-records.js`, `qa-grade.js`, `qa-copy-score.js`, `qa-copy-fallback.js` para ejecutar logica real o documentar limitaciones.
 
@@ -22,7 +22,7 @@ git rm tools/qa-grade-combos.js tools/qa-record-migration.js
 
 ---
 
-## T2: Nuevo grado (S/A/B/C/D) basado en score, resistencia, graze
+## T2 (Score): Nuevo grado (S/A/B/C/D) basado en score, resistencia, graze
 
 **Decision:** Indice = 0.6*scoreRel + 0.3*resistencia + 0.1*grazeNorm. `scoreRel` = score / scoreRef[dificultad][nodo] (score YA escalado por diff.score en `addScore`). `resistencia` = (vidas + escudos) / (maxVidas + maxEscudos) - igual en CERO (1+1) y otros (vidas+2). `grazeNorm` = min(1, graze/100). Penalizacion sealBroken = -0.15 al indice, impide S. Umbrales: S=0.85, A=0.70, B=0.50, C=0.30. Barra de progreso del SCORE (no del indice total) hacia siguiente grado.
 
@@ -61,7 +61,7 @@ git rm tools/qa-grade-combos.js tools/qa-record-migration.js
 
 ---
 
-## T3: Conversion score -> chatarra
+## T3 (Score): Conversion score -> chatarra
 
 **Decision:** Al terminar partida (win/over), `convertScoreToScrap()` aplica rate 5% con cap 200, minScore 1000. **CERO INCLUIDO** (tiene economia propia ~1300 scrap/run, cap 200 es ~15% proporcional). Interruptor `enabled` en `NK.SCORE_TO_SCRAP`.
 
@@ -104,7 +104,7 @@ git rm tools/qa-grade-combos.js tools/qa-record-migration.js
 
 ---
 
-## T4: Opcion B - Ancho de juego centrado (pantallas grandes)
+## T4 (Score): Opcion B - Ancho de juego centrado (pantallas grandes)
 
 **Decision:** Ajuste `gameWidthMode` en settings (`full`/`centered`). Default `full` (mapa completo, comportamiento actual). `centered`: ancho maximo 1920px centrado con bandas laterales, canvas via `marginLeft/Right`, touch via `getBoundingClientRect()` (ya lo usa). No sube version de guardado.
 
@@ -139,7 +139,7 @@ git rm tools/qa-grade-combos.js tools/qa-record-migration.js
 
 ---
 
-## T5: Calibracion diaria - semilla fija por fecha
+## T5 (Score): Calibracion diaria - semilla fija por fecha
 
 **Decision:** `startRun({mode: 'calibration', daily: true})` usa `NK.core.dailyKey()` (YYYY-MM-DD) como semilla RNG. Prioridad: URL `?seed=` > dailyKey. `runMode` se determina ANTES de logica de semilla.
 
@@ -161,17 +161,122 @@ git rm tools/qa-grade-combos.js tools/qa-record-migration.js
 
 ---
 
-## Resumen de commits en esta rama
+## T1 (Assets): Inventario de sonidos y visuales
+
+**Decision:** Documentar exhaustivamente todos los sonidos (45 eventos) y visuales (sprites existentes + 45 elementos CSS/placeholder) en `docs/INVENTARIO_RECURSOS.md` con evidencia archivo/linea, prioridad y justificacion.
+
+**Alternativas:**
+- Solo listar lo que falta.
+- No documentar lo que ya existe.
+
+**Por que:**
+- Base necesaria para planear generacion de assets.
+- Identifica gaps criticos (Dash, Graze, PURGA sin sonido; HUD solo CSS).
+- Prioriza por impacto/coste.
+
+**Como revertir:**
+```bash
+git rm docs/INVENTARIO_RECURSOS.md
+```
+
+---
+
+## T2 (Assets): Especificacion tecnica de recursos
+
+**Decision:** Documentar en `docs/ESPECIFICACION_RECURSOS.md` el pipeline actual (canvas, paleta exacta, WebAudio), reglas para recursos nuevos (formatos, tamaños, nombres, presupuesto 500 KB), y marcar que sonidos sintetizar vs archivo.
+
+**Alternativas:**
+- Solo lista de archivos necesarios.
+- Sin especificar paleta exacta.
+
+**Por que:**
+- Base tecnica para generar assets coherentes.
+- Define presupuesto 500 KB total, formatos, nomenclatura.
+- Marca 100% sonidos como sintetizables (WebAudio 0 KB).
+
+**Como revertir:**
+```bash
+git rm docs/ESPECIFICACION_RECURSOS.md
+```
+
+---
+
+## T3 (Assets): Infraestructura NK.assets y procesador
+
+**Decision:** Crear `js/assets.js` con manifiesto `NK.assets` (carga tolerante a fallos, cache, patch a `ensureSpriteAtlas`) y `tools/process-assets.js` (redimension nearest neighbor 16px, cuantizacion paleta, validaciones, reporte).
+
+**Alternativas:**
+- Seguir cargando sprites directo sin manifiesto.
+- Usar libreria externa para procesamiento.
+
+**Por que:**
+- Manifiesto centralizado permite carga tolerante a fallos (fallback CSS/particulas).
+- `tools/process-assets.js` automatiza pipeline: redimension nearest neighbor 16px, cuantizacion paleta KRAKEN_INK (16 base + 8 por jefe), validaciones nombre/tamano/peso, reporte JSON.
+- Patch a `ensureSpriteAtlas` integra sin romper loader existente.
+- Build standalone incluye `assets.js` automaticamente.
+
+**Como revertir:**
+```bash
+git rm js/assets.js tools/process-assets.js
+# Revertir patch en tools/build-standalone.ps1 (añadir assets.js a lista modulos)
+```
+
+---
+
+## T4 (Assets): Prompts para ChatGPT
+
+**Decision:** Crear `docs/PROMPTS_CHATGPT.md` con 7 lotes prompts listos (43 assets visuales en lotes 4-6 recursos, estilo coherente por familia) + implementacion directa 15 sonidos WebAudio en `core.js`.
+
+**Alternativas:**
+- Un solo prompt gigante.
+- Generar assets a mano sin prompts.
+
+**Por que:**
+- Lotes pequenos (4-6) aseguran coherencia estilo por familia visual.
+- Cada prompt incluye: estilo, paleta exacta hex, tamaño lienzo/rejilla, fondo transparente, NO texto legible, nombres archivo exactos.
+- Checklist aceptacion por lote.
+- 15 sonidos marcados como sintetizables -> implementacion directa en `core.js` (0 KB).
+
+**Como revertir:**
+```bash
+git rm docs/PROMPTS_CHATGPT.md
+```
+
+---
+
+## T5 (Assets): Sintetizados WebAudio (15 sonidos)
+
+**Decision:** Implementar 15 nuevos `sfx*` en `NK.audio` (`core.js`) enganchados a eventos criticos (dash, graze, PURGA, shield break, FOCO, graze shield/purge, PURGA, shield break, FOCO on/off, rescue, gamepad disconnect, KRAKEN RELEE, bait, PURGA LIMPIA, toasts). 100% WebAudio, 0 KB archivos.
+
+**Alternativas:**
+- Generar archivos OGG/WAV para cada sonido.
+- No agregar sonidos nuevos.
+
+**Por que:**
+- 100% sintetizable con WebAudio actual (`tone` + `noise`), 0 KB.
+- Coherencia total con audio existente (mismo motor, misma paleta sonora).
+- Eventos criticos sin audio (dash, graze, PURGA) ahora tienen feedback.
+- Toasts por tipo (loot/memory/error) con sonido propio.
+
+**Como revertir:**
+```bash
+# Revertir core.js: eliminar 15 sfx* nuevos
+# Revertir enganches en entities.js, director.js, bosses.js, interface.js
+```
+
+---
+
+## Resumen de commits (rama feature/assets-inventory)
 
 | Commit | Tarea | Archivos principales |
 |--------|-------|---------------------|
-| `20f0908` | T1: tests reales | tools/qa-*.js (6 archivos) |
-| `c92ac02` | T2: nuevo grado | js/config.js (GRADE_CONFIG), js/interface.js (updateHUD) |
-| `b53ac1d` | T3: score->scrap | js/config.js (SCORE_TO_SCRAP), js/director.js, js/interface.js |
-| `1b8b609` | T4: ancho centrado | js/core.js (resize), js/config.js (MAX_GAME_WIDTH), js/interface.js (settings) |
-| `eefcf45` | T5: calibracion | js/director.js (startRun), tools/qa-calibration.js |
-| `5df727e` | T4 tests | tools/qa-centered-mode.js |
+| `8344a22` | T1: inventario | docs/INVENTARIO_RECURSOS.md |
+| `5c053f7` | T2: especificacion | docs/ESPECIFICACION_RECURSOS.md |
+| `7dcf146` | T3: infraestructura | js/assets.js, tools/process-assets.js, tools/build-standalone.ps1 |
+| `9ddf9e2` | T4: prompts | docs/PROMPTS_CHATGPT.md |
+| `78af71a` | T5: sintetizados | js/core.js, js/entities.js, js/director.js, js/bosses.js, js/interface.js |
+| `a7b8c4a` | fix build | tools/build-standalone.ps1 |
 
-**HEAD actual:** `5df727e` (rama `feature/score-grado-ciere`)
+**HEAD actual:** `a7b8c4a` (rama `feature/assets-inventory`)
 
-**HTML autonomo:** `Eco_Protocolo_Kraken.html` (24.1 MB) regenerado en commit `5df727e`. NO COMITEADO.
+**HTML autonomo:** `Eco_Protocolo_Kraken.html` (24.1 MB) regenerado en commit `a7b8c4a`. NO COMITEADO.
