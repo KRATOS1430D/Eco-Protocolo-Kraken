@@ -2337,7 +2337,7 @@
       if (prev.score === scoreVal && prev.time === timeVal && prev.graze === grazeVal && prev.focus === focusVal && prev.node === nodeVal && prev.lives === livesVal) return;
       this._prevHUD = { score: scoreVal, time: timeVal, graze: grazeVal, focus: focusVal, node: nodeVal, lives: livesVal };
       animateScoreDisplay(st.score || 0);
-      byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
+      byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1) + (st.gamepad && st.gamepad.connected ? ' ● MANDO' : '');
     const seal = byId('hud-seal');
     if (seal) {
       seal.hidden = false;
