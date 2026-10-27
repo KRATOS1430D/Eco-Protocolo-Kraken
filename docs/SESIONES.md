@@ -952,6 +952,42 @@ B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODE
 - Al volver a la portada se conserva el estado interno de la incursion (enemigos, jefe) aunque la portada lo tapa; la siguiente incursion lo reinicia con `director.startRun()`. No se detectaron residuos visibles.
 - El HTML autonomo se regenera aparte y no se commitea.
 
+---
+
+## 2026-10-26 - Paso 0: Orientacion (continuacion de la sesion)
+
+**Paso:** Orientacion inicial: verificacion de estado, lectura de AGENTS.md, docs/SESIONES.md y docs/PLAN_HUD_ADAPTATIVO.md. No se edita codigo del juego; se confirma estado del repo.
+
+**Archivos leidos (no editados)**
+- `AGENTS.md` (reglas de trabajo, canon, formato de reporte)
+- `docs/SESIONES.md` (historial completo hasta M2g-6)
+- `docs/PLAN_HUD_ADAPTATIVO.md` (plan de HUD adaptativo, vuelta a portada y mando)
+
+**Estado verificado**
+- `git log --oneline -15`: HEAD `b3995f6` (M2g-6), coincide con el historial.
+- `git status --short`: ` M js/interface.js` (modificacion pendiente sin commitear, ajena al paso 0).
+- `node --check` en los 7 modulos: no se ejecuta en paso 0 porque no se edito JS.
+- `Eco_Protocolo_Kraken.html`: no se regenera (no aplica a paso 0).
+
+**Confirmacion (5 lineas)**
+1. b3995f6 es HEAD; M js/interface.js pendiente; no se toco código del juego.
+2. Telefono en pausa; foco PC y mando (tanda 1); tandas 2/3 son solo estudio y esperan OK.
+3. PLAN_HUD_ADAPTATIVO.md leido: Fase 2 (HUD adaptativo) implementado en M2g-1 a M2g-4; Fase 3 (portada) y 4 (mando) documentados, sin implementar aún en esta tanda.
+4. AGENTS.md leido; sin skills cargadas; contenido congelado (sin nuevos jefes, logros, skins).
+5. Regla 13 respetada: no se edita `Eco_Protocolo_Kraken.html`; la entrada a SESIONES es el único cambio.
+
+**NO HECHO**
+- No probado en navegador ni en teléfono real (paso 0 es solo orientación).
+- No cargada ninguna skill (se cargará `debugger` cuando toque paso de QA).
+- No se confirma visualmente el estado del HUD en pantalla real.
+
+**Riesgos**
+- La modificación pendiente en `js/interface.js` podría ser un cambio incompleto de la sesión anterior; debe revisarse antes de cualquier edición en ese archivo.
+- `docs/SESIONES.md` tiene codificación mixta (caracteres especiales en las líneas finales) que podría afectar futuras ediciones; no se corrige para evitar cambios fuera de alcance.
+- La pausa del teléfono significa que cualquier cambio que afecte a `touchUI()` o al HUD compacto debe reportarse explícitamente en el informe.
+
+---
+
 ## 2026-10-26 - Portada: 16 insignias distintas y columna sin solape
 
 **Fecha:** 2026-10-26

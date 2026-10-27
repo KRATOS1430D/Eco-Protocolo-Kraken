@@ -2327,6 +2327,15 @@
     },
     updateHUD() {
       const st = state;
+      const prev = this._prevHUD || {};
+      const scoreVal = st.score || 0;
+      const timeVal = Math.max(0, Math.floor(st.elapsed || 0));
+      const grazeVal = st.graze || 0;
+      const focusVal = !!st.focus;
+      const nodeVal = st.nodeIndex || 0;
+      const livesVal = st.lives || 0;
+      if (prev.score === scoreVal && prev.time === timeVal && prev.graze === grazeVal && prev.focus === focusVal && prev.node === nodeVal && prev.lives === livesVal) return;
+      this._prevHUD = { score: scoreVal, time: timeVal, graze: grazeVal, focus: focusVal, node: nodeVal, lives: livesVal };
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1);
     const seal = byId('hud-seal');
