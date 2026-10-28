@@ -1490,8 +1490,12 @@
         c.fillText('KRAKEN ADAPTA', 0, r * 1.16);
       }
       const tell = boss.tellType || boss.tellSpec.type;
+      // El aviso puede dibujarse fuera de una partida (galeria del Codice): sin
+      // jugador, la referencia es el propio organo. Si no, el Codice lanzaba
+      // "Cannot read properties of null (reading 'x')" y la pose quedaba en blanco.
+      const aimPlayer = state.player || { x: boss.x, y: boss.y };
       if (tell === 'signature') {
-        const lane = (boss.signatureTargetX || state.player.x) - boss.x;
+        const lane = (boss.signatureTargetX || aimPlayer.x) - boss.x;
         c.globalAlpha = .3 + .42 * Math.sin(progress * Math.PI);
         c.strokeStyle = boss.signatureColor || p.accent || '#78d8c2';
         c.fillStyle = boss.signatureColor || p.accent || '#78d8c2';
@@ -1505,15 +1509,15 @@
             c.fillRect(lane + offset - width / 2, r * .72, width, Math.max(0, state.H - boss.y));
           }
         } else if (id === 3 || id === 8 || id === 9) {
-          c.beginPath(); c.moveTo(0, r * .55); c.lineTo(lane, Math.max(r * 1.8, state.player.y - boss.y)); c.stroke();
-          c.beginPath(); c.arc(lane, state.player.y - boss.y, Math.max(11, r * .16), 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.moveTo(0, r * .55); c.lineTo(lane, Math.max(r * 1.8, aimPlayer.y - boss.y)); c.stroke();
+          c.beginPath(); c.arc(lane, aimPlayer.y - boss.y, Math.max(11, r * .16), 0, Math.PI * 2); c.stroke();
         } else if (id === 5) {
           c.globalAlpha = .16 + .12 * Math.sin(progress * Math.PI * 2);
           c.setLineDash([7, 8]);
           c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * .42, 0, Math.PI * 2); c.stroke();
           c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * .32, 0, Math.PI * 2); c.stroke();
           c.setLineDash([]);
-          c.beginPath(); c.moveTo(0, r * .3); c.lineTo(lane, state.player.y - boss.y); c.stroke();
+          c.beginPath(); c.moveTo(0, r * .3); c.lineTo(lane, aimPlayer.y - boss.y); c.stroke();
         } else if (id === 10) {
           const safeLane = boss.memoryPattern && boss.phase === 3
             ? boss.memoryPattern.lanes[boss.memoryPattern.step % boss.memoryPattern.lanes.length]

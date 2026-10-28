@@ -108,5 +108,16 @@ if (!drawBody) {
   fail('drawFrame() debe protegerse si state.ctx no existe');
 }
 
+// (h) drawBoss() tambien pinta en la galeria del Codice, sin partida: no puede
+//     leer state.player directamente (era el crash del aviso "quiebre").
+const bossBody = extractBody(source, 'function drawBoss(boss, targetContext)');
+if (!bossBody) {
+  fail('drawBoss() no encontrada');
+} else if (/state\.player\s*[.\[]/.test(bossBody)) {
+  fail('drawBoss() lee state.player sin proteger: la galeria del Codice se rompe sin partida');
+} else {
+  ok('drawBoss() no depende de state.player (seguro fuera de partida)');
+}
+
 console.log(`\n=== RESULTADO LOOP: ${passed} OK, ${failed} FAIL ===`);
 if (failed > 0) process.exit(1);
