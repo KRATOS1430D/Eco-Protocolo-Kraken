@@ -3146,11 +3146,17 @@
   }
 
   function codexMarkup() {
+    // La galeria de variantes terminales es la recompensa visible de
+    // ABISMO: ANATOMIA ABIERTA: hasta obtenerlo, la pestana queda velada.
+    const terminalUnlocked = !!(NK.save && NK.save.hasAchievement && NK.save.hasAchievement('maximo_anatomia'));
     const atlasTabs = '<nav class="boss-atlas-nav" role="tablist" aria-label="Atlas de jefes">' +
       '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'base' ? 'active' : '') + '" data-boss-atlas-tab="base" aria-selected="' + (activeBossAtlasTab === 'base') + '"><span>JEFES</span><small>FORMA BASE</small></button>' +
-      '<button type="button" role="tab" class="boss-atlas-tab ' + (activeBossAtlasTab === 'abismo' ? 'active' : '') + '" data-boss-atlas-tab="abismo" aria-selected="' + (activeBossAtlasTab === 'abismo') + '"><span>ABISMO</span><small>VARIANTES</small></button>' +
+      '<button type="button" role="tab" class="boss-atlas-tab ' + (terminalUnlocked ? '' : 'locked ') + (activeBossAtlasTab === 'abismo' ? 'active' : '') + '" data-boss-atlas-tab="abismo" aria-selected="' + (activeBossAtlasTab === 'abismo') + '"><span>ABISMO</span><small>' + (terminalUnlocked ? 'VARIANTES' : 'BLOQUEADA') + '</small></button>' +
       '</nav>';
     if (activeBossAtlasTab === 'abismo') {
+      if (!terminalUnlocked) {
+        return tabsMarkup() + atlasTabs + archiveLockedPage('Jefes de ABISMO', 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.');
+      }
       const variantRows = NK.BOSSES.map((boss) => {
         const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
           .map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-boss-preview-max="true" data-pose="' + pose[0] + '" aria-label="' + escapeHtml('ABISMO - ' + boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>')
@@ -3417,7 +3423,7 @@
     const earned = new Set(Array.isArray(save.achievements) ? save.achievements : []);
     return {
       pressure: earned.has('tres_rutas_presion'),
-      scars: ['anatomia_completa', 'cero_anatomia'].some((id) => earned.has(id)),
+      scars: ['anatomia_completa', 'cero_anatomia', 'maximo_anatomia'].some((id) => earned.has(id)),
       terminal: earned.has('maximo_anatomia'),
       protocols: earned.has('protocolo_maximo'),
     };

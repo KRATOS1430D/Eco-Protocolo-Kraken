@@ -1,7 +1,8 @@
 /* ============================================================
    qa-archive.js - Guarda de la pagina ANATOMIA TERMINAL
-   El logro maximo_anatomia ya no es la puerta del atlas -max (eso es
-   siempre activo en ABISMO): ahora abre su propia pagina del Archivo.
+   El logro maximo_anatomia no es la puerta del atlas -max (eso es
+   siempre activo en ABISMO): abre su propia pagina del Archivo y vela
+   la pestana ABISMO de la galeria de jefes hasta obtenerlo.
    Esta prueba verifica el cableado sobre el codigo real.
    ============================================================ */
 
@@ -47,11 +48,11 @@ if (/NK\.BOSS_WEAKPOINTS\[boss\.id\]/.test(page) && /MAX_BOSS_ATLAS_KEYS\[boss\.
   fail('Anatomia terminal no usa NK.BOSS_WEAKPOINTS o MAX_BOSS_ATLAS_KEYS');
 }
 
-// (e) El Atlas de cicatrices ya no depende de maximo_anatomia
-if (/scars:\s*\['anatomia_completa',\s*'cero_anatomia'\]\.some/.test(ui)) {
-  ok('El Atlas de cicatrices ya no comparte el logro de ABISMO');
+// (e) El Atlas de cicatrices vuelve a abrirse con maximo_anatomia
+if (/scars:\s*\['anatomia_completa',\s*'cero_anatomia',\s*'maximo_anatomia'\]\.some/.test(ui)) {
+  ok('El Atlas de cicatrices se abre tambien con maximo_anatomia');
 } else {
-  fail('scars sigue incluyendo maximo_anatomia');
+  fail('scars no incluye maximo_anatomia');
 }
 
 // (f) La recompensa del logro ya no promete las variantes del atlas
@@ -64,6 +65,27 @@ if (!/id:\s*'maximo_anatomia'[^}]*VARIANTES TERMINALES DEL ATLAS/.test(core)) {
   ok('El logro ya no promete VARIANTES TERMINALES DEL ATLAS');
 } else {
   fail('El logro sigue prometiendo las variantes del atlas');
+}
+
+// (g) El Codice vela la pestana ABISMO hasta obtener el logro
+const codexStart = ui.indexOf('function codexMarkup');
+const codex = ui.slice(codexStart, ui.indexOf('let bossCodexFrame'));
+const lockAt = codex.indexOf("archiveLockedPage('Jefes de ABISMO'");
+if (codexStart < 0 || lockAt < 0) {
+  fail('codexMarkup no vela la galeria ABISMO');
+} else if (!/hasAchievement\('maximo_anatomia'\)/.test(codex)) {
+  fail('codexMarkup no consulta maximo_anatomia');
+} else if (lockAt > codex.indexOf('const variantRows')) {
+  fail('el aviso de bloqueo llega despues de construir las variantes');
+} else {
+  ok('El Codice vela la galeria ABISMO con maximo_anatomia');
+}
+
+const css = fs.readFileSync('css/game.css', 'utf8');
+if (/\.boss-atlas-tab\.locked\s*\{/.test(css)) {
+  ok('La pestana velada tiene estilo propio (boss-atlas-tab.locked)');
+} else {
+  fail('falta .boss-atlas-tab.locked en css/game.css');
 }
 
 console.log(`\n=== RESULTADO ARCHIVE: ${passed} OK, ${failed} FAIL ===`);
