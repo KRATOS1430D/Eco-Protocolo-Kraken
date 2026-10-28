@@ -81,7 +81,7 @@
     { id: 'descarga_purgada', name: 'PURGA PERFECTA', condition: 'Completa CONTINUA en PURGADA sin romper una cadena de score activa.', reward: 'ENTRADA DE PURGA' },
     { id: 'maximo_sin_dano', name: 'ABISMO: INTACTO', condition: 'Gana PROTOCOLO ABISMO sin recibir impactos.', reward: 'MARCO TERMINAL' },
     { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESION', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presion.', reward: 'SKIN AURORA: NERVIO DE CIERRE' },
-    { id: 'maximo_anatomia', name: 'ABISMO: ANATOMIA ABIERTA', condition: 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.', reward: 'VARIANTES TERMINALES DEL ATLAS' },
+    { id: 'maximo_anatomia', name: 'ABISMO: ANATOMIA ABIERTA', condition: 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.', reward: 'REGISTRO DE ANATOMIA COMPLETA' },
     { id: 'leviatan_sin_margen', name: 'LEVIATAN SIN MARGEN', condition: 'Derrota al LEVIATAN en PROTOCOLO ABISMO sin recibir impactos durante ese combate.', reward: 'COLAPSO DE KRAKEN EN ABISMO' },
   ];
   const ACHIEVEMENT_IDS = ACHIEVEMENT_CATALOG.map((entry) => entry.id);

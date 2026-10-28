@@ -797,11 +797,11 @@
   const SHIP_ATLAS_INDEX = { vega: 0, titan: 1, specter: 2, aurora: 3, quasar: 4, nova: 5 };
   const ECHO_ATLAS_ROWS = { drift: 0, volley: 1, 'last-signal': 2 };
 
-  // Las variantes terminales solo sustituyen el arte dentro de Abismo y con
-  // ABISMO: ANATOMIA ABIERTA. Fuera de ahi se conserva el atlas de siempre.
+  // En PROTOCOLO ABISMO los diez Nodos usan siempre su variante terminal
+  // (-max). Decision del 2026-10-27: el logro maximo_anatomia queda como
+  // registro de la anatomia completa, no como puerta del arte.
   function maxBossVariantActive() {
-    return !!(state.diff && state.diff.key === 'maximo'
-      && NK.save && NK.save.hasAchievement && NK.save.hasAchievement('maximo_anatomia'));
+    return !!(state.diff && state.diff.key === 'maximo');
   }
 
   function drawBossAtlasFrame(boss, c, radius) {
@@ -3390,7 +3390,7 @@
       const rewardState = skinReward
         ? (NK.save.hasShipSkin(skinReward.id) ? 'SKIN DISPONIBLE - EQUIPAR EN HANGAR' : 'RECOMPENSA PENDIENTE')
         : entry.id === 'maximo_anatomia'
-          ? (isUnlocked ? 'VARIANTES ACTIVAS EN PROTOCOLO ABISMO' : 'REQUIERE ESTA VICTORIA PARA ACTIVAR LAS VARIANTES')
+          ? (isUnlocked ? 'ANATOMIA DE LOS DIEZ NODOS ARCHIVADA' : 'REGISTRO DE LA ANATOMIA DE LOS DIEZ NODOS')
           : entry.id === 'leviatan_sin_margen'
             ? (isUnlocked ? 'COLAPSO FINAL DEL LEVIATAN ACTIVADO' : 'REQUIERE ESTA VICTORIA PARA ARCHIVAR EL COLAPSO')
             : isUnlocked && ['protocolo_maximo', 'tres_rutas_presion', 'anatomia_completa', 'cero_anatomia'].includes(entry.id)
@@ -3410,7 +3410,7 @@
       '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE ECO - RETOS DE DOMINIO</span><h2>Logros</h2><p>Las insignias registran las condiciones que ECO confirma al cerrar una victoria.</p></div><span class="tag">' + unlocked.size + ' / ' + catalog.length + '</span></div>' +
       '<section class="maximum-unlock-card"><div><span class="eyebrow">ACCESO A PROTOCOLO ABISMO</span><strong>' + (maxReady ? 'DESBLOQUEADO' : 'EN ESPERA') + '</strong><p>' + (maxReady ? 'CERCO y tres logros de dominio ya estan registrados.' : 'Vence CERCO y obtiene tres logros de dominio. CERO no es requisito.') + '</p></div><div class="maximum-unlock-progress"><span>CERCO - ' + (cercoClear ? 'NODO 10 COMPLETADO' : 'NODO 10 PENDIENTE') + '</span><span>LOGROS DE DOMINIO - ' + Math.min(domainCount, 3) + '/3</span></div></section>' +
       '<div class="achievement-entry-grid" role="list" aria-label="Catalogo de logros">' + (cards || '<div class="empty-state">El catalogo de logros no esta disponible.</div>') + '</div>' +
-      '<p class="control-note">Las libreas se equipan en el Hangar y solo cambian la apariencia. Las variantes Abismo se activan tras obtener ABISMO: ANATOMIA ABIERTA.</p>';
+      '<p class="control-note">Las libreas se equipan en el Hangar y solo cambian la apariencia. PROTOCOLO ABISMO usa siempre las variantes terminales de los diez Nodos.</p>';
   }
 
   function archivePageUnlocks(save) {
@@ -3468,18 +3468,19 @@
 
   function archiveProtocolsPage(save) {
     const record = save.records && save.records.maximo ? save.records.maximo : { bestScore: 0, bestNode: 0, bestCycle: 1 };
-    const variantsUnlocked = Array.isArray(save.achievements) && save.achievements.includes('maximo_anatomia');
+    // El atlas -max se usa en todo PROTOCOLO ABISMO (decision 2026-10-27); el
+    // logro maximo_anatomia queda como registro de la anatomia de los diez Nodos.
     const leviathanCollapseUnlocked = Array.isArray(save.achievements) && save.achievements.includes('leviatan_sin_margen');
     const variants = NK.BOSSES.map((boss) => {
       // La misma tabla que usa el combate evita que el Archivo y el juego
       // muestren hojas distintas si cambia el orden de los Nodos.
       const atlas = SPRITE_FILES[MAX_BOSS_ATLAS_KEYS[boss.id]] || '';
-      const copy = variantsUnlocked
-        ? (boss.id === 10 && leviathanCollapseUnlocked ? 'Variante terminal y colapso especial archivados.' : 'Variante terminal disponible en PROTOCOLO ABISMO.')
-        : 'Requiere ABISMO: ANATOMIA ABIERTA para activar esta variante.';
-      return '<article class="archive-protocol-boss ' + (variantsUnlocked ? 'variant-active' : 'variant-locked') + '"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + copy + '</p></div></article>';
+      const copy = boss.id === 10 && leviathanCollapseUnlocked
+        ? 'Variante terminal y colapso especial archivados.'
+        : 'Variante terminal activa en PROTOCOLO ABISMO.';
+      return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + copy + '</p></div></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Registro de protocolos</h2><p>Archivo de la dificultad superior y sus respuestas visuales para los diez Nodos.</p></div><span class="tag">' + (variantsUnlocked ? 'VARIANTES ACTIVAS' : 'VARIANTES VELADAS') + '</span></div><div class="module-row archive-protocol-record"><div><h3>MEJOR DESCENSO</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + variants + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Registro de protocolos</h2><p>Archivo de la dificultad superior y sus respuestas visuales para los diez Nodos.</p></div><span class="tag">VARIANTES ACTIVAS</span></div><div class="module-row archive-protocol-record"><div><h3>MEJOR DESCENSO</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + variants + '</div>';
   }
 
   function archiveSubpageMarkup(save, unlocks) {
