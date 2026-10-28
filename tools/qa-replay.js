@@ -400,4 +400,6 @@ test('Semilla dailyKey determinista', () => {
 });
 
 console.log(`\n=== RESULTADO REPLAY: ${passed} OK, ${failed} FAIL ===`);
-if (failed > 0) process.exit(1);
+// Salida explicita: al cargar interface.js el bucle de render queda agendado
+// con setTimeout y el proceso no terminaria solo.
+process.exit(failed > 0 ? 1 : 0);

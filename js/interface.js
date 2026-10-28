@@ -1290,7 +1290,7 @@
   }
 
   function drawBoss(boss, targetContext) {
-    if (!boss) return;
+    if (!boss || typeof boss.x !== 'number' || typeof boss.y !== 'number') return;
     const c = targetContext || ctx;
     const def = boss.def;
     const p = Object.assign({
@@ -3060,6 +3060,9 @@
       '<div class="settings-card"><span class="field-label">Ancho de juego</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Ancho de juego">' +
       Object.keys(gwLabels).map((key) => '<button type="button" class="ship-pick' + (gwPref === key ? ' active' : '') + '" data-game-width-mode="' + key + '" aria-pressed="' + (gwPref === key ? 'true' : 'false') + '">' + gwLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + gwDescriptions[gwPref] + '</p></div>' +
+      '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
+      '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
+      '</div><p class="ship-desc">Activa PROTOCOLO ABISMO sin requerir logros. La galería de monstruos ABISMO ya está visible en la pestaña Jefes.</p></div>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
@@ -3886,6 +3889,15 @@
       renderScreen('ajustes');
       return;
     }
+    const unlockAbismo = event.target.closest('button[data-unlock-abismo]');
+    if (unlockAbismo) {
+      if (state.mode === 'playing') return;
+      NK.save.data.maxProtocolUnlocked = true;
+      NK.save.persist();
+      ui.showToast('PROTOCOLO ABISMO DESBLOQUEADO', 'loot');
+      renderScreen('ajustes');
+      return;
+    }
     const archivePage = event.target.closest('[data-archive-page]');
     if (archivePage) { activeArchivePage = archivePage.dataset.archivePage; renderScreen('archivo'); return; }
     const bossAtlasTab = event.target.closest('[data-boss-atlas-tab]');
@@ -4233,6 +4245,10 @@
   let frameFault = false;
   let faultRetry = 0;
   function frame(now) {
+    // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
+    // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
+    // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
+    window.requestAnimationFrame(frame);
     // --- T7: Medicion de rendimiento (?debug=1) ---
     const perfDebug = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
     if (perfDebug) {

@@ -35,7 +35,8 @@ const QA_SCRIPTS = [
   'tools/qa-centered-mode.js',
   'tools/qa-calibration.js',
   'tools/qa-grade-debug-log.js',
-  'tools/qa-replay.js'
+  'tools/qa-replay.js',
+  'tools/qa-loop.js'
 ];
 
 let allPassed = true;
