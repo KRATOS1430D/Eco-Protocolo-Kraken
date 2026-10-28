@@ -3390,7 +3390,7 @@
       const rewardState = skinReward
         ? (NK.save.hasShipSkin(skinReward.id) ? 'SKIN DISPONIBLE - EQUIPAR EN HANGAR' : 'RECOMPENSA PENDIENTE')
         : entry.id === 'maximo_anatomia'
-          ? (isUnlocked ? 'ANATOMIA DE LOS DIEZ NODOS ARCHIVADA' : 'REGISTRO DE LA ANATOMIA DE LOS DIEZ NODOS')
+          ? (isUnlocked ? 'PAGINA ANATOMIA TERMINAL ABIERTA' : 'REQUIERE ESTA VICTORIA PARA ABRIR LA PAGINA')
           : entry.id === 'leviatan_sin_margen'
             ? (isUnlocked ? 'COLAPSO FINAL DEL LEVIATAN ACTIVADO' : 'REQUIERE ESTA VICTORIA PARA ARCHIVAR EL COLAPSO')
             : isUnlocked && ['protocolo_maximo', 'tres_rutas_presion', 'anatomia_completa', 'cero_anatomia'].includes(entry.id)
@@ -3417,7 +3417,8 @@
     const earned = new Set(Array.isArray(save.achievements) ? save.achievements : []);
     return {
       pressure: earned.has('tres_rutas_presion'),
-      scars: ['anatomia_completa', 'cero_anatomia', 'maximo_anatomia'].some((id) => earned.has(id)),
+      scars: ['anatomia_completa', 'cero_anatomia'].some((id) => earned.has(id)),
+      terminal: earned.has('maximo_anatomia'),
       protocols: earned.has('protocolo_maximo'),
     };
   }
@@ -3427,6 +3428,7 @@
       { id: 'overview', name: 'RESUMEN', open: true },
       { id: 'pressure', name: 'MAPA DE PRESION', open: unlocks.pressure },
       { id: 'scars', name: 'ATLAS DE CICATRICES', open: unlocks.scars },
+      { id: 'terminal', name: 'ANATOMIA TERMINAL', open: unlocks.terminal },
       { id: 'protocols', name: 'REGISTRO DE PROTOCOLOS', open: unlocks.protocols },
     ];
     return '<nav class="archive-page-nav" aria-label="Paginas del Archivo">' + pages.map((page) =>
@@ -3483,6 +3485,19 @@
     return '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Registro de protocolos</h2><p>Archivo de la dificultad superior y sus respuestas visuales para los diez Nodos.</p></div><span class="tag">VARIANTES ACTIVAS</span></div><div class="module-row archive-protocol-record"><div><h3>MEJOR DESCENSO</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + variants + '</div>';
   }
 
+  function archiveTerminalPage(save) {
+    const record = save.records && save.records.maximo ? save.records.maximo : { bestScore: 0, bestNode: 0, bestCycle: 1 };
+    // Anatomia terminal: el registro que abre ABISMO: ANATOMIA ABIERTA. Cada
+    // ficha muestra el organo con su atlas terminal y la pieza que se rompio.
+    const cards = NK.BOSSES.map((boss) => {
+      const weak = NK.BOSS_WEAKPOINTS[boss.id] || {};
+      const atlas = SPRITE_FILES[MAX_BOSS_ATLAS_KEYS[boss.id]] || '';
+      const effect = weak.effect ? '<span class="control-note">PIEZA ROTA - ' + escapeHtml(weak.effect) + '</span>' : '';
+      return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + ' - ' + escapeHtml(weak.name || 'PUNTO DEBIL') + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(weak.desc || '') + '</p>' + effect + '</div></article>';
+    }).join('');
+    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE LA CAMARA</span><h2>Anatomia terminal</h2><p>Los diez puntos debiles que KRAKEN cerro en PROTOCOLO ABISMO, con la pieza que cedio en cada organo.</p></div><span class="tag">' + NK.BOSSES.length + ' / ' + NK.BOSSES.length + ' PIEZAS</span></div><div class="module-row archive-protocol-record"><div><h3>LECTURA COMPLETA</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + cards + '</div>';
+  }
+
   function archiveSubpageMarkup(save, unlocks) {
     if (activeArchivePage === 'overview') return '';
     if (activeArchivePage === 'pressure') {
@@ -3494,6 +3509,11 @@
       return unlocks.scars
         ? archiveScarsPage(save)
         : archiveLockedPage('Atlas de cicatrices', 'Rompe el punto debil de los diez jefes en una misma campana y gana.');
+    }
+    if (activeArchivePage === 'terminal') {
+      return unlocks.terminal
+        ? archiveTerminalPage(save)
+        : archiveLockedPage('Anatomia terminal', 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.');
     }
     if (activeArchivePage === 'protocols') {
       return unlocks.protocols
