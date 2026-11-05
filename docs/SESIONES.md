@@ -1,3 +1,44 @@
+## 2026-11-05 - Registro de sesion en memoria para validacion humana
+
+**Fecha:** 2026-11-05
+
+**Paso:** agregar `NK.sessionLog` (solo memoria) y boton COPIAR REGISTRO. Sin tocar guardado, dano, muerte ni balance.
+
+**Archivos tocados:** `js/core.js` (NK.sessionLog), `js/entities.js` (HIT en damagePlayer), `js/director.js` (clear, NODEEND, RUNEND), `js/interface.js` (boton y copia), `tools/qa-sessionlog.js` (nuevo), `tools/check-all.js`, `AGENTS.md` (ESTADO), `docs/SESIONES.md`.
+
+**Cambios:**
+- `NK.sessionLog` en `js/core.js`: `push`, `clear`, `toText`. Maximo 300 eventos (descarta los mas viejos). No usa localStorage ni NK.save.
+- Cabecera: `#KRAKEN-LOG v1 build=<NK.BUILD.id> diff=<clave> seed=<semilla> vista=<ancho>x<alto>`. `NK.BUILD` NO existe en el codigo: el header escribe `build=-`.
+- 17 campos por linea separados por TAB: t_run, tipo, nodo, fase, ataque, x%, y%, t_nodo, vidas, escudo, sello_roto, reabierto, score, graze, golpes_nodo, grado, chatarra. Los 3 ultimos son extension propia: RUNEND necesita grado y chatarra, y NODEEND los impactos, que no caben en los 14 campos pedidos.
+- Eventos: HIT (cada impacto, con escudo, con vida o absorbido por mucus), NODEEND (Nodo completado o muerte final), RUNEND (victoria o derrota).
+- `clear()` al iniciar incursion. Todos los enganches van en try/catch.
+- Boton COPIAR REGISTRO en la pantalla de fin (over/win), reutilizando el fallback de portapapeles y los toasts existentes. COPIAR RESULTADO ahora tambien se muestra en over/win.
+- `tools/check-all.js`: `qa-sessionlog` agregado; el parser ahora entiende `RESULTADO <X>: a/b` (qa-relee y qa-sessionlog ya no salen como `(?/?)`).
+
+**Campos que NO existen en el codigo:**
+- `t_nodo`: no hay temporizador por Nodo. Se deriva del propio registro restando `state.elapsed` entre NODEEND y el inicio/reapertura.
+- `NK.BUILD`: no definido; header con `build=-`.
+- Grado: solo en el DOM (`#hud-grade` dataset.grade), no en `state`. Se lee de ahi o `-`.
+- `impactos recibidos`: contador propio del registro (HIT), no un campo del juego.
+
+**Verificacion:**
+- `node tools/qa-sessionlog.js` ANTES: `FALLA NK.sessionLog no existe (codigo actual)`, 0/1, exit 1.
+- DESPUES: `RESULTADO SESSIONLOG: 14/14`, exit 0.
+- `node --check` de los 8 modulos: exit 0.
+- `node tools/check-all.js`: `Total: 4/4 passed`, con `qa-relee (5/5)`, `qa-seal (9/9)` y `qa-sessionlog (14/14)`.
+- Muestra de `toText()`: cabecera + lineas HIT de 17 campos, ASCII puro.
+
+**Observacion (sin cambios):** en CERO la primera muerte de un Nodo reabre y `qa-relee` muestra deaths=0 porque `damagePlayer` retorna antes de `NK.director.playerDied` (`js/entities.js:713-714`). No se pierde: `tryReopenAfterDeath` construye `state.witness` y llama `NK.save.registerWitnessLog` (`js/director.js:554-565`), que archiva la muestra en el genoma (`js/core.js:629`). Es por diseno: el piloto sobrevivio, KRAKEN guarda como lo iba a matar, pero no cuenta como muerte para `records`.
+
+**Pendiente / NO HECHO:**
+- NO HECHO: partida real en navegador ni prueba del boton en pantalla real.
+- NO HECHO: copia real al portapapeles (solo se verifico la logica de fallback en headless).
+- NO HECHO: `docs/AUDITORIA_E0_2026-11-05.md` sigue sin existir.
+
+**Riesgos:** el boton COPIAR REGISTRO vive en un `div` fijo y puede solaparse con COPIAR DEBUG GRADO si se juega con `?debug=1`. El log no persiste: si la pestana se recarga se pierde. El grado leido del DOM puede no reflejar el ultimo frame si el HUD no se actualizo justo antes de la muerte.
+
+---
+
 ## 2026-11-05 - RELEE solo en CERO y arreglo de qa-seal
 
 **Fecha:** 2026-11-05
