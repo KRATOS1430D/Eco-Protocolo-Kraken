@@ -43,7 +43,9 @@ const QA_SCRIPTS = [
   'tools/qa-reading.js',
   'tools/qa-antibodies.js',
   'tools/qa-edge.js',
-  'tools/qa-roots.js'
+  'tools/qa-roots.js',
+  'tools/qa-relee.js',
+  'tools/qa-seal.js'
 ];
 
 let allPassed = true;

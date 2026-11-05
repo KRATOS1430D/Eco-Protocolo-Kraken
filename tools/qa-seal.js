@@ -25,6 +25,8 @@ function createEnvironment(baseDir) {
     console, setTimeout, clearTimeout, setInterval, clearInterval,
     requestAnimationFrame: noop, cancelAnimationFrame: noop,
     performance: { now: () => Date.now() },
+    URLSearchParams,
+    location: { search: '', href: '' },
     navigator: { userAgent: 'node', maxTouchPoints: 0 },
     Image: function Image() {},
     localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
