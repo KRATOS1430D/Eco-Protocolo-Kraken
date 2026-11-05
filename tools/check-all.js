@@ -45,7 +45,8 @@ const QA_SCRIPTS = [
   'tools/qa-edge.js',
   'tools/qa-roots.js',
   'tools/qa-relee.js',
-  'tools/qa-seal.js'
+  'tools/qa-seal.js',
+  'tools/qa-sessionlog.js'
 ];
 
 let allPassed = true;
@@ -86,12 +87,12 @@ function checkQaScripts() {
     }
     const r = runCmd(`node ${script}`);
     // Considerar exitoso si exit code es 0 (r.ok) o si la salida contiene RESULTADO
-    const passed = r.ok || /RESULTADO\s+\d+\/\d+/.test(r.out);
+    const passed = r.ok || /RESULTADO\s+(?:[A-Z]+:\s*)?\d+\/\d+/.test(r.out);
     if (!passed) {
       console.log(`FAIL ${script}: ${r.out.split('\n')[0]}`);
       ok = false;
     } else {
-      const m = r.out.match(/RESULTADO\s+(\d+)\/(\d+)/);
+      const m = r.out.match(/RESULTADO\s+(?:[A-Z]+:\s*)?(\d+)\/(\d+)/);
       console.log(`OK   ${script} (${m ? m[1] : '?'}/${m ? m[2] : '?'})`);
     }
   }
