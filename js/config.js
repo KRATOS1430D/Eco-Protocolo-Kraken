@@ -98,6 +98,7 @@
       noLifeDrops: true,
       threatMult: 1,
       readsPlayer: true,
+      relee: true,
       antibodyCount: 1,
       habitShot: true,
       desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',

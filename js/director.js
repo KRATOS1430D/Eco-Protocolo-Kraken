@@ -524,7 +524,7 @@
      KRAKEN repite el patron lethal y devuelve al piloto con margen.
      ABISMO no recibe esta reapertura: sus dos vidas son todo el margen. */
   function tryReopenAfterDeath(source, detail) {
-    if (!state.diff || !state.diff.readsPlayer) return false;
+    if (!state.diff || !state.diff.relee) return false;
     if (state.diff.abyss && state.diff.abyss.reopenAfterDeath === false) return false;
     if (state.mode !== 'playing') return false;
     const key = currentNodeKey();
