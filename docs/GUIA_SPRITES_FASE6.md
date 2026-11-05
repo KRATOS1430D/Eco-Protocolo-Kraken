@@ -1,3 +1,5 @@
+> OBSOLETO 2026-11-05: ver docs/AUDITORIA_E0_2026-11-05.md (A10)
+
 # Guia visual de Fase 6 - Portada, insignias y Protocolo Cero
 
 Actualizado: 2026-10-24

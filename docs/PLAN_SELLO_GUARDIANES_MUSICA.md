@@ -1,3 +1,5 @@
+> OBSOLETO 2026-11-05: ver docs/AUDITORIA_E0_2026-11-05.md (A10)
+
 # Plan de accion completo: SELLO, patrones deterministas, guardianes y musica
 
 Sucesor de `docs/PLAN_REBALANCE_Y_DIFICULTADES.md` y `docs/PLAN_HUD_MUSICA_MAPA.md`.
