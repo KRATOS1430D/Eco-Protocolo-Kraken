@@ -1,3 +1,19 @@
+## 2026-11-01 - Landing / Reescritura visual HUD (VD)
+
+**Fecha:** 2026-11-01
+
+**Paso:** Mejora visual de landing/index.html (autocontenido, sin React Bits).
+
+**Archivos tocados:** landing/index.html (20619 bytes, reescritura completa)
+
+**Verificacion:** Archivo generado (PowerShell). No aplica `node --check` por ser HTML.
+
+**Pendiente:** Ninguno. Solo archivo permitido (`landing/index.html`) modificado; resto intocable.
+
+**Riesgos:** Ninguno. No se tocaron archivos del juego principal.
+
+---
+
 ## 2026-10-27 - T1 a T9: QA completa, check-all, smoke, refs, build version, error panel, perf, replay, canon
 
 **Fecha:** 2026-10-27
