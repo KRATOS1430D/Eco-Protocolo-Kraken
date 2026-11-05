@@ -66,3 +66,4 @@ Ademas agrega una entrada a docs/SESIONES.md: fecha, paso, archivos tocados, ver
 
 Fases 0 a 6 implementadas segun el resumen del usuario; Fase 7 (QA final sin conexion) en progreso. Nunca se ha jugado una campana completa de CERO ni de ABISMO con el codigo actual. Solo el usuario ha probado el juego (telefono y portatil).
 Paso actual de la Ruta 2 (estado 2026-11-05): Paso 1 parcial (los tags pre-ruta2 y pre-sello ya existen); Pasos 2 y 3 implementados en codigo con harness propios (js/core.js:2034, js/interface.js:3177, js/bosses.js:201-215, js/config.js:59/80/101/122; qa-reading, qa-antibodies, qa-edge, qa-roots); Paso 4 no existe. El canon no cambia.
+KRAKEN RELEE alineado al canon (commit 71ba18f): la reapertura del Nodo tras la primera muerte existe solo en PROTOCOLO CERO (bandera propia relee en js/config.js); CONTENCION, CERCO y ABISMO no reabren. Verificado con tools/qa-relee.js.

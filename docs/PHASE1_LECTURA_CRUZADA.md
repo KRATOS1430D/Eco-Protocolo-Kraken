@@ -1,3 +1,5 @@
+> OBSOLETO 2026-11-05: RELEE es solo de CERO (ver AGENTS.md)
+
 # Fase 1 - Lectura cruzada: contrato de implementacion
 
 Estado: aprobado para implementacion.

@@ -1,3 +1,35 @@
+## 2026-11-05 - RELEE solo en CERO y arreglo de qa-seal
+
+**Fecha:** 2026-11-05
+
+**Paso:** alineacion de KRAKEN RELEE con el canon + arreglo de `tools/qa-seal.js`. Sin avanzar al Paso 4.
+
+**Archivos tocados:** `tools/qa-relee.js` (nuevo), `js/config.js` (bandera `relee` en CERO), `js/director.js` (`tryReopenAfterDeath`), `tools/qa-seal.js` (polyfill), `tools/check-all.js`, `docs/PHASE1_LECTURA_CRUZADA.md`, `AGENTS.md` (ESTADO), `docs/SESIONES.md`.
+
+**Cambios:**
+- `js/config.js`: `relee: true` solo en la dificultad CERO. ABISMO conserva `abyss.reopenAfterDeath: false`; `readsPlayer` y sus demas usos (lectura/adaptacion del genoma) no se tocaron.
+- `js/director.js`: `tryReopenAfterDeath` ahora exige `state.diff.relee` en lugar de `state.diff.readsPlayer` para reabrir el Nodo.
+- `tools/qa-relee.js` (nuevo): simula llegar a 0 vidas en cada dificultad y comprueba reapertura solo en CERO, segunda muerte en CERO sin reapertura, y que CONTENCION/CERCO/ABISMO mantienen `registerDeath` y la linea KRAKEN ANOTO.
+- `tools/qa-seal.js`: agregados `URLSearchParams` y `location` al sandbox; el test pasa 9/9.
+- `tools/check-all.js`: agregados `qa-relee.js` y `qa-seal.js` a la puerta de QA.
+
+**Verificacion:**
+- `node tools/qa-relee.js` ANTES del cambio: 3/5, FALLA en CONTENCION y CERCO (ambos `reopened=1 mode=playing deaths=0`). DESPUES: 5/5, exit 0.
+- `node --check` de los 8 modulos: exit 0.
+- `node tools/qa-seal.js`: 9/9, exit 0.
+- `node tools/check-all.js`: `Total: 4/4 passed`, incluye `qa-relee` y `qa-seal (9/9)`.
+- Diff del commit del cambio: `js/config.js | 1 +`, `js/director.js | 2 +-`.
+
+**Pendiente / NO HECHO:**
+- NO HECHO: partida real en navegador de ninguna dificultad (ni CERO ni ABISMO).
+- NO HECHO: `docs/AUDITORIA_E0_2026-11-05.md` sigue sin existir (no se creo).
+- Pendiente: baseline humana y Paso 4 de la Ruta 2.
+
+**Riesgos:** el cambio altera la sensacion de CONTENCION y CERCO (ya no reabren; la muerte sigue el flujo normal con rescate 160). No se jugo para validarlo en navegador.
+- El polyfill de `qa-seal` es del harness, no del juego.
+
+---
+
 ## 2026-11-05 - Ruta 2, Paso 1: higiene, estado real y puerta de verificacion
 
 **Fecha:** 2026-11-05
