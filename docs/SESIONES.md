@@ -1,3 +1,36 @@
+## 2026-11-05 - Ruta 2, Paso 1: higiene, estado real y puerta de verificacion
+
+**Fecha:** 2026-11-05
+
+**Paso:** Ruta 2 - Paso 1 (higiene y canon). Solo lectura de codigo; sin tocar logica ni RELEE.
+
+**Archivos tocados:** `.gitignore`, `AGENTS.md` (solo seccion ESTADO), `docs/PLAN_SELLO_GUARDIANES_MUSICA.md` (linea OBSOLETO), `docs/GUIA_SPRITES_FASE6.md` (linea OBSOLETO), `tools/check-all.js`, `tools/qa-smoke.js`, `docs/SESIONES.md`.
+
+**Cambios:**
+- `.gitignore`: agregado `landing/` (no se movio ni borro nada de esa carpeta).
+- Estado real de la Ruta 2 en `AGENTS.md`: Paso 1 parcial (tags `pre-ruta2` y `pre-sello` ya existian), Pasos 2 y 3 implementados con harness propios, Paso 4 no existe. Canon sin cambios.
+- Marcados como OBSOLETOS `PLAN_SELLO_GUARDIANES_MUSICA.md` y `GUIA_SPRITES_FASE6.md` por la auditoria A10; contenido intacto.
+- `tools/check-all.js`: `js/assets.js` agregado a `node --check` (8 modulos); agregados a la puerta `qa-smoke`, `qa-reading`, `qa-antibodies`, `qa-edge` y `qa-roots`.
+- `tools/qa-smoke.js`: nueva prueba 8 de comportamiento del bucle; cuenta callbacks rAF en ~1 s (38-40 con codigo real) y exige 0 sobre una copia temporal de `interface.js` sin el reagendado de `frame()`; termina con `process.exit` explicito.
+- Tag de respaldo `backup/pre-paso1-20261105` creado. No se movio ni borro ningun tag existente.
+
+**Verificacion:**
+- `git rev-parse pre-ruta2 pre-sello HEAD` -> `8d3acdd...`, `39ae29a...`, `baab8ac...`; `pre-ruta2..HEAD` = 102 commits.
+- `node --check` en los 8 modulos: codigo 0. `node tools/check-all.js` -> `node --check (8 modulos)` OK y `Total: 4/4 passed`.
+- Individuales: `qa-smoke` 10/10 (tras el cambio), `qa-reading` 14/14, `qa-antibodies` 12/12, `qa-edge` 10/10, `qa-roots` 11/11, todos con exit 0.
+- `qa-seal` FALLA y NO se agrego: `ReferenceError: URLSearchParams is not defined` en `js/director.js:76` (mock incompleto del propio harness). No se arreglo.
+- `docs/AUDITORIA_E0_2026-11-05.md` NO EXISTE: no se creo (asi se indico); por eso no se comiteo en el bloque de docs.
+
+**Pendiente / NO HECHO:**
+- NO HECHO: partida humana; no se jugo nada en navegador.
+- NO HECHO: arreglar `qa-seal.js` (falla por mock, no por el juego).
+- NO HECHO: decidir RELEE solo en CERO (sigue pendiente del usuario; no se toco).
+- Incidencia: un par de comandos git en paralelo chocaron por `.git/index.lock`; el commit `fe8a53d` quedo con el mensaje de planes obsoletos pero contiene `AGENTS.md`, y `585746b` contiene los dos docs marcados. No se reescribio historia.
+
+**Riesgos:** el error de `qa-seal` puede ocultar una regresion real del sello hasta que se arregle su mock; el estado de la Ruta 2 en `AGENTS.md` se apoya en la auditoria A5 (codigo) porque el archivo de auditoria E0 no se creo.
+
+---
+
 ## 2026-11-01 - Landing / Reescritura visual HUD (VD)
 
 **Fecha:** 2026-11-01
