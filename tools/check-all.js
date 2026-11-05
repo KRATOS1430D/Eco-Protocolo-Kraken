@@ -12,6 +12,7 @@ const JS_MODULES = [
   'js/rng.js',
   'js/config.js',
   'js/core.js',
+  'js/assets.js',
   'js/entities.js',
   'js/bosses.js',
   'js/director.js',
@@ -37,7 +38,12 @@ const QA_SCRIPTS = [
   'tools/qa-grade-debug-log.js',
   'tools/qa-replay.js',
   'tools/qa-loop.js',
-  'tools/qa-archive.js'
+  'tools/qa-archive.js',
+  'tools/qa-smoke.js',
+  'tools/qa-reading.js',
+  'tools/qa-antibodies.js',
+  'tools/qa-edge.js',
+  'tools/qa-roots.js'
 ];
 
 let allPassed = true;
@@ -53,7 +59,7 @@ function runCmd(cmd, cwd = process.cwd()) {
 }
 
 function checkNodeSyntax() {
-  console.log('\n=== node --check (7 modulos) ===');
+  console.log('\n=== node --check (' + JS_MODULES.length + ' modulos) ===');
   let ok = true;
   for (const mod of JS_MODULES) {
     const r = runCmd(`node --check ${mod}`);

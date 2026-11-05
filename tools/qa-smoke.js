@@ -198,5 +198,56 @@ try {
   console.log(e.stack);
 }
 
-console.log(`\n=== RESULTADO SMOKE: ${passed} OK, ${failed} FAIL ===`);
-setTimeout(() => process.exit(failed > 0 ? 1 : 0), 100);
+/* 8. Comportamiento del bucle: con los mocks reales, contar callbacks de
+   requestAnimationFrame durante ~1 s. Tambien corre una copia temporal de
+   interface.js sin el reagendado de frame() y exige 0 callbacks. */
+function createLoopSandbox(interfaceCode) {
+  const NKloop = {};
+  const raf = { count: 0 };
+  const rafImpl = (cb) => { raf.count++; return setTimeout(cb, 16); };
+  const loopWindow = Object.assign({}, context.window, { NK: NKloop, requestAnimationFrame: rafImpl });
+  const loopContext = Object.assign({}, context, {
+    NK: NKloop,
+    window: loopWindow,
+    requestAnimationFrame: rafImpl,
+    document: createMockDoc(),
+  });
+  const loopSandbox = { ...loopContext };
+  vm.createContext(loopSandbox);
+  for (const mod of modules) {
+    const code = mod === 'js/interface.js' ? interfaceCode : fs.readFileSync(mod, 'utf8');
+    vm.runInContext(code, loopSandbox);
+  }
+  return raf;
+}
+
+function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+(async () => {
+  try {
+    const realSrc = fs.readFileSync('js/interface.js', 'utf8');
+    const real = createLoopSandbox(realSrc);
+    await wait(120);
+    real.count = 0;
+    await wait(1000);
+    if (real.count > 0) ok('Bucle vivo: ' + real.count + ' callbacks rAF en ~1 s');
+    else fail('Bucle muerto: 0 callbacks rAF en ~1 s');
+
+    const brokenSrc = realSrc.replace(/\r?\n[ \t]*window\.requestAnimationFrame\(frame\);\r?\n/, '\n');
+    if (brokenSrc === realSrc) {
+      fail('No se pudo quitar el reagendado para la prueba negativa');
+    } else {
+      const broken = createLoopSandbox(brokenSrc);
+      await wait(120);
+      broken.count = 0;
+      await wait(1000);
+      if (broken.count === 0) ok('Prueba negativa: copia sin reagendado deja 0 callbacks rAF');
+      else fail('Prueba negativa: copia sin reagendado genero ' + broken.count + ' callbacks');
+    }
+  } catch (e) {
+    fail('Error en la prueba de comportamiento del bucle: ' + e.message);
+  }
+
+  console.log(`\n=== RESULTADO SMOKE: ${passed} OK, ${failed} FAIL ===`);
+  process.exit(failed > 0 ? 1 : 0);
+})();
