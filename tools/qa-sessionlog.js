@@ -77,6 +77,8 @@ function start(diff) {
   NK.director.startRun();
   const W = NK.state.W || 360;
   const H = NK.state.H || 640;
+  NK.state.W = W;
+  NK.state.H = H;
   NK.state.player = { x: Math.round(W / 2), y: Math.round(H * 3 / 4), r: 15, shield: 0 };
   NK.state.lives = NK.state.diff.oneLife ? 1 : 2;
   NK.state.invuln = 0;
@@ -115,6 +117,9 @@ NK.entities.damagePlayer('proyectil', { x: 10, y: 10 });
 let e = lastEvent();
 check('HIT absorbido por escudo registra escudo 0 y vidas 2',
   e[1] === 'HIT' && e[9] === '0' && e[8] === '2' && e[10] === '1', e.join('|'));
+check('x% e y% son porcentajes 0-100 del area jugable',
+  Number(e[5]) >= 0 && Number(e[5]) <= 100 && Number(e[6]) >= 0 && Number(e[6]) <= 100,
+  'x=' + e[5] + ' y=' + e[6]);
 
 /* 2. impacto que cuesta vida */
 start('contencion');
