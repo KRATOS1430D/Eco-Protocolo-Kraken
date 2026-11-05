@@ -29,3 +29,6 @@ Eco_Protocolo_Kraken_*.html
 
 # Source art assets (heavy, not needed in repo)
 nuevos sprits por lotes/
+
+# Landing web (no forma parte del juego)
+landing/
