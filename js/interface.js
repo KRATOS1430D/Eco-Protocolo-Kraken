@@ -2415,7 +2415,9 @@
       timer.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     }
     const btn = byId('copy-score-btn');
-    if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu');
+    if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu' || st.mode === 'over' || st.mode === 'win');
+    const logBtn = byId('copy-session-log-btn');
+    if (logBtn) logBtn.hidden = !(st.mode === 'over' || st.mode === 'win');
 
     // NUEVO GRADO (T2): Indice = 0.6*scoreRel + 0.3*resistencia + 0.1*grazeNorm
     // scoreRel = score / scoreRef[difficulty][node] (score YA escalado por diff.score en addScore)
@@ -2743,8 +2745,8 @@
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
-    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); },
-    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); },
+    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; },
+    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; },
     copyRunLink() {
       let full = '';
       try {
@@ -2853,6 +2855,35 @@
         }
       } catch (err) { try { ui.showToast('ERROR AL COPIAR RESULTADO', 'memory'); } catch (e2) {} }
     },
+    copySessionLog() {
+      try {
+        const text = (NK.sessionLog && typeof NK.sessionLog.toText === 'function') ? NK.sessionLog.toText() : '';
+        if (!text) { try { ui.showToast('REGISTRO VACIO', 'memory'); } catch (e) {} return; }
+        const fallbackLog = () => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            const ok = (typeof document.execCommand === 'function') && document.execCommand('copy');
+            document.body.removeChild(ta);
+            try { ui.showToast(ok ? 'REGISTRO COPIADO' : 'REGISTRO VISIBLE PARA COPIAR', 'memory'); } catch (e) {}
+          } catch (e) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
+        };
+        let copied = false;
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            const pr = navigator.clipboard.writeText(text);
+            if (pr && typeof pr.then === 'function') {
+              pr.then(function () { try { ui.showToast('REGISTRO COPIADO', 'memory'); } catch (e) {} }, fallbackLog);
+              return;
+            }
+            copied = true;
+          }
+        } catch (e) { copied = false; }
+        if (copied) { try { ui.showToast('REGISTRO COPIADO', 'memory'); } catch (e) {} }
+        else fallbackLog();
+      } catch (err) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
+    },
     showRouteChoice(route) { overlay.hidden = false; ui.showHUD(false); renderScreen('route', route); },
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
@@ -2875,7 +2906,19 @@
     document.body.appendChild(btn);
   })();
 
-  // Boton para copiar debug del nuevo grado (T2) - visible con ?debug=1
+  // Boton para copiar el registro de sesion (solo memoria)
+  (function initSessionLogButton() {
+    if (document.getElementById('copy-session-log-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'copy-session-log-btn';
+    btn.textContent = 'COPIAR REGISTRO';
+    btn.style.cssText = 'position:fixed;bottom:50px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78c9c1;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.hidden = true;
+    btn.addEventListener('click', function () {
+      try { ui.copySessionLog(); } catch (e) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
+    });
+    document.body.appendChild(btn);
+  })();
   (function initGradeDebugButton() {
     const isDebug = (typeof location !== 'undefined' && location.search && location.search.includes('debug=1')) || (typeof NK !== 'undefined' && NK.debugGrade);
     if (!isDebug) return;

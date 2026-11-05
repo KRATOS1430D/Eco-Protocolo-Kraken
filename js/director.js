@@ -94,6 +94,7 @@
     state.scrapRemainder = 0;
     state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
     state.runStart = U.now();
+    try { if (NK.sessionLog) NK.sessionLog.clear(); } catch (e) { /* el registro nunca rompe la incursion */ }
     state.boss = null;
     state.bossActive = false;
     state.bossCooldown = 0;
@@ -573,6 +574,7 @@
     state.boss = null;
     state.nodeIndex = def.id;
     if (state.activeRoute && state.activeRoute.targetNode <= def.id) state.activeRoute = null;
+    try { if (NK.sessionLog) NK.sessionLog.push('NODEEND', { nodo: def.id }); } catch (e) { /* el registro nunca rompe la incursion */ }
     for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
     state.anatomy = null;
     if (NK.ui) {
@@ -845,6 +847,7 @@
       ship: state.ship.name,
       difficulty: state.diff.label,
     };
+    try { if (NK.sessionLog) NK.sessionLog.push('RUNEND', { nodo: NK.BOSSES.length }); } catch (e) { /* el registro nunca rompe la incursion */ }
     const wasMaxProtocolUnlocked = !!NK.save.data.maxProtocolUnlocked;
     state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
     state.lastRun.newAchievements = evaluateVictoryAchievements();
@@ -915,6 +918,12 @@
       ship: state.ship.name,
       difficulty: state.diff.label,
     };
+    try {
+      if (NK.sessionLog) {
+        NK.sessionLog.push('NODEEND');
+        NK.sessionLog.push('RUNEND');
+      }
+    } catch (e) { /* el registro nunca rompe la incursion */ }
     // Muestra testigo: ECO congela la sesion forense de los ultimos 2,5 s.
     state.witness = {
       cause: state.lastDamageSource || 'contacto',

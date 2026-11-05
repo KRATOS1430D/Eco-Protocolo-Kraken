@@ -644,6 +644,9 @@
     const player = state.player;
     if (!player) return;
     state.runHits = (state.runHits || 0) + 1;
+    const logHit = () => {
+      try { if (NK.sessionLog) NK.sessionLog.push('HIT'); } catch (e) { /* el registro nunca rompe el dano */ }
+    };
     if (!state.sealBroken) {
       state.sealBroken = true;
       if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL SELLO SE ROMPE');
@@ -682,6 +685,7 @@
       state.invuln = Math.max(state.invuln, .18);
       burst(player.x, player.y, 12, '#83b9a5', 180, 2, .34);
       A.sfxShield();
+      logHit();
       return;
     }
 
@@ -695,6 +699,7 @@
       spawnSpriteEffect('effects-energy', 0, player.x, player.y, 96, 0.32, 0, 'back');
       A.sfxShield();
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      logHit();
       return;
     }
 
@@ -706,6 +711,7 @@
     burst(player.x, player.y, 10, '#ffffff', 190, 2, 0.5);
     A.sfxShieldBreak();
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    logHit();
 
     if (state.lives <= 0) {
       // Protocolo Cero: la primera muerte de cada Nodo no cierra la incursion.

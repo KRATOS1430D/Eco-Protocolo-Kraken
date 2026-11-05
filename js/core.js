@@ -2294,4 +2294,95 @@
     if (!s) return 0;
     return s.viewW || (s.W ? s.W / (NK.WORLD_SCALE || 1) : 0);
   };
+
+  /* ---------------- Registro de sesion (solo memoria) ---------------- */
+  /* Log de validacion humana: no toca el guardado ni localStorage.
+     Los enganches del juego lo llaman dentro de try/catch. */
+  NK.sessionLog = (function () {
+    const MAX = 300;
+    let events = [];
+    let header = '';
+    let nodeStart = 0;
+    let nodeHits = 0;
+    const dash = (v) => (v === undefined || v === null || v === '' ? '-' : String(v).replace(/[\t\r\n]+/g, ' '));
+    const secs = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 10) / 10 : 0; };
+    function currentDiff() {
+      const st = NK.state || {};
+      if (st.diff && st.diff.key) return st.diff.key;
+      try { return (NK.save.data.settings.difficulty) || '-'; } catch (e) { return '-'; }
+    }
+    function currentNode() {
+      const st = NK.state || {};
+      if (st.boss && st.boss.def && Number(st.boss.def.id) > 0) return Number(st.boss.def.id);
+      if (st.miniboss && st.miniboss.def && st.miniboss.def.key) return 'G:' + st.miniboss.def.key;
+      return (Number(st.nodeIndex) || 0) + 1;
+    }
+    function currentKey() {
+      const st = NK.state || {};
+      if (st.boss && st.boss.def) return 'nodo-' + (Number(st.boss.def.id) || 0);
+      if (st.miniboss && st.miniboss.def) return 'guardian-' + st.miniboss.def.key;
+      return 'nodo-' + ((Number(st.nodeIndex) || 0) + 1);
+    }
+    function isReopened() {
+      const st = NK.state || {};
+      return !!(st.reopenedNodes && st.reopenedNodes.indexOf(currentKey()) >= 0);
+    }
+    function grade() {
+      try {
+        const el = document.getElementById('hud-grade');
+        return (el && el.dataset && el.dataset.grade) ? el.dataset.grade : '-';
+      } catch (e) { return '-'; }
+    }
+    function scrub(v) { return String(v).replace(/[^\x09\x0A\x20-\x7E]/g, '?'); }
+    function clear() {
+      events = [];
+      nodeStart = 0;
+      nodeHits = 0;
+      const st = NK.state || {};
+      const build = (NK.BUILD && NK.BUILD.id) ? NK.BUILD.id : '-';
+      const seed = (NK.rng && typeof NK.rng.getSeed === 'function') ? NK.rng.getSeed() : '-';
+      const vista = (st.W || 0) + 'x' + (st.H || 0);
+      header = '#KRAKEN-LOG v1 build=' + build + ' diff=' + currentDiff() + ' seed=' + seed + ' vista=' + vista;
+    }
+    function push(type, opts) {
+      const o = opts || {};
+      const st = NK.state || {};
+      const player = st.player || {};
+      if (type === 'HIT') nodeHits += 1;
+      const tRun = o.tRun != null ? Number(o.tRun) : (Number(st.elapsed) || 0);
+      const nodo = o.nodo != null ? o.nodo : currentNode();
+      const fase = o.fase != null ? o.fase : (st.boss && st.boss.phase ? st.boss.phase : '-');
+      const ataque = o.ataque != null ? o.ataque : (st.lastDamageSource || '-');
+      const W = Number(st.W) || 0;
+      const H = Number(st.H) || 0;
+      const px = W > 0 ? Math.round(Math.max(0, Math.min(1, (Number(player.x) || 0) / W)) * 100) : '-';
+      const py = H > 0 ? Math.round(Math.max(0, Math.min(1, (Number(player.y) || 0) / H)) * 100) : '-';
+      const tNodo = o.tNodo != null ? Number(o.tNodo) : Math.max(0, tRun - nodeStart);
+      const cuts = [
+        secs(tRun),
+        dash(type),
+        dash(nodo),
+        dash(fase),
+        dash(ataque),
+        dash(px),
+        dash(py),
+        secs(tNodo),
+        dash(st.lives),
+        dash(player.shield),
+        st.sealBroken ? 1 : 0,
+        isReopened() ? 1 : 0,
+        dash(Math.floor(Number(st.score) || 0)),
+        dash(Number(st.graze) || 0),
+        nodeHits,
+        dash(o.grado != null ? o.grado : (type === 'RUNEND' ? grade() : '-')),
+        dash(o.chatarra != null ? o.chatarra : (type === 'RUNEND' && st.lastRun ? st.lastRun.scoreScrap : '-'))
+      ];
+      events.push(scrub(cuts.join('\t')));
+      if (events.length > MAX) events.splice(0, events.length - MAX);
+      if (type === 'NODEEND') { nodeHits = 0; nodeStart = tRun; }
+    }
+    function toText() { return [header].concat(events).join('\n'); }
+    clear();
+    return { push, clear, toText, MAX };
+  })();
 })(window.NK = window.NK || {});
