@@ -23,72 +23,72 @@
   vigiaAtlas.decoding = 'async';
   const SPRITE_ATLASES = {};
   const SPRITE_FILES = {
-    common: 'assets/sprites/atlases/common.png',
-    resistant: 'assets/sprites/atlases/resistant.png',
-    special: 'assets/sprites/atlases/special.png',
-    combat: 'assets/sprites/atlases/combat.png',
-    'boss-vigia': 'assets/sprites/atlases/boss-vigia.png',
-    'boss-colmena': 'assets/sprites/atlases/boss-colmena.png',
-    'boss-taladro': 'assets/sprites/atlases/boss-taladro.png',
-    'boss-espiral': 'assets/sprites/atlases/boss-espiral.png',
-    'boss-carronero': 'assets/sprites/atlases/boss-carronero.png',
-    'boss-leviatan': 'assets/sprites/atlases/boss-leviatan.png',
-    'boss-cancerbero': 'assets/sprites/atlases/boss-cancerbero.png',
-    'boss-oraculo': 'assets/sprites/atlases/boss-oraculo.png',
-    'boss-geminis': 'assets/sprites/atlases/boss-geminis.png',
-    'boss-forja': 'assets/sprites/atlases/boss-forja.png',
-    'boss-vigia-max': 'assets/sprites/atlases/boss-vigia-max.png',
-    'boss-colmena-max': 'assets/sprites/atlases/boss-colmena-max.png',
-    'boss-taladro-max': 'assets/sprites/atlases/boss-taladro-max.png',
-    'boss-espiral-max': 'assets/sprites/atlases/boss-espiral-max.png',
-    'boss-carronero-max': 'assets/sprites/atlases/boss-carronero-max.png',
-    'boss-geminis-max': 'assets/sprites/atlases/boss-geminis-max.png',
-    'boss-forja-max': 'assets/sprites/atlases/boss-forja-max.png',
-    'boss-cancerbero-max': 'assets/sprites/atlases/boss-cancerbero-max.png',
-    'boss-oraculo-max': 'assets/sprites/atlases/boss-oraculo-max.png',
-    'boss-leviatan-max': 'assets/sprites/atlases/boss-leviatan-max.png',
-    echoes: 'assets/sprites/atlases/echoes.png',
-    'guardian-alveolo': 'assets/sprites/atlases/guardian-alveolo.png',
-    'guardian-reverso': 'assets/sprites/atlases/guardian-reverso.png',
-    'guardian-sincro': 'assets/sprites/atlases/guardian-sincro.png',
-    'guardian-bastion': 'assets/sprites/atlases/guardian-bastion.png',
-    'guardian-presagio': 'assets/sprites/atlases/guardian-presagio.png',
-    'guardian-vestigial': 'assets/sprites/atlases/guardian-vestigial.png',
-    ships: 'assets/sprites/atlases/ships.png',
-    'ship-skins': 'assets/sprites/atlases/ship-skins.png',
-    'effects-explosions': 'assets/sprites/atlases/effects-explosions.png',
-    'effects-energy': 'assets/sprites/atlases/effects-energy.png',
-    'effect-purge': 'assets/sprites/effects/purge.png',
-    'effect-graze': 'assets/sprites/effects/graze.png',
-    'effect-dash': 'assets/sprites/effects/dash.png',
-    'effect-emp': 'assets/sprites/effects/emp.png',
-    'ui-icons': 'assets/sprites/atlases/ui-icons.png',
-    'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.png',
-    'ui-powers-2': 'assets/sprites/atlases/ui-powers-2.png',
-    'ui-cursor': 'assets/sprites/atlases/ui-cursor.png',
-    'achievement-icons': 'assets/sprites/atlases/achievement-icons.png',
-    'cover-scars': 'assets/sprites/atlases/cover-scars.png',
-    'cover-routes': 'assets/sprites/atlases/cover-routes.png',
-    'cover-memory': 'assets/sprites/atlases/cover-memory.png',
-    'cover-cero': 'assets/sprites/atlases/cover-cero.png',
+    common: 'assets/sprites/atlases/common.webp',
+    resistant: 'assets/sprites/atlases/resistant.webp',
+    special: 'assets/sprites/atlases/special.webp',
+    combat: 'assets/sprites/atlases/combat.webp',
+    'boss-vigia': 'assets/sprites/atlases/boss-vigia.webp',
+    'boss-colmena': 'assets/sprites/atlases/boss-colmena.webp',
+    'boss-taladro': 'assets/sprites/atlases/boss-taladro.webp',
+    'boss-espiral': 'assets/sprites/atlases/boss-espiral.webp',
+    'boss-carronero': 'assets/sprites/atlases/boss-carronero.webp',
+    'boss-leviatan': 'assets/sprites/atlases/boss-leviatan.webp',
+    'boss-cancerbero': 'assets/sprites/atlases/boss-cancerbero.webp',
+    'boss-oraculo': 'assets/sprites/atlases/boss-oraculo.webp',
+    'boss-geminis': 'assets/sprites/atlases/boss-geminis.webp',
+    'boss-forja': 'assets/sprites/atlases/boss-forja.webp',
+    'boss-vigia-max': 'assets/sprites/atlases/boss-vigia-max.webp',
+    'boss-colmena-max': 'assets/sprites/atlases/boss-colmena-max.webp',
+    'boss-taladro-max': 'assets/sprites/atlases/boss-taladro-max.webp',
+    'boss-espiral-max': 'assets/sprites/atlases/boss-espiral-max.webp',
+    'boss-carronero-max': 'assets/sprites/atlases/boss-carronero-max.webp',
+    'boss-geminis-max': 'assets/sprites/atlases/boss-geminis-max.webp',
+    'boss-forja-max': 'assets/sprites/atlases/boss-forja-max.webp',
+    'boss-cancerbero-max': 'assets/sprites/atlases/boss-cancerbero-max.webp',
+    'boss-oraculo-max': 'assets/sprites/atlases/boss-oraculo-max.webp',
+    'boss-leviatan-max': 'assets/sprites/atlases/boss-leviatan-max.webp',
+    echoes: 'assets/sprites/atlases/echoes.webp',
+    'guardian-alveolo': 'assets/sprites/atlases/guardian-alveolo.webp',
+    'guardian-reverso': 'assets/sprites/atlases/guardian-reverso.webp',
+    'guardian-sincro': 'assets/sprites/atlases/guardian-sincro.webp',
+    'guardian-bastion': 'assets/sprites/atlases/guardian-bastion.webp',
+    'guardian-presagio': 'assets/sprites/atlases/guardian-presagio.webp',
+    'guardian-vestigial': 'assets/sprites/atlases/guardian-vestigial.webp',
+    ships: 'assets/sprites/atlases/ships.webp',
+    'ship-skins': 'assets/sprites/atlases/ship-skins.webp',
+    'effects-explosions': 'assets/sprites/atlases/effects-explosions.webp',
+    'effects-energy': 'assets/sprites/atlases/effects-energy.webp',
+    'effect-purge': 'assets/sprites/effects/purge.webp',
+    'effect-graze': 'assets/sprites/effects/graze.webp',
+    'effect-dash': 'assets/sprites/effects/dash.webp',
+    'effect-emp': 'assets/sprites/effects/emp.webp',
+    'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
+    'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.webp',
+    'ui-powers-2': 'assets/sprites/atlases/ui-powers-2.webp',
+    'ui-cursor': 'assets/sprites/atlases/ui-cursor.webp',
+    'achievement-icons': 'assets/sprites/atlases/achievement-icons.webp',
+    'cover-scars': 'assets/sprites/atlases/cover-scars.webp',
+    'cover-routes': 'assets/sprites/atlases/cover-routes.webp',
+    'cover-memory': 'assets/sprites/atlases/cover-memory.webp',
+    'cover-cero': 'assets/sprites/atlases/cover-cero.webp',
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6 };
   const HUD_SPRITES = {
-    life: 'assets/sprites/ui/life.png',
-    shield: 'assets/sprites/ui/shield.png',
+    life: 'assets/sprites/ui/life.webp',
+    shield: 'assets/sprites/ui/shield.webp',
     grades: {
-      s: 'assets/sprites/ui/grade-s.png', a: 'assets/sprites/ui/grade-a.png',
-      b: 'assets/sprites/ui/grade-b.png', c: 'assets/sprites/ui/grade-c.png', d: 'assets/sprites/ui/grade-d.png',
+      s: 'assets/sprites/ui/grade-s.webp', a: 'assets/sprites/ui/grade-a.webp',
+      b: 'assets/sprites/ui/grade-b.webp', c: 'assets/sprites/ui/grade-c.webp', d: 'assets/sprites/ui/grade-d.webp',
     },
     buffs: {
-      rapid: 'assets/sprites/ui/buff-rapid.png', triple: 'assets/sprites/ui/buff-triple.png',
-      shield: 'assets/sprites/ui/buff-shield.png', life: 'assets/sprites/ui/buff-life.png',
-      emp: 'assets/sprites/ui/buff-emp.png', repair: 'assets/sprites/ui/buff-repair.png',
-      prism: 'assets/sprites/ui/buff-prism.png', pierce: 'assets/sprites/ui/buff-pierce.png',
-      chain: 'assets/sprites/ui/buff-chain.png', magnet: 'assets/sprites/ui/buff-magnet.png',
-      overdrive: 'assets/sprites/ui/buff-overdrive.png', homing: 'assets/sprites/ui/buff-homing.png',
-      slow: 'assets/sprites/ui/buff-slow.png', singularity: 'assets/sprites/ui/buff-singularity.png',
-      echo: 'assets/sprites/ui/buff-echo.png',
+      rapid: 'assets/sprites/ui/buff-rapid.webp', triple: 'assets/sprites/ui/buff-triple.webp',
+      shield: 'assets/sprites/ui/buff-shield.webp', life: 'assets/sprites/ui/buff-life.webp',
+      emp: 'assets/sprites/ui/buff-emp.webp', repair: 'assets/sprites/ui/buff-repair.webp',
+      prism: 'assets/sprites/ui/buff-prism.webp', pierce: 'assets/sprites/ui/buff-pierce.webp',
+      chain: 'assets/sprites/ui/buff-chain.webp', magnet: 'assets/sprites/ui/buff-magnet.webp',
+      overdrive: 'assets/sprites/ui/buff-overdrive.webp', homing: 'assets/sprites/ui/buff-homing.webp',
+      slow: 'assets/sprites/ui/buff-slow.webp', singularity: 'assets/sprites/ui/buff-singularity.webp',
+      echo: 'assets/sprites/ui/buff-echo.webp',
     },
   };
   function trackSpriteImage(image, path) {
@@ -115,7 +115,9 @@
     if (!image || image.__krakenDecoded !== false) { callback(); return; }
     image.__krakenReadyCallbacks.push(callback);
   }
-  const LAZY_SPRITE_ATLASES = new Set(Object.keys(SPRITE_FILES).filter((key) => key === 'ship-skins' || key.endsWith('-max')));
+  const LAZY_SPRITE_ATLASES = new Set(Object.keys(SPRITE_FILES).filter((key) => key === 'ship-skins' || key.endsWith('-max') || key.includes('boss-') && !key.includes('hud') && !key.includes('ui') && !key.includes('cover') && !key.includes('effects') && !key.includes('achievement') && !key.includes('grade') && !key.includes('buff') && !key.includes('echo') && !key.includes('ui-powers') && !key.includes('ui-icons') && !key.includes('ui-cursor')));
+// Boss atlases se cargan bajo demanda para reducir memoria inicial (Paso 5)
+// Solo se decodifican cuando se necesita un jefe, no al iniciar el juego.
   function ensureSpriteAtlas(key) {
     if (SPRITE_ATLASES[key]) return SPRITE_ATLASES[key];
     const path = SPRITE_FILES[key];
@@ -410,6 +412,12 @@
   function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
     const c = targetContext || ctx;
     const equippedSkin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(model) : null;
+    // Modo ABISMO: memoria apagada
+    const isAbismo = state.diff && state.diff.key === 'abismo';
+    // Cicatrices de nave (Paso 4: ECO recuerda) - hasta 5 marcas por muerte en la incursion
+    // Solo visibles fuera modo ABISMO
+    const scarCount = (!isAbismo && state.incursionDeaths > 0) ? Math.min(5, Number(state.incursionDeaths)) : 0;
+    const angleStep = (scarCount > 0) ? (Math.PI * 2) / scarCount : 0;
     const skinAtlas = equippedSkin ? ensureSpriteAtlas('ship-skins') : null;
     if (skinAtlas && skinAtlas.complete && skinAtlas.naturalWidth && skinAtlas.__krakenDecoded !== false) {
       const cellWidth = skinAtlas.naturalWidth / 5;
@@ -499,6 +507,23 @@
     if (model === 'nova') {
       c.fillStyle = '#e8e2d2'; c.fillRect(-r * .58, r * .13, r * .12, r * .2); c.fillRect(r * .46, r * .13, r * .12, r * .2);
       c.fillStyle = '#78d8c2'; c.fillRect(-r * .08, r * .43, r * .16, r * .28);
+    }
+    // Dibujar cicatrices de la nave (hasta 5, por cada muerte en la incursion)
+    if (scarCount > 0) {
+      c.save();
+      c.globalAlpha = .6;
+      c.lineWidth = Math.max(1, r * .05);
+      c.strokeStyle = '#c66c68';
+      for (let i = 0; i < scarCount; i++) {
+        const angle = (i / scarCount) * Math.PI * 2 - Math.PI / (2 * scarCount);
+        const sx = Math.cos(angle) * (r * 0.9);
+        const sy = Math.sin(angle) * (r * 0.9);
+        c.beginPath();
+        c.arc(x + sx, y + sy, r * 0.12, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
     }
     c.globalAlpha = .8;
     c.fillRect(-r * .12, r * .58, r * .24, r * .32);
@@ -839,8 +864,8 @@
 
   function drawVigiaAtlasFrame(boss, c, radius) {
     const useMaxVariant = !!boss.forceMaxAtlas || maxBossVariantActive();
-    let atlas = useMaxVariant ? ensureSpriteAtlas('boss-vigia-max') : vigiaAtlas;
-    if ((!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) && useMaxVariant) atlas = vigiaAtlas;
+    let atlas = useMaxVariant ? ensureSpriteAtlas('boss-vigia-max') : ensureSpriteAtlas('boss-vigia');
+    if ((!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) && useMaxVariant) atlas = ensureSpriteAtlas('boss-vigia');
     if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
     const layout = BOSS_ATLAS_LAYOUTS.vigia;
     const pose = boss.spritePose;
@@ -1476,10 +1501,49 @@
       }
       c.restore();
     }
+    // Fantasma del patron que mató al piloto (Paso 4: ECO recuerda)
+    const lastDeathPattern = NK.save.data && NK.save.data.lastDeathPattern ? String(NK.save.data.lastDeathPattern) : null;
+    const isAbismo = state.diff && state.diff.key === 'abismo';
+    const reduceMotion = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
+    const ghostDelay = 0.35; // segundos antes del aviso normal
+    const ghostTimer = boss.tellDuration ? boss.tellDuration - boss.tellTimer : 0;
+    // Mostrar fantasma: fuera de ABISMO, hay patron registrado, y en el rango 0.35s antes del aviso normal
+    const ghostShow = !isAbismo && lastDeathPattern && ghostTimer <= ghostDelay && boss.tellTimer > 0;
+    const ghostStatic = reduceMotion; // si reduce motion, mostrar estatico sin animacion
+
     if (boss.tellTimer > 0 && boss.tellSpec && deathProgress <= 0) {
       const tellDuration = boss.tellDuration || .72;
       const progress = 1 - boss.tellTimer / tellDuration;
       const alpha = .24 + .34 * Math.sin(progress * Math.PI);
+      // Dibujar fantasma del patron que mató al piloto, 0.35s antes del aviso normal
+      if (ghostShow) {
+        c.save();
+        // Usar modo static si reduce motion está activo
+        if (ghostStatic) {
+          c.globalAlpha = .15; // opacidad fija, sin onda sinusoidal
+          c.strokeStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
+          c.fillStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
+          c.lineWidth = Math.max(1, r * .02);
+          // Contorno fantasmal alrededor de la nave del jugador
+          const aimPlayer = state.player || { x: boss.x, y: boss.y, r: 12 };
+          c.beginPath();
+          c.arc(aimPlayer.x, aimPlayer.y, aimPlayer.r || 12, 0, Math.PI * 2);
+          c.closePath();
+          c.stroke();
+        } else {
+          c.globalAlpha = .18; // semi-transparente, sutil
+          c.strokeStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
+          c.fillStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
+          c.lineWidth = Math.max(1, r * .02);
+          // Contorno fantasmal alrededor de la nave del jugador
+          const aimPlayer = state.player || { x: boss.x, y: boss.y, r: 12 };
+          c.beginPath();
+          c.arc(aimPlayer.x, aimPlayer.y, aimPlayer.r || 12, 0, Math.PI * 2);
+          c.closePath();
+          c.stroke();
+        }
+        c.restore();
+      }
       c.save(); c.globalAlpha = alpha; c.strokeStyle = p.accent || '#78d8c2';
       c.fillStyle = p.accent || '#78d8c2'; c.lineWidth = Math.max(2, r * .025);
       if (boss.tellSpec.genomeAntibody) {
@@ -3450,7 +3514,7 @@
       const x = (column / 3) * 100;
       const y = (row / 3) * 100;
       return '<article class="achievement-entry ' + (isUnlocked ? 'unlocked' : 'locked') + '" role="listitem">' +
-        '<span class="achievement-entry-icon" aria-hidden="true" style="--badge-x:' + x + '%;--badge-y:' + y + '"></span>' +
+        '<span class="achievement-entry-icon" aria-hidden="true" style="--badge-x:' + x + '%;--badge-y:' + y + '%"></span>' +
         '<div class="achievement-entry-copy"><span class="eyebrow">LOGRO ' + pad2(index + 1) + '</span><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.condition) + '</p><small>RECOMPENSA: ' + escapeHtml(entry.reward) + ' - ' + escapeHtml(rewardState) + '</small></div>' +
         '<span class="achievement-entry-state ' + (isUnlocked ? 'done' : 'locked') + '">' + (isUnlocked ? 'OBTENIDO' : 'PENDIENTE') + '</span>' +
         '</article>';
