@@ -27,6 +27,9 @@ __pycache__/
 Eco_Protocolo_Kraken.html
 Eco_Protocolo_Kraken_*.html
 
+# HTML autonomo generado por tools/build-standalone
+dist/
+
 # Source art assets (heavy, not needed in repo)
 nuevos sprits por lotes/
 

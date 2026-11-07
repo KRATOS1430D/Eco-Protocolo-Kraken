@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $indexPath = Join-Path $projectRoot 'index.html'
 $cssPath = Join-Path $projectRoot 'css\game.css'
@@ -21,7 +21,7 @@ function Get-BuildInfo {
 }
 $buildInfo = Get-BuildInfo
 $buildId = $buildInfo.BuildId
-$outputPath = Join-Path $projectRoot "Eco_Protocolo_Kraken_$buildId.html"
+$outputPath = Join-Path $projectRoot "dist\Eco_Protocolo_Kraken_$buildId.html"
 
 # Ejecutar check-all antes de generar
 Write-Output "Ejecutando check-all.js..."
@@ -42,10 +42,17 @@ $atlasCount = 0
 foreach ($directory in $runtimeSpriteDirectories) {
   $assetDirectory = Join-Path $spriteDirectory $directory
   if (-not (Test-Path -LiteralPath $assetDirectory -PathType Container)) { continue }
-  Get-ChildItem -LiteralPath $assetDirectory -Filter '*.png' -File -Recurse | ForEach-Object {
+  Get-ChildItem -LiteralPath $assetDirectory -File -Recurse | Where-Object { $_.Extension -in '.png', '.webp' } | ForEach-Object {
     $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $extension = [System.IO.Path]::GetExtension($_.FullName).ToLower()
+    # Si existe el WebP, se incrusta ese y se ignora el PNG original de respaldo.
+    if ($extension -eq '.png') {
+      $webpRelative = [System.IO.Path]::ChangeExtension($relative, '.webp')
+      if (Test-Path -LiteralPath (Join-Path $projectRoot $webpRelative)) { return }
+    }
+    $mimeType = if ($extension -eq '.webp') { 'image/webp' } else { 'image/png' }
     $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
-    $spriteData[$relative] = 'data:image/png;base64,' + $data
+    $spriteData[$relative] = "data:$mimeType;base64," + $data
     if ($directory -eq 'atlases') { $script:atlasCount++ }
   }
 }
@@ -64,10 +71,16 @@ $styleLink = '<link rel="stylesheet" href="css/game.css">'
 if (-not $html.Contains($styleLink)) { throw 'No se encontró el enlace local a css/game.css en index.html.' }
 $html = $html.Replace($styleLink, "<style>`r`n$css`r`n</style>")
 
-$portadaPath = Join-Path $projectRoot 'assets\portada.jpg'
+$portadaPath = Join-Path $projectRoot 'assets\portada.webp'
+$portadaRef = 'src="assets/portada.webp"'
+if (-not (Test-Path -LiteralPath $portadaPath)) {
+  $portadaPath = Join-Path $projectRoot 'assets\portada.jpg'
+  $portadaRef = 'src="assets/portada.jpg"'
+}
 if (Test-Path -LiteralPath $portadaPath) {
-  $portadaData = 'data:image/jpeg;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($portadaPath))
-  $html = $html.Replace('src="assets/portada.jpg"', 'src="' + $portadaData + '"')
+  $portadaMime = if ([System.IO.Path]::GetExtension($portadaPath).ToLower() -eq '.webp') { 'image/webp' } else { 'image/jpeg' }
+  $portadaData = "data:$portadaMime;base64," + [Convert]::ToBase64String([IO.File]::ReadAllBytes($portadaPath))
+  $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
 $modules = @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')
@@ -102,14 +115,18 @@ $buildScript = "  $scriptOpen`r`n" +
   '    NK.BUILD = {' + "`r`n" +
   '      hash: "' + $buildInfo.Hash + '",' + "`r`n" +
   '      date: "' + $buildInfo.Date + '",' + "`r`n" +
-  '      dirty: ' + ([string]::ToLower($buildInfo.Dirty.ToString())) + ',' + "`r`n" +
+  '      dirty: ' + ($buildInfo.Dirty.ToString().ToLowerInvariant()) + ',' + "`r`n" +
   '      id: "' + $buildId + '"' + "`r`n" +
   '    };' + "`r`n" +
   "  $scriptClose"
 $html = $html.Replace('</body>', $buildScript + "`r`n</body>")
 
+$distDirectory = Join-Path $projectRoot 'dist'
+if (-not (Test-Path -LiteralPath $distDirectory -PathType Container)) {
+  New-Item -ItemType Directory -Path $distDirectory | Out-Null
+}
 [IO.File]::WriteAllText($outputPath, $html, (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Generado: $outputPath"
 $count = $spriteData.Count
-Write-Output "Sprites incrustados: $count PNG"
+Write-Output "Sprites incrustados: $count (WebP/PNG)"
 Write-Output 'Galeria de jefes ABISMO: incluida'

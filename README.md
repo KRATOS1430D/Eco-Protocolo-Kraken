@@ -12,11 +12,24 @@ En **Eco - Protocolo Kraken**, el jugador asume el rol de un intruso que descien
 - **Sistemas de juego:** Bifurcaciones de ruta, guardianes de camara, sinergias de poderes, rescate por chatarra y multiples desenlaces.
 - **Formato dual:**
   - Version modular de desarrollo: `index.html` + `css/` + `js/`
-  - Version autonoma para distribucion: `Eco_Protocolo_Kraken.html` (todo integrado en un unico archivo sin dependencias de red).
+  - Version autonoma para distribucion: `dist/Eco_Protocolo_Kraken_<hash>.html` (todo integrado en un unico archivo sin dependencias de red).
+
+## Mapa del repositorio
+
+- `index.html`, `css/` y `js/`: version modular del juego. Es la fuente de verdad; aqui se edita.
+- `assets/sprites/atlases|ui|hud|effects|buttons|cover`: recursos que consume el juego. Cada PNG conserva un `.webp` hermano y el build incrusta el WebP.
+- `assets/sprites/source|proposals|frames`: arte fuente, propuestas y fotogramas de trabajo. No se incrustan en el build.
+- `dist/`: salida del HTML autonomo (`Eco_Protocolo_Kraken_<hash>.html`). Ignorada por git; se regenera con el build.
+- `tools/`: build, QA y scripts de procesamiento de sprites.
+- `docs/`: planes, handoffs y registro de sesiones. Si un doc contradice al codigo, manda el codigo.
+- `landing/`: web de presentacion independiente del juego (ignorada por git).
+- `legacy/` y `proyecto/`: material historico. `proyecto/` es un espejo manual; no se edita a mano.
+- `nuevos sprits por lotes/`: arte crudo por lotes (ignorado por git).
 
 ## Como ejecutar
-1. Abrir `index.html` (version modular) o `Eco_Protocolo_Kraken.html` (version autonoma) directamente en cualquier navegador web moderno.
-2. Controles:
+1. Abrir `index.html` (version modular) directamente en un navegador moderno, o servirlo con `python -m http.server 8731`.
+2. Para generar la version autonoma, ejecutar `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` y abrir el archivo creado en `dist/`.
+3. Controles:
    - **Mover:** WASD / Flechas de direccion
    - **Disparar:** Barra espaciadora / Z
    - **Evasion (Dash):** Doble pulsacion de Barra espaciadora

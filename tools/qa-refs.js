@@ -111,18 +111,20 @@ function auditGlobals() {
   }
 }
 
-// --- (c) PNG referenciados vs existentes ---
+// --- (c) Recursos de sprites referenciados vs existentes ---
 function auditPNGs() {
-  console.log('\n=== (c) PNG referenciados vs existentes ===');
+  console.log('\n=== (c) Recursos de sprites referenciados vs existentes ===');
 
-  // Recopilar PNGs referenciados en codigo (rutas assets/sprites/)
-  const pngRefs = new Set();
-  const pngRegex = /assets\/sprites\/[^'"\s)]+\.png/gi;
-  for (const f of JS_FILES) {
+  // Recopilar recursos (PNG/WebP) referenciados en codigo
+  const refs = new Set();
+  const refRegex = /assets\/sprites\/[^'"\s)]+\.(?:png|webp)/gi;
+  const refFiles = [...JS_FILES, 'js/assets.js'];
+  for (const f of refFiles) {
+    if (!fs.existsSync(f)) continue;
     const code = fs.readFileSync(f, 'utf8');
     let m;
-    while ((m = pngRegex.exec(code)) !== null) {
-      pngRefs.add(m[0]);
+    while ((m = refRegex.exec(code)) !== null) {
+      refs.add(m[0]);
     }
   }
   // Tambien en CSS
@@ -131,35 +133,35 @@ function auditPNGs() {
     if (fs.existsSync(f)) {
       const code = fs.readFileSync(f, 'utf8');
       let m;
-      while ((m = pngRegex.exec(code)) !== null) {
-        pngRefs.add(m[0]);
+      while ((m = refRegex.exec(code)) !== null) {
+        refs.add(m[0]);
       }
     }
   }
   // Y en index.html
   const htmlCode = fs.readFileSync('index.html', 'utf8');
   let m;
-  while ((m = pngRegex.exec(htmlCode)) !== null) {
-    pngRefs.add(m[0]);
+  while ((m = refRegex.exec(htmlCode)) !== null) {
+    refs.add(m[0]);
   }
 
-  ok(`PNGs referenciados en codigo/CSS/HTML: ${pngRefs.size}`);
+  ok(`Recursos de sprites referenciados en codigo/CSS/HTML: ${refs.size}`);
 
   // Verificar que existen en disco (fuente) o seran incrustados por build
   let missing = [];
-  for (const ref of pngRefs) {
+  for (const ref of refs) {
     const fullPath = path.join(process.cwd(), ref);
     if (!fs.existsSync(fullPath)) {
       missing.push(ref);
     }
   }
   if (missing.length === 0) {
-    ok('Todos los PNGs referenciados existen en disco');
+    ok('Todos los recursos de sprites referenciados existen en disco');
   } else {
-    for (const p of missing) fail(`PNG referenciado NO existe: ${p}`);
+    for (const p of missing) fail(`Recurso referenciado NO existe: ${p}`);
   }
 
-  // PNGs huerfanos en assets/sprites/ (existen pero no referenciados)
+  // Recursos huerfanos en assets/sprites/ (existen pero no referenciados)
   const spriteDir = 'assets/sprites';
   function walkDir(dir) {
     let files = [];
@@ -167,17 +169,23 @@ function auditPNGs() {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) files.push(...walkDir(full));
-      else if (entry.name.endsWith('.png')) files.push(full.replace(/\\/g, '/'));
+      else if (entry.name.endsWith('.png') || entry.name.endsWith('.webp')) files.push(full.replace(/\\/g, '/'));
     }
     return files;
   }
-  const allPNGs = new Set(walkDir(spriteDir));
-  const referencedRel = new Set([...pngRefs].map(p => p.replace('assets/sprites/', '')));
-  const orphans = [...allPNGs].filter(p => !referencedRel.has(p.replace('assets/sprites/', '')));
+  const allFiles = new Set(walkDir(spriteDir));
+  const referencedRel = new Set([...refs].map(p => p.replace('assets/sprites/', '')));
+  const orphans = [...allFiles].filter(p => {
+    const rel = p.replace('assets/sprites/', '');
+    if (referencedRel.has(rel)) return false;
+    // Un PNG con su WebP hermano es la fuente de respaldo, no un huerfano.
+    if (p.endsWith('.png') && allFiles.has(p.slice(0, -4) + '.webp')) return false;
+    return true;
+  });
   if (orphans.length === 0) {
-    ok('No hay PNGs huerfanos en assets/sprites/');
+    ok('No hay recursos huerfanos en assets/sprites/');
   } else {
-    info(`PNGs huerfanos (${orphans.length}): ${orphans.slice(0,10).join(', ')}${orphans.length > 10 ? '...' : ''}`);
+    info(`Recursos huerfanos (${orphans.length}): ${orphans.slice(0,10).join(', ')}${orphans.length > 10 ? '...' : ''}`);
   }
 }
 
@@ -185,22 +193,29 @@ function auditPNGs() {
 function auditWeight() {
   console.log('\n=== (d) Peso HTML y recursos ===');
 
-  const htmlPath = 'Eco_Protocolo_Kraken.html';
+  let htmlPath = 'Eco_Protocolo_Kraken.html';
+  if (fs.existsSync('dist')) {
+    const builds = fs.readdirSync('dist')
+      .filter(f => /^Eco_Protocolo_Kraken.*\.html$/.test(f))
+      .map(f => path.join('dist', f))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    if (builds.length) htmlPath = builds[0];
+  }
   if (fs.existsSync(htmlPath)) {
     const stats = fs.statSync(htmlPath);
     const sizeMB = (stats.size / 1024 / 1024).toFixed(2);
     ok(`HTML autonomo: ${sizeMB} MB (${stats.size} bytes)`);
 
-    // Contar PNGs base64 en el HTML
+    // Contar recursos base64 (PNG/WebP) en el HTML
     const html = fs.readFileSync(htmlPath, 'utf8');
-    const b64Matches = html.match(/data:image\/png;base64,/g);
-    const pngCount = b64Matches ? b64Matches.length : 0;
-    ok(`PNGs incrustados (base64): ${pngCount}`);
+    const b64Matches = html.match(/data:image\/(?:png|webp);base64,/g);
+    const imgCount = b64Matches ? b64Matches.length : 0;
+    ok(`Recursos incrustados (base64): ${imgCount}`);
 
     // Estimar peso de recursos nuevos (comparar con build anterior si existe)
     // Solo reportar tamano actual
     details.push(`html-size-mb: ${sizeMB}`);
-    details.push(`embedded-pngs: ${pngCount}`);
+    details.push(`embedded-images: ${imgCount}`);
   } else {
     info('HTML autonomo no encontrado (ejecutar build primero)');
   }

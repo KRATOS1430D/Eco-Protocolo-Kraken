@@ -31,7 +31,7 @@ function getBuildInfo() {
 }
 
 const buildInfo = getBuildInfo();
-const outputPath = path.join(projectRoot, `Eco_Protocolo_Kraken_${buildInfo.buildId}.html`);
+const outputPath = path.join(projectRoot, 'dist', `Eco_Protocolo_Kraken_${buildInfo.buildId}.html`);
 
 console.log('Ejecutando check-all.js...');
 const checkResult = require('child_process').spawnSync('node', ['tools/check-all.js'], { cwd: projectRoot, encoding: 'utf8' });
@@ -54,14 +54,17 @@ for (const directory of runtimeSpriteDirectories) {
   if (!fs.existsSync(assetDirectory)) continue;
   const files = fs.readdirSync(assetDirectory, { recursive: true });
   for (const file of files) {
-    if (!file.endsWith('.png')) continue;
+    if (!file.endsWith('.png') && !file.endsWith('.webp')) continue;
     const fullPath = path.join(assetDirectory, file);
     const stat = fs.statSync(fullPath);
     if (!stat.isFile()) continue;
     const relative = path.relative(projectRoot, fullPath).replace(/\\/g, '/');
+    // Si existe el WebP, se incrusta ese y se ignora el PNG original de respaldo.
+    if (file.endsWith('.png') && fs.existsSync(fullPath.replace(/\.png$/i, '.webp'))) continue;
     const data = fs.readFileSync(fullPath);
     const b64 = data.toString('base64');
-    spriteData[relative] = 'data:image/png;base64,' + b64;
+    const mime = file.endsWith('.webp') ? 'image/webp' : 'image/png';
+    spriteData[relative] = 'data:' + mime + ';base64,' + b64;
     if (directory === 'atlases') atlasCount++;
   }
 }
@@ -82,9 +85,13 @@ const styleLink = '<link rel="stylesheet" href="css/game.css">';
 if (!html.includes(styleLink)) throw new Error('No se encontró el enlace local a css/game.css en index.html.');
 html = html.replace(styleLink, "<style>\r\n" + css + "\r\n</style>");
 
-const portadaPath = path.join(projectRoot, 'assets', 'portada.jpg');
-if (fs.existsSync(portadaPath)) {
-  const portadaData = 'data:image/jpeg;base64,' + fs.readFileSync(portadaPath).toString('base64');
+const portadaWebp = path.join(projectRoot, 'assets', 'portada.webp');
+const portadaJpg = path.join(projectRoot, 'assets', 'portada.jpg');
+if (fs.existsSync(portadaWebp)) {
+  const portadaData = 'data:image/webp;base64,' + fs.readFileSync(portadaWebp).toString('base64');
+  html = html.replace('src="assets/portada.webp"', 'src="' + portadaData + '"');
+} else if (fs.existsSync(portadaJpg)) {
+  const portadaData = 'data:image/jpeg;base64,' + fs.readFileSync(portadaJpg).toString('base64');
   html = html.replace('src="assets/portada.jpg"', 'src="' + portadaData + '"');
 }
 
@@ -122,7 +129,8 @@ const buildScript = `  <script>
   </script>`;
 html = html.replace('</body>', buildScript + "\r\n</body>");
 
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, html, 'utf8');
 console.log('Generado: ' + outputPath);
-console.log('Sprites incrustados: ' + Object.keys(spriteData).length + ' PNG');
+console.log('Sprites incrustados: ' + Object.keys(spriteData).length + ' (WebP/PNG)');
 console.log('Galeria de jefes ABISMO: incluida');
