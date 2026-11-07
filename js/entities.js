@@ -714,6 +714,13 @@
     logHit();
 
     if (state.lives <= 0) {
+      // Eco recuerda: contar muertes de la incursion (hasta 5, solo visual/cosmetico)
+      if (NK.director && NK.state) {
+        NK.state.incursionDeaths = Math.min(5, (Number(NK.state.incursionDeaths) || 0) + 1);
+      }
+      // El patron letal se registra aqui, antes de una posible reapertura de CERO.
+      state.deathPattern = String(state.lastDamageSource || 'contacto');
+      state.deathDetail = state.lastDamageDetail || null;
       // Protocolo Cero: la primera muerte de cada Nodo no cierra la incursion.
       // KRAKEN repite el patron y devuelve al piloto con margen para aprenderlo.
       if (NK.director && NK.director.tryReopenAfterDeath) {

@@ -44,6 +44,7 @@
 
   /* ---------------- guardado / meta ---------------- */
   const SAVE_KEY = 'navecitas.protocolo_kraken.save.v1';
+  const SAVE_TRANSFER_MAX = 200000;
   const LEGACY_VOLUME = 'navecitas.volume.v1';
   const LEGACY_DIFF = 'navecitas.difficulty.v1';
   const LEGACY_RECORDS = 'navecitas.records.v2';
@@ -374,6 +375,76 @@
 
     persist() {
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* ignorar */ }
+    },
+
+    /* ---------------- Paso 5: exportar/importar el guardado completo ----------------
+       El texto exportado lleva TODO el progreso (logros, records, Taller, genoma,
+       registro de muertes, ajustes). Al importar se escribe en la clave real y se
+       reutiliza load(), que ya aplica migraciones y limites de seguridad. */
+    exportSave() {
+      const data = JSON.parse(JSON.stringify(this.data));
+      delete data.version;
+      return JSON.stringify({
+        magic: 'ECO-SAVE',
+        version: 14,
+        savedAt: new Date().toISOString(),
+        data,
+      });
+    },
+
+    importSave(raw) {
+      const fail = (message) => {
+        if (NK.ui && NK.ui.showToast) NK.ui.showToast(message, 'error');
+        return false;
+      };
+      const text = typeof raw === 'string' ? raw.trim() : '';
+      if (!text) return fail('Pega una copia de guardado');
+      if (text.length > SAVE_TRANSFER_MAX) return fail('La copia es demasiado grande');
+
+      let payload = null;
+      try { payload = JSON.parse(text); } catch (e) { return fail('La copia no es un guardado valido'); }
+      if (!payload || payload.magic !== 'ECO-SAVE' || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
+        return fail('La copia no es un guardado de ECO');
+      }
+      const version = Number(payload.version);
+      if (!Number.isInteger(version) || version < 1 || version > 14) return fail('Version de guardado no compatible');
+
+      const data = payload.data;
+      // Rechazo estructural: tipos claramente corruptos no tocan el guardado real.
+      const objects = ['settings', 'stats', 'records', 'upgrades', 'kits', 'genomeArchive', 'countermeasures', 'deaths', 'witnesses'];
+      for (const field of objects) {
+        if (data[field] !== undefined && (typeof data[field] !== 'object' || data[field] === null || Array.isArray(data[field]))) {
+          return fail('Guardado incompleto: ' + field);
+        }
+      }
+      const arrays = ['ships', 'blueprints', 'modules', 'bosses', 'codex', 'minibosses', 'echoes', 'milestones',
+        'leviathanMemories', 'endings', 'coverRoutes', 'achievements', 'witnessLog', 'loreLogs', 'paints'];
+      for (const field of arrays) {
+        if (data[field] !== undefined && !Array.isArray(data[field])) return fail('Guardado incompleto: ' + field);
+      }
+      if (data.scrap !== undefined && (!Number.isFinite(Number(data.scrap)) || Number(data.scrap) < 0)) {
+        return fail('Guardado incompleto: chatarra');
+      }
+
+      // Escribir, cargar (migra v1/v13 y valida rangos) y persistir. Si algo falla,
+      // se restaura la copia anterior intacta.
+      let backup = null;
+      try { backup = localStorage.getItem(SAVE_KEY); } catch (e) { backup = null; }
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        this.load();
+        if (!this.data || !this.data.settings || !this.data.records) throw new Error('load incompleto');
+        this.persist();
+      } catch (e) {
+        try {
+          if (backup === null) localStorage.removeItem(SAVE_KEY);
+          else localStorage.setItem(SAVE_KEY, backup);
+          this.load();
+        } catch (restoreError) { /* el guardado anterior se conserva si el navegador lo permite */ }
+        return fail('No se pudo importar; se conservo el guardado anterior');
+      }
+      if (NK.ui && NK.ui.showToast) NK.ui.showToast('Guardado importado y migrado', 'success');
+      return true;
     },
 
     recordCoverRoute(key) {
@@ -1750,6 +1821,10 @@
     purgeReady: false,
     lastDamageSource: 'contacto',
     lastDamageDetail: null,
+    // Memoria de ECO (Paso 4): patron que mato al piloto en ESTA incursion.
+    // Vive solo en memoria; nunca se guarda en localStorage.
+    deathPattern: null,
+    deathDetail: null,
     dodgeHabit: 0,
     dodgeHabitRun: 0,
     focusTime: 0,
@@ -1825,6 +1900,33 @@
     krakenNote: '',
     echoEvent: null,
     echoActor: null,
+  };
+
+  /* Memoria de ECO (RUTA 2, Paso 4). El fantasma solo puede aparecer:
+     - fuera de ABISMO (clave interna 'maximo'),
+     - durante la incursion en la que murio el piloto,
+     - para el patron mas reciente que lo mato,
+     - en los ultimos 0.35 s antes de que el ataque se ejecute.
+     La funcion es pura para poder probarla sin canvas. */
+  const GHOST_LEAD_TIME = 0.35;
+  NK.ecoMemory = {
+    leadTime: GHOST_LEAD_TIME,
+    patternType(source, detail) {
+      if (!NK.bosses || typeof NK.bosses.replaySpecFor !== 'function') return null;
+      const spec = NK.bosses.replaySpecFor(source || 'contacto', detail || null);
+      return spec && spec.type ? spec.type : null;
+    },
+    ghostActive(opts) {
+      const options = opts || {};
+      if (options.diffKey === 'maximo') return false;
+      if (!options.pattern) return false;
+      if (options.mode && options.mode !== 'playing') return false;
+      if (!options.tellType) return false;
+      const expected = this.patternType(options.pattern, options.patternDetail);
+      if (!expected || options.tellType !== expected) return false;
+      const remaining = Number(options.tellTimer);
+      return remaining > 0 && remaining <= GHOST_LEAD_TIME;
+    },
   };
 
   /* Vector del genoma a partir de una muestra en curso o cerrada. Lo usan

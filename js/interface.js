@@ -409,15 +409,32 @@
     return canvas;
   }
 
+  function drawShipScars(c, r, count) {
+    if (!count) return;
+    c.save();
+    c.globalAlpha = .62;
+    c.lineWidth = Math.max(1, r * .06);
+    c.strokeStyle = '#c66c68';
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 - Math.PI / (2 * count);
+      const sx = Math.cos(angle) * r * .78;
+      const sy = Math.sin(angle) * r * .78;
+      c.beginPath();
+      c.moveTo(sx - r * .11, sy - r * .11);
+      c.lineTo(sx + r * .11, sy + r * .11);
+      c.stroke();
+    }
+    c.restore();
+  }
+
   function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
     const c = targetContext || ctx;
     const equippedSkin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(model) : null;
-    // Modo ABISMO: memoria apagada
-    const isAbismo = state.diff && state.diff.key === 'abismo';
-    // Cicatrices de nave (Paso 4: ECO recuerda) - hasta 5 marcas por muerte en la incursion
-    // Solo visibles fuera modo ABISMO
+    // Modo ABISMO: memoria apagada (la clave interna de ABISMO es 'maximo').
+    const isAbismo = maxBossVariantActive();
+    // Cicatrices de nave (Paso 4: ECO recuerda) - hasta 5 marcas por muerte en la incursion.
+    // Solo visibles fuera de ABISMO y nunca se guardan.
     const scarCount = (!isAbismo && state.incursionDeaths > 0) ? Math.min(5, Number(state.incursionDeaths)) : 0;
-    const angleStep = (scarCount > 0) ? (Math.PI * 2) / scarCount : 0;
     const skinAtlas = equippedSkin ? ensureSpriteAtlas('ship-skins') : null;
     if (skinAtlas && skinAtlas.complete && skinAtlas.naturalWidth && skinAtlas.__krakenDecoded !== false) {
       const cellWidth = skinAtlas.naturalWidth / 5;
@@ -430,6 +447,7 @@
       c.shadowColor = color;
       c.shadowBlur = 7;
       c.drawImage(skinAtlas, equippedSkin.frame * cellWidth, 0, cellWidth, cellHeight, -size / 2, -size / 2, size, size);
+      drawShipScars(c, r, scarCount);
       c.restore();
       return;
     }
@@ -451,6 +469,7 @@
       c.shadowColor = color;
       c.shadowBlur = 7;
       c.drawImage(source, sx, sy, 160, 160, -size / 2, -size / 2, size, size);
+      drawShipScars(c, r, scarCount);
       c.restore();
       return;
     }
@@ -508,25 +527,9 @@
       c.fillStyle = '#e8e2d2'; c.fillRect(-r * .58, r * .13, r * .12, r * .2); c.fillRect(r * .46, r * .13, r * .12, r * .2);
       c.fillStyle = '#78d8c2'; c.fillRect(-r * .08, r * .43, r * .16, r * .28);
     }
-    // Dibujar cicatrices de la nave (hasta 5, por cada muerte en la incursion)
-    if (scarCount > 0) {
-      c.save();
-      c.globalAlpha = .6;
-      c.lineWidth = Math.max(1, r * .05);
-      c.strokeStyle = '#c66c68';
-      for (let i = 0; i < scarCount; i++) {
-        const angle = (i / scarCount) * Math.PI * 2 - Math.PI / (2 * scarCount);
-        const sx = Math.cos(angle) * (r * 0.9);
-        const sy = Math.sin(angle) * (r * 0.9);
-        c.beginPath();
-        c.arc(x + sx, y + sy, r * 0.12, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-    }
     c.globalAlpha = .8;
     c.fillRect(-r * .12, r * .58, r * .24, r * .32);
+    drawShipScars(c, r, scarCount);
     c.restore();
   }
 
@@ -1501,49 +1504,48 @@
       }
       c.restore();
     }
-    // Fantasma del patron que mató al piloto (Paso 4: ECO recuerda)
-    const lastDeathPattern = NK.save.data && NK.save.data.lastDeathPattern ? String(NK.save.data.lastDeathPattern) : null;
-    const isAbismo = state.diff && state.diff.key === 'abismo';
+    // Fantasma del patron que mato al piloto (Paso 4: ECO recuerda).
+    // Solo memoria de la incursion actual; ABISMO queda sin memoria.
+    const deathPattern = state.deathPattern ? String(state.deathPattern) : null;
     const reduceMotion = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
-    const ghostDelay = 0.35; // segundos antes del aviso normal
-    const ghostTimer = boss.tellDuration ? boss.tellDuration - boss.tellTimer : 0;
-    // Mostrar fantasma: fuera de ABISMO, hay patron registrado, y en el rango 0.35s antes del aviso normal
-    const ghostShow = !isAbismo && lastDeathPattern && ghostTimer <= ghostDelay && boss.tellTimer > 0;
-    const ghostStatic = reduceMotion; // si reduce motion, mostrar estatico sin animacion
-
+    const currentTell = boss.tellType || (boss.tellSpec && boss.tellSpec.type) || null;
+    const ghostShow = !!(NK.ecoMemory && NK.ecoMemory.ghostActive({
+      diffKey: state.diff && state.diff.key,
+      pattern: deathPattern,
+      patternDetail: state.deathDetail,
+      tellType: currentTell,
+      tellTimer: boss.tellTimer,
+      mode: state.mode,
+    }));
+    if (ghostShow && deathProgress <= 0) {
+      const ghostColor = deathPattern === 'contacto' ? '#c66c68'
+        : (currentTell && currentTell.indexOf('beam') === 0 ? '#78d8c2' : '#ffb90f');
+      c.save();
+      c.globalAlpha = reduceMotion ? .16 : .11 + .07 * Math.sin(boss.t * 9);
+      c.strokeStyle = ghostColor;
+      c.fillStyle = ghostColor;
+      c.lineWidth = Math.max(1, r * .02);
+      const aimGhost = state.player || { x: boss.x, y: boss.y, r: 12 };
+      if (currentTell === 'beam' || currentTell === 'beam_calibration') {
+        const spec = boss.tellSpec || {};
+        const laneX = Number.isFinite(spec.atX) ? spec.atX
+          : Number.isFinite(boss.signatureTargetX) ? boss.signatureTargetX : aimGhost.x;
+        const half = Math.max(6, r * .16);
+        const top = boss.y + r * .5;
+        const bottom = state.H || 0;
+        c.fillRect(laneX - half, top, half * 2, Math.max(0, bottom - top));
+      } else {
+        const pulse = reduceMotion ? 0 : .08 * Math.sin(boss.t * 9);
+        c.beginPath();
+        c.arc(aimGhost.x, aimGhost.y, (aimGhost.r || 12) * (1.35 + pulse), 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+    }
     if (boss.tellTimer > 0 && boss.tellSpec && deathProgress <= 0) {
       const tellDuration = boss.tellDuration || .72;
       const progress = 1 - boss.tellTimer / tellDuration;
       const alpha = .24 + .34 * Math.sin(progress * Math.PI);
-      // Dibujar fantasma del patron que mató al piloto, 0.35s antes del aviso normal
-      if (ghostShow) {
-        c.save();
-        // Usar modo static si reduce motion está activo
-        if (ghostStatic) {
-          c.globalAlpha = .15; // opacidad fija, sin onda sinusoidal
-          c.strokeStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
-          c.fillStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
-          c.lineWidth = Math.max(1, r * .02);
-          // Contorno fantasmal alrededor de la nave del jugador
-          const aimPlayer = state.player || { x: boss.x, y: boss.y, r: 12 };
-          c.beginPath();
-          c.arc(aimPlayer.x, aimPlayer.y, aimPlayer.r || 12, 0, Math.PI * 2);
-          c.closePath();
-          c.stroke();
-        } else {
-          c.globalAlpha = .18; // semi-transparente, sutil
-          c.strokeStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
-          c.fillStyle = lastDeathPattern === 'contacto' ? '#c66c68' : lastDeathPattern === 'disparo' ? '#78d8c2' : '#ffb90f';
-          c.lineWidth = Math.max(1, r * .02);
-          // Contorno fantasmal alrededor de la nave del jugador
-          const aimPlayer = state.player || { x: boss.x, y: boss.y, r: 12 };
-          c.beginPath();
-          c.arc(aimPlayer.x, aimPlayer.y, aimPlayer.r || 12, 0, Math.PI * 2);
-          c.closePath();
-          c.stroke();
-        }
-        c.restore();
-      }
       c.save(); c.globalAlpha = alpha; c.strokeStyle = p.accent || '#78d8c2';
       c.fillStyle = p.accent || '#78d8c2'; c.lineWidth = Math.max(2, r * .025);
       if (boss.tellSpec.genomeAntibody) {
@@ -2638,6 +2640,15 @@
         memoryLabel.textContent = 'MEMORIA ECO ' + String(Math.min(12, total)).padStart(2, '0') + '/12';
         memoryFill.style.width = Math.min(100, total / 12 * 100) + '%';
       }
+      const scarRow = byId('hud-scars');
+      if (scarRow) {
+        const scarCount = (st.diff && st.diff.key === 'maximo')
+          ? 0
+          : Math.min(5, Math.max(0, Number(st.incursionDeaths) || 0));
+        scarRow.hidden = scarCount <= 0;
+        const marks = scarRow.querySelectorAll('i');
+        for (let i = 0; i < marks.length; i++) marks[i].classList.toggle('on', i < scarCount);
+      }
       const lives = byId('hud-lives');
       lives.innerHTML = '';
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
@@ -3182,6 +3193,10 @@
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
+      '<div class="settings-card"><span class="field-label">Guardado</span><p class="ship-desc">Exporta una copia completa (logros, records, Taller, genoma y registro de muertes) o pega una copia para restaurarla en este dispositivo.</p>' +
+      '<textarea class="save-transfer" id="save-transfer-code" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aqui una copia del guardado"></textarea>' +
+      '<div class="action-row"><button type="button" class="secondary-button" data-action="save-export">Exportar guardado</button><button type="button" class="secondary-button" data-action="save-import">Importar guardado</button></div>' +
+      '<p class="ship-desc" id="save-transfer-status">La copia no sale de este dispositivo; guardala donde quieras.</p></div>' +
       '<div class="action-row"><button class="primary-button" data-action="back-settings">' + (settingsReturnView === 'pause' ? 'Volver a la pausa' : 'Volver al Hangar') + '</button><button class="secondary-button" data-action="landing">Volver a la portada</button></div>';
   }
 
@@ -4090,6 +4105,24 @@
     const action = event.target.closest('[data-action]');
     if (!action) return;
     switch (action.dataset.action) {
+      case 'save-export': {
+        if (state.mode === 'playing') break;
+        const out = byId('save-transfer-code');
+        if (out) { out.value = NK.save.exportSave(); out.focus(); if (out.select) out.select(); }
+        const status = byId('save-transfer-status');
+        if (status) status.textContent = 'Copia generada. Seleccionala y guardala donde quieras.';
+        ui.showToast('COPIA DE GUARDADO GENERADA', 'loot');
+        break;
+      }
+      case 'save-import': {
+        if (state.mode === 'playing') break;
+        const field = byId('save-transfer-code');
+        if (NK.save.importSave(field ? field.value : '')) {
+          ui.showToast('GUARDADO IMPORTADO', 'loot');
+          renderScreen('ajustes');
+        }
+        break;
+      }
       case 'open-settings': settingsReturnView = state.mode === 'paused' ? 'pause' : 'jugar'; renderScreen('ajustes'); break;
       case 'back-settings': settingsOpen = false; renderScreen(settingsReturnView); break;
       case 'start': event.preventDefault(); startRun(); break;

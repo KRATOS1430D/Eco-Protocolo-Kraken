@@ -92,6 +92,9 @@
     state.elapsed = 0;
     state.runScrap = 0;
     state.scrapRemainder = 0;
+    state.incursionDeaths = 0;
+    state.deathPattern = null;
+    state.deathDetail = null;
     state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
     state.runStart = U.now();
     try { if (NK.sessionLog) NK.sessionLog.clear(); } catch (e) { /* el registro nunca rompe la incursion */ }

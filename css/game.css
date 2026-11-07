@@ -244,7 +244,7 @@ html,body{background:#080d1a;color:var(--text)}
 #hud-shield,#hud-scrap,#hud-graze,#hud-focus{display:inline-flex;align-items:center;gap:5px}
 #hud-shield::before,#hud-scrap::before,#hud-graze::before,#hud-focus::before{
   content:"";display:inline-block;width:14px;height:14px;flex:none;
-  background-image:url("../assets/sprites/atlases/ui-icons.png");
+  background-image:url("../assets/sprites/atlases/ui-icons.webp");
   background-size:400% 400%;background-repeat:no-repeat;image-rendering:pixelated;
 }
 #hud-shield::before{background-position:33.333% 0}
@@ -254,7 +254,7 @@ html,body{background:#080d1a;color:var(--text)}
 
 #sound-button,#pause-button{
   font-size:0;color:transparent;
-  background-image:url("../assets/sprites/atlases/ui-icons.png");
+  background-image:url("../assets/sprites/atlases/ui-icons.webp");
   background-size:400% 400%;background-repeat:no-repeat;image-rendering:pixelated;
 }
 #sound-button{background-position:66.666% 33.333%}
@@ -265,7 +265,7 @@ html,body{background:#080d1a;color:var(--text)}
 
 .panel-shell{
   border:40px solid transparent;
-  border-image:url("../assets/sprites/atlases/ui-frame-9.png") 32 / 40px / 0 stretch;
+  border-image:url("../assets/sprites/atlases/ui-frame-9.webp") 32 / 40px / 0 stretch;
   border-radius:0;
   background-clip:padding-box;
 }
@@ -283,11 +283,17 @@ html,body{background:#080d1a;color:var(--text)}
 
 
 .genome-cover{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
-.landing-vignette{z-index:2}.landing-achievements{position:absolute;z-index:3;top:clamp(10px,2vh,20px);left:clamp(10px,2vw,24px);width:min(570px,calc(100vw - 20px));padding:9px 11px;border:1px solid rgba(120,216,194,.32);background:rgba(8,13,26,.78);box-shadow:3px 3px 0 rgba(4,7,15,.68);backdrop-filter:blur(3px);pointer-events:none}.landing-achievement-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;color:#bac6c5;font:700 9px var(--mono);letter-spacing:.12em}.landing-achievement-heading b{color:#78d8c2;font:700 8px var(--mono);white-space:nowrap}.landing-achievement-heading i{padding-left:5px;color:#e8e2d2;font-style:normal;font-variant-numeric:tabular-nums}.landing-achievement-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.achievement-cover-slot{display:block;aspect-ratio:1;min-width:0;border:1px solid #384154;background-color:#111728;background-image:url('../assets/sprites/atlases/achievement-icons.png');background-size:400% 400%;background-position:var(--badge-x) var(--badge-y);background-repeat:no-repeat;image-rendering:pixelated}.achievement-cover-slot.locked{filter:grayscale(1) saturate(.35) brightness(.48);opacity:.8}.achievement-cover-slot.unlocked{border-color:#78d8c2;filter:none;opacity:1;box-shadow:inset 0 0 0 1px rgba(120,216,194,.14)}.landing-copy{z-index:4}
+.landing-vignette{z-index:2}.landing-achievements{position:absolute;z-index:3;top:clamp(10px,2vh,20px);left:clamp(10px,2vw,24px);width:min(570px,calc(100vw - 20px));padding:9px 11px;border:1px solid rgba(120,216,194,.32);background:rgba(8,13,26,.78);box-shadow:3px 3px 0 rgba(4,7,15,.68);backdrop-filter:blur(3px);pointer-events:none}.landing-achievement-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;color:#bac6c5;font:700 9px var(--mono);letter-spacing:.12em}.landing-achievement-heading b{color:#78d8c2;font:700 8px var(--mono);white-space:nowrap}.landing-achievement-heading i{padding-left:5px;color:#e8e2d2;font-style:normal;font-variant-numeric:tabular-nums}.landing-achievement-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.achievement-cover-slot{display:block;aspect-ratio:1;min-width:0;border:1px solid #384154;background-color:#111728;background-image:url('../assets/sprites/atlases/achievement-icons.webp');background-size:400% 400%;background-position:var(--badge-x) var(--badge-y);background-repeat:no-repeat;image-rendering:pixelated}.achievement-cover-slot.locked{filter:grayscale(1) saturate(.35) brightness(.48);opacity:.8}.achievement-cover-slot.unlocked{border-color:#78d8c2;filter:none;opacity:1;box-shadow:inset 0 0 0 1px rgba(120,216,194,.14)}.landing-copy{z-index:4}
 @media(max-width:700px){.landing-achievements{left:10px;top:10px;width:calc(100vw - 20px);padding:6px 8px}.landing-achievement-heading{margin-bottom:4px;font-size:8px}.landing-achievement-grid{gap:3px}}
 .hud-memory{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;color:var(--muted);font:7px var(--mono);letter-spacing:.08em}
 .hud-memory i{display:block;flex:1;height:3px;overflow:hidden;border-radius:4px;background:rgba(140,176,181,.17)}
 .hud-memory b{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .3s ease}
+.hud-scars{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:var(--muted);font:7px var(--mono);letter-spacing:.08em}
+.hud-scars-marks{display:flex;gap:4px}
+.hud-scars-marks i{display:block;width:6px;height:6px;border:1px solid rgba(198,108,104,.42);transform:rotate(45deg);background:transparent}
+.hud-scars-marks i.on{background:#c66c68;border-color:#c66c68}
+.save-transfer{display:block;width:100%;min-height:64px;margin:8px 0;padding:8px 9px;border:1px solid rgba(120,216,194,.24);background:rgba(8,13,26,.62);color:var(--text);font:9px/1.45 var(--mono);resize:vertical;overflow-wrap:anywhere}
+.save-transfer:focus{border-color:#78d8c2;outline:none}
 .genome-transfer{margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,26,.32)}
 .genome-summary,.genome-code-row,.genome-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .genome-summary{justify-content:space-between;margin:10px 0;color:var(--muted);font:8px var(--mono);letter-spacing:.08em}
@@ -301,7 +307,7 @@ html,body{background:#080d1a;color:var(--text)}
 .ship-card:after{pointer-events:none}
 
 .ship-skin-control{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:9px;padding:8px;border:1px solid rgba(120,216,194,.25);background:rgba(8,13,26,.48)}
-.ship-skin-sprite{display:block;width:46px;height:46px;border:1px solid #39445a;background-color:#111728;background-image:url('../assets/sprites/atlases/ship-skins.png');background-size:500% 100%;background-position:var(--skin-x) center;background-repeat:no-repeat;image-rendering:pixelated}
+.ship-skin-sprite{display:block;width:46px;height:46px;border:1px solid #39445a;background-color:#111728;background-image:url('../assets/sprites/atlases/ship-skins.webp');background-size:500% 100%;background-position:var(--skin-x) center;background-repeat:no-repeat;image-rendering:pixelated}
 .ship-skin-control.locked .ship-skin-sprite{filter:grayscale(1) brightness(.48);opacity:.72}
 .ship-skin-copy{display:grid;gap:3px;min-width:0}.ship-skin-copy strong{overflow:hidden;color:var(--text);font:700 9px var(--mono);letter-spacing:.04em;text-overflow:ellipsis;white-space:nowrap}.ship-skin-copy small{color:var(--muted);font-size:9px;line-height:1.35}
 .ship-skin-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center}
@@ -316,7 +322,7 @@ html,body{background:#080d1a;color:var(--text)}
 .maximum-unlock-progress{display:grid;gap:6px;text-align:right;color:#c9d4d0;font:8px var(--mono);letter-spacing:.06em}
 .achievement-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .achievement-entry{position:relative;display:grid;grid-template-columns:68px minmax(0,1fr);align-items:start;gap:10px;min-height:122px;padding:12px;border:1px solid var(--line);background:rgba(23,30,48,.48)}
-.achievement-entry-icon{grid-row:1 / span 2;display:block;width:68px;height:68px;border:1px solid #384154;background-color:#111728;background-image:url('../assets/sprites/atlases/achievement-icons.png');background-size:400% 400%;background-position:var(--badge-x) var(--badge-y);background-repeat:no-repeat;image-rendering:pixelated}
+.achievement-entry-icon{grid-row:1 / span 2;display:block;width:68px;height:68px;border:1px solid #384154;background-color:#111728;background-image:url('../assets/sprites/atlases/achievement-icons.webp');background-size:400% 400%;background-position:var(--badge-x) var(--badge-y);background-repeat:no-repeat;image-rendering:pixelated}
 .achievement-entry.locked .achievement-entry-icon{filter:grayscale(1) saturate(.3) brightness(.5);opacity:.78}
 .achievement-entry.unlocked{border-color:rgba(120,216,194,.36);background:linear-gradient(110deg,rgba(120,216,194,.08),rgba(23,30,48,.48))}
 .achievement-entry.unlocked .achievement-entry-icon{border-color:#78d8c2;box-shadow:0 0 14px rgba(120,216,194,.15)}
@@ -344,9 +350,9 @@ html,body{background:#080d1a;color:var(--text)}
 .archive-route-record.found,.archive-scar-record.found{border-color:rgba(120,216,194,.32)}
 .archive-route-record h3,.archive-scar-record h3,.archive-protocol-boss h3{margin:2px 0 4px;font:700 10px var(--mono);color:var(--text)}
 .archive-route-record p,.archive-scar-record p,.archive-protocol-boss p{margin:0;color:var(--muted);font-size:9px;line-height:1.4}
-.archive-route-mark{display:block;width:58px;height:58px;border:1px solid #384154;background:#111728 url('../assets/sprites/atlases/cover-routes.png') no-repeat;background-size:300% 100%;background-position:var(--route-x) 50%;image-rendering:pixelated}
+.archive-route-mark{display:block;width:58px;height:58px;border:1px solid #384154;background:#111728 url('../assets/sprites/atlases/cover-routes.webp') no-repeat;background-size:300% 100%;background-position:var(--route-x) 50%;image-rendering:pixelated}
 .archive-scar-record{grid-template-columns:58px minmax(0,1fr) auto;min-height:80px}
-.archive-scar-mark{display:block;width:54px;height:54px;border:1px solid #384154;background:#111728 url('../assets/sprites/atlases/cover-scars.png') no-repeat;background-size:500% 200%;background-position:var(--scar-x) var(--scar-y);image-rendering:pixelated}
+.archive-scar-mark{display:block;width:54px;height:54px;border:1px solid #384154;background:#111728 url('../assets/sprites/atlases/cover-scars.webp') no-repeat;background-size:500% 200%;background-position:var(--scar-x) var(--scar-y);image-rendering:pixelated}
 .archive-scar-record.pending .archive-scar-mark{filter:grayscale(1) brightness(.5)}
 .archive-protocol-boss{grid-template-columns:60px minmax(0,1fr);min-height:80px}
 .archive-protocol-sprite{display:block;width:58px;height:58px;border:1px solid rgba(198,108,104,.3);background-color:#111728;background-size:400% 400%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated}
@@ -404,7 +410,8 @@ html[data-ui-mode="touch"] .hud-status{
 }
 html[data-ui-mode="touch"] .hud-status>.eyebrow{display:none}
 html[data-ui-mode="touch"] .hud-status .status-bottom{display:contents}
-html[data-ui-mode="touch"] .hud-status .hud-memory{display:none}
+html[data-ui-mode="touch"] .hud-status .hud-memory,
+html[data-ui-mode="touch"] .hud-status .hud-scars{display:none}
 html[data-ui-mode="touch"] .hud-status #hud-focus{display:none}
 html[data-ui-mode="touch"] .hud-status .life-pips{min-height:0;margin:0;gap:3px}
 html[data-ui-mode="touch"] .hud-status .life-pip{width:9px;height:4px}
@@ -639,18 +646,18 @@ html[data-ui-mode="touch"] .toast{
 .grade-label{margin-right:3px}
 .buff-chip{display:inline-flex;align-items:center;gap:5px;min-height:26px}
 .buff-chip img{width:20px;height:20px;image-rendering:pixelated;object-fit:contain}
-.threat-track{border:0 solid transparent;border-image-source:url('../assets/sprites/ui/threat-bar.png');border-image-slice:0 8 0 8 fill;border-image-width:0 8px 0 8px;border-image-repeat:stretch}
-.boss-track{border:0 solid transparent;border-image-source:url('../assets/sprites/ui/boss-bar.png');border-image-slice:0 8 0 8 fill;border-image-width:0 8px 0 8px;border-image-repeat:stretch}
-#hud-grade-progress{border:0 solid transparent!important;border-image-source:url('../assets/sprites/ui/grade-bar.png')!important;border-image-slice:0 4 0 4 fill!important;border-image-width:0 4px 0 4px!important;border-image-repeat:stretch!important;background:transparent!important}
-.landing-logo{width:min(220px,45vw);aspect-ratio:1;margin:-12px 0 -12px -12px;background-image:url('../assets/sprites/cover/logo.png');background-size:100% 400%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated;animation:kraken-logo-pulse 3.2s steps(1,end) infinite}
+.threat-track{border:0 solid transparent;border-image-source:url('../assets/sprites/ui/threat-bar.webp');border-image-slice:0 8 0 8 fill;border-image-width:0 8px 0 8px;border-image-repeat:stretch}
+.boss-track{border:0 solid transparent;border-image-source:url('../assets/sprites/ui/boss-bar.webp');border-image-slice:0 8 0 8 fill;border-image-width:0 8px 0 8px;border-image-repeat:stretch}
+#hud-grade-progress{border:0 solid transparent!important;border-image-source:url('../assets/sprites/ui/grade-bar.webp')!important;border-image-slice:0 4 0 4 fill!important;border-image-width:0 4px 0 4px!important;border-image-repeat:stretch!important;background:transparent!important}
+.landing-logo{width:min(220px,45vw);aspect-ratio:1;margin:-12px 0 -12px -12px;background-image:url('../assets/sprites/cover/logo.webp');background-size:100% 400%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated;animation:kraken-logo-pulse 3.2s steps(1,end) infinite}
 .landing-copy h1{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes kraken-logo-pulse{0%,24%{background-position:0 0}25%,49%{background-position:0 33.333%}50%,74%{background-position:0 66.666%}75%,100%{background-position:0 100%}}
 @media(max-width:700px){.landing-logo{width:min(180px,42vw);margin:-8px 0 -8px -10px}}
 html[data-ui-mode="touch"] .dodge-button,
 html[data-ui-mode="touch"] .focus-button{border:0;background-color:transparent;background-repeat:no-repeat;background-size:300% 100%;image-rendering:pixelated;font-size:0;box-shadow:none}
-html[data-ui-mode="touch"] .dodge-button{background-image:url('../assets/sprites/buttons/touch-dodge.png');background-position:0 0}
+html[data-ui-mode="touch"] .dodge-button{background-image:url('../assets/sprites/buttons/touch-dodge.webp');background-position:0 0}
 html[data-ui-mode="touch"] .dodge-button.cooling{background-position:100% 0;opacity:.78}
-html[data-ui-mode="touch"] .focus-button{background-image:url('../assets/sprites/buttons/touch-focus.png');background-position:0 0}
+html[data-ui-mode="touch"] .focus-button{background-image:url('../assets/sprites/buttons/touch-focus.webp');background-position:0 0}
 html[data-ui-mode="touch"] .focus-button.on{background-position:50% 0;box-shadow:none}
 html[data-ui-mode="touch"] .dodge-button span,
 html[data-ui-mode="touch"] .focus-button span{display:none}

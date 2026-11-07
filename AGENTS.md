@@ -27,13 +27,13 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 - js/bosses.js: 10 Nodos, fases, patrones, relectura, anticuerpos.
 - js/director.js: Amenaza, oleadas, Nodos, ciclos, guardianes, muerte, rescate.
 - js/interface.js: portada, Hangar, Archivo, HUD, drawEcosystemState().
-- tools/build-standalone.ps1: genera Eco_Protocolo_Kraken.html.
+- tools/build-standalone.ps1: genera dist/Eco_Protocolo_Kraken_<hash>.html.
 - docs/: handoffs y registros (parte puede estar desactualizada; la verdad es el codigo).
 
 ## REGLAS DE TRABAJO (modelo gratuito: contexto y cupo limitados)
 
 1. Un paso por sesion. El plan esta en docs/RUTA_2.md. Lee SOLO el paso que te piden, no todo el documento.
-2. NUNCA abras, leas, busques con grep ni edites Eco_Protocolo_Kraken.html (pesa 23.5 MB de base64 y agota tu contexto). Es un archivo generado: solo se regenera con tools/build-standalone.ps1 cuando el paso lo pida. Excluyelo de toda busqueda.
+2. NUNCA abras, leas, busques con grep ni edites los HTML generados (dist/Eco_Protocolo_Kraken_*.html). Pesan varios MB de base64 y agotan tu contexto. Son archivos generados: solo se regeneran con tools/build-standalone.ps1 cuando el paso lo pida. Excluyelos de toda busqueda.
 3. Antes de editar, localiza la funcion por nombre y lee solo ese rango. No leas archivos grandes completos.
 4. Cambios pequenos y reversibles. Un commit por paso con mensaje claro. Sin refactors. No renombres claves de guardado (maximo, records.*) sin migracion.
 5. Verifica siempre: `node --check` en cada js/*.js que toques mas la prueba que pide el paso. Pega la salida real del comando en tu reporte. Si no puedes ejecutar algo, dilo. No escribas "verificado" sin evidencia.
@@ -44,7 +44,7 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 10. Entorno: Windows + PowerShell. Pon entre comillas las rutas con espacios.
 11. No empieces el paso siguiente sin que el usuario lo pida.
 12. Edita solo js/, css/ e index.html. Nunca toques proyecto/ (espejo manual) salvo que el paso lo pida.
-13. No commitees Eco_Protocolo_Kraken.html salvo que el paso lo pida.
+13. No commitees los HTML generados de dist/ salvo que el paso lo pida.
 14. Si algo del canon contradice el codigo, reporta; no cambies ninguno de los dos.
 15. Todo punto del encargo sin evidencia pegada (salida real de un comando o cita de archivo y linea) cuenta como NO HECHO. Escribe "NO HECHO" explicitamente en vez de omitirlo o afirmarlo. No reutilices salidas de sesiones anteriores.
 
@@ -65,6 +65,6 @@ Ademas agrega una entrada a docs/SESIONES.md: fecha, paso, archivos tocados, ver
 ## ESTADO
 
 Fases 0 a 6 implementadas segun el resumen del usuario; Fase 7 (QA final sin conexion) en progreso. Nunca se ha jugado una campana completa de CERO ni de ABISMO con el codigo actual. Solo el usuario ha probado el juego (telefono y portatil).
-Paso actual de la Ruta 2 (estado 2026-11-05): Paso 1 parcial (los tags pre-ruta2 y pre-sello ya existen); Pasos 2 y 3 implementados en codigo con harness propios (js/core.js:2034, js/interface.js:3177, js/bosses.js:201-215, js/config.js:59/80/101/122; qa-reading, qa-antibodies, qa-edge, qa-roots); Paso 4 no existe. El canon no cambia.
+Paso actual de la Ruta 2 (estado 2026-11-07): Paso 1 parcial (los tags pre-ruta2 y pre-sello ya existen); Pasos 2 y 3 implementados con harness propios (qa-reading, qa-antibodies, qa-edge, qa-roots); Paso 4 implementado (fantasma del patron letal en memoria de la incursion, apagado en ABISMO; cicatrices en nave y HUD; verificado con qa-eco-memory); Paso 5 implementado (WebP runtime, build en dist, export/import del guardado completo con migracion; verificado con qa-save-transfer). Queda prueba en navegador real del Paso 5 y el Paso 6 (usuarios). El canon no cambia.
 KRAKEN RELEE alineado al canon (commit 71ba18f): la reapertura del Nodo tras la primera muerte existe solo en PROTOCOLO CERO (bandera propia relee en js/config.js); CONTENCION, CERCO y ABISMO no reabren. Verificado con tools/qa-relee.js.
 Registro de sesion en memoria (commit 9458b8d): NK.sessionLog (js/core.js) con tope de 300 eventos, boton COPIAR REGISTRO en el fin de incursion y cero persistencia (no toca SAVE_VERSION ni localStorage). Verificado con tools/qa-sessionlog.js.

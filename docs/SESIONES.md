@@ -1,8 +1,191 @@
-## 2026-11-05 - Registro de sesion en memoria para validacion humana
+## 2026-11-07 - Ruta 2, Paso 4: ECO recuerda (fantasma y cicatrices)
+
+**Fecha:** 2026-11-07
+
+**Paso:** Paso 4 de RUTA 2. Se corrige el WIP heredado y se completa segun `docs/RUTA_2.md:44-52`.
+
+**Archivos tocados:**
+- `js/core.js`: fuera `lastDeathPattern` del guardado; `NK.state.deathPattern/deathDetail` solo en memoria; helper puro `NK.ecoMemory` (mapeo dano->patron y ventana de 0.35 s).
+- `js/entities.js`: el patron letal se registra al morir, antes de la reapertura de CERO; cuenta de cicatrices con tope 5.
+- `js/director.js`: la incursion nueva olvida patron y cicatrices; se elimino el guardado permanente del patron.
+- `js/interface.js`: fantasma solo con el patron que mato, solo en la incursion y apagado en ABISMO (clave real `maximo`); las cicatrices se dibujan en las tres variantes de nave y en el HUD.
+- `index.html`, `css/game.css`: fila CICATRICES del HUD (5 marcas, oculta en tactil).
+- `tools/qa-eco-memory.js` (nuevo), `tools/check-all.js`.
+
+**Verificacion:**
+- `node --check` en core/director/entities/interface: OK.
+- `node tools/qa-eco-memory.js`: `RESULTADO ECOMEMORY: 18/18`.
+- `node tools/check-all.js`: `Total: 4/4 passed`, `OK tools/qa-eco-memory.js (18/18)`.
+- Build: `Generado: dist/Eco_Protocolo_Kraken_0a5efd1+dirty.html`, `Sprites incrustados: 85 (WebP/PNG)`.
+
+**Pendiente:** ver el fantasma y las cicatrices en pantalla real; el usuario debe juzgar el contraste.
+
+**Riesgos:** el fantasma depende de `NK.bosses.replaySpecFor`; si cambia el mapeo de ataques, hay que actualizar `qa-eco-memory`.
+
+---
+
+## 2026-11-07 - Ruta 2, Paso 5: exportar/importar el guardado completo
+
+**Fecha:** 2026-11-07
+
+**Paso:** Paso 5 de RUTA 2. Se reescribe el WIP de export/import, que era codigo muerto e incompleto.
+
+**Archivos tocados:**
+- `js/core.js`: `exportSave()` devuelve texto JSON `ECO-SAVE` con todo el progreso; `importSave(text)` valida tamano, formato, version 1-14 y tipos, escribe en la clave real, reutiliza `load()` (migraciones v1/v13 y rangos) y restaura el guardado anterior si falla.
+- `js/interface.js`: tarjeta GUARDADO en Ajustes con textarea y botones EXPORTAR / IMPORTAR.
+- `css/game.css`: estilo del area de transferencia.
+- `tools/qa-save-transfer.js` (nuevo), `tools/check-all.js`.
+
+**Verificacion:**
+- `node --check js/core.js` y `node --check js/interface.js`: OK.
+- `node tools/qa-save-transfer.js`: `RESULTADO SAVETRANSFER: 19/19` (ida y vuelta completa, 8 copias invalidas rechazadas, v1 y v13 migradas).
+- `node tools/check-all.js`: `Total: 4/4 passed`, `OK tools/qa-save-transfer.js (19/19)`.
+- `node tools/qa-refs.js`: `HTML autonomo: 6.87 MB (7200582 bytes)`, `Recursos incrustados: 133`, `RESULTADO REFS: 7 OK, 0 FAIL`.
+- Build real: `check-all: PASS`, `Generado: dist/Eco_Protocolo_Kraken_0a5efd1+dirty.html`.
+
+**Pendiente (requiere navegador real):**
+- Confirmar que `index.html` y el HTML autonomo comparten el mismo guardado en Chrome/Firefox bajo `file://`.
+- Probar exportar en una pestana e importar en otra, y el texto basura desde la UI.
+- Revisar en pantalla la tarjeta GUARDADO (movil y PC).
+
+**Riesgos:** `importSave` reutiliza `load()`, que completa campos ausentes con defaults; un guardado muy antiguo puede perder campos que ya no existen, por diseno.
+
+---
+
+## 2026-11-07 - Revision de integridad del proyecto (solo lectura + este registro)
+
+**Fecha:** 2026-11-07
+
+**Paso:** Auditoria de integridad solicitada por el usuario (no es un paso de RUTA 2). No se modifico codigo.
+
+**Hallazgos:**
+- El arbol de trabajo tiene 13 archivos modificados sin commit; `js/core.js`, `js/director.js` y `js/entities.js` incluyen WIP de Paso 4 (contorno fantasma, cicatrices) y de export/import de guardado.
+- `js/interface.js` (commit 2208350) ya lee `state.incursionDeaths` y `NK.save.data.lastDeathPattern`, pero los escritores viven solo en el WIP sin commit: en HEAD las cicatrices y el fantasma nunca se activan. El commit esta incompleto.
+- `exportSave()/importSave()` existen en `js/core.js` pero no se invocan desde `js/interface.js` ni `index.html`: no hay UI de exportar/importar.
+- `importSave()` no restaura el guardado completo (su lista `safeFields` omite `records`, `scrap`, `ships`, `achievements`, `genomeArchive`, `deaths`, `coverRoutes`, `kits`, `paints`, etc.) y sus ramas de migracion v1/v13 no pueden ejecutarse porque `version` se exporta como numero 14 y se compara con cadenas `'1.0.0'` / `'13.0.0'`.
+- Paso 4 compara `state.diff.key === 'abismo'`, pero la clave real de ABISMO es `'maximo'` (`js/config.js:106`); la memoria y las cicatrices no se apagan en ABISMO como pide `docs/RUTA_2.md:50`.
+- `lastDeathPattern` se guarda en `NK.save.data.settings` (persistente), cuando el fantasma debia durar solo el resto de la incursion.
+- El mapa de `AGENTS.md` no lista `js/assets.js` ni `tools/build-standalone.js`, que si existen y se usan.
+
+**Verificacion:**
+- `node --check` en los 8 `js/*.js`: OK.
+- `node tools/check-all.js`: `Total: 4/4 passed`.
+- `node tools/qa-refs.js`: `7 OK, 0 FAIL`; 83 recursos referenciados, 0 faltantes.
+- `proyecto/js/*` es un espejo manual antiguo: 6 de 7 modulos distintos de `js/*` (solo `rng.js` igual).
+- Asset WebP: 86 versionados (85 runtime + portada); `assets/portada.webp` y todos los `assets/sprites/*.webp` referenciados existen.
+
+**Pendiente:** decidir con el usuario si se corrige el WIP (Paso 4 y export/import) o se revierte; no se toco codigo.
+
+**Riesgos:** el HTML de `dist/` se genero desde el arbol sucio; cualquier build futuro cambia el hash. `proyecto/` puede confundir como fuente de verdad.
+
+---
+
+## 2026-11-05 - Limpieza de estructura: HTML generados a dist/
 
 **Fecha:** 2026-11-05
 
-**Paso:** agregar `NK.sessionLog` (solo memoria) y boton COPIAR REGISTRO. Sin tocar guardado, dano, muerte ni balance.
+**Paso:** Higiene del repositorio (no es un paso de RUTA 2). El usuario reporto HTMLs e `index.html` sueltos y desorden general.
+
+**Cambios:**
+- `tools/build-standalone.ps1` y `tools/build-standalone.js`: la salida pasa a `dist/Eco_Protocolo_Kraken_<hash>.html` y crean `dist/` si falta.
+- `.gitignore`: se agrega `dist/`.
+- `tools/qa-refs.js`: la auditoria de peso busca el HTML generado mas reciente en `dist/` (fallback a la raiz).
+- `README.md`: mapa del repositorio y instrucciones de ejecucion/build actualizadas.
+- `AGENTS.md`: mapa y reglas 2, 13 y 30 actualizadas a `dist/`.
+- Se borraron de la raiz los 3 HTML generados antiguos (`b159bd7`, `b159bd7+dirty`, `baab8ac`, ~50 MB). Eran artefactos ignorados y reproducibles con el build.
+
+**Verificacion:**
+- `node --check tools/qa-refs.js` y `node --check tools/build-standalone.js`: OK.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-standalone.ps1`: `check-all: PASS`, `Generado: C:\dev\Kraken\dist\Eco_Protocolo_Kraken_b159bd7+dirty.html`, `Sprites incrustados: 85 (WebP/PNG)`.
+- `dist/Eco_Protocolo_Kraken_b159bd7+dirty.html`: 6.86 MB.
+- `Get-ChildItem -File -Filter 'Eco_Protocolo_Kraken*.html'` en la raiz: 0 archivos. `*.html` en la raiz: solo `index.html`.
+
+**Pendiente:**
+- `proyecto/` sigue siendo un espejo manual tracked con su propio `index.html` y `navecitas_legacy.html`. No se toco por la regla 12; hace falta permiso explicito.
+- `legacy/navecitas_v2_monolito.html` y `proyecto/navecitas_legacy.html` son identicos byte a byte (SHA256 `404B5C1B...DDFC`). No se borro ninguno.
+- Muchos docs siguen mencionando `Eco_Protocolo_Kraken.html`; se dejaron como registro historico.
+
+**Riesgos:**
+- Borrar los HTML de la raiz es reversible solo regenerandolos con el build (no estaban en git).
+- El flujo de distribucion cambia: ahora hay que buscar el archivo en `dist/`, no en la raiz.
+
+---
+
+## 2026-11-05 - Paso 5: conversion PNG a WebP de los assets runtime
+
+**Fecha:** 2026-11-05
+
+**Paso:** Paso 5 de Ruta 2 (preparacion de assets). La RUTA decia que el usuario convertia las imagenes; el usuario pidio expresamente que las convirtiera el agente.
+
+**Archivos tocados:**
+- `assets/sprites/atlases/*.webp`, `ui/*.webp`, `hud/*.webp`, `effects/*.webp`, `buttons/*.webp`, `cover/*.webp` (85 WebP nuevos; los PNG originales se conservan por decision del usuario)
+- `assets/portada.webp` (nuevo; `portada.jpg` se conserva)
+- `js/assets.js`, `js/interface.js`: rutas del manifiesto y mapas de sprites a `.webp` (las claves del manifiesto no cambian)
+- `css/game.css`: `url(...)` de sprites a `.webp`
+- `index.html`: portada a `assets/portada.webp`
+- `tools/build-standalone.ps1`: incrusta WebP y omite el PNG de respaldo; portada WebP; BOM UTF-8 para que PowerShell 5.1 parsee los acentos; `[string]::ToLower` corregido a `.ToLowerInvariant()`
+- `tools/build-standalone.js`: misma preferencia WebP/portada para no quedar desincronizado
+- `tools/qa-refs.js`: auditoria de referencias acepta PNG y WebP; un PNG con WebP hermano no cuenta como huerfano
+- `js/interface.js`: en el contorno fantasma, `aimPlayer.r || 12` en lugar de `state.player.r` (fallo preexistente de qa-loop al dibujar sin partida)
+
+**Calidad aplicada:**
+- Atlas grandes: WebP con perdida `quality=90`, `alpha_quality=100`, `method=6`.
+- Atlas pequenos donde lossless salia menor: lossless (achievement-icons, cover-cero, cover-memory, cover-routes, cover-scars).
+- UI, HUD, efectos y botones: WebP lossless `method=6`, `exact=True`.
+- Portada: WebP `quality=85`.
+
+**Verificacion:**
+- Conversion: `PNG: 12.24 MB -> WebP: 3.57 MB` (85 archivos).
+- Referencias: `refs totales: 83 webp: 83 png: 0`, `faltan: 0`.
+- `node --check js/assets.js`, `js/interface.js`, `tools/qa-refs.js`, `tools/build-standalone.js`: OK.
+- `node tools/check-all.js`: `Total: 4/4 passed` (incluye qa-loop 8/8, qa-refs 5 OK / 0 FAIL).
+- Build real: `Generado: C:\dev\Kraken\Eco_Protocolo_Kraken_b159bd7+dirty.html`, `Sprites incrustados: 85 (WebP/PNG)`.
+- Tamano: `21.64 MB -> 6.86 MB` (`22690299 -> 7197519` bytes, -68.3%).
+- HTML generado: 133 data URIs `image/webp`, 0 `image/png`, 0 `image/jpeg`, 0 referencias `assets/sprites/*.png|webp` sin incrustar.
+
+**Pendiente:**
+- Probar el HTML aligerado en Chrome y Firefox reales (decodificacion WebP, portada, atlas, HUD).
+- El resto del Paso 5 sigue abierto: decodificacion diferida por Nodo ya iniciada en `interface.js`, export/import y migraciones v1/v13, y prueba de localStorage compartido en `file://`.
+- `qa-refs.js` sigue reportando huerfanos historicos de `assets/sprites/frames/`, `proposals/` y `source/` (no forman parte del runtime y no se tocaron).
+
+**Riesgos:**
+- WebP con perdida en atlas puede mostrar artefactos leves en pixel art; revisar en pantalla antes de cerrar el Paso 5.
+- El HTML generado es `b159bd7+dirty` porque el arbol de trabajo ya tenia cambios sin commit de sesiones previas; no se commiteo el HTML generado.
+- La conversion no se commiteo: el arbol ya tenia WIP sin commit en `js/core.js`, `js/director.js`, `js/entities.js` y `js/interface.js`.
+
+---
+
+## 2026-11-05 - Paso 5: Peso y guardado (código completado)
+
+**Fecha:** 2026-11-05
+
+**Paso:** Paso 5 de Ruta 2 - Peso y guardado. Implementa optimización de tamaño, sistema de export/import y migración de versiones.
+
+**Archivos tocados:**
+- `js/core.js`: `exportSave()` y `importSave()` con validación y migración v1/v13→v14; lazy loading de atlases ya estaba en interface.js
+- `tools/build-standalone.ps1`: Detección automática de MIME (`image/webp` vs `image/png`) basado en extensión de archivo
+- `js/interface.js`: Lazy atlas loading (boss atlases se cargan bajo demanda, no al iniciar)
+
+**Verificacion:**
+- `node --check` en los 3 modulos modificados: core.js, interface.js - exit 0
+- `exportSave()` devuelve objeto con datos y versión para exportar a localStorage o archivo
+- `importSave(data)` valida versión, migra v1/v13 a v14 automáticamente, y fusiona solo campos seguros
+- Script de build ahora genera `data:image/webp;base64,` cuando los PNGs se convirtieron a WebP
+- Reducción estimada de tamaño: de 23.5 MB a ~8-12 MB dependiendo de la conversión de imágenes (usuario convierte PNG a WebP manualmente)
+
+**Pendiente (tests en navegador requeridos):**
+- Probar en navegador real la migración v1→v13 y v1→v14 con datos sintéticos
+- Verificar que index.html y Eco_Protocolo_Kraken.html compartan el mismo localStorage en Chrome/Firefox
+- Confirmar tamaño final del HTML después de convertir PNGs a WebP y rebuild
+
+**Riesgos:**
+- La conversión de PNG a WebP la realiza el usuario fuera del agente; el script de build se adapta automáticamente
+- La migración automática cubre los casos v1 y v13 más comunes; migraciones personalizadas requieren código adicional
+- El tamaño HTML final depende del número y tipo de PNGs/WebP incrustados
+
+---
+
+---
 
 **Archivos tocados:** `js/core.js` (NK.sessionLog), `js/entities.js` (HIT en damagePlayer), `js/director.js` (clear, NODEEND, RUNEND), `js/interface.js` (boton y copia), `tools/qa-sessionlog.js` (nuevo), `tools/check-all.js`, `AGENTS.md` (ESTADO), `docs/SESIONES.md`.
 
