@@ -1,0 +1,189 @@
+/* qa-abyss.js - Ruta 2, Paso 7: ABISMO, Nodos 8-10 y SILENCIO */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.resolve(__dirname, '..');
+const noop = () => {};
+
+function createEnvironment() {
+  const store = {};
+  const sandbox = {
+    console, setTimeout, clearTimeout, setInterval, clearInterval,
+    requestAnimationFrame: noop, cancelAnimationFrame: noop,
+    performance: { now: () => Date.now() },
+    URLSearchParams: function (s) { this.get = () => null; this.has = () => false; this.forEach = noop; },
+    location: { search: '', href: '' },
+    navigator: { userAgent: 'node', maxTouchPoints: 0 },
+    Image: function Image() {},
+    localStorage: {
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    },
+    document: {
+      addEventListener: noop, removeEventListener: noop,
+      getElementById: () => ({ style: {}, classList: { add: noop, remove: noop, toggle: noop }, textContent: '' }),
+      querySelector: () => null, querySelectorAll: () => [],
+    },
+  };
+  sandbox.window = sandbox;
+  sandbox.window.NK = {};
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+
+  const load = (f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox, { filename: f });
+  load('js/rng.js');
+  load('js/config.js');
+  load('js/core.js');
+  sandbox.window.NK.ui = new Proxy({ showBanner: noop, updateHUD: noop, showToast: noop, showKrakenNote: noop, updateBossBar: noop, showBossBar: noop, showBossIntro: noop, hideFarewell: noop, showFarewell: noop }, { get: (t, p) => (p in t ? t[p] : noop) });
+  load('js/entities.js');
+  load('js/bosses.js');
+  load('js/director.js');
+
+  return { NK: sandbox.window.NK, store, sandbox };
+}
+
+const env = createEnvironment();
+const NK = env.NK;
+
+const results = [];
+function check(name, ok, detail) {
+  results.push({ name, ok, detail: detail || '' });
+}
+
+/* 1. La configuracion de ABISMO declara el Paso 7 completo. */
+const abyss = NK.DIFFICULTIES.maximo.abyss;
+check('ABISMO: Taller deshabilitado', abyss.noWorkshop === true);
+check('ABISMO: genoma acumulado completo', abyss.fullGenome === true);
+check('ABISMO: zona negada definida', !!(abyss.deniedZone && abyss.deniedZone.fromNode === 1 && abyss.deniedZone.expandNode === 8));
+check('ABISMO: SILENCIO entre 10 y 15 s', !!(abyss.silence && abyss.silence.duration >= 10 && abyss.silence.duration <= 15),
+  'duration=' + (abyss.silence && abyss.silence.duration));
+
+/* 1b. Sin historial, ABISMO no inventa un genoma: cae en el carril central. */
+NK.save.data.genomeArchive = { runs: [], active: null, summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } };
+check('genoma acumulado: sin historial no inventa lectura', NK.genome.aggregate() === null);
+NK.save.data.maxProtocolUnlocked = true;
+NK.save.data.settings.difficulty = 'maximo';
+NK.director.startRun();
+NK.state.mode = 'playing';
+check('ABISMO sin historial: zona negada en el carril central', NK.state.deniedZone && NK.state.deniedZone.lane === 1,
+  'lane=' + (NK.state.deniedZone && NK.state.deniedZone.lane));
+
+/* 2. Genoma acumulado: resume el archivo, no la ultima incursion. */
+const vectorA = NK.genome.normalize([1, 8, 10, 20, 30, 1, 6, 7, 8, 9, 1, 11]);
+const vectorB = NK.genome.normalize([1, 2, 30, 40, 50, 2, 66, 77, 88, 99, 2, 22]);
+NK.save.data.genomeArchive = {
+  runs: [
+    { vector: vectorA, victory: false, cause: 'haz', attack: 'haz' },
+    { vector: vectorB, victory: true, cause: 'victoria', attack: 'proyectil' },
+  ],
+  active: null,
+  summary: { total: 2, victories: 1, zones: [0, 0, 0, 0, 0, 0, 1, 0, 1], causes: { haz: 1, victoria: 1 } },
+};
+const aggregate = NK.genome.aggregate();
+check('genoma acumulado: existe', !!aggregate && Array.isArray(aggregate.vector));
+check('genoma acumulado: zona dominante del archivo', aggregate.vector[1] === 6,
+  'zone=' + aggregate.vector[1]);
+check('genoma acumulado: promedio de borde/disparo/foco',
+  aggregate.vector[2] === 20 && aggregate.vector[3] === 30 && aggregate.vector[4] === 40,
+  'edge=' + aggregate.vector[2] + ' fire=' + aggregate.vector[3] + ' focus=' + aggregate.vector[4]);
+check('genoma acumulado: poder maximo', aggregate.vector[5] === 2, 'powers=' + aggregate.vector[5]);
+check('genoma acumulado: peso de la celda dominante', Math.abs(aggregate.zoneScore - 0.5) < 0.001,
+  'zoneScore=' + aggregate.zoneScore);
+
+/* 3. La incursion ABISMO abre la zona negada en el carril dominante. */
+function startAbyss() {
+  NK.save.data.maxProtocolUnlocked = true;
+  NK.save.data.settings.difficulty = 'maximo';
+  NK.director.startRun();
+  NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+  NK.state.nodeIndex = 0;
+  NK.state.mode = 'playing';
+}
+startAbyss();
+check('ABISMO: la zona negada arranca activa', !!(NK.state.deniedZone && NK.state.deniedZone.active));
+check('ABISMO: el carril negado sale del genoma (zona 6 -> columna 0)',
+  NK.state.deniedZone.lane === 0, 'lane=' + (NK.state.deniedZone && NK.state.deniedZone.lane));
+check('ABISMO: el carril negado se anuncia', NK.state.deniedZone.announcedNode === 0,
+  'announced=' + NK.state.deniedZone.announcedNode);
+
+/* 4. Nodo 8: la zona se ensancha y pulsa; si pulsa, ocupa dos tercios. */
+NK.state.nodeIndex = 7;
+NK.state.deniedZone.expandTimer = 0;
+NK.state.deniedZone.phase = 'off';
+NK.director.tickDeniedZone(0.01);
+check('Nodo 8: la zona se ensancha a dos carriles',
+  NK.director.deniedLanes().length === 2, 'lanes=' + NK.director.deniedLanes().join(','));
+NK.state.deniedZone.expandTimer = 0;
+NK.director.tickDeniedZone(0.01);
+check('Nodo 8: la zona pulsa y vuelve a un carril',
+  NK.director.deniedLanes().length === 1, 'lanes=' + NK.director.deniedLanes().join(','));
+check('Nodo 8: se avisa al entrar', NK.state.deniedZone.announcedNode === 8,
+  'announced=' + NK.state.deniedZone.announcedNode);
+
+/* 5. Nodo 9: hasta tres muertes pasadas, distintas, una por fase. */
+NK.save.data.deaths = {
+  'nodo-2': { attack: 'haz', count: 3, x: 100, y: 200 },
+  'nodo-4': { attack: 'proyectil', count: 1, x: 300, y: 200 },
+  'nodo-5': { attack: 'haz', count: 2, x: 120, y: 210 },
+  'nodo-7': { attack: 'raiz', count: 1, x: 400, y: 200 },
+};
+const past = NK.bosses.pastDeathsFor(9);
+check('Nodo 9: toma hasta 3 patrones', past.length === 3, 'total=' + past.length);
+check('Nodo 9: prioriza la muerte mas repetida', past[0] && past[0].attack === 'haz',
+  'primero=' + (past[0] && past[0].attack));
+check('Nodo 9: no repite el mismo ataque', past.filter((entry) => entry.attack === 'haz').length === 1);
+const fakeBoss = { def: { id: 9 }, attacks: [], timers: [], phase: 2, pastDeaths: past };
+NK.bosses.armPastDeathFor(fakeBoss, 2);
+check('Nodo 9: cada fase abre con un patron del registro',
+  fakeBoss.attacks.length === 1 && fakeBoss.tellTimer === 1.4,
+  'attacks=' + fakeBoss.attacks.length + ' tell=' + fakeBoss.tellTimer);
+check('Nodo 9: el patron armado es del registro',
+  fakeBoss.attacks[0] && fakeBoss.attacks[0].type === NK.bosses.replaySpecFor(past[1].attack, past[1]).type,
+  'type=' + (fakeBoss.attacks[0] && fakeBoss.attacks[0].type));
+check('Nodo 9: fuera del Nodo 9 no hay secuencia', NK.bosses.pastDeathsFor(8).length === 0);
+
+/* 6. SILENCIO: informacion visual y carril que rota cada latido. */
+const audio = NK.audio;
+audio.musicSilence(abyss.silence.duration);
+const info = audio.silenceInfo();
+check('SILENCIO: se activa con duracion de 10 a 15 s', info.active === true && info.total >= 10 && info.total <= 15,
+  'total=' + info.total);
+audio.updateSilence(0.4);
+const midway = audio.silenceInfo();
+check('SILENCIO: el pulso visual avanza dentro del latido', midway.beat > 0.3 && midway.beat < 0.6,
+  'beat=' + midway.beat);
+check('SILENCIO: el tiempo restante baja', midway.remaining < abyss.silence.duration,
+  'remaining=' + midway.remaining);
+
+let beams = 0;
+const originalBeam = NK.entities.spawnBossBeam;
+NK.entities.spawnBossBeam = function () { beams++; return originalBeam.apply(NK.entities, arguments); };
+const silenceBoss = { def: { id: 10 }, phase: 3, memoryPattern: { lanes: [2, 0, 1], step: 0 }, silence: null };
+NK.state.W = 900;
+NK.state.H = 600;
+const safe1 = NK.bosses.tickSilenceLanes(silenceBoss, 0.9);
+const firstBeams = beams;
+const safe2 = NK.bosses.tickSilenceLanes(silenceBoss, 0.9);
+NK.entities.spawnBossBeam = originalBeam;
+check('SILENCIO: cada latido cierra dos carriles', firstBeams === 2, 'beams=' + firstBeams);
+check('SILENCIO: el carril seguro rota', safe1 === 2 && safe2 === 0, 'safe=' + safe1 + ',' + safe2);
+check('SILENCIO: el carril seguro queda en el jefe', silenceBoss.silenceSafeLane === 0,
+  'lane=' + silenceBoss.silenceSafeLane);
+
+/* 7. Fuera de ABISMO no hay zona negada. */
+NK.save.data.settings.difficulty = 'cerco';
+NK.director.startRun();
+check('CERCO: no activa la zona negada', NK.state.deniedZone === null,
+  'denied=' + String(NK.state.deniedZone));
+
+let passed = 0;
+for (const r of results) {
+  console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));
+  if (r.ok) passed++;
+}
+console.log('\nRESULTADO ABYSS: ' + passed + '/' + results.length);
+process.exit(passed === results.length ? 0 : 1);

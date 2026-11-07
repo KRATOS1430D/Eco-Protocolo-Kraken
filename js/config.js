@@ -130,6 +130,22 @@
         bossShield: false,
         reopenAfterDeath: false,
         bossPressure: 1.14,
+        // Paso 7: en ABISMO KRAKEN ya te ha leido. El Taller queda sellado,
+        // arranca con el genoma acumulado completo y tu celda dominante se
+        // vuelve hostil desde el primer Nodo.
+        noWorkshop: true,
+        fullGenome: true,
+        deniedZone: {
+          fromNode: 1,
+          expandNode: 8,
+          spawnEvery: 2.4,
+          expandEvery: 4.5,
+          pulseOn: 2.2,
+          pulseOff: 1.6,
+        },
+        // SILENCIO del LEVIATAN: el latido de audio y el anillo visual comparten
+        // este pulso. El carril seguro rota una vez por latido.
+        silence: { duration: 12, beat: 0.9 },
         adaptation: {
           count: 3,
           delayScale: 0.78,

@@ -95,6 +95,23 @@
     state.incursionDeaths = 0;
     state.deathPattern = null;
     state.deathDetail = null;
+    // Paso 7: ABISMO abre con tu celda dominante hostil. La zona se calcula
+    // del genoma acumulado, no de la ultima incursion.
+    state.deniedZone = null;
+    if (state.diff && state.diff.abyss && state.diff.abyss.deniedZone) {
+      const aggregate = NK.genome && typeof NK.genome.aggregate === 'function' ? NK.genome.aggregate() : null;
+      const zone = aggregate && aggregate.vector ? aggregate.vector[1] : 4;
+      const lane = Math.min(2, Math.max(0, Math.round(Number(zone)) % 3));
+      state.deniedZone = {
+        active: true,
+        lane: lane,
+        extraLanes: [],
+        spawnTimer: state.diff.abyss.deniedZone.spawnEvery,
+        expandTimer: 0,
+        phase: 'off',
+        announcedNode: 0,
+      };
+    }
     state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
     state.runStart = U.now();
     try { if (NK.sessionLog) NK.sessionLog.clear(); } catch (e) { /* el registro nunca rompe la incursion */ }
@@ -1020,6 +1037,54 @@
       && NK.rng.random() < abyss.waveExtra) NK.entities.spawnRandomEnemy();
   }
 
+  /* Paso 7: carriles hostiles de ABISMO. `lane` es el tercio dominante del
+     genoma acumulado; desde el Nodo 8 se enciende un segundo carril por pulsos. */
+  function deniedLanesNow() {
+    const dz = state.deniedZone;
+    if (!dz || !dz.active) return [];
+    const lanes = [dz.lane];
+    if (dz.phase === 'on') for (const lane of dz.extraLanes) if (lanes.indexOf(lane) < 0) lanes.push(lane);
+    return lanes;
+  }
+
+  function updateDeniedZone(dt) {
+    const dz = state.deniedZone;
+    const cfg = state.diff && state.diff.abyss && state.diff.abyss.deniedZone;
+    if (!dz || !dz.active || !cfg || state.mode !== 'playing') return;
+    const node = state.nodeIndex + 1;
+    if (node < (cfg.fromNode || 1)) return;
+    if (dz.announcedNode !== node) {
+      dz.announcedNode = node;
+      if (NK.ui) {
+        const name = ['IZQUIERDA', 'CENTRO', 'DERECHA'][dz.lane] || 'CENTRO';
+        NK.ui.showToast(node >= (cfg.expandNode || 8)
+          ? 'ZONA NEGADA SE ENSANCHA - CARRIL ' + name
+          : 'ZONA NEGADA - KRAKEN OCUPA EL CARRIL ' + name, 'memory');
+      }
+    }
+    if (node >= (cfg.expandNode || 8)) {
+      dz.expandTimer -= dt;
+      if (dz.expandTimer <= 0) {
+        if (dz.phase === 'on') {
+          dz.phase = 'off';
+          dz.extraLanes = [];
+          dz.expandTimer = cfg.pulseOff || 1.6;
+        } else {
+          dz.phase = 'on';
+          dz.extraLanes = [(dz.lane + 1) % 3];
+          dz.expandTimer = cfg.pulseOn || 2.2;
+        }
+      }
+    }
+    dz.spawnTimer -= dt;
+    if (dz.spawnTimer <= 0) {
+      dz.spawnTimer = cfg.spawnEvery || 2.4;
+      const lanes = deniedLanesNow();
+      const lane = lanes[Math.floor(NK.rng.random() * lanes.length)] || dz.lane;
+      NK.entities.spawnEnemy('grunt', { x: (lane + 0.5) * state.W / 3, y: -30 });
+    }
+  }
+
   function update(dt) {
     if (state.mode !== 'playing') return;
     if (NK.audio && typeof NK.audio.updateSilence === 'function') NK.audio.updateSilence(dt);
@@ -1069,6 +1134,7 @@
       }
     }
     spawnWave(dt);
+    updateDeniedZone(dt);
     checkThreshold();
   }
 
@@ -1105,5 +1171,7 @@
     currentNodeKey,
     startRecital,
     onRecitalMovementComplete,
+    deniedLanes: function () { return deniedLanesNow(); },
+    tickDeniedZone: function (dt) { updateDeniedZone(dt); },
   };
 })(window.NK = window.NK || {});

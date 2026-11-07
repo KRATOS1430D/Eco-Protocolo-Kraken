@@ -1798,6 +1798,27 @@
     }
     c.globalAlpha = 1;
 
+    // Paso 7: ZONA NEGADA de ABISMO. El tercio que el genoma marca como tuyo
+    // queda hostil; desde el Nodo 8 se enciende un segundo carril por pulsos.
+    const denied = st.deniedZone;
+    if (denied && denied.active && st.mode === 'playing') {
+      const lanes = NK.director && typeof NK.director.deniedLanes === 'function'
+        ? NK.director.deniedLanes() : [denied.lane];
+      const laneW = st.W / 3;
+      const pulse = .5 + .5 * Math.sin(st.time * 3.1);
+      c.save();
+      for (const lane of lanes) {
+        const lx = Math.max(0, Math.min(2, Number(lane) || 0)) * laneW;
+        c.fillStyle = 'rgba(198,108,104,' + (0.05 + 0.05 * pulse).toFixed(3) + ')';
+        c.fillRect(lx, 0, laneW, st.H);
+        c.strokeStyle = 'rgba(198,108,104,' + (0.16 + 0.12 * pulse).toFixed(3) + ')';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(lx, 0); c.lineTo(lx, st.H); c.stroke();
+        c.beginPath(); c.moveTo(lx + laneW, 0); c.lineTo(lx + laneW, st.H); c.stroke();
+      }
+      c.restore();
+    }
+
     // Un cometa cruza la camara de vez en cuando: es la senal de otro sector
     // pasando por el hueco de terraformacion. Va por detras de la quinta camara.
     const cometCycle = 24;
@@ -2250,6 +2271,34 @@
         c.beginPath();
         c.arc(st.player.x, st.player.y, hr, 0, Math.PI * 2);
         c.stroke();
+        c.restore();
+      }
+      // Paso 7: SILENCIO del LEVIATAN. Equivalente visual del audio apagado:
+      // un anillo que se cierra una vez por latido y la banda del carril abierto.
+      const silence = (st.boss && st.boss.def && st.boss.def.id === 10 && st.boss.phase === 3
+        && NK.audio && typeof NK.audio.silenceInfo === 'function') ? NK.audio.silenceInfo() : null;
+      if (silence && silence.active) {
+        c.save();
+        if (st.boss && Number.isFinite(st.boss.silenceSafeLane)) {
+          const laneW = st.W / 3;
+          const sx = st.boss.silenceSafeLane * laneW;
+          const bandPulse = .5 + .5 * Math.sin(st.time * 5);
+          c.fillStyle = 'rgba(120,216,194,' + (0.05 + 0.04 * bandPulse).toFixed(3) + ')';
+          c.fillRect(sx, 0, laneW, st.H);
+          c.strokeStyle = 'rgba(120,216,194,.34)';
+          c.lineWidth = 1.5;
+          c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, st.H); c.stroke();
+          c.beginPath(); c.moveTo(sx + laneW, 0); c.lineTo(sx + laneW, st.H); c.stroke();
+        }
+        const beat = Math.max(0, Math.min(1, Number(silence.beat) || 0));
+        const radius = (st.player.r + 6) + (1 - beat) * 44;
+        c.globalAlpha = 0.18 + 0.62 * beat;
+        c.strokeStyle = '#d19a62';
+        c.lineWidth = 2;
+        c.beginPath(); c.arc(st.player.x, st.player.y, radius, 0, Math.PI * 2); c.stroke();
+        c.globalAlpha = 0.10 + 0.25 * beat;
+        c.strokeStyle = '#e8e2d2';
+        c.beginPath(); c.arc(st.player.x, st.player.y, radius * 0.72, 0, Math.PI * 2); c.stroke();
         c.restore();
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
@@ -3200,8 +3249,19 @@
       '<div class="action-row"><button class="primary-button" data-action="back-settings">' + (settingsReturnView === 'pause' ? 'Volver a la pausa' : 'Volver al Hangar') + '</button><button class="secondary-button" data-action="landing">Volver a la portada</button></div>';
   }
 
+  /* Paso 7: ABISMO no deja preparar el Taller. La comprobacion usa la
+     dificultad elegida en el Hangar (clave interna 'maximo'). */
+  function abismoSelected() {
+    return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty === 'maximo');
+  }
+
   function workshopMarkup() {
     const save = NK.save.data;
+    if (abismoSelected()) {
+      return tabsMarkup()
+        + '<div class="section-head"><div><h2>Taller de ECO</h2><p>En PROTOCOLO ABISMO KRAKEN ya ha leido tu huella.</p></div><span class="status-label locked">SELLADO</span></div>'
+        + '<div class="settings-card"><span class="eyebrow">TALLER SELLADO</span><p class="ship-desc">KRAKEN ocupa la camara antes de que puedas preparar mejoras. Entras con lo que ya llevas: planos fabricados, mejoras y el genoma acumulado. Cambia de protocolo en el Hangar si quieres modificar equipo.</p></div>';
+    }
     const modules = NK.BOSS_MODULES.map((key) => {
       const def = NK.POWERUPS[key];
       const known = NK.save.hasBlueprint(key);
@@ -4065,6 +4125,12 @@
     if (shipSkin) {
       if (NK.save.equipShipSkin(shipSkin.dataset.equipShipSkin)) { NK.audio.sfxBuy(); renderScreen(activeTab); }
       else NK.audio.sfxError();
+      return;
+    }
+    // Taller sellado en ABISMO: aunque un boton antiguo siguiera en el DOM,
+    // ninguna compra ni fabricacion se ejecuta.
+    if (abismoSelected() && event.target.closest('[data-fabricate],[data-scrap-upgrade],[data-buy-kit],[data-buy-paint],[data-buy-log],[data-buy-countermeasure]')) {
+      if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
       return;
     }
     const fab = event.target.closest('[data-fabricate]');

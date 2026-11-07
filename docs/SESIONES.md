@@ -52,6 +52,36 @@
 
 ---
 
+## 2026-11-07 - Ruta 2, Paso 7: ABISMO y Nodos 8-10
+
+**Fecha:** 2026-11-07 (Paso 6 omitido por decision del usuario)
+
+**Paso:** Paso 7 de RUTA 2. Diseno cerrado con el usuario (grill-me): anillo en la nave + banda de carril; carril seguro que rota cada latido; zona negada como tercio hostil con aviso y tinte; Nodo 8 la ensancha y la hace pulsar; Nodo 9 rearma hasta 3 muertes pasadas, una por fase.
+
+**Archivos tocados:**
+- `js/config.js`: `abyss.noWorkshop`, `abyss.fullGenome`, `abyss.deniedZone` (inicio, Nodo 8, ritmo) y `abyss.silence` (12 s, latido 0.9 s).
+- `js/core.js`: `NK.genome.aggregate()` resume todo el archivo (zona dominante, promedio de rasgos, poder maximo); `NK.audio.silenceInfo()` expone activo, pulso y restante para la senal visual.
+- `js/director.js`: zona negada por incursion (carril del genoma), presion de enemigos en ABISMO, ensanche y pulso desde el Nodo 8, aviso por Nodo; `deniedLanes()` y `tickDeniedZone()`.
+- `js/bosses.js`: ABISMO usa el genoma acumulado desde el Nodo 1; Nodo 9 recolecta y arma muertes pasadas por fase; SILENCIO del Nodo 10 cierra dos carriles por latido con carril seguro rotatorio y pausa la coreografia normal.
+- `js/interface.js`: Taller sellado en ABISMO y compras bloqueadas; tinte de la zona negada; anillo de latido y banda del carril seguro.
+- `tools/qa-abyss.js` (nuevo), `tools/check-all.js`.
+
+**Verificacion:**
+- `node --check` en config/core/director/bosses/interface y en el arnes: OK (`SYNTAX_EXIT=0`).
+- `node tools/qa-abyss.js`: `RESULTADO ABYSS: 30/30` (incluye archivo sin historial: carril central).
+- `node tools/check-all.js`: `OK tools/qa-abyss.js (30/30)`, `Total: 4/4 passed`.
+- Build: `Generado: dist/Eco_Protocolo_Kraken_ec09760.html`, `Sprites incrustados: 85 (WebP/PNG)`.
+- `node tools/qa-refs.js`: `HTML autonomo: 6.88 MB (7215752 bytes)`, `Recursos incrustados (base64): 133`, `RESULTADO REFS: 7 OK, 0 FAIL`.
+
+**Pendiente (requiere navegador real):**
+- Ver en pantalla el tinte de la zona negada, el ensanche del Nodo 8, el anillo de latido y la banda del carril seguro.
+- Jugar el tramo Nodo 8-10 en ABISMO y CERO para validar que el SILENCIO es legible sin audio y no injusto.
+- Confirmar que el Taller sellado en ABISMO se entiende y que cambiar de protocolo en el Hangar lo reactiva.
+
+**Riesgos:** el carril del SILENCIO usa el mismo temporizador del audio; si se cambia el latido (0.9 s) hay que tocar `abyss.silence.beat` y `silenceInfo()`. La zona negada depende del resumen del genoma; un archivo vacio cae en el carril central.
+
+---
+
 ## 2026-11-07 - Revision de integridad del proyecto (solo lectura + este registro)
 
 **Fecha:** 2026-11-07

@@ -166,6 +166,52 @@
     return false;
   }
 
+  /* Paso 7: Nodo 9 devuelve tus muertes pasadas como patrones. Se toman hasta
+     tres ataques distintos del registro, uno por fase, priorizando los que mas
+     veces te mataron. */
+  function collectPastDeaths(boss) {
+    if (!boss || boss.def.id !== 9 || state.runMode === 'recitados') return [];
+    const records = [];
+    for (let id = 1; id <= NK.BOSSES.length; id++) {
+      const record = NK.save.deathRecord('nodo-' + id);
+      if (record && record.attack) {
+        records.push({
+          node: id,
+          attack: String(record.attack),
+          x: record.x,
+          y: record.y,
+          count: Math.max(1, Number(record.count) || 1),
+        });
+      }
+    }
+    records.sort((a, b) => (b.count - a.count) || (b.node - a.node));
+    const seen = Object.create(null);
+    const picked = [];
+    for (const record of records) {
+      if (seen[record.attack]) continue;
+      seen[record.attack] = true;
+      picked.push(record);
+      if (picked.length >= 3) break;
+    }
+    return picked;
+  }
+
+  function armPastDeathPattern(boss, phase) {
+    const entry = boss.pastDeaths && boss.pastDeaths[phase - 1];
+    if (!entry) return;
+    const spec = replaySpecFor(entry.attack, entry);
+    spec.delay = 1.4;
+    boss.attacks.unshift(spec);
+    boss.timers.unshift(1.4);
+    boss.tellSpec = spec;
+    boss.tellTimer = 1.4;
+    boss.tellDuration = 1.4;
+    boss.tellType = spec.type;
+    if (NK.ui) {
+      NK.ui.showBanner('KRAKEN RECUERDA - NODO ' + U.pad2(entry.node) + ' - ' + entry.attack.toUpperCase());
+    }
+  }
+
   function armDeathReplay(boss) {
     if (!state.diff || !state.diff.readsPlayer) return null;
     const key = 'nodo-' + boss.def.id;
@@ -204,6 +250,21 @@
      archivo. Devuelve tambien el peso de la celda dominante, que solo existe
      en la muestra viva. */
   function lastGenomeVector() {
+    // Paso 7: ABISMO arranca con el genoma acumulado completo. La lectura en
+    // vivo sigue mandando desde el Nodo 4, pero el punto de partida ya no es
+    // una sola incursion.
+    const fullGenome = !!(state.diff && state.diff.abyss && state.diff.abyss.fullGenome);
+    if (fullGenome && NK.genome && typeof NK.genome.aggregate === 'function') {
+      const aggregate = NK.genome.aggregate();
+      if (aggregate && Array.isArray(aggregate.vector)) {
+        const fromNode4 = (Number(state.nodeIndex) || 0) >= 3;
+        if (fromNode4 && NK.genome && typeof NK.genome.snapshot === 'function') {
+          const live = NK.genome.snapshot();
+          if (live) return { vector: live, zoneScore: NK.genome.zoneShare ? NK.genome.zoneShare() : null };
+        }
+        return { vector: aggregate.vector.slice(), zoneScore: aggregate.zoneScore };
+      }
+    }
     const fromNode4 = (Number(state.nodeIndex) || 0) >= 3;
     if (fromNode4 && NK.genome && typeof NK.genome.snapshot === 'function') {
       const live = NK.genome.snapshot();
@@ -417,6 +478,7 @@
     };
 
     state.boss = boss;
+    boss.pastDeaths = collectPastDeaths(boss);
     // La campana sincroniza un escudo por organo. Recitados conserva el casco
     // durante toda la partitura: no hay recarga entre sus ocho encuentros.
     const bossShield = !(state.diff && state.diff.abyss && state.diff.abyss.bossShield === false);
@@ -481,6 +543,9 @@
     boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
     boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
     boss.lanePatternLock = 0;
+    boss.silence = null;
+    boss.silenceSafeLane = null;
+    armPastDeathPattern(boss, phase);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -494,7 +559,10 @@
       const profile = NK.LEVIATHAN_MEMORIES.find((entry) => entry.key === key) || NK.LEVIATHAN_MEMORIES[0];
       boss.memoryPattern = { key: profile.key, name: profile.name, lanes: profile.lanes.slice(), step: 0 };
       state.leviathanMemory = profile;
-       if (NK.audio && NK.audio.musicSilence) NK.audio.musicSilence(12);
+       if (NK.audio && NK.audio.musicSilence) {
+         const silenceCfg = state.diff && state.diff.abyss && state.diff.abyss.silence;
+         NK.audio.musicSilence(silenceCfg && Number.isFinite(silenceCfg.duration) ? silenceCfg.duration : 12);
+       }
     }
     boss.transition = 1.25;
     boss.transitionMax = boss.transition;
@@ -864,6 +932,34 @@
     const routes = ['IZQUIERDA', 'CENTRO', 'DERECHA'];
     if (NK.ui) NK.ui.showBanner((memory ? 'KRAKEN RECUERDA - SALIDA ' : 'KRAKEN CIERRA - SALIDA ') + routes[safeLane]);
     return safeLane;
+  }
+
+  /* Paso 7: SILENCIO del LEVIATAN. Cada latido (el mismo pulso del audio)
+     cierra dos carriles y deja uno abierto; el anillo del HUD marca el ritmo
+     para quien juega sin sonido. */
+  function updateSilenceLanes(boss, dt) {
+    const cfg = state.diff && state.diff.abyss && state.diff.abyss.silence;
+    const beat = cfg && Number.isFinite(cfg.beat) ? cfg.beat : 0.9;
+    if (!boss.silence) boss.silence = { timer: 0, step: 0, safe: null };
+    const st = boss.silence;
+    st.timer -= dt;
+    if (st.timer > 0) return boss.silenceSafeLane;
+    st.timer += beat;
+    const sequence = boss.memoryPattern && boss.memoryPattern.lanes && boss.memoryPattern.lanes.length
+      ? boss.memoryPattern.lanes
+      : (NK.SAFE_LANE_SEQUENCES[10] || [0, 1, 2]);
+    const safe = sequence[st.step++ % sequence.length];
+    st.safe = safe;
+    const laneWidth = state.W / 3;
+    const charge = Math.max(minTellFor('beam'), 0.82);
+    for (let lane = 0; lane < 3; lane++) {
+      if (lane === safe) continue;
+      NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, 0.02);
+      NK.entities.hazardClaimLane(lane, charge + 0.04);
+    }
+    boss.silenceSafeLane = safe;
+    if (st.step === 1 && NK.ui) NK.ui.showBanner('SILENCIO - KRAKEN ABRE UN CARRIL');
+    return safe;
   }
 
   function spawnMinions(spec) {
@@ -1630,6 +1726,17 @@
     if (boss.recital) {
       updateRecitalSequence(boss, sdt);
     } else {
+    const silence = NK.audio && typeof NK.audio.silenceInfo === 'function' ? NK.audio.silenceInfo() : null;
+    if (boss.def.id === 10 && boss.phase === 3 && silence && silence.active) {
+      // Reloj real: el anillo visual y el latido de audio deben ir juntos.
+      updateSilenceLanes(boss, dt);
+      // El SILENCIO manda: la coreografia normal espera para no encadenar dos
+      // cierres de carril a la vez.
+      boss.lanePatternTimer = Math.max(boss.lanePatternTimer, 1.2);
+    } else if (boss.silence) {
+      boss.silence = null;
+      boss.silenceSafeLane = null;
+    }
     if (boss.lanePatternTimer > 0) {
       boss.lanePatternTimer -= sdt;
       if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
@@ -1791,6 +1898,10 @@
     readPlayer,
     replayLethalPattern,
     replaySpecFor: function (attack, record) { return replaySpecFor(attack, record); },
+    // Ganchos de verificacion (Paso 7). No cambian el comportamiento del juego.
+    pastDeathsFor: function (bossId) { return collectPastDeaths({ def: { id: bossId } }); },
+    armPastDeathFor: function (boss, phase) { armPastDeathPattern(boss, phase); return boss; },
+    tickSilenceLanes: function (boss, dt) { return updateSilenceLanes(boss, dt); },
     executeAttack: function (spec) { return executeAttack(spec); },
     genomeAntibodiesFor: function (vector, nodeId, adaptation, limit, zoneScore) { return genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore); },
     antibodyLimit,

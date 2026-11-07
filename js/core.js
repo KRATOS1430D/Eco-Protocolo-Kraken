@@ -1620,6 +1620,18 @@
        }
      },
      musicSilenceUpdate(dt) { this.updateSilence(dt); },
+     /* Estado del SILENCIO para la senal visual: aviso para quien juega sin
+        sonido. beat va de 0 a 1 una vez por latido. */
+     silenceInfo() {
+       if (!this.music || !this.music.silenceActive) return { active: false, beat: 0, remaining: 0, total: 0 };
+       const total = Math.max(0.1, Number(this.music.silenceTotal) || 12);
+       return {
+         active: true,
+         beat: Math.max(0, Math.min(1, (Number(this.music.silenceHeartbeat) || 0) / 0.9)),
+         remaining: Math.max(0, Number(this.music.silenceRemaining) || 0),
+         total: total,
+       };
+     },
 
      stopTheme() {
        this.cancelSilence();
@@ -1971,6 +1983,45 @@
       const runs = Array.isArray(archive.runs) ? archive.runs : [];
       for (let i = runs.length - 1; i >= 0; i--) if (runs[i] && valid(runs[i].vector)) return runs[i].vector.slice();
       return null;
+    },
+    /* Paso 7: en ABISMO KRAKEN arranca con TODO lo que ha leido de ti, no con
+       la ultima incursion. Resume el archivo: la celda dominante manda, los
+       rasgos continuos se promedian y los hashes toman la lectura mas reciente. */
+    aggregate() {
+      const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
+      if (!archive) return null;
+      const valid = (vector) => Array.isArray(vector) && vector.length === GENOME_VECTOR_SIZE
+        && vector.every((entry) => Number.isFinite(entry) && entry >= 0 && entry <= 255);
+      const runs = (Array.isArray(archive.runs) ? archive.runs : []).filter((run) => run && valid(run.vector));
+      // Sin historial no hay genoma que acumular: el llamador decide el
+      // fallback neutro (la zona negada cae en el carril central).
+      if (!runs.length) return null;
+      const vector = [];
+      const recent = runs.length ? runs[runs.length - 1].vector : null;
+      const summary = archive.summary && Array.isArray(archive.summary.zones) ? archive.summary.zones : null;
+      const zoneTotal = summary ? summary.reduce((sum, value) => sum + (Number(value) || 0), 0) : 0;
+      let zone = 0;
+      if (summary && zoneTotal > 0) {
+        for (let i = 1; i < summary.length; i++) if ((Number(summary[i]) || 0) > (Number(summary[zone]) || 0)) zone = i;
+      } else if (recent) {
+        zone = Math.min(8, Math.max(0, Math.round(recent[1])));
+      }
+      const mean = (index) => runs.length
+        ? Math.round(runs.reduce((sum, run) => sum + (Number(run.vector[index]) || 0), 0) / runs.length)
+        : 0;
+      for (let i = 0; i < GENOME_VECTOR_SIZE; i++) {
+        if (i === 1) vector.push(zone);
+        else if (i >= 2 && i <= 4) vector.push(runs.length ? mean(i) : 0);
+        else if (i === 5) vector.push(runs.length ? Math.max.apply(null, runs.map((run) => Number(run.vector[5]) || 0)) : 0);
+        else vector.push(recent ? Number(recent[i]) || 0 : 0);
+      }
+      vector[0] = 1;
+      // Peso de la celda dominante: proporcion real del archivo. Si no hay
+      // resumen, se usa el valor conservador del archivo.
+      const zoneScore = zoneTotal > 0
+        ? Math.max(0, Math.min(1, (Number(summary[zone]) || 0) / zoneTotal))
+        : (runs.length ? GENOME_ARCHIVE_ZONE_SCORE : null);
+      return { vector: this.normalize(vector), zoneScore };
     },
     exportText() {
       const vector = this.current();
