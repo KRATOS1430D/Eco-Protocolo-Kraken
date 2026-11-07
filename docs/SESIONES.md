@@ -778,3 +778,27 @@
 - Verificacion: `node --check js/interface.js` y `node --check tools/qa-archive.js` codigo 0; `node tools/qa-archive.js` -> `RESULTADO ARCHIVE: 9 OK, 0 FAIL`; `node tools/check-all.js` -> `Total: 4/4 passed`; `node tools/qa-refs.js` -> `RESULTADO REFS: 5 OK, 0 FAIL`; `node tools/build-standalone.js` -> `Generado: Eco_Protocolo_Kraken_3ee4da0+dirty.html`. En el navegador integrado (`NK.BUILD.id = 3ee4da0+dirty`, guardado limpio): Codice > ABISMO sin el logro muestra `Jefes de ABISMO`, la condicion del logro, 0 lienzos y 0 tarjetas, boton de Logros funcional, 0 errores; tras `NK.save.awardAchievement('maximo_anatomia')` la pestana queda en `VARIANTES` con 10 tarjetas y 40 lienzos, sin aviso de bloqueo, 0 errores; Archivo > Atlas de cicatrices abre con 10 fichas sin tener `anatomia_completa`, 0 errores; la pestana base del Codice sigue mostrando 40 lienzos. Sin errores de consola en ninguna de las tres pantallas.
 - Pendiente: NO HECHO - revision visual en navegador visible y desbloqueo real con una campana ABISMO.
 - Riesgos: hasta obtener el logro, los sprites `-max` no se pueden ver en el Codice (decision aceptada por el usuario). El arte sigue activo en partida ABISMO sin depender del logro.
+
+## 2026-11-07 - Paso 5 y Paso 7 probados en navegador real (servidor local)
+
+**Fecha:** 2026-11-07
+
+**Paso:** Cierre de la verificacion de navegador pendiente de los Pasos 5 y 7. Paso 6 sigue omitido por decision del usuario.
+
+**Archivos tocados:**
+- Solo `docs/SESIONES.md` y `AGENTS.md` (estado). Sin cambios de codigo; `git status` limpio antes y despues.
+
+**Verificacion:**
+- Servidor estatico local `http://127.0.0.1:8123` (Node, fuera del repo) sobre `C:\dev\Kraken`; el juego cargo desde `index.html` con `0` errores de consola (`tools.browser.console level=error` vacio).
+- Paso 5 (guardado exportable): exportacion desde Ajustes devuelve texto `ECO-SAVE` de 1346 caracteres; importar restaura el guardado (`scrap` vuelve al valor exportado, `imported: true`); importar basura (`NK.save.importSave('esto no es una copia')`) devuelve `rejected: true` y deja el guardado intacto (`intact: true`, version 14).
+- Paso 7 (Taller sellado): con `settings.difficulty = 'maximo'` y `maxProtocolUnlocked = true`, la pestana Taller muestra `TALLER SELLADO` y el aviso de que KRAKEN ocupa la camara antes de preparar mejoras.
+- Paso 7 (zona negada): incursion ABISMO arranca en `mode: 'playing'`, `diff.key: 'maximo'`, `state.deniedZone.lane = 1` (centro, archivo vacio).
+- Paso 7 (Nodo 8, pulso): con `tickDeniedZone(0.5)` en bucle, la zona alterna `phase: 'on'` con `extraLanes: [2]` y `deniedLanes() = [1, 2]` durante 2.2 s, y `phase: 'off'` con `[1]` durante 1.6 s.
+- Paso 7 (Nodo 10, SILENCIO): en el bucle real, `bossId: 10`, `phase: 3`, `audio.silenceInfo().active = true`, `silenceSafeLane = 1`, 2 haces activos y `beat` avanzando; la transicion termino (`transition: 0`).
+- `node tools/check-all.js` -> 8 modulos OK, `OK tools/qa-abyss.js (30/30)`, `Total: 4/4 passed`.
+
+**Pendiente:**
+- NO HECHO - captura y revision visual en pantalla: `browser.screenshot` falla con `Screenshot needs a visible tab` porque la ventana del navegador integrado no esta visible en esta sesion. No se pudo confirmar a ojo el tinte de la zona negada, el anillo de latido, la banda del carril seguro ni el ensanche del Nodo 8.
+- NO HECHO - jugar una campana completa ABISMO o CERO con el codigo actual; solo se probaron tramos forzados por estado.
+
+**Riesgos:** el estado de Nodo 8 se valido llamando a `tickDeniedZone()` con el modo forzado a `playing`, no en una partida jugada de principio a fin; la logica es la misma que ejecuta el bucle real.
