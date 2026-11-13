@@ -1017,6 +1017,33 @@
     startRun({ cycle: Math.min(NK.MAX_CYCLE, nextCycle) });
   }
 
+  function spawnIntentWave(maxUnits) {
+    const node = state.nodeIndex;
+    const cap = 14 + Math.min(6, node);
+    const forms = [
+      [['grunt', .18], ['grunt', .5], ['grunt', .82]],
+      [['grunt', .18], ['shooter', .5], ['grunt', .82]],
+    ];
+    if (node >= 1) forms.push([['weaver', .18], ['shooter', .5], ['weaver', .82]]);
+    if (node >= 2) forms.push([['kamikaze', .18], ['shooter', .5], ['kamikaze', .82]]);
+    if (node >= 3) forms.push([['mantle', .18], ['tank', .5], ['mantle', .82]]);
+    if (node >= 4) forms.push([['mimic', .18], ['cyst', .5], ['mimic', .82]]);
+    if (node >= 5) forms.push([['mantle', .18], ['valve', .5], ['ootheca', .82]]);
+    if (node >= 6) forms.push([['needle', .18], ['valve', .5], ['needle', .82]]);
+    if (node >= 7) forms.push([['needle', .18], ['lens', .5], ['needle', .82]]);
+    if (node >= 9) forms.push([['mantle', .18], ['recycler', .5], ['mantle', .82]]);
+    const form = NK.rng.pick(forms) || [];
+    const room = Math.min(Number.isFinite(maxUnits) ? maxUnits : form.length, cap - state.enemies.length);
+    for (let i = 0; i < room; i++) {
+      const entry = form[i];
+      NK.entities.spawnEnemy(entry[0], {
+        x: entry[1] * state.W,
+        elite: node >= 3 && NK.rng.random() < 0.06 + node * 0.015,
+      });
+    }
+    return room;
+  }
+
   function spawnWave(dt) {
     if (state.bossActive || state.boss || state.minibossPending || state.miniboss || state.bossCooldown > 0) return;
     if (state.nodeIndex >= NK.BOSSES.length) return;
@@ -1025,16 +1052,16 @@
 
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.spawnMultiplier : 1;
     const base = Math.max(0.35, 0.70 - state.nodeIndex * 0.035) * state.diff.spawn * routePressure;
-    state.spawnTimer = base * U.rand(0.72, 1.18) / (1 + (state.cycle - 1) * 0.08);
-    NK.entities.spawnRandomEnemy();
-    if (state.nodeIndex >= 4 && NK.rng.random() < 0.25) NK.entities.spawnRandomEnemy();
-    if (state.nodeIndex >= 7 && NK.rng.random() < 0.16) NK.entities.spawnRandomEnemy();
+    // Una formacion conserva la presion media del sorteo anterior sin convertir
+    // cada intervalo en una pared: se lee como una pregunta espacial concreta.
+    state.spawnTimer = base * 2.35 * U.rand(0.72, 1.18) / (1 + (state.cycle - 1) * 0.08);
+    spawnIntentWave();
     // ABISMO ocupa el hueco entre oleadas: una defensa mas por ciclo en los
     // Nodos medios y tardios. El limite de enemigos de la arena sigue mandando.
     const abyss = state.diff && state.diff.abyss;
     if (abyss && Number.isFinite(abyss.waveExtra)
       && state.nodeIndex + 1 >= (abyss.waveExtraFrom || 2)
-      && NK.rng.random() < abyss.waveExtra) NK.entities.spawnRandomEnemy();
+      && NK.rng.random() < abyss.waveExtra) spawnIntentWave(1);
   }
 
   /* Paso 7: carriles hostiles de ABISMO. `lane` es el tercio dominante del

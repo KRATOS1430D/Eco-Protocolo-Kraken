@@ -1,3 +1,32 @@
+## 2026-11-13 - Ajuste de combate, Punto 2: oleadas con intencion
+
+**Fecha:** 2026-11-13
+
+**Paso:** Punto 2 de `docs/VISION_RETOMA.md`. No se avanza a guardianes ni al balance de naves.
+
+**Archivos tocados:**
+- `js/director.js` (`spawnIntentWave`, `spawnWave`)
+- `js/entities.js` (`spawnEnemy`, rama `weaver`)
+- `docs/VISION_RETOMA.md`
+- `docs/SESIONES.md`
+
+**Cambios:** `spawnWave` deja de sortear hasta tres enemigos independientes y emite formaciones de tres con posiciones laterales/centrales. Las formaciones desbloquean los tipos existentes por Nodo, conservan el RNG con semilla, el limite de enemigos, los elites y la presion extra de ABISMO. TEJEDOR ahora respeta una posicion `x` proporcionada al nacer, asi su pareja lateral forma realmente una trenza y no reaparece al azar.
+
+**Verificacion:**
+- `node --check js/director.js`: sin salida, codigo 0.
+- `node --check js/entities.js`: sin salida, codigo 0.
+- `node tools/qa-smoke.js`: `RESULTADO SMOKE: 10 OK, 0 FAIL`.
+- `node tools/qa-replay.js`: `RESULTADO REPLAY: 8 OK, 0 FAIL`.
+- `node tools/qa-abyss.js`: `RESULTADO ABYSS: 30/30`.
+- `git diff --check`: codigo 0.
+- NO HECHO: partida visual de CONTENCION para comprobar que la nueva cadencia no satura la arena y que cada formacion se lee como un encuentro.
+
+**Pendiente:** jugar CONTENCION en portatil con una semilla fija y anotar: formacion que se entendio, formacion que no, momento en que la arena se satura y ganas de seguir. El Punto 3 no empieza hasta contar con esa evidencia.
+
+**Riesgos:** el multiplicador de intervalo `2.35` conserva una presion aproximada, no una equivalencia exacta de proyectiles. Las formaciones cambian la dificultad real aunque los arneses de reglas pasen.
+
+---
+
 ## 2026-11-13 - Ajuste de combate, Punto 1: haces y placas de FORJA
 
 **Fecha:** 2026-11-13

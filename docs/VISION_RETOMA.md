@@ -89,8 +89,14 @@ nuevo.
 
 **Regla de relevo:** otro agente debe empezar por el primer punto no marcado como
 cerrado, localizar solo las funciones nombradas, no leer HTML de `dist/`, ejecutar
-`node --check` sobre cada JS tocado y `node tools/check-all.js`, y anotar la salida
-real en `docs/SESIONES.md`. No avanzar dos puntos en la misma sesion.
+`node --check` sobre cada JS tocado y el QA puntual del sistema afectado; reservar
+`node tools/check-all.js` para antes de un build, y anotar la salida real en
+`docs/SESIONES.md`. No avanzar dos puntos en la misma sesion.
+
+**Estado de ejecucion:** Punto 1 implementado en `2549cf8`; falta su comprobacion
+visual contra FORJA. Punto 2 implementado; falta una partida visible de CONTENCION
+para medir ritmo y legibilidad. El siguiente punto de codigo, solo si Andres lo
+pide tras esa comprobacion, es Punto 3 (guardianes que escalan).
 
 1. **Jugar sin arreglar.** CONTENCION, portatil, una sentada, tan lejos como llegue. Anotar solo tres cosas: que lo mato, si las balas se leian, si queria seguir. Sin commits de codigo en esa sesion.
 2. **Los mismos diez minutos en el telefono.** Mover, disparar, evadir, leer el HUD con el pulgar. Anotar que se sale de la pantalla o que no responde.

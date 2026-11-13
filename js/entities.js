@@ -781,7 +781,9 @@
     } else if (type === 'weaver') {
       const amp = U.rand(50, 90) + state.nodeIndex * 3;
       e.amp = amp;
-      e.baseX = U.rand(amp + 34, Math.max(amp + 35, state.W - amp - 34));
+      e.baseX = opts.x !== undefined
+        ? U.clamp(opts.x, amp + 34, Math.max(amp + 35, state.W - amp - 34))
+        : U.rand(amp + 34, Math.max(amp + 35, state.W - amp - 34));
       e.x = e.baseX;
       e.freq = U.rand(1.7, 2.6);
       e.y = -30;
