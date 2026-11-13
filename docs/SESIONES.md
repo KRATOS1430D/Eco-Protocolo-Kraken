@@ -1,3 +1,49 @@
+## 2026-11-13 - Ajuste de combate, Punto 1: haces y placas de FORJA
+
+**Fecha:** 2026-11-13
+
+**Paso:** Punto 1 de `docs/VISION_RETOMA.md` (ajuste de combate autorizado por Andres). Se toman los cambios WIP ya presentes como el arreglo de FORJA; no se avanza al Punto 2.
+
+**Archivos tocados:**
+- `js/interface.js` (render de `bossBeams` y `bossWalls`)
+- `js/entities.js` (`updateBossWalls`)
+- `docs/VISION_RETOMA.md` (plan de relevo)
+- `docs/SESIONES.md`
+
+**Cambios:** el aviso de un haz es un contorno rojo y el haz activo es un relleno rojo; las placas en carga son contornos con los bordes de la escotilla visibles. Las placas dejan de eliminar balas del jugador o enemigas y hacen dano al contacto fuera de la escotilla.
+
+**Verificacion:**
+- `node --check js/entities.js`: sin salida, codigo 0.
+- `node --check js/interface.js`: sin salida, codigo 0.
+- `node tools/check-all.js`: `Total: 4/4 passed` (8 modulos sintacticos, QA completa, `git diff --check` y referencias).
+- NO HECHO: prueba visual manual contra TALADRO/FORJA en una ventana visible; el navegador integrado no permite captura visible.
+
+**Pendiente:** jugar TALADRO/FORJA y confirmar cuatro criterios: contorno durante carga, rojo solo cuando inflige dano, escotilla legible y proyectiles atravesando placas. Si pasa, el proximo trabajo es Punto 2 (oleadas con intencion); no antes.
+
+**Riesgos:** la bateria automatizada no evalua legibilidad visual ni la sensacion del patron. El cambio de placas permite atravesar disparos en ambos sentidos por diseno; hay que comprobar que no rebaja la presion del Nodo.
+
+---
+
+## 2026-11-13 - Vision de retoma
+
+**Fecha:** 2026-11-13
+
+**Paso:** Ninguno de la Ruta 2. Plan pedido por Andres. El juego no se toca.
+
+**Archivos tocados:**
+- `docs/VISION_RETOMA.md` (nuevo)
+- `docs/SESIONES.md`
+
+**Verificacion:**
+- El documento existe y recoge las respuestas de Andres: destino por decidir, sin testers, bullet hell / arte / historia por encima de la lectura, portatil y telefono, empujon hasta cerrar CONTENCION.
+- NO HECHO: `node --check` y pruebas de juego. No hubo cambios en `js/`, `css/` ni `index.html`.
+
+**Pendiente:** Andres lee `docs/VISION_RETOMA.md` y, cuando quiera el empujon, pide el punto 1 (jugar CONTENCION en el portatil sin arreglar nada).
+
+**Riesgos:** si el punto 1 se mezcla con arreglos, el plan vuelve a ser una ruta de sistemas.
+
+---
+
 ## 2026-11-07 - Ruta 2, Paso 4: ECO recuerda (fantasma y cicatrices)
 
 **Fecha:** 2026-11-07

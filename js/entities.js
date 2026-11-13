@@ -2255,20 +2255,11 @@
         if (w.hatch <= 0) w.active = true;
       } else {
         w.life -= dt;
-        // El muro bloquea disparos enemigos y del jugador en su franja, salvo en la escotilla
-        for (let b = state.bullets.length - 1; b >= 0; b--) {
-          const bullet = state.bullets[b];
-          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
-            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
-            if (!inGap) state.bullets.splice(b, 1);
-          }
-        }
-        for (let b = state.enemyBullets.length - 1; b >= 0; b--) {
-          const bullet = state.enemyBullets[b];
-          if (Math.abs(bullet.x - w.x) < w.width / 2 && bullet.y < state.H - 60) {
-            const inGap = Math.abs(bullet.x - w.gapX) < w.width / 4;
-            if (!inGap) state.enemyBullets.splice(b, 1);
-          }
+        // Columna de contacto: hiere fuera de la escotilla y deja pasar los disparos.
+        const player = state.player;
+        if (player && Math.abs(player.x - w.x) < w.width / 2) {
+          const inGap = Math.abs(player.x - w.gapX) < w.width / 4;
+          if (!inGap) damagePlayer('muro', { x: player.x, y: player.y });
         }
         if (w.life <= 0) state.bossWalls.splice(i, 1);
       }

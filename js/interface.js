@@ -1866,8 +1866,19 @@
     }
     for (const beam of st.bossBeams) {
       const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
-      c.save(); c.globalAlpha = ready ? .72 : .25; c.fillStyle = ready ? '#bc6758' : '#a99a68';
-      c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
+      const left = beam.x - beam.width / 2;
+      c.save();
+      c.strokeStyle = '#c66c68';
+      c.fillStyle = '#c66c68';
+      if (ready) {
+        c.globalAlpha = .62;
+        c.fillRect(left, 0, beam.width, st.H);
+      } else {
+        c.globalAlpha = .85;
+        c.lineWidth = 2;
+        c.strokeRect(left + 1, 0, Math.max(1, beam.width - 2), st.H);
+      }
+      c.restore();
     }
     for (const line of st.calibrationLines) {
       const charging = line.time < line.charge;
@@ -2046,14 +2057,30 @@
         continue;
       }
       const active = w.active;
+      const left = w.x - w.width / 2;
+      const right = left + w.width;
+      const gapLeft = w.gapX - w.width / 8;
+      const gapRight = w.gapX + w.width / 8;
       c.save();
-      c.globalAlpha = active ? 0.7 : 0.3;
-      c.fillStyle = active ? '#d19a62' : '#a99a68';
-      c.fillRect(w.x - w.width / 2, 0, w.width, st.H);
-      // escotilla segura
-      c.globalAlpha = active ? 0.35 : 0.15;
-      c.fillStyle = '#78d8c2';
-      c.fillRect(w.gapX - w.width / 8, 0, w.width / 4, st.H);
+      c.strokeStyle = '#c66c68';
+      c.fillStyle = '#c66c68';
+      c.lineWidth = 2;
+      c.globalAlpha = active ? 0.62 : 0.85;
+      const paintSide = (x0, x1) => {
+        const span = x1 - x0;
+        if (span <= 1) return;
+        if (active) c.fillRect(x0, 0, span, st.H);
+        else c.strokeRect(x0 + 1, 0, Math.max(1, span - 2), st.H);
+      };
+      paintSide(left, Math.min(right, gapLeft));
+      paintSide(Math.max(left, gapRight), right);
+      c.globalAlpha = active ? 0.9 : 0.45;
+      c.strokeStyle = '#e8e2d2';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(gapLeft, 0); c.lineTo(gapLeft, st.H);
+      c.moveTo(gapRight, 0); c.lineTo(gapRight, st.H);
+      c.stroke();
       c.restore();
     }
     for (const t of st.bossTentacles) {
