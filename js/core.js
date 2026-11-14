@@ -2292,7 +2292,11 @@
     touchMove(screenX, screenY) {
       const st = NK.state;
       if (!st.touch.active || !st.player) return;
-      const factor = 1;
+      let factor = 1;
+      if (st.canvas && typeof st.canvas.getBoundingClientRect === 'function') {
+        const rect = st.canvas.getBoundingClientRect();
+        factor = st.viewW / (rect.width || st.viewW);
+      }
       const W = st.W, H = st.H;
       let tx = st.touch.naveX + (screenX - st.touch.dedoX) * factor;
       let ty = st.touch.naveY + (screenY - st.touch.dedoY) * factor;
