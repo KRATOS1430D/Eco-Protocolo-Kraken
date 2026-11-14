@@ -110,8 +110,12 @@ de `48c0f63` vuelven a ser un sorteo por enemigo (`spawnRandomEnemy`). Verificad
 `tools/qa-waves.js` (7/7) y `tools/check-all.js` (4/4). El texto visible del modo se
 renombro a `SOLO ORGANOS` (solo el `label` de `js/config.js`; la clave `descarga` y las
 claves de guardado no cambian). Los logros que dicen `CONTINUA` quedan pendientes de
-permiso por contenido congelado. Sigue el Punto 4 (seis naves viables), solo si Andres
-lo pide. No se avanzan dos puntos en la misma sesion.
+permiso por contenido congelado. Punto 4 empezado el 2026-11-13 con la linea de base
+de las seis naves (`tools/qa-ships.js`, 4/4): ESPECTRO no es el de mayor DPS (QUASAR
+236 vs 195), pero si reune el hitbox mas pequeno (12 / 8.4), la mayor movilidad
+(537 / 242), la segunda cadencia y el unico guiado permanente; AURORA queda ultima en
+DPS (129). Falta el ajuste de stats y su confirmacion en partida. No se avanzan dos
+puntos en la misma sesion.
 
 1. **Jugar sin arreglar.** CONTENCION, portatil, una sentada, tan lejos como llegue. Anotar solo tres cosas: que lo mato, si las balas se leian, si queria seguir. Sin commits de codigo en esa sesion.
 2. **Los mismos diez minutos en el telefono.** Mover, disparar, evadir, leer el HUD con el pulgar. Anotar que se sale de la pantalla o que no responde.

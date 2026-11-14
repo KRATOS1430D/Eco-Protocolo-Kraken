@@ -982,3 +982,42 @@
 
 **Riesgos:**
 - `spawnWave` con la guardia tambien deja sin oleadas normales a `recitados` y `calibration`; en esos modos no habia oleadas propias y no se vio diferencia, pero el comportamiento no se probo de extremo a extremo.
+
+## 2026-11-13 - Linea de base de las seis naves
+
+**Fecha:** 2026-11-13
+
+**Paso:** Punto 4 del ajuste de combate autorizado (seis naves viables), primera mitad: medir antes de tocar stats.
+
+**Archivos tocados:**
+- `tools/qa-ships.js` (nuevo): mide supervivencia, movilidad, limpieza y dano real al organo con el codigo real.
+- `tools/check-all.js`: registra `qa-ships.js`.
+- `docs/SESIONES.md` y `docs/VISION_RETOMA.md`.
+
+**Cambios:**
+- Ninguno en `js/`. Solo instrumentacion de medicion.
+
+**Verificacion:**
+- `node tools/qa-ships.js` -> `RESULTADO 4/4`. Tabla de linea de base (CONTENCION, semilla 20261113):
+  - VEGA: 4 vidas, escudo 2, hitbox 15 / 12.8 en FOCO, movimiento 463 / 208, limpieza 1.75 s, DPS 145, ETA organo 1/5/10 = 8.2 / 23.6 / 51.8 s.
+  - TITAN: 5 vidas, escudo 2, hitbox 19 / 10.5, movimiento 375 / 169, limpieza 1.65 s, DPS 181, ETA 6.7 / 18.9 / 41.5 s.
+  - ESPECTRO: 3 vidas, escudo 2, hitbox 12 / 8.4, movimiento 537 / 242, limpieza 1.07 s, DPS 195, ETA 6.1 / 17.6 / 38.7 s.
+  - AURORA: 4 vidas, escudo 2, hitbox 15 / 12.0, movimiento 440 / 198, limpieza 1.72 s, DPS 129, ETA 9.3 / 26.5 / 58.2 s.
+  - QUASAR: 4 vidas, escudo 2, hitbox 18 / 10.8, movimiento 356 / 160, limpieza 0.55 s, DPS 236, ETA 5.1 / 14.5 / 31.9 s.
+  - NOVA: 3 vidas, escudo 2, hitbox 13 / 9.1, movimiento 491 / 221, limpieza 1.75 s, DPS 146, ETA 8.2 / 23.5 / 51.7 s.
+  - `TOP DPS: QUASAR (236.0) | TOP LIMPIA: QUASAR`.
+- `node tools/check-all.js` -> 8 modulos OK, `OK tools/qa-ships.js (4/4)`, `Total: 4/4 passed`, `PASS git-diff-check`.
+
+**Hallazgos:**
+- ESPECTRO no es el de mayor DPS (QUASAR), pero si reune el hitbox mas pequeno (12 / 8.4), la mayor movilidad (537 / 242), la segunda cadencia (DPS 195) y el unico disparo siempre teledirigido. Es la dominancia que describe Andres.
+- QUASAR domina dano y limpieza por el canon penetrante; es la otra punta.
+- AURORA queda ultima en DPS (129) y no compensa con movilidad ni hitbox; su valor esta en el dron y la duracion de poderes, que este arnes aun no mide.
+
+**Pendiente:**
+- NO HECHO - ajustar stats. Propuesta: bajar a ESPECTRO la velocidad (580 -> 540), el hitbox (12 -> 14) o la cadencia (0.105 -> 0.12), sin tocar su identidad de sombra agil; y mejorar a AURORA (dano o cadencia) para que no quede colgada.
+- NO HECHO - medir a AURORA con dron y con poderes activos (su pasiva no sale en la tabla).
+- NO HECHO - confirmar en partida real que el ajuste no rompe CONTENCION.
+
+**Riesgos:**
+- El dano al organo se mide contra un organo quieto y sin patrones; el DPS real en partida sera menor por movimiento, avisos y roces. La comparacion entre naves sigue siendo valida.
+- La limpieza de QUASAR (0.55 s) depende del canon penetrante en columna; no mide su lentitud contra enemigos dispersos.
