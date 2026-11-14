@@ -1,3 +1,38 @@
+## 2026-11-13 - Ajuste de combate, Punto 1b: la senal de muro de FORJA
+
+**Fecha:** 2026-11-13
+
+**Paso:** Cerrar el fallo visible que quedaba del Punto 1 de `docs/VISION_RETOMA.md`: la senal `effect: 'wall'` de FORJA/TALADRO/ESPIRAL creaba un muro de 3,5 s con hueco en su propio centro. No heria de forma fiable, se dibujaba encima de los haces rojos y se leia como un laser largo y distinto.
+
+**Archivos tocados:**
+- `js/entities.js` (`updateSignalMarks`)
+- `js/interface.js` (`drawBossWalls`, orden de `drawWorld`)
+- `js/config.js` (banner de FORJA: plancha -> haz)
+- `docs/SESIONES.md`
+
+**Cambios:**
+- La marca real de una senal `wall` ya no crea un `bossWall`. Se resuelve como un `bossBeam` corto (0,42 s), rojo y con dano, y reclama su franja de peligro durante esa ventana.
+- Los muros (`bossWalls`) se dibujan ahora en una capa inferior, antes de los haces y de las lineas de calibracion. Un muro ya no puede ocultar un aviso rojo ni un haz activo.
+- El resto de muros (placas, raices, bordes) conserva su comportamiento y su aviso.
+
+**Verificacion:**
+- `node --check js/entities.js` y `node --check js/interface.js`: sin salida, codigo 0.
+- `node tools/qa-smoke.js`: `RESULTADO SMOKE: 10 OK, 0 FAIL`.
+- `node tools/qa-replay.js`: `RESULTADO REPLAY: 8 OK, 0 FAIL`.
+- `node tools/qa-antibodies.js`: `RESULTADO 12/12`.
+- `node tools/qa-edge.js`: `RESULTADO 10/10`.
+- `node tools/qa-roots.js`: `RESULTADO 11/11`.
+- `node tools/qa-volley.js`: `RESULTADO 19/19`.
+- `node tools/check-all.js`: `Total: 4/4 passed`.
+- Prueba puntual `qa-forja-signal` (temporal, fuera del repo): `RESULTADO FORJA-SENAL: 7/7`. Comprueba que la senal no crea muro, crea un haz armado de 116 px y 0,47 s, reclama franja y hace dano al piloto dentro del haz.
+- NO HECHO: prueba visual manual contra FORJA en una ventana visible.
+
+**Pendiente:** jugar FORJA y confirmar que el haz real se ve rojo y corto, que no tapa otros haces y que las placas siguen siendo legibles. Esa partida es la evidencia que falta para cerrar el Punto 1 y decidir el siguiente paso.
+
+**Riesgos:** la senal `wall` ahora es mas letal que antes (antes podia no herir). El ancho de 116 px y la marca de 1,25 s deberian bastar, pero solo la partida visible lo confirma. Los muros ya no tapan los haces; si un muro necesita mas presencia visual, se ajusta su color/alpha, no su orden.
+
+---
+
 ## 2026-11-13 - Ajuste de combate, Punto 2: oleadas con intencion
 
 **Fecha:** 2026-11-13

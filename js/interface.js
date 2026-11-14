@@ -1786,6 +1786,93 @@
     c.restore();
   }
 
+  /* Los muros son la capa mas baja del peligro: se pintan antes de los haces
+     y de las lineas de calibracion para que nunca oculten un aviso rojo. */
+  function drawBossWalls(c, st) {
+    for (const w of st.bossWalls) {
+      if (w.kind === 'edge') {
+        const isActive = w.active;
+        const side = w.side || 'left';
+        c.save();
+        if (!isActive) {
+          // Aviso: contorno en el borde (0.6 s), delgado y bajo.
+          c.globalAlpha = 0.35;
+          c.lineWidth = 3;
+          c.strokeStyle = '#78d8c2';
+          c.beginPath();
+          if (side === 'left') {
+            c.moveTo(0, 0); c.lineTo(0, st.H);
+          } else if (side === 'right') {
+            c.moveTo(st.W, 0); c.lineTo(st.W, st.H);
+          } else {
+            c.moveTo(0, st.H); c.lineTo(st.W, st.H);
+          }
+          c.stroke();
+        } else {
+          // Cortina activa (1.4 s, 18 % exterior del ancho visible).
+          c.globalAlpha = 0.55;
+          c.fillStyle = '#a84e58';
+          if (side === 'left') {
+            c.fillRect(0, 0, w.width, st.H);
+          } else if (side === 'right') {
+            c.fillRect(st.W - w.width, 0, w.width, st.H);
+          } else {
+            c.fillRect(0, st.H - w.width, st.W, w.width);
+          }
+        }
+        c.restore();
+        continue;
+      }
+      if (w.kind === 'root') {
+        // La raiz crece desde el borde hacia dentro; activa ocupa el carril.
+        const total = Number(w.hatchTotal) || 1;
+        const grow = w.active ? 1 : Math.max(0, Math.min(1, 1 - w.hatch / total));
+        const height = st.H * grow;
+        const y0 = w.fromBottom ? st.H - height : 0;
+        const left = w.x - w.width / 2 + 3;
+        const width = Math.max(4, w.width - 6);
+        c.save();
+        c.globalAlpha = w.active ? 0.55 : 0.2 + grow * 0.25;
+        c.fillStyle = '#a84e58';
+        c.fillRect(left, y0, width, height);
+        c.globalAlpha = Math.min(1, (w.active ? 0.55 : 0.2 + grow * 0.25) + 0.25);
+        c.fillStyle = '#d19a62';
+        c.fillRect(w.x - 2, y0, 4, height);
+        c.beginPath();
+        c.arc(w.x, w.fromBottom ? st.H - height : height, 5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        continue;
+      }
+      const active = w.active;
+      const left = w.x - w.width / 2;
+      const right = left + w.width;
+      const gapLeft = w.gapX - w.width / 8;
+      const gapRight = w.gapX + w.width / 8;
+      c.save();
+      c.strokeStyle = '#c66c68';
+      c.fillStyle = '#c66c68';
+      c.lineWidth = 2;
+      c.globalAlpha = active ? 0.62 : 0.85;
+      const paintSide = (x0, x1) => {
+        const span = x1 - x0;
+        if (span <= 1) return;
+        if (active) c.fillRect(x0, 0, span, st.H);
+        else c.strokeRect(x0 + 1, 0, Math.max(1, span - 2), st.H);
+      };
+      paintSide(left, Math.min(right, gapLeft));
+      paintSide(Math.max(left, gapRight), right);
+      c.globalAlpha = active ? 0.9 : 0.45;
+      c.strokeStyle = '#e8e2d2';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(gapLeft, 0); c.lineTo(gapLeft, st.H);
+      c.moveTo(gapRight, 0); c.lineTo(gapRight, st.H);
+      c.stroke();
+      c.restore();
+    }
+  }
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -1864,6 +1951,7 @@
       c.save(); c.globalAlpha = .15 + progress * .45; c.fillStyle = beam.color || '#78d8c2';
       c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
     }
+    drawBossWalls(c, st);
     for (const beam of st.bossBeams) {
       const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       const left = beam.x - beam.width / 2;
@@ -1999,88 +2087,6 @@
       c.arc(h.x, h.y, h.r, 0, Math.PI * 2);
       c.fillStyle = h.active ? '#d19a62' : '#a99a68';
       c.fill();
-      c.restore();
-    }
-    for (const w of st.bossWalls) {
-      if (w.kind === 'edge') {
-        const isActive = w.active;
-        const side = w.side || 'left';
-        c.save();
-        if (!isActive) {
-          // Aviso: contorno en el borde (0.6 s), delgado y bajo.
-          c.globalAlpha = 0.35;
-          c.lineWidth = 3;
-          c.strokeStyle = '#78d8c2';
-          c.beginPath();
-          if (side === 'left') {
-            c.moveTo(0, 0); c.lineTo(0, st.H);
-          } else if (side === 'right') {
-            c.moveTo(st.W, 0); c.lineTo(st.W, st.H);
-          } else {
-            c.moveTo(0, st.H); c.lineTo(st.W, st.H);
-          }
-          c.stroke();
-        } else {
-          // Cortina activa (1.4 s, 18 % exterior del ancho visible).
-          c.globalAlpha = 0.55;
-          c.fillStyle = '#a84e58';
-          if (side === 'left') {
-            c.fillRect(0, 0, w.width, st.H);
-          } else if (side === 'right') {
-            c.fillRect(st.W - w.width, 0, w.width, st.H);
-          } else {
-            c.fillRect(0, st.H - w.width, st.W, w.width);
-          }
-        }
-        c.restore();
-        continue;
-      }
-      if (w.kind === 'root') {
-        // La raiz crece desde el borde hacia dentro; activa ocupa el carril.
-        const total = Number(w.hatchTotal) || 1;
-        const grow = w.active ? 1 : Math.max(0, Math.min(1, 1 - w.hatch / total));
-        const height = st.H * grow;
-        const y0 = w.fromBottom ? st.H - height : 0;
-        const left = w.x - w.width / 2 + 3;
-        const width = Math.max(4, w.width - 6);
-        c.save();
-        c.globalAlpha = w.active ? 0.55 : 0.2 + grow * 0.25;
-        c.fillStyle = '#a84e58';
-        c.fillRect(left, y0, width, height);
-        c.globalAlpha = Math.min(1, (w.active ? 0.55 : 0.2 + grow * 0.25) + 0.25);
-        c.fillStyle = '#d19a62';
-        c.fillRect(w.x - 2, y0, 4, height);
-        c.beginPath();
-        c.arc(w.x, w.fromBottom ? st.H - height : height, 5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-        continue;
-      }
-      const active = w.active;
-      const left = w.x - w.width / 2;
-      const right = left + w.width;
-      const gapLeft = w.gapX - w.width / 8;
-      const gapRight = w.gapX + w.width / 8;
-      c.save();
-      c.strokeStyle = '#c66c68';
-      c.fillStyle = '#c66c68';
-      c.lineWidth = 2;
-      c.globalAlpha = active ? 0.62 : 0.85;
-      const paintSide = (x0, x1) => {
-        const span = x1 - x0;
-        if (span <= 1) return;
-        if (active) c.fillRect(x0, 0, span, st.H);
-        else c.strokeRect(x0 + 1, 0, Math.max(1, span - 2), st.H);
-      };
-      paintSide(left, Math.min(right, gapLeft));
-      paintSide(Math.max(left, gapRight), right);
-      c.globalAlpha = active ? 0.9 : 0.45;
-      c.strokeStyle = '#e8e2d2';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(gapLeft, 0); c.lineTo(gapLeft, st.H);
-      c.moveTo(gapRight, 0); c.lineTo(gapRight, st.H);
-      c.stroke();
       c.restore();
     }
     for (const t of st.bossTentacles) {

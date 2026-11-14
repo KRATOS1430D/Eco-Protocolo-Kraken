@@ -2410,7 +2410,12 @@
         mark.done = true;
         // La real estalla: el resto eran se?uelos.
         if (mark.effect === 'wall') {
-          state.bossWalls.push({ x: mark.x, width: mark.r * 2, life: 3.5, hatch: 0, active: true, gapX: mark.x });
+          // La marca real ya fue el aviso: se resuelve como un haz corto y
+          // rojo que si hace dano. Antes era un muro de 3,5 s con hueco en su
+          // propio centro: no heria, tapaba otros haces y parecia un laser.
+          const width = mark.r * 2;
+          spawnBossBeam(mark.x, width, 0, 0.42);
+          hazardClaimStrip(mark.x, width / 2, 0.42);
         } else if (mark.effect === 'missiles') {
           for (let k = 0; k < 3; k++) {
             state.enemyBullets.push({
