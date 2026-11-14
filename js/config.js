@@ -595,7 +595,7 @@
       desc: 'Ocho organos presentan tres movimientos cada uno. No hay que matarlos: hay que sobrevivir a toda la partitura. El roce suma puntos.',
     },
     descarga: {
-      key: 'descarga', label: 'CONTINUA',
+      key: 'descarga', label: 'SOLO ORGANOS',
       desc: 'Diez Nodos encadenados sin pausa, con el guardian de cada sector en el hueco. Tres vidas para toda la cadena: cada organo devuelve un escudo, nunca una vida.',
     },
     calibration: {

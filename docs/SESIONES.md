@@ -967,14 +967,17 @@
 - `spawnWave` retorna si `state.runMode !== 'campana'`: el modo `descarga` (CONTINUA) ya no cuela 3 enemigos normales en el segundo 1.2 antes del primer organo.
 - Se revierte la formacion fija de `48c0f63`: vuelve `spawnRandomEnemy()` con extras aleatorios en Nodo >= 4 (25%) y >= 7 (16%) y el extra de ABISMO.
 - `spawnIntentWave` queda eliminada; sin referencias en `js/`.
+- `NK.RUN_MODES.descarga.label` pasa de `CONTINUA` a `SOLO ORGANOS` (solo el texto visible; la clave interna `descarga` y las claves de guardado no cambian).
 
 **Verificacion:**
 - `node --check js/director.js`: codigo 0, sin salida; `Select-String spawnIntentWave` sin coincidencias.
+- `node --check js/config.js`: codigo 0, sin salida.
 - `node tools/qa-waves.js` -> `RESULTADO 7/7`: A `max=0` enemigos en 4 s de CONTINUA, B guardia con `spawnTimer=0`, C 22 apariciones, D 5 tipos, E 22/22 fuera de los carriles .18/.5/.82, F/G fuentes.
 - `node tools/check-all.js` -> 8 modulos OK, `OK tools/qa-waves.js (7/7)`, `Total: 4/4 passed`, `PASS git-diff-check`.
 
 **Pendiente:**
-- NO HECHO - renombrar el texto visible del modo `descarga` (hoy `CONTINUA` en `NK.RUN_MODES`): falta la decision de nombre de Andres.
+- HECHO - nombre visible: Andres eligio `SOLO ORGANOS` y se aplico solo al `label` de `js/config.js`.
+- NO HECHO - los logros `descarga_limpia`, `descarga_sin_dano` y `descarga_purgada` siguen diciendo `CONTINUA` en su texto visible (`js/core.js`); falta su permiso porque el contenido esta congelado.
 - NO HECHO - jugar CONTINUA y CAMPANA en ventana visible para confirmar la sensacion de aparicion.
 
 **Riesgos:**
