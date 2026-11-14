@@ -312,6 +312,7 @@
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
+const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (state.boss.x - player.x) * 0.55)) : 0;
     const y = player.y - 14 * s;
     const firstShot = state.bullets.length;
     const shot = (x, vx, vy, extra) => {
@@ -349,7 +350,7 @@
       }
     } else {
       for (const offset of [-ship.wing, ship.wing]) {
-        shot(player.x + offset, 0, -880);
+        shot(player.x + offset, bossAim, -880);
       }
     }
 
