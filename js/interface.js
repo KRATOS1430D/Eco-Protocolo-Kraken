@@ -4151,7 +4151,6 @@
     if (presetButton) {
       const mode = presetButton.dataset.layoutPreset;
       if (!Object.prototype.hasOwnProperty.call(NK.layout.PRESETS || {}, mode)) return;
-      if (state.mode === 'playing') return;
       NK.save.saveSetting('layoutPreset', mode);
       if (NK.canvas && NK.canvas.resize) NK.canvas.resize();
       renderScreen('ajustes');
