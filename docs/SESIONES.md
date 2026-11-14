@@ -995,7 +995,25 @@
 - `docs/SESIONES.md` y `docs/VISION_RETOMA.md`.
 
 **Cambios:**
-- Ninguno en `js/`. Solo instrumentacion de medicion.
+- `js/config.js` · `specter`: `fire` 0.105 → 0.12 y `radius` 12 → 13. Mantiene la velocidad (580) y el guiado; deja de tener a la vez la mejor cadencia y el mejor hitbox.
+- `js/config.js` · `aurora`: `fire` 0.17 → 0.15 y `damage` 10 → 11. Sube el DPS de 129 a 160 para que no quede colgada.
+
+**Verificacion:**
+- `node --check js/config.js`: codigo 0, sin salida.
+- `node tools/qa-ships.js` -> `RESULTADO 4/4`. Linea de base despues del ajuste:
+  - VEGA: DPS 145, limpieza 1.75 s, hitbox 15 / 12.8.
+  - TITAN: DPS 181, limpieza 1.65 s, hitbox 19 / 10.5.
+  - ESPECTRO: DPS 167 (antes 195), limpieza 1.13 s (antes 1.07), hitbox 13 / 9.1 (antes 12 / 8.4).
+  - AURORA: DPS 160 (antes 129), limpieza 1.75 s, hitbox 15 / 12.0.
+  - QUASAR: DPS 236, limpieza 0.55 s, hitbox 18 / 10.8.
+  - NOVA: DPS 146, limpieza 1.75 s, hitbox 13 / 9.1.
+  - `TOP DPS: QUASAR (236.0) | TOP LIMPIA: QUASAR`.
+- `node tools/check-all.js` -> 8 modulos OK, `OK tools/qa-ships.js (4/4)`, `Total: 4/4 passed`, `PASS git-diff-check`.
+
+**Pendiente:**
+- NO HECHO - confirmar en partida real (CONTENCION, portatil) que el cambio de cadencia/hitbox de ESPECTRO se siente justo y que AURORA ya no queda colgada.
+- NO HECHO - si ESPECTRO sigue dominando por velocidad + guiado, valorar bajar la velocidad 580 -> 560 en la siguiente iteracion.
+- NO HECHO - TITAN (5 vidas, hitbox 19) y QUASAR (DPS 236, limpieza 0.55) quedan como identidad; reabrir solo si una partida real los muestra injustos.
 
 **Verificacion:**
 - `node tools/qa-ships.js` -> `RESULTADO 4/4`. Tabla de linea de base (CONTENCION, semilla 20261113):
