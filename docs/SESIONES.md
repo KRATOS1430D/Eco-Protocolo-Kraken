@@ -912,3 +912,41 @@
 - NO HECHO - jugar una campana completa ABISMO o CERO con el codigo actual; solo se probaron tramos forzados por estado.
 
 **Riesgos:** el estado de Nodo 8 se valido llamando a `tickDeniedZone()` con el modo forzado a `playing`, no en una partida jugada de principio a fin; la logica es la misma que ejecuta el bucle real.
+
+## 2026-11-13 - Presion de enemigos normales y guardianes
+
+**Fecha:** 2026-11-13
+
+**Paso:** Punto 2b (presion de enemigos normales) y Punto 3 (guardianes que escalan) del ajuste de combate autorizado.
+
+**Archivos tocados:**
+- `js/entities.js`: `spawnEnemy`, `updateEnemies` (grunt, weaver, shooter, cyst, needle, mantle/valve/lens/ootheca/recycler, mimic, tank), `spawnMiniBoss`, `updateMiniBoss`.
+- `js/interface.js`: linea de aviso de disparo para ZANGANO y TEJEDOR.
+- `tools/qa-pressure.js` (nuevo): mide disparos por tipo, hueco maximo sin amenaza, velocidad de LINFOCITO/AGUJA y auxiliar de los guardianes.
+- `tools/check-all.js`: registra `qa-pressure.js`.
+- `tools/qa-replay.js`: mock de audio completo (`cancelScheduledValues`, `Q`, `stop`) y replay que aplica los mismos inputs en grabacion y repeticion; aislado el guardado entre pasadas.
+- `docs/VISION_RETOMA.md` y `docs/SESIONES.md`.
+
+**Cambios:**
+- Los enemigos flotantes ya no se estancan: al oscilar por debajo de `targetY` se saltaban su rama de disparo cada pocos frames. Ahora usan `targetY - 12` y entran 1.4x mas rapido.
+- ZANGANO dispara un proyectil lento desde el Nodo 2; TEJEDOR lanza un hilo doble desde el Nodo 1; ambos muestran linea de aviso.
+- POLIPO, BLINDADO, QUISTE, MANTO, VALVULA, LENTE, OOTECA, MIMICA y RECICLADOR acortan su ciclo de disparo y suben algo la velocidad de sus proyectiles. OOTECA imprime mas seguido.
+- LINFOCITO entra y pica mas rapido. AGUJA se corrigio: el temporizador de aviso vivia dentro de la rama que dejaba de ejecutarse al iniciar el picado, asi que nunca llegaba a lanzarse; ahora el picado ocurre y la velocidad sube a 390 + Nodo.
+- Guardianes: disparo auxiliar lento (160-185) solo fuera del aviso, recuperacion -15%, y al 40% de vida se aceleran (-28% de recuperacion y auxiliar mas frecuente).
+
+**Verificacion:**
+- `node --check js/entities.js` y `node --check js/interface.js`: codigo 0, sin salida.
+- `node tools/qa-pressure.js` -> `RESULTADO 53/53` (11 tipos disparan con hueco <= 4.0 s; grunt sin disparo en Nodo 1; LINFOCITO y AGUJA superan 380 de velocidad; los 6 guardianes disparan auxiliar, ninguno durante el aviso, recuperacion -15% y remate al 40%).
+- `node tools/qa-replay.js` -> `RESULTADO REPLAY: 8 OK, 0 FAIL`.
+- `node tools/check-all.js` -> 8 modulos de sintaxis OK; `OK tools/qa-pressure.js (53/53)`; `Total: 4/4 passed`; `PASS git-diff-check`.
+- `git diff --check`: codigo 0 (solo el aviso de CRLF de Git).
+
+**Pendiente:**
+- NO HECHO - prueba manual de 60 s por Nodo en ventana visible para juzgar si la presion es justa; el arnes simula 10-24 s por tipo/guardian, no una partida real.
+- NO HECHO - balance de las seis naves (Punto 4): ESPECTRO sigue sin medir contra las demas.
+- NO HECHO - campana completa CONTENCION/CERO/ABISMO con el nuevo ritmo.
+
+**Riesgos:**
+- La presion sube en todos los Nodos; si CERO o ABISMO resultan injustos, los primeros valores a recortar son el auxiliar de guardianes y el disparo del ZANGANO.
+- AGUJA pasa de enemigo pasivo a amenaza real de picado; el aviso es de 0.52 s con linea discontinua.
+- El arnes de replay se hizo mas fiel (mismos inputs y guardado estable). Sin ese arreglo fallaba por el mock de audio incompleto, no por el combate.

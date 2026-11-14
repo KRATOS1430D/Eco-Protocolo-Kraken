@@ -25,6 +25,7 @@ const QA_SCRIPTS = [
   'tools/qa-touch-reach.js',
   'tools/qa-visible-width.js',
   'tools/qa-volley.js',
+  'tools/qa-pressure.js',
   'tools/qa-records.js',
   'tools/qa-grade.js',
   'tools/qa-copy-score.js',

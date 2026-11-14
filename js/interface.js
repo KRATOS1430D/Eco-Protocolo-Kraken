@@ -664,8 +664,9 @@
       c.beginPath(); c.moveTo(enemy.x, enemy.y); c.lineTo(enemy.lockX, enemy.lockY || state.H * .7); c.stroke(); c.setLineDash([]);
       c.fillRect(Math.round(enemy.lockX - 3), Math.round((enemy.lockY || state.H * .7) - 3), 6, 6); c.restore();
     }
-    if ((enemy.type === 'shooter' || enemy.type === 'tank' || enemy.type === 'lens' || enemy.type === 'mimic') && enemy.windup > 0) {
-      c.save(); c.globalAlpha = .42; c.strokeStyle = enemy.type === 'lens' ? '#d1b878' : enemy.type === 'mimic' ? '#b8a58a' : enemy.type === 'tank' ? '#d19a62' : '#c66c68'; c.lineWidth = 1.5; c.setLineDash([3, 6]);
+    if ((enemy.type === 'shooter' || enemy.type === 'tank' || enemy.type === 'lens' || enemy.type === 'mimic' || enemy.type === 'grunt' || enemy.type === 'weaver') && enemy.windup > 0) {
+      const aimColor = enemy.type === 'lens' ? '#d1b878' : enemy.type === 'mimic' ? '#b8a58a' : enemy.type === 'tank' ? '#d19a62' : enemy.type === 'grunt' ? '#78869a' : enemy.type === 'weaver' ? '#c8bda9' : '#c66c68';
+      c.save(); c.globalAlpha = .42; c.strokeStyle = aimColor; c.lineWidth = 1.5; c.setLineDash([3, 6]);
       c.beginPath(); c.moveTo(enemy.x, enemy.y + enemy.r); c.lineTo(enemy.aimX, enemy.aimY); c.stroke(); c.restore();
     }
     if ((enemy.type === 'mantle' || enemy.type === 'valve' || enemy.type === 'recycler') && enemy.charge > 0) {

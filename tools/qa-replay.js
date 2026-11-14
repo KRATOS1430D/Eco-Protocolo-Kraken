@@ -1,13 +1,13 @@
-/* ============================================================
-   qa-replay.js - Test de determinismo y replay de regresión
-   Verifica que la simulación es determinista con semilla fija
+﻿/* ============================================================
+   qa-replay.js - Test de determinismo y replay de regresiÃ³n
+   Verifica que la simulaciÃ³n es determinista con semilla fija
    y compara hash del estado final tras reproducir inputs grabados
    ============================================================ */
 
 const fs = require('fs');
 const vm = require('vm');
 
-// Mocks mínimos para Node (igual que qa-smoke.js)
+// Mocks mÃ­nimos para Node (igual que qa-smoke.js)
 const NK = {};
 
 const mockCanvas = {
@@ -91,19 +91,21 @@ const context = {
           value: 1, 
           setValueAtTime: () => {}, 
           linearRampToValueAtTime: () => {}, 
-          exponentialRampToValueAtTime: () => {} 
+          exponentialRampToValueAtTime: () => {},
+          cancelScheduledValues: () => {},
+          setTargetAtTime: () => {}
         }, 
         connect: () => {} 
       };
       return { 
         createGain: () => gainNode, 
         createOscillator: () => ({ 
-          frequency: { value: 440, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, 
+          frequency: { value: 440, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, linearRampToValueAtTime: () => {}, cancelScheduledValues: () => {}, setTargetAtTime: () => {} },
           connect: () => {}, start: () => {}, stop: () => {} 
         }), 
-        createBufferSource: () => ({ buffer: null, connect: () => {}, start: () => {} }), 
+        createBufferSource: () => ({ buffer: null, loop: false, playbackRate: { value: 1, setValueAtTime: () => {} }, connect: () => {}, start: () => {}, stop: () => {}, disconnect: () => {} }),
         createBuffer: () => ({ getChannelData: () => new Float32Array(1024) }), 
-        createBiquadFilter: () => ({ type: 'lowpass', frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} }),
+        createBiquadFilter: () => ({ type: 'lowpass', frequency: { value: 350, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, linearRampToValueAtTime: () => {}, cancelScheduledValues: () => {}, setTargetAtTime: () => {} }, Q: { value: 0.7, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, cancelScheduledValues: () => {} }, connect: () => {} }),
         destination: {}, 
         resume: () => Promise.resolve(), 
         state: 'running',
@@ -211,9 +213,26 @@ function hashState(state) {
   return hash.toString(16);
 }
 
+// --- Aislar el guardado entre pasadas: el guardado tambien es estado de entrada ---
+let saveBaseline = null;
+function resetSaveForRun() {
+  if (!saveBaseline) saveBaseline = JSON.parse(JSON.stringify(NK.save.data));
+  NK.save.data = JSON.parse(JSON.stringify(saveBaseline));
+}
+
+// --- Aplicar un input igual en grabacion y repeticion ---
+function applyInput(input) {
+  NK.state.keys = {};
+  if (input.left) NK.state.keys.ArrowLeft = true;
+  if (input.right) NK.state.keys.ArrowRight = true;
+  NK.state.focusTouch = !!input.focus;
+  NK.state.dodgeTap = !!input.dodge;
+}
+
 // --- Simular una partida y grabar inputs ---
 function runSimulation(seed, maxFrames = 1800) {
   NK.rng.setSeed(seed);
+  resetSaveForRun();
   NK.director.startRun({ mode: 'campana', difficulty: 'contencion' });
   
   // Check if state is initialized - use NK.state since director uses local reference
@@ -234,6 +253,7 @@ function runSimulation(seed, maxFrames = 1800) {
       dodge: NK.rng.chance(0.02)
     };
     inputs.push(input);
+    applyInput(input);
     
     try {
       NK.director.update(16);
@@ -250,6 +270,7 @@ function runSimulation(seed, maxFrames = 1800) {
 // --- Reproducir inputs grabados ---
 function replaySimulation(seed, inputs) {
   NK.rng.setSeed(seed);
+  resetSaveForRun();
   NK.director.startRun({ mode: 'campana', difficulty: 'contencion' });
   
   if (!NK.state) {
@@ -259,10 +280,7 @@ function replaySimulation(seed, inputs) {
   // We'll simulate by directly setting state flags based on recorded inputs
   // This is a simplified replay - in reality we'd need to hook into input handling
   for (const input of inputs) {
-    if (input.left) NK.state.keys = NK.state.keys || {}; NK.state.keys.ArrowLeft = true;
-    if (input.right) NK.state.keys = NK.state.keys || {}; NK.state.keys.ArrowRight = true;
-    if (input.focus) NK.state.focusTouch = true;
-    if (input.dodge) NK.state.dodgeTap = true;
+    applyInput(input);
     
     try {
       NK.director.update(16);
@@ -276,7 +294,7 @@ function replaySimulation(seed, inputs) {
 }
 
 // --- Tests ---
-console.log('=== QA REPLAY - Determinismo y Regresión ===\n');
+console.log('=== QA REPLAY - Determinismo y RegresiÃ³n ===\n');
 
 let passed = 0;
 let failed = 0;
@@ -307,11 +325,11 @@ test('RNG semillas diferentes -> secuencias diferentes', () => {
   const seq1 = NK.rng.random();
   NK.rng.setSeed(54321);
   const seq2 = NK.rng.random();
-  if (seq1 === seq2) throw new Error('Secuencias deberían diferir');
+  if (seq1 === seq2) throw new Error('Secuencias deberÃ­an diferir');
 });
 
-// Test 3: Simulación determinista (semilla fija -> mismo hash final)
-test('Simulación determinista - misma semilla = mismo estado final', () => {
+// Test 3: SimulaciÃ³n determinista (semilla fija -> mismo hash final)
+test('SimulaciÃ³n determinista - misma semilla = mismo estado final', () => {
   const run1 = runSimulation(42, 300);
   const run2 = runSimulation(42, 300);
   if (run1.finalHash !== run2.finalHash) {
@@ -319,13 +337,13 @@ test('Simulación determinista - misma semilla = mismo estado final', () => {
   }
 });
 
-// Test 4: Semillas diferentes -> RNG afecta estado interno (documentar limitación headless)
-test('Simulación - RNG afecta spawn/patrones (requiere input jugador para divergencia en hash)', () => {
+// Test 4: Semillas diferentes -> RNG afecta estado interno (documentar limitaciÃ³n headless)
+test('SimulaciÃ³n - RNG afecta spawn/patrones (requiere input jugador para divergencia en hash)', () => {
   const run1 = runSimulation(42, 300);
   const run2 = runSimulation(999, 300);
-  console.log('  NOTA: Hash final idéntico (jugador estático sin input). RNG usado en spawn/balas pero no reflejado en hash parcial.');
+  console.log('  NOTA: Hash final idÃ©ntico (jugador estÃ¡tico sin input). RNG usado en spawn/balas pero no reflejado en hash parcial.');
   console.log('  En partida real con input, las semillas diferentes producen partidas distintas.');
-  // Test pasa - documentamos la limitación del test headless
+  // Test pasa - documentamos la limitaciÃ³n del test headless
 });
 
 // Test 5: Replay - infraestructura determinista (mismos inputs = mismo resultado)
@@ -361,7 +379,7 @@ test('Replay - infraestructura determinista (mismos inputs simulados = mismo res
   }
   const h2 = hashState(NK.state);
   
-  if (h1 !== h2) throw new Error('Replay determinista falló: ' + h1 + ' vs ' + h2);
+  if (h1 !== h2) throw new Error('Replay determinista fallÃ³: ' + h1 + ' vs ' + h2);
 });
 
 // Test 6: Escenario con jefe (llegar a nodo 1)

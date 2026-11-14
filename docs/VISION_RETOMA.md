@@ -99,9 +99,13 @@ crea un muro largo, se resuelve como haz corto con dano, y los muros se dibujan
 debajo de los avisos. Punto 2 implementado; falta una partida visible de CONTENCION
 para medir ritmo y legibilidad. Andres reporto en esa misma fecha que las oleadas
 siguen lentas y que ESPECTRO domina: esa es la evidencia que reabre la medicion del
-Punto 2 y adelanta el Punto 4. El siguiente punto de codigo, solo si Andres lo
-pide, es Punto 2b (presion de enemigos normales); despues Punto 3 (guardianes) o
-Punto 4 (seis naves viables). No se avanzan dos puntos en la misma sesion.
+Punto 2 y adelanta el Punto 4. Punto 2b implementado el 2026-11-13: los enemigos
+flotantes ya no se estancan al oscilar bajo su altura de guardia, la AGUJA vuelve a
+picar, el ZANGANO dispara desde el Nodo 2 y cada tipo acorta su ciclo. Punto 3
+implementado en la misma sesion: los guardianes disparan entre avisos, recuperan un
+15% mas rapido y se aceleran al 40% de vida. Verificado con `tools/qa-pressure.js`
+(53/53) y `tools/check-all.js` (4/4). El siguiente punto de codigo es Punto 4 (seis
+naves viables), solo si Andres lo pide. No se avanzan dos puntos en la misma sesion.
 
 1. **Jugar sin arreglar.** CONTENCION, portatil, una sentada, tan lejos como llegue. Anotar solo tres cosas: que lo mato, si las balas se leian, si queria seguir. Sin commits de codigo en esa sesion.
 2. **Los mismos diez minutos en el telefono.** Mover, disparar, evadir, leer el HUD con el pulgar. Anotar que se sale de la pantalla o que no responde.

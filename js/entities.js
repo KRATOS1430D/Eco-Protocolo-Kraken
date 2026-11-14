@@ -774,7 +774,7 @@
 
     if (type === 'shooter') {
       e.targetY = U.rand(90, Math.max(150, Math.min(310, state.H * 0.36)));
-      e.fire = U.rand(0.7, 1.6);
+      e.fire = U.rand(0.55, 1.15);
       e.windup = 0;
       e.hover = 0;
       e.rot = 0;
@@ -787,19 +787,21 @@
       e.x = e.baseX;
       e.freq = U.rand(1.7, 2.6);
       e.y = -30;
+      e.fire = U.rand(1.5, 2.3);
+      e.windup = 0;
     } else if (type === 'kamikaze') {
-      e.vy = U.rand(70, 100) * speedScale;
-      e.diveSpeed = (290 + state.nodeIndex * 10) * state.diff.speed;
-      e.lockY = U.rand(110, Math.max(150, Math.min(270, state.H * 0.4)));
+      e.vy = U.rand(85, 115) * speedScale;
+      e.diveSpeed = (330 + state.nodeIndex * 12) * state.diff.speed;
+      e.lockY = U.rand(100, Math.max(140, Math.min(250, state.H * 0.4)));
       e.locked = false;
       e.vx = 0;
     } else if (type === 'tank') {
-      e.fire = U.rand(1.1, 1.9);
+      e.fire = U.rand(0.85, 1.45);
       e.y = -52;
       e.r = 22;
     } else if (type === 'cyst') {
       e.targetY = U.rand(100, Math.max(150, Math.min(280, state.H * 0.34)));
-      e.bloom = U.rand(2.4, 3.2);
+      e.bloom = U.rand(1.4, 2.0);
       e.charge = 0;
       e.linger = 0;
     } else if (type === 'needle') {
@@ -807,17 +809,18 @@
       e.windup = 0;
       e.lockX = x;
       e.diveStarted = false;
+      e.aiming = false;
       e.dashing = false;
     } else if (type === 'mantle' || type === 'valve' || type === 'lens' || type === 'ootheca' || type === 'recycler') {
       e.targetY = U.rand(95, Math.max(150, Math.min(300, state.H * 0.36)));
-      e.fire = U.rand(1.8, 3.0);
+      e.fire = U.rand(0.8, 1.5);
       e.windup = 0;
       e.charge = 0;
       e.linger = 0;
       e.rot = 0;
     } else if (type === 'mimic') {
       e.targetY = U.rand(100, Math.max(150, Math.min(290, state.H * 0.34)));
-      e.fire = U.rand(1.2, 2.0);
+      e.fire = U.rand(0.7, 1.2);
       e.windup = 0;
       e.linger = 0;
       e.baseX = x;
@@ -825,6 +828,14 @@
       e.rot = 0;
     } else {
       e.wob = U.rand(22, 46);
+      e.fire = U.rand(1.7, 2.7);
+      e.windup = 0;
+    }
+
+    // Los organos flotantes entran con decision: tardar cinco segundos en
+    // colocarse convertia cada oleada en una espera.
+    if (type === 'shooter' || type === 'cyst' || type === 'mantle' || type === 'valve' || type === 'lens' || type === 'ootheca' || type === 'recycler' || type === 'mimic') {
+      e.vy *= 1.4;
     }
 
     state.enemies.push(e);
@@ -860,13 +871,14 @@
     state.miniboss = {
       def, x: state.W / 2, y: -def.radius * 2, targetY: state.H * .2,
       r: def.radius, hp: Math.max(20, Math.round(def.hp * scale)), maxHp: Math.max(20, Math.round(def.hp * scale)),
-      t: 0, flash: 0, entering: true, attackTimer: .9, tellTimer: 0,
+      t: 0, flash: 0, entering: true, attackTimer: .75, tellTimer: 0,
       tellX: state.player.x, tellY: state.player.y, tellDuration: 0, tellPattern: def.pattern,
       activePattern: null, activeVariant: null, currentStep: null, sequenceIndex: 0,
       attackFlashTimer: 0, hatchGapAngle: Math.atan2(state.player.y - state.H * .2, state.player.x - state.W / 2),
       rotation: 0,
       duetStep: 0, duetPending: 0, duetGap: 5, duetPhase: 0,
       vestigialWindow: -1,
+      auxTimer: 1.2, enraged: false,
     };
     state.bossActive = true;
     state.enemyBullets.length = 0;
@@ -1043,7 +1055,8 @@
           mini.activeVariant = step.variant || null;
           fireMiniBossPattern(mini);
           mini.attackFlashTimer = .28;
-          mini.attackTimer = step.recovery || 1.3;
+          mini.attackTimer = (step.recovery || 1.3) * (mini.enraged ? .72 : .85);
+          mini.auxTimer = Math.max(mini.auxTimer === undefined ? 0 : mini.auxTimer, .8);
           mini.sequenceIndex = (mini.sequenceIndex + 1) % mini.def.sequence.length;
           mini.activePattern = null;
           mini.activeVariant = null;
@@ -1080,6 +1093,22 @@
           mini.activePattern = null;
           mini.activeVariant = null;
         }
+      }
+    }
+    if (!mini.entering) {
+      if (!mini.enraged && mini.hp <= mini.maxHp * .4) {
+        mini.enraged = true;
+        mini.auxTimer = Math.min(mini.auxTimer === undefined ? 1.2 : mini.auxTimer, .45);
+        burst(mini.x, mini.y, 14, mini.def.color || '#d19a62', 180, 2.4, .5);
+        if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL GUARDIAN ACELERA');
+      }
+      mini.auxTimer = (mini.auxTimer === undefined ? 1.2 : mini.auxTimer) - dt;
+      // Presion entre patrones: un proyectil lento y legible, nunca durante el aviso.
+      if (mini.tellTimer <= 0 && mini.auxTimer <= 0) {
+        mini.auxTimer = mini.enraged ? 1.15 : 1.7;
+        const before = state.enemyBullets.length;
+        enemyShootAimed(mini, 1, 0, (mini.enraged ? 185 : 160) * state.diff.bullet, 1, mini.r * .55);
+        for (let b = before; b < state.enemyBullets.length; b++) state.enemyBullets[b].aux = true;
       }
     }
     if (state.invuln <= 0) {
@@ -1187,10 +1216,44 @@
         e.y += e.vy * sdt;
         e.x += Math.sin(e.t * 1.6 + e.phase) * e.wob * sdt;
         e.rot = Math.PI + Math.sin(e.t * 1.6 + e.phase) * 0.2;
+        if (state.nodeIndex >= 2) {
+          if (e.windup > 0) {
+            e.windup -= sdt;
+            if (e.windup <= 0) {
+              enemyShootAimed(e, 1, 0, 135 * state.diff.bullet, 0, 10);
+              e.aimX = e.aimY = undefined;
+            }
+          } else {
+            e.fire -= sdt;
+            if (e.fire <= 0 && e.y > 60) {
+              e.fire = U.rand(2.4, 3.3);
+              e.windup = .34;
+              const target = aimedPlayerTarget();
+              e.aimX = U.clamp(target.x + (target.vx || 0) * .2, 24, state.W - 24);
+              e.aimY = target.y;
+            }
+          }
+        }
       } else if (e.type === 'weaver') {
         e.y += e.vy * sdt;
         e.x = e.baseX + Math.sin(e.t * e.freq + e.phase) * e.amp;
         e.rot = Math.PI + Math.sin(e.t * e.freq + e.phase) * 0.55;
+        if (e.windup > 0) {
+          e.windup -= sdt;
+          if (e.windup <= 0) {
+            enemyShootAimed(e, 2, .09, 155 * state.diff.bullet, 0, 8);
+            e.aimX = e.aimY = undefined;
+          }
+        } else {
+          e.fire -= sdt;
+          if (e.fire <= 0 && e.y > 50) {
+            e.fire = U.rand(2.5, 3.2);
+            e.windup = .3;
+            const target = aimedPlayerTarget();
+            e.aimX = U.clamp(target.x + (target.vx || 0) * .25, 24, state.W - 24);
+            e.aimY = target.y;
+          }
+        }
       } else if (e.type === 'kamikaze') {
         if (!e.locked) {
           e.y += e.vy * sdt;
@@ -1211,7 +1274,7 @@
           if (Math.random() < 0.35) addParticle(e.x, e.y, U.rand(-20, 20), U.rand(-20, 20), 0.25, 1.8, '#c66c68', 0.9, 0);
         }
       } else if (e.type === 'shooter') {
-        if (e.y < e.targetY) {
+        if (e.y < e.targetY - 12) {
           e.y += e.vy * sdt;
         } else {
           e.y = e.targetY + Math.sin(e.t * 1.5 + e.phase) * 8;
@@ -1220,14 +1283,14 @@
           if (e.windup > 0) {
             e.windup -= sdt;
             if (e.windup <= 0) {
-              enemyShootAimed(e, state.nodeIndex >= 5 ? 3 : 1, 0.15, (210 + state.nodeIndex * 8) * state.diff.bullet, 0, 14);
+              enemyShootAimed(e, state.nodeIndex >= 5 ? 3 : 1, 0.15, (220 + state.nodeIndex * 8) * state.diff.bullet, 0, 14);
               e.aimX = e.aimY = undefined;
             }
           } else {
             e.fire -= sdt;
             if (e.fire <= 0) {
-              e.fire = Math.max(1.25, 2.6 - state.nodeIndex * 0.08) + U.rand(0, 0.45);
-              e.windup = .42;
+              e.fire = Math.max(1.05, 2.15 - state.nodeIndex * 0.08) + U.rand(0, 0.35);
+              e.windup = .36;
               const target = aimedPlayerTarget();
               e.aimX = U.clamp(target.x + (target.vx || 0) * .3, 24, state.W - 24);
               e.aimY = target.y + (target.vy || 0) * .2;
@@ -1237,7 +1300,7 @@
         }
         e.rot = Math.sin(e.t * 2 + e.phase) * 0.08;
       } else if (e.type === 'cyst') {
-        if (e.y < e.targetY) e.y += e.vy * sdt;
+        if (e.y < e.targetY - 12) e.y += e.vy * sdt;
         else {
           e.linger += sdt;
           if (e.linger > 7) e.y += e.vy * 1.35 * sdt;
@@ -1245,12 +1308,12 @@
           e.x += Math.sin(e.t * .7 + e.phase) * 18 * sdt;
           if (e.charge > 0) {
             e.charge = Math.max(0, e.charge - sdt);
-            if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 7 ? 10 : 8, (145 + state.nodeIndex * 5) * state.diff.bullet);
+            if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 7 ? 10 : 8, (165 + state.nodeIndex * 5) * state.diff.bullet);
           } else {
             e.bloom -= sdt;
             if (e.bloom <= 0) {
               e.charge = .58;
-              e.bloom = U.rand(3.1, 4.2);
+              e.bloom = U.rand(2.5, 3.3);
             }
           }
         }
@@ -1260,27 +1323,29 @@
           if (e.y < e.targetY) e.y += e.vy * sdt;
           else {
             e.diveStarted = true;
-            e.windup = .62;
+            e.aiming = true;
+            e.windup = .52;
             e.lockX = U.clamp(state.player.x + state.player.vx * .38, 38, state.W - 38);
             e.lockY = U.clamp(state.player.y + state.player.vy * .25, 90, state.H - 30);
           }
-          if (e.windup > 0) {
-            e.windup -= sdt;
-            if (e.windup <= 0) {
-              const angle = Math.atan2(e.lockY - e.y, e.lockX - e.x);
-              e.vx = Math.cos(angle) * (350 + state.nodeIndex * 5) * state.diff.speed;
-              e.vy = Math.sin(angle) * (350 + state.nodeIndex * 5) * state.diff.speed;
-              e.dashing = true;
-              burst(e.x, e.y, 5, '#78d8c2', 110, 1.6, .24);
-            }
+        }
+        if (e.aiming) {
+          e.windup -= sdt;
+          if (e.windup <= 0) {
+            e.aiming = false;
+            const angle = Math.atan2(e.lockY - e.y, e.lockX - e.x);
+            e.vx = Math.cos(angle) * (390 + state.nodeIndex * 5) * state.diff.speed;
+            e.vy = Math.sin(angle) * (390 + state.nodeIndex * 5) * state.diff.speed;
+            e.dashing = true;
+            burst(e.x, e.y, 5, '#78d8c2', 110, 1.6, .24);
           }
-        } else {
+        } else if (e.diveStarted) {
           e.x += (e.vx || 0) * sdt;
           e.y += (e.vy || 0) * sdt;
         }
         e.rot = e.dashing ? Math.atan2(e.vy, e.vx) + Math.PI / 2 : Math.PI;
       } else if (e.type === 'mantle' || e.type === 'valve' || e.type === 'lens' || e.type === 'ootheca' || e.type === 'recycler') {
-        if (e.y < e.targetY) e.y += e.vy * sdt;
+        if (e.y < e.targetY - 12) e.y += e.vy * sdt;
         else {
           e.linger += sdt;
           if (e.linger <= 8) e.y = e.targetY + Math.sin(e.t * .85 + e.phase) * 7;
@@ -1290,24 +1355,24 @@
             if (e.charge > 0) {
               e.charge = Math.max(0, e.charge - sdt);
               if (e.charge === 0) {
-                if (e.type === 'mantle') enemyShootRadial(e, state.nodeIndex >= 7 ? 9 : 7, (105 + state.nodeIndex * 4) * state.diff.bullet);
-                else enemyShootAimed(e, 5, .16, (172 + state.nodeIndex * 5) * state.diff.bullet, 0, 16);
+                if (e.type === 'mantle') enemyShootRadial(e, state.nodeIndex >= 7 ? 9 : 7, (122 + state.nodeIndex * 4) * state.diff.bullet);
+                else enemyShootAimed(e, 5, .16, (186 + state.nodeIndex * 5) * state.diff.bullet, 0, 16);
               }
             } else {
               e.fire -= sdt;
-              if (e.fire <= 0) { e.fire = e.type === 'mantle' ? U.rand(3.0, 3.8) : U.rand(2.4, 3.1); e.charge = e.type === 'mantle' ? .72 : .56; }
+              if (e.fire <= 0) { e.fire = e.type === 'mantle' ? U.rand(2.2, 2.9) : U.rand(1.8, 2.4); e.charge = e.type === 'mantle' ? .72 : .56; }
             }
           } else if (e.type === 'lens') {
             if (e.windup > 0) {
               e.windup -= sdt;
               if (e.windup <= 0) {
-                enemyShootAimed(e, state.nodeIndex >= 9 ? 5 : 3, .075, (255 + state.nodeIndex * 5) * state.diff.bullet, 1, 18);
+                enemyShootAimed(e, state.nodeIndex >= 9 ? 5 : 3, .075, (280 + state.nodeIndex * 5) * state.diff.bullet, 1, 18);
                 e.aimX = e.aimY = undefined;
               }
             } else {
               e.fire -= sdt;
               if (e.fire <= 0) {
-                e.fire = U.rand(2.8, 3.5); e.windup = .78;
+                e.fire = U.rand(2.0, 2.7); e.windup = .62;
                 const target = aimedPlayerTarget();
                 e.aimX = U.clamp(target.x + (target.vx || 0) * .42, 24, state.W - 24); e.aimY = target.y;
               }
@@ -1315,7 +1380,7 @@
           } else if (e.type === 'ootheca') {
             e.fire -= sdt;
             if (e.fire <= 0 && state.enemies.length < 14 + Math.min(6, state.nodeIndex)) {
-              e.fire = U.rand(4.4, 5.2);
+              e.fire = U.rand(2.8, 3.6);
               const count = state.nodeIndex >= 7 ? 2 : 1;
               for (let n = 0; n < count; n++) spawnEnemy('grunt', { x: U.clamp(e.x + (n ? 28 : -28), 28, state.W - 28), y: e.y + e.r * .6 });
               burst(e.x, e.y + e.r * .4, 8, '#a9b887', 100, 2, .35);
@@ -1323,16 +1388,16 @@
           } else {
             if (e.charge > 0) {
               e.charge = Math.max(0, e.charge - sdt);
-              if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 9 ? 10 : 8, (130 + state.nodeIndex * 4) * state.diff.bullet);
+              if (e.charge === 0) enemyShootRadial(e, state.nodeIndex >= 9 ? 10 : 8, (150 + state.nodeIndex * 4) * state.diff.bullet);
             } else {
               e.fire -= sdt;
-              if (e.fire <= 0) { e.fire = U.rand(3.0, 3.8); e.charge = .64; }
+              if (e.fire <= 0) { e.fire = U.rand(2.3, 3.0); e.charge = .64; }
             }
           }
         }
         e.rot = Math.sin(e.t * .8 + e.phase) * (e.type === 'lens' ? .025 : .11);
       } else if (e.type === 'mimic') {
-        if (e.y < e.targetY) e.y += e.vy * sdt;
+        if (e.y < e.targetY - 12) e.y += e.vy * sdt;
         else {
           e.linger += sdt;
           if (e.linger <= 7) {
@@ -1345,7 +1410,7 @@
           } else {
             e.fire -= sdt;
             if (e.fire <= 0) {
-              e.fire = U.rand(2.2, 2.8); e.windup = .48;
+              e.fire = U.rand(1.7, 2.2); e.windup = .4;
               const target = aimedPlayerTarget();
               e.aimX = target.x; e.aimY = target.y;
             }
@@ -1359,14 +1424,14 @@
         if (e.windup > 0) {
           e.windup -= sdt;
           if (e.windup <= 0) {
-            enemyShootAimed(e, 3, 0.18, (160 + state.nodeIndex * 4) * state.diff.bullet, 0, 24);
+            enemyShootAimed(e, 3, 0.18, (178 + state.nodeIndex * 4) * state.diff.bullet, 0, 24);
             e.aimX = e.aimY = undefined;
           }
         } else {
           e.fire -= sdt;
           if (e.fire <= 0 && e.y > 50) {
-            e.fire = Math.max(1.8, 3.1 - state.nodeIndex * 0.07) + U.rand(0, 0.5);
-            e.windup = .52;
+            e.fire = Math.max(1.35, 2.45 - state.nodeIndex * 0.07) + U.rand(0, 0.4);
+            e.windup = .44;
             const target = aimedPlayerTarget();
             e.aimX = U.clamp(target.x + (target.vx || 0) * .22, 24, state.W - 24);
             e.aimY = target.y;
