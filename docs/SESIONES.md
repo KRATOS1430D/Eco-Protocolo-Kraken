@@ -950,3 +950,32 @@
 - La presion sube en todos los Nodos; si CERO o ABISMO resultan injustos, los primeros valores a recortar son el auxiliar de guardianes y el disparo del ZANGANO.
 - AGUJA pasa de enemigo pasivo a amenaza real de picado; el aviso es de 0.52 s con linea discontinua.
 - El arnes de replay se hizo mas fiel (mismos inputs y guardado estable). Sin ese arreglo fallaba por el mock de audio incompleto, no por el combate.
+
+## 2026-11-13 - CONTINUA sin enemigos normales y oleadas aleatorias
+
+**Fecha:** 2026-11-13
+
+**Paso:** Punto 2c del ajuste de combate autorizado (modo de solo jefes y patron de aparicion).
+
+**Archivos tocados:**
+- `js/director.js`: `spawnWave` (guardia por `runMode` y vuelta a `spawnRandomEnemy`), eliminada `spawnIntentWave`.
+- `tools/qa-waves.js` (nuevo): CONTINUA no genera enemigos y CAMPANA mezcla tipos y posiciones.
+- `tools/check-all.js`: registra `qa-waves.js`.
+- `docs/SESIONES.md` y `docs/VISION_RETOMA.md`.
+
+**Cambios:**
+- `spawnWave` retorna si `state.runMode !== 'campana'`: el modo `descarga` (CONTINUA) ya no cuela 3 enemigos normales en el segundo 1.2 antes del primer organo.
+- Se revierte la formacion fija de `48c0f63`: vuelve `spawnRandomEnemy()` con extras aleatorios en Nodo >= 4 (25%) y >= 7 (16%) y el extra de ABISMO.
+- `spawnIntentWave` queda eliminada; sin referencias en `js/`.
+
+**Verificacion:**
+- `node --check js/director.js`: codigo 0, sin salida; `Select-String spawnIntentWave` sin coincidencias.
+- `node tools/qa-waves.js` -> `RESULTADO 7/7`: A `max=0` enemigos en 4 s de CONTINUA, B guardia con `spawnTimer=0`, C 22 apariciones, D 5 tipos, E 22/22 fuera de los carriles .18/.5/.82, F/G fuentes.
+- `node tools/check-all.js` -> 8 modulos OK, `OK tools/qa-waves.js (7/7)`, `Total: 4/4 passed`, `PASS git-diff-check`.
+
+**Pendiente:**
+- NO HECHO - renombrar el texto visible del modo `descarga` (hoy `CONTINUA` en `NK.RUN_MODES`): falta la decision de nombre de Andres.
+- NO HECHO - jugar CONTINUA y CAMPANA en ventana visible para confirmar la sensacion de aparicion.
+
+**Riesgos:**
+- `spawnWave` con la guardia tambien deja sin oleadas normales a `recitados` y `calibration`; en esos modos no habia oleadas propias y no se vio diferencia, pero el comportamiento no se probo de extremo a extremo.

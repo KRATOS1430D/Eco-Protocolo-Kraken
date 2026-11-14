@@ -104,8 +104,12 @@ flotantes ya no se estancan al oscilar bajo su altura de guardia, la AGUJA vuelv
 picar, el ZANGANO dispara desde el Nodo 2 y cada tipo acorta su ciclo. Punto 3
 implementado en la misma sesion: los guardianes disparan entre avisos, recuperan un
 15% mas rapido y se aceleran al 40% de vida. Verificado con `tools/qa-pressure.js`
-(53/53) y `tools/check-all.js` (4/4). El siguiente punto de codigo es Punto 4 (seis
-naves viables), solo si Andres lo pide. No se avanzan dos puntos en la misma sesion.
+(53/53) y `tools/check-all.js` (4/4). Punto 2c implementado el 2026-11-13: CONTINUA
+(runMode `descarga`) ya no cuela enemigos normales al abrir y las formaciones fijas
+de `48c0f63` vuelven a ser un sorteo por enemigo (`spawnRandomEnemy`). Verificado con
+`tools/qa-waves.js` (7/7) y `tools/check-all.js` (4/4). Sigue sin decidir el texto
+visible del modo (hoy `CONTINUA`) y queda el Punto 4 (seis naves viables), solo si
+Andres lo pide. No se avanzan dos puntos en la misma sesion.
 
 1. **Jugar sin arreglar.** CONTENCION, portatil, una sentada, tan lejos como llegue. Anotar solo tres cosas: que lo mato, si las balas se leian, si queria seguir. Sin commits de codigo en esa sesion.
 2. **Los mismos diez minutos en el telefono.** Mover, disparar, evadir, leer el HUD con el pulgar. Anotar que se sale de la pantalla o que no responde.

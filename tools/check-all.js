@@ -50,7 +50,8 @@ const QA_SCRIPTS = [
   'tools/qa-sessionlog.js',
   'tools/qa-eco-memory.js',
   'tools/qa-save-transfer.js',
-  'tools/qa-abyss.js'
+  'tools/qa-abyss.js',
+  'tools/qa-waves.js'
 ];
 
 let allPassed = true;
