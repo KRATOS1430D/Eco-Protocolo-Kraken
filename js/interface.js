@@ -3255,6 +3255,14 @@
       full: 'Mapa completo: el juego ocupa todo el ancho de la ventana. En pantallas ultra-anchas el jefe es mas pequeno pero hay mas espacio para esquivar.',
       centered: 'Ancho maximo centrado (1920px): el juego se centra con bandas laterales. El jefe mantiene su tamano relativo y la dificultad no cambia con la pantalla.',
     };
+    const layoutPresetPref = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.layoutPreset) || 'auto';
+    const layoutPresetLabels = NK.layout.PRESET_LABELS || { auto: 'Auto', phone: 'Telefono', pc: 'PC', wide: 'Amplio' };
+    const layoutPresetDescriptions = {
+      auto: 'El lienzo sigue el tamano de la ventana (comportamiento actual).',
+      phone: 'Resolucion fija 390x900: telefono vertical, con bandas laterales si la ventana es mas ancha.',
+      pc: 'Resolucion fija 1024x768: escritorio estandar.',
+      wide: 'Resolucion fija 1920x1080: pantalla amplia o mando.',
+    };
     const controlLines = currentUiMode() === 'touch'
       ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
@@ -3265,6 +3273,9 @@
       '<div class="settings-card"><span class="field-label">Ancho de juego</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Ancho de juego">' +
       Object.keys(gwLabels).map((key) => '<button type="button" class="ship-pick' + (gwPref === key ? ' active' : '') + '" data-game-width-mode="' + key + '" aria-pressed="' + (gwPref === key ? 'true' : 'false') + '">' + gwLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + gwDescriptions[gwPref] + '</p></div>' +
+      '<div class="settings-card"><span class="field-label">Resolucion fija</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Resolucion fija">' +
+      Object.keys(layoutPresetLabels).map((key) => '<button type="button" class="ship-pick' + (layoutPresetPref === key ? ' active' : '') + '" data-layout-preset="' + key + '" aria-pressed="' + (layoutPresetPref === key ? 'true' : 'false') + '">' + layoutPresetLabels[key] + '</button>').join('') +
+      '</div><p class="ship-desc">' + layoutPresetDescriptions[layoutPresetPref] + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
       '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
       '</div><p class="ship-desc">Activa PROTOCOLO ABISMO sin requerir logros. La galería de monstruos ABISMO ya está visible en la pestaña Jefes.</p></div>' +
@@ -4132,6 +4143,16 @@
       if (state.mode === 'playing') return;
       NK.save.saveSetting('gameWidthMode', mode);
       // Recalcular canvas inmediatamente
+      if (NK.canvas && NK.canvas.resize) NK.canvas.resize();
+      renderScreen('ajustes');
+      return;
+    }
+    const presetButton = event.target.closest('button[data-layout-preset]');
+    if (presetButton) {
+      const mode = presetButton.dataset.layoutPreset;
+      if (!Object.prototype.hasOwnProperty.call(NK.layout.PRESETS || {}, mode)) return;
+      if (state.mode === 'playing') return;
+      NK.save.saveSetting('layoutPreset', mode);
       if (NK.canvas && NK.canvas.resize) NK.canvas.resize();
       renderScreen('ajustes');
       return;

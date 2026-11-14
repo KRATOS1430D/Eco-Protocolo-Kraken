@@ -195,6 +195,7 @@
         autoFire: false,
         uiMode: 'auto',
         gameWidthMode: 'full', // 'full' = mapa completo, 'centered' = ancho maximo centrado (T4)
+         layoutPreset: 'auto', // 'auto' = segun ventana, 'phone'/'pc'/'wide' = resolucion fija
       },
       stats: {
         runs: 0,
@@ -2354,12 +2355,20 @@
     },
     resize() {
       const st = NK.state;
+      const presetKey = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.layoutPreset) || 'auto';
+      const preset = NK.layout.PRESETS ? NK.layout.PRESETS[presetKey] : null;
       // Modo ancho de juego (T4): 'full' = mapa completo, 'centered' = ancho maximo centrado
       const gameWidthMode = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.gameWidthMode) || 'full';
       const isCentered = gameWidthMode === 'centered';
-      const maxGameW = isCentered ? NK.MAX_GAME_WIDTH : window.innerWidth;
-      const gameW = Math.max(320, Math.min(maxGameW, window.innerWidth));
-      const gameH = Math.max(320, window.innerHeight);
+      let gameW, gameH;
+      if (preset) {
+        gameW = preset.w;
+        gameH = preset.h;
+      } else {
+        const maxGameW = isCentered ? NK.MAX_GAME_WIDTH : window.innerWidth;
+        gameW = Math.max(320, Math.min(maxGameW, window.innerWidth));
+        gameH = Math.max(320, window.innerHeight);
+      }
 
       st.viewW = gameW;
       st.viewH = gameH;
@@ -2372,18 +2381,35 @@
       canvas.width = Math.round(st.viewW * st.DPR);
       canvas.height = Math.round(st.viewH * st.DPR);
 
-      // En modo centered, centrar el canvas con bandas laterales
-      if (isCentered && window.innerWidth > maxGameW) {
+      // Ajustar el canvas a la ventana (letterbox) cuando hay preset fijo
+      if (preset) {
+        const scale = Math.min(window.innerWidth / gameW, window.innerHeight / gameH);
+        const dispW = Math.max(1, Math.floor(gameW * scale));
+        const dispH = Math.max(1, Math.floor(gameH * scale));
+        const offX = Math.max(0, Math.floor((window.innerWidth - dispW) / 2));
+        const offY = Math.max(0, Math.floor((window.innerHeight - dispH) / 2));
+        canvas.style.width = dispW + 'px';
+        canvas.style.height = dispH + 'px';
+        canvas.style.marginLeft = offX + 'px';
+        canvas.style.marginRight = offX + 'px';
+        canvas.style.marginTop = offY + 'px';
+        canvas.style.marginBottom = offY + 'px';
+      } else if (isCentered && window.innerWidth > NK.MAX_GAME_WIDTH) {
+        const maxGameW2 = NK.MAX_GAME_WIDTH;
         const offset = Math.round((window.innerWidth - gameW) / 2);
         canvas.style.width = gameW + 'px';
         canvas.style.height = gameH + 'px';
         canvas.style.marginLeft = offset + 'px';
         canvas.style.marginRight = offset + 'px';
+        canvas.style.marginTop = '0';
+        canvas.style.marginBottom = '0';
       } else {
         canvas.style.width = st.viewW + 'px';
         canvas.style.height = st.viewH + 'px';
         canvas.style.marginLeft = '0';
         canvas.style.marginRight = '0';
+        canvas.style.marginTop = '0';
+        canvas.style.marginBottom = '0';
       }
 
       if (NK.render && NK.render.buildBackground) NK.render.buildBackground();
@@ -2424,6 +2450,13 @@
   /* Modo de interfaz: movil (touch) o PC. La deteccion es pura para poder
      probarla sin navegador; la aplicacion al DOM vive en interface.js. */
   NK.layout = {
+    PRESETS: {
+      auto: null,
+      phone: { w: 390, h: 900 },
+      pc: { w: 1024, h: 768 },
+      wide: { w: 1920, h: 1080 },
+    },
+    PRESET_LABELS: { auto: 'Auto', phone: 'Telefono', pc: 'PC', wide: 'Amplio' },
     MODES: ['auto', 'touch', 'pc'],
     detect(env) {
       const e = env || {};
