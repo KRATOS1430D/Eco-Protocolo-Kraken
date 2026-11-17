@@ -2161,10 +2161,19 @@
       }
       c.restore();
     }
+    const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
     for (const b of st.enemyBullets) {
       c.save();
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
+      // Alto contraste: aro blanco para distinguir la bala del fondo.
+      if (hc) {
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(b.x, b.y, size + 1.5, 0, Math.PI * 2);
+        c.stroke();
+      }
       const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
       // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
       if (st.focus && st.player) {

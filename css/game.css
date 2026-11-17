@@ -670,3 +670,9 @@ html[data-ui-mode="touch"] .focus-button span{display:none}
 .boss-atlas-tab.locked{border-style:dashed;color:#526176}
 .boss-atlas-tab.locked small{color:#526176}
 .boss-atlas-tab.locked:hover{border-color:rgba(82,97,118,.72)}
+
+/* Accesibilidad: alto contraste (toggle en Ajustes). Refuerza HUD, paneles y avisos. */
+body.high-contrast{--line:rgba(255,255,255,.55);--muted:#d8dde2}
+body.high-contrast .hud-card,body.high-contrast .boss-hud,body.high-contrast .banner,body.high-contrast .buff-chip,body.high-contrast .toast{background:#05080e;border-color:#ffffff}
+body.high-contrast .eyebrow,body.high-contrast .hud-caption,body.high-contrast .status-bottom,body.high-contrast .hud-campaign-bottom,body.high-contrast .hud-campaign-top{color:#e9edf2}
+body.high-contrast .boss-track,body.high-contrast .threat-track{background:#3a4250}
