@@ -3690,6 +3690,7 @@
   function archivePagesMarkup(unlocks) {
     const pages = [
       { id: 'overview', name: 'RESUMEN', open: true },
+      { id: 'diary', name: 'DIARIO', open: true },
       { id: 'pressure', name: 'MAPA DE PRESION', open: unlocks.pressure },
       { id: 'scars', name: 'ATLAS DE CICATRICES', open: unlocks.scars },
       { id: 'terminal', name: 'ANATOMIA TERMINAL', open: unlocks.terminal },
@@ -3714,9 +3715,9 @@
     const cards = routes.map((route, index) => {
       const x = (index / 2) * 100;
       const found = recorded.has(route.id);
-      return '<article class="archive-route-record ' + (found ? 'found' : 'pending') + '"><span class="archive-route-mark" aria-hidden="true" style="--route-x:' + x + '%"></span><div><span class="eyebrow">' + route.room + '</span><h3>' + route.name + '</h3><p>' + (found ? 'ECO conserva esta ruta de presion.' : 'Aun no hay una senal archivada.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'REGISTRADA' : 'SIN REGISTRO') + '</span></article>';
+      return '<article class="archive-route-record ' + (found ? 'found' : 'pending') + '"><span class="archive-route-mark" aria-hidden="true" style="--route-x:' + x + '%"></span><div><span class="eyebrow">' + route.room + '</span><h3>' + route.name + '</h3><p>' + (found ? 'Ruta registrada.' : 'Sin registrar.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'REGISTRADA' : 'SIN REGISTRO') + '</span></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE TRAYECTORIAS</span><h2>Mapa de presion</h2><p>Tres corredores muestran donde la defensa de KRAKEN aumenta el riesgo para ECO.</p></div><span class="tag">' + recorded.size + ' / 3 RUTAS</span></div><div class="archive-route-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE TRAYECTORIAS</span><h2>Mapa de presion</h2><p>Tres corredores donde KRAKEN sube el riesgo.</p></div><span class="tag">' + recorded.size + ' / 3 RUTAS</span></div><div class="archive-route-grid" role="list">' + cards + '</div>';
   }
 
   function archiveScarsPage(save) {
@@ -3727,9 +3728,9 @@
       const x = (column / 4) * 100;
       const y = row * 100;
       const found = defeated.has(Number(boss.id));
-      return '<article class="archive-scar-record ' + (found ? 'found' : 'pending') + '"><span class="archive-scar-mark" aria-hidden="true" style="--scar-x:' + x + '%;--scar-y:' + y + '%"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + (found ? 'La marca anatomica de este organo queda archivada.' : 'Vence este Nodo para guardar su cicatriz.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'ARCHIVADA' : 'VELADA') + '</span></article>';
+      return '<article class="archive-scar-record ' + (found ? 'found' : 'pending') + '"><span class="archive-scar-mark" aria-hidden="true" style="--scar-x:' + x + '%;--scar-y:' + y + '%"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + (found ? 'Cicatriz archivada.' : 'Vence el Nodo.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'ARCHIVADA' : 'VELADA') + '</span></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>La ruptura de los diez puntos debiles abre este registro de los organos.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>Diez organos, diez cicatrices.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
   }
 
   function archiveProtocolsPage(save) {
@@ -3746,7 +3747,7 @@
         : 'Variante terminal activa en PROTOCOLO ABISMO.';
       return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + copy + '</p></div></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Registro de protocolos</h2><p>Archivo de la dificultad superior y sus respuestas visuales para los diez Nodos.</p></div><span class="tag">VARIANTES ACTIVAS</span></div><div class="module-row archive-protocol-record"><div><h3>MEJOR DESCENSO</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + variants + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">DEFENSA TERMINAL</span><h2>Registro de protocolos</h2><p>Respuestas visuales de ABISMO.</p></div><span class="tag">VARIANTES ACTIVAS</span></div><div class="module-row archive-protocol-record"><div><h3>MEJOR DESCENSO</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + variants + '</div>';
   }
 
   function archiveTerminalPage(save) {
@@ -3759,30 +3760,49 @@
       const effect = weak.effect ? '<span class="control-note">PIEZA ROTA - ' + escapeHtml(weak.effect) + '</span>' : '';
       return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + ' - ' + escapeHtml(weak.name || 'PUNTO DEBIL') + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(weak.desc || '') + '</p>' + effect + '</div></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE LA CAMARA</span><h2>Anatomia terminal</h2><p>Los diez puntos debiles que KRAKEN cerro en PROTOCOLO ABISMO, con la pieza que cedio en cada organo.</p></div><span class="tag">' + NK.BOSSES.length + ' / ' + NK.BOSSES.length + ' PIEZAS</span></div><div class="module-row archive-protocol-record"><div><h3>LECTURA COMPLETA</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE LA CAMARA</span><h2>Anatomia terminal</h2><p>Puntos debiles que KRAKEN cerro en ABISMO.</p></div><span class="tag">' + NK.BOSSES.length + ' / ' + NK.BOSSES.length + ' PIEZAS</span></div><div class="module-row archive-protocol-record"><div><h3>LECTURA COMPLETA</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + cards + '</div>';
+  }
+
+  function archiveDiaryPage(save) {
+    const records = save.records || {};
+    const rows = [];
+    Object.keys(records).forEach(function (key) {
+      const rec = records[key] || {};
+      const hist = Array.isArray(rec.dailyHistory) ? rec.dailyHistory : [];
+      hist.forEach(function (h) { rows.push({ key: key, h: h }); });
+    });
+    rows.sort(function (a, b) { return String(b.h.date).localeCompare(String(a.h.date)); });
+    const list = rows.slice(0, 20);
+    const entries = list.length ? list.map(function (r) {
+      const h = r.h;
+      const diff = String(h.difficulty || r.key || '').toUpperCase();
+      return '<div class="module-row"><div><span class="eyebrow">' + escapeHtml(h.date || '-') + ' - ' + escapeHtml(diff) + '</span><h3>NODO ' + pad2(h.node || 0) + '</h3><p>' + (h.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO') + '</p></div><strong class="mono">' + NK.utils.formatScore(h.score || 0) + '</strong></div>';
+    }).join('') : '<p class="ship-desc">Aun no hay incursiones en el diario.</p>';
+    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE INCURSIONES</span><h2>Diario</h2><p>Ultimas incursiones guardadas.</p></div><span class="tag">' + list.length + ' ENTRADAS</span></div><div class="module-row archive-protocol-record"><div><h3>KRAKEN ANOTA</h3><p>Cada incursion queda en su archivo.</p></div></div>' + entries;
   }
 
   function archiveSubpageMarkup(save, unlocks) {
     if (activeArchivePage === 'overview') return '';
+    if (activeArchivePage === 'diary') return archiveDiaryPage(save);
     if (activeArchivePage === 'pressure') {
       return unlocks.pressure
         ? archivePressurePage(save)
-        : archiveLockedPage('Mapa de presion', 'Elige las tres rutas de presion en una misma campana y gana.');
+        : archiveLockedPage('Mapa de presion', 'Elige las tres rutas y gana.');
     }
     if (activeArchivePage === 'scars') {
       return unlocks.scars
         ? archiveScarsPage(save)
-        : archiveLockedPage('Atlas de cicatrices', 'Rompe el punto debil de los diez jefes en una misma campana y gana.');
+        : archiveLockedPage('Atlas de cicatrices', 'Rompe los diez puntos debiles.');
     }
     if (activeArchivePage === 'terminal') {
       return unlocks.terminal
         ? archiveTerminalPage(save)
-        : archiveLockedPage('Anatomia terminal', 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.');
+        : archiveLockedPage('Anatomia terminal', 'Rompe las diez piezas en ABISMO.');
     }
     if (activeArchivePage === 'protocols') {
       return unlocks.protocols
         ? archiveProtocolsPage(save)
-        : archiveLockedPage('Registro de protocolos', 'Vence una campana en PROTOCOLO ABISMO.');
+        : archiveLockedPage('Registro de protocolos', 'Vence ABISMO.');
     }
     activeArchivePage = 'overview';
     return '';
