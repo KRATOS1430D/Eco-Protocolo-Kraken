@@ -2912,8 +2912,8 @@
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
-    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; },
-    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; },
+    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
+    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
       let full = '';
       try {
@@ -3083,6 +3083,28 @@
     btn.hidden = true;
     btn.addEventListener('click', function () {
       try { ui.copySessionLog(); } catch (e) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
+    });
+    document.body.appendChild(btn);
+  })();
+  // Boton para copiar un enlace con la semilla de la incursion (compartir reto).
+  (function initSeedLinkButton() {
+    if (document.getElementById('copy-seed-link-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'copy-seed-link-btn';
+    btn.textContent = 'COPIAR ENLACE CON SEMILLA';
+    btn.style.cssText = 'position:fixed;bottom:96px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #d19a62;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.hidden = true;
+    btn.addEventListener('click', function () {
+      try {
+        const seed = (NK.rng && typeof NK.rng.getSeed === 'function') ? NK.rng.getSeed() : '';
+        const base = String(location.href).split('?')[0].split('#')[0];
+        const url = base + '?seed=' + encodeURIComponent(seed);
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(url).then(function () { try { ui.showToast('ENLACE COPIADO', 'loot'); } catch (e) {} }, function () { try { ui.showToast('COPIA MANUAL: ' + url, 'memory'); } catch (e) {} });
+        } else {
+          try { ui.showToast('COPIA MANUAL: ' + url, 'memory'); } catch (e) {}
+        }
+      } catch (e) {}
     });
     document.body.appendChild(btn);
   })();
