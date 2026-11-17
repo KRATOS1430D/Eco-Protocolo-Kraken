@@ -1075,3 +1075,9 @@
 - Archivos: js/config.js, js/entities.js, js/director.js, js/interface.js.
 - Verificacion: node --check en 4 js OK; check-all 4/4 PASS; navegador: 6 opciones en el selector, descripcion al cambiar, contrato en NK.state, toast al iniciar, selector reiniciado, toasts de cumplido/roto simulados con onBossDefeated via CDP, 0 errores (commit 5d559d5).
 - Pendiente: archivo vivo (bosses.js); rebuild de dist/ si se pide; revision visual en ventana visible y campana completa ABISMO/CERO.
+
+## 2026-11-17 - Archivo Vivo
+- Paso: KRAKEN reimprime el ultimo vuelo grabado (witnessLog.frames) como avisos y balas en todos los Nodos con jefe; se apaga con RUIDO DE ECO; sin cambios de vidas, score ni recompensas.
+- Archivos: js/bosses.js, js/interface.js, js/director.js.
+- Verificacion: node --check OK; check-all 4/4 PASS; navegador via CDP: ataque archivo armado con 4 puntos y minTell 1.0, 12 balas (3 por punto), toast de activacion, RUIDO DE ECO deja 0 ataques archivo y consume la contramedida, aviso dibujado sin errores (commit b488765).
+- Pendiente: rebuild de dist/ si se pide; revision visual en ventana visible; campana completa ABISMO/CERO.
