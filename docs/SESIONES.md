@@ -1093,3 +1093,9 @@
 - Archivos: js/config.js, js/core.js, js/entities.js, js/bosses.js, js/interface.js.
 - Verificacion: node --check en 5 js OK; check-all 4/4 PASS (commit c0c903a). No se pudo verificar en navegador: el servidor MCP browse estaba desactualizado y pidio reconexion.
 - Pendiente: reconectar browse y verificar en navegador; rebuild de dist/ si se pide; medicion real en movil.
+
+## 2026-11-17 - Ajustes fase 2 y build
+- Paso: trailAlpha conectado a las estelas de balas (0.30); prioridad en reserveVoice (explosiones y jefe altas, disparos y efectos menores bajas; baja nunca corta alta; entre iguales corta la mas antigua); parallax de prueba 12/40/90 px/s y nebulaAlpha 0.12. Regenerado dist/Eco_Protocolo_Kraken_bcc32df.html (7.25 MB, 85 sprites, check-all PASS).
+- Archivos: js/config.js, js/core.js, js/interface.js.
+- Verificacion: node --check en 3 js OK; check-all 4/4 PASS; build PASS (commits bcc32df; docs Next).
+- Pendiente: probar el HTML en el celular; medir FPS; verificar prioridad de voces en navegador.
