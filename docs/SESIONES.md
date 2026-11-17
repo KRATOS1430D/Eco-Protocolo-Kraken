@@ -1039,3 +1039,9 @@
 **Riesgos:**
 - El dano al organo se mide contra un organo quieto y sin patrones; el DPS real en partida sera menor por movimiento, avisos y roces. La comparacion entre naves sigue siendo valida.
 - La limpieza de QUASAR (0.55 s) depende del canon penetrante en columna; no mide su lentitud contra enemigos dispersos.
+
+## 2026-11-17 - Accesibilidad y tooling
+- Paso: alto contraste real + skill qa-eco + hook pre-commit.
+- Archivos: css/game.css, js/interface.js, .opencode/skills/qa-eco/SKILL.md, .git/hooks/pre-commit.
+- Verificacion: node --check OK; check-all 4/4 PASS (salida en commit e37f849).
+- Pendiente: medir rendimiento con browser trace; filtro daltonismo de balas; ideas nuevas de diseno (seccion C).
