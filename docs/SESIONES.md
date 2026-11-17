@@ -1111,3 +1111,9 @@
 - Archivos: js/config.js, js/core.js.
 - Verificacion: node --check OK; check-all 4/4 PASS; QA temporal fuera del repo: 34 sfx sin errores, 30 osciladores/11 fuentes de ruido/11 filtros, voces 8/8, prioridad alta sobrevive a baja (commit 6d7615e).
 - Pendiente: escuchar en navegador y comparar con la version anterior; no se regeno dist/.
+
+## 2026-11-17 - Regenerar dist y ordenar disco
+- Paso: regenerar HTML autonomo y limpiar/organizar espacio. dist paso de 13 HTML (89.5 MB) a 1 (6.9 MB); .git de 550 MB a 229 MB con git gc --prune=now; logs de .playwright-mcp borrados; arte historico (proposals 89.5 MB, nuevos sprits por lotes 35.9 MB, landing 16.9 MB, portada alternativa y backup) movido a _archivo/ con README, sin borrar trabajo. source/ intacto (lo usa sprite-lab).
+- Archivos: dist/Eco_Protocolo_Kraken_0f3ead8.html, _archivo/*, docs/SESIONES.md.
+- Verificacion: build PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); check-all 4/4 tras el movimiento; commit 0f3ead8.
+- Pendiente: probar el HTML en el celular (abrir file:// con ?debug=1 para FPS); no se toco proyecto/ ni escalado/tactiles.
