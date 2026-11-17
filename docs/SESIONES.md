@@ -1099,3 +1099,9 @@
 - Archivos: js/config.js, js/core.js, js/interface.js.
 - Verificacion: node --check en 3 js OK; check-all 4/4 PASS; build PASS (commits bcc32df; docs Next).
 - Pendiente: probar el HTML en el celular; medir FPS; verificar prioridad de voces en navegador.
+
+## 2026-11-17 - Handoff Godot
+- Paso: crear carpeta docs/godot-traspaso/ con README, HANDOFF, MAPA_CODIGO, CRITERIOS_QA y carpeta reservada godot/ para que otro agente pueda hacer el port a Godot 4 como experimento paralelo. No se toco el juego canico.
+- Archivos: docs/godot-traspaso/*.
+- Verificacion: check-all 4/4 PASS; commit 55df8db.
+- Pendiente: el usuario debe decidir Godot 4 + GDScript y si se acepta perder el HTML unico offline antes de empezar el port.
