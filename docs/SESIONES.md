@@ -1051,3 +1051,9 @@
 - Archivos: js/interface.js.
 - Verificacion: node --check OK; check-all 4/4 PASS (commit f8511bc).
 - Pendiente: diario de KRAKEN, medidor de lectura, contratos, archivo vivo.
+
+## 2026-11-17 - Diario y distill
+- Paso: pagina DIARIO en Archivo (dailyHistory) + acortar textos de secciones del Archivo.
+- Archivos: js/interface.js.
+- Verificacion: node --check OK; check-all 4/4 PASS; navegador integrado muestra h2=Diario con 0 errores (commit 0aa07b8).
+- Pendiente: distill en portada/Hangar/Codice; medidor de lectura; contratos; archivo vivo.
