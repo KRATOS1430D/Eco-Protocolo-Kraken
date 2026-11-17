@@ -1081,3 +1081,9 @@
 - Archivos: js/bosses.js, js/interface.js, js/director.js.
 - Verificacion: node --check OK; check-all 4/4 PASS; navegador via CDP: ataque archivo armado con 4 puntos y minTell 1.0, 12 balas (3 por punto), toast de activacion, RUIDO DE ECO deja 0 ataques archivo y consume la contramedida, aviso dibujado sin errores (commit b488765).
 - Pendiente: rebuild de dist/ si se pide; revision visual en ventana visible; campana completa ABISMO/CERO.
+
+## 2026-11-17 - Juice fase 1
+- Paso: hitstop (0.05 s tanque/elite, 0.08 s jefe), explosion en capas (flash 2 frames, anillo, escombros con gravedad/rotacion, humo 1 s), muerte de jefe con cadenas parametrizadas, cámara lenta 0.4x por 0.5 s y explosion grande al final, glow con canvas pre-dibujado y composite lighter, pool de 520 particulas sin push/splice con bajada a 260 si el frame promedio pasa 20 ms. Parametros en NK.JUICE (js/config.js).
+- Archivos: js/config.js, js/core.js, js/director.js, js/entities.js, js/bosses.js, js/interface.js.
+- Verificacion: node --check en 6 js OK; check-all 4/4 PASS; navegador via CDP: hitstop 50 ms al matar tanque con 7 chispas/10 escombros/8 humo/1 anillo, hitstop 80 ms + slow 500 ms al morir jefe, explosion final 15->152 particulas activas, flash 0.85 y shake 26, 0 errores (commit 01533e2).
+- Pendiente: rebuild de dist/ si se pide; revision visual; campana completa ABISMO/CERO.
