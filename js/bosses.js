@@ -29,6 +29,7 @@
     archivo: 1.00,
   };
   const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55);
+  const JUICE = NK.JUICE || {};
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -677,12 +678,9 @@
     state.enemyBullets = [];
     state.bossBeams = [];
     A.sfxBossDeath();
-    state.flash = Math.max(state.flash, 0.85);
-    state.shake = Math.max(state.shake, 26);
-    burstBoss(boss, 70, 380);
-    if (NK.entities && NK.entities.spawnSpriteEffect) {
-      NK.entities.spawnSpriteEffect('effects-explosions', 1, boss.x, boss.y, Math.max(200, (boss.r || 80) * 2.6), 0.7, 0, 'front');
-    }
+    // El golpe se siente aqui; la explosion grande queda para el final.
+    state.hitstop = Math.max(state.hitstop, JUICE.hitstopBoss || 0.08);
+    state.bossDeathSlow = JUICE.bossDeathSlow || 0.5;
     if (NK.ui) NK.ui.hideBossBar();
   }
 
@@ -1578,25 +1576,35 @@
       boss.dying -= dt;
       boss.deathTick -= dt;
       if (boss.deathTick <= 0) {
-        boss.deathTick = U.rand(0.12, 0.24);
+        boss.deathTick = U.rand(JUICE.bossChainGapMin || 0.12, JUICE.bossChainGapMax || 0.24);
         const p = boss.def.palette;
         const ex = boss.x + U.rand(-70, 70) * boss.scale;
         const ey = boss.y + U.rand(-50, 50) * boss.scale;
         NK.entities.burst(
           ex,
           ey,
-          Math.round(U.rand(8, 16)),
+          Math.round(U.rand(JUICE.bossChainCountMin || 8, JUICE.bossChainCountMax || 16)),
           Math.random() < 0.5 ? p.accent : p.core,
           260, 3, 0.7
         );
         if (NK.entities.spawnSpriteEffect) {
-          NK.entities.spawnSpriteEffect('effects-explosions', 0, ex, ey, U.rand(80, 130), 0.38, 0, 'front');
+          NK.entities.spawnSpriteEffect('effects-explosions', 0, ex, ey,
+            U.rand(JUICE.bossChainSizeMin || 80, JUICE.bossChainSizeMax || 130), 0.38, 0, 'front');
         }
         state.shake = Math.max(state.shake, 8);
         A.sfxExplosion(true);
       }
       if (boss.dying <= 0) {
         const def = boss.def;
+        // La gran explosion cierra la secuencia, no la abre.
+        burstBoss(boss, JUICE.bossFinalBurst || 70, 380);
+        if (NK.entities.explosionLayers) NK.entities.explosionLayers(boss.x, boss.y, def.palette.accent, true);
+        if (NK.entities.spawnSpriteEffect) {
+          NK.entities.spawnSpriteEffect('effects-explosions', 1, boss.x, boss.y, Math.max(200, (boss.r || 80) * 2.6), 0.7, 0, 'front');
+        }
+        state.flash = Math.max(state.flash, 0.85);
+        state.shake = Math.max(state.shake, 26);
+        A.sfxExplosion(true);
         state.boss = null;
         state.bossActive = false;
         if (NK.ui) {

@@ -39,19 +39,62 @@
     return target;
   }
 
-  /* ---------------- particulas ---------------- */
-  function addParticle(x, y, vx, vy, life, size, color, drag, grav) {
-    if (state.particles.length > 520) state.particles.shift();
-    state.particles.push({
-      x, y, vx, vy, life, max: life, size, color,
-      drag: drag === undefined ? 0.92 : drag,
-      grav: grav || 0,
-    });
+  /* ---------------- particulas (pool preasignado, sin push/splice) ---------------- */
+  const JUICE = NK.JUICE || {};
+  const PARTICLE_CAP = JUICE.particleCap || 520;
+  const particlePool = Array.from({ length: PARTICLE_CAP }, () => ({
+    active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1,
+    size: 1, color: '#e8e2d2', drag: 0.92, grav: 0, spriteCell: null,
+    flashFrames: 0, kind: 0, rot: 0, spin: 0,
+  }));
+  let particleCursor = 0;
+  state.particles = particlePool;
+
+  function ensureParticlePool() {
+    if (state.particles !== particlePool) state.particles = particlePool;
+  }
+
+  function resetParticles() {
+    for (let i = 0; i < particlePool.length; i++) particlePool[i].active = false;
+    particleCursor = 0;
+    state.particles = particlePool;
+  }
+
+  function acquireParticle() {
+    ensureParticlePool();
+    const cap = Math.min(particlePool.length, Math.max(1, state.particleCap || PARTICLE_CAP));
+    let p = null;
+    for (let n = 0; n < cap; n++) {
+      const idx = (particleCursor + n) % cap;
+      if (!particlePool[idx].active) { p = particlePool[idx]; particleCursor = (idx + 1) % cap; break; }
+    }
+    if (!p) { p = particlePool[particleCursor % cap]; particleCursor = (particleCursor + 1) % cap; }
+    p.active = true;
+    p.flashFrames = 0; p.kind = 0; p.spriteCell = null; p.rot = 0; p.spin = 0;
+    return p;
+  }
+
+  function addParticle(x, y, vx, vy, life, size, color, drag, grav, options) {
+    const p = acquireParticle();
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy;
+    p.life = life; p.max = life; p.size = size; p.color = color;
+    p.drag = drag === undefined ? 0.92 : drag;
+    p.grav = grav || 0;
+    if (options) {
+      p.flashFrames = options.flashFrames || 0;
+      p.kind = options.kind || 0;
+      p.rot = options.rot || 0;
+      p.spin = options.spin || 0;
+      p.spriteCell = options.spriteCell == null ? null : options.spriteCell;
+    }
+    return p;
   }
 
   function addImpactSprite(x, y, spriteCell, size, life) {
-    if (state.particles.length > 520) state.particles.shift();
-    state.particles.push({ x, y, vx: 0, vy: 0, life, max: life, size, color: '#ffffff', drag: 1, grav: 0, spriteCell });
+    addParticle(x, y, 0, 0, life, size, '#e8e2d2', 1, 0, {
+      spriteCell: spriteCell,
+      flashFrames: JUICE.flashFrames || 2,
+    });
   }
 
   // Efectos de atlas: explosiones, escudo, EMP, estela y singularidad.
@@ -1469,6 +1512,34 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
   }
 
+  /* Explosion en capas: destello de dos frames, anillo, escombros y humo.
+     Todo sale del pool y usa unicamente colores de la paleta del juego. */
+  function explosionLayers(x, y, color, big) {
+    const scale = big ? 1.4 : 1;
+    const flashFrames = JUICE.flashFrames || 2;
+    for (let i = 0; i < (JUICE.sparkCount || 6); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (big ? 240 : 160) * U.rand(0.3, 1);
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, JUICE.sparkLife || 0.12,
+        (big ? 4 : 3) * scale, '#e8e2d2', 0.86, 20, { flashFrames: flashFrames });
+    }
+    spawnShockwave(x, y, big ? JUICE.ringRadiusBoss : JUICE.ringRadius, color, JUICE.ringLife || 0.36);
+    for (let i = 0; i < (JUICE.debrisCount || 10); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (big ? 300 : 210) * U.rand(0.35, 1.1);
+      const tone = i % 3 === 0 ? '#e8e2d2' : i % 3 === 1 ? '#c66c68' : '#382a3a';
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s - 90, JUICE.debrisLife || 0.9,
+        (big ? 4.5 : 3.5) * scale, tone, 0.96, JUICE.debrisGravity || 520,
+        { kind: 1, rot: Math.random() * Math.PI, spin: U.rand(-(JUICE.debrisSpin || 7), JUICE.debrisSpin || 7) });
+    }
+    for (let i = 0; i < (JUICE.smokeCount || 8); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (big ? 70 : 45) * U.rand(0.4, 1);
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s - 25, JUICE.smokeLife || 1.0,
+        (JUICE.smokeSize || 9) * scale * U.rand(0.7, 1.3), '#382a3a', 0.94, -18, { kind: 2 });
+    }
+  }
+
   function killEnemy(index, award) {
     const e = state.enemies[index];
     if (!e) return;
@@ -1488,7 +1559,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     addImpactSprite(e.x, e.y, 3, big ? 12 : 8, .24);
     spawnSpriteEffect('effects-explosions', big ? 1 : 0, e.x, e.y, big ? 160 : 82, big ? 0.52 : 0.32, 0, 'front');
     burst(e.x, e.y, big ? 28 : e.type === 'grunt' ? 14 : 18, color, big ? 320 : 270, big ? 3.6 : 3, big ? 0.8 : 0.6);
-    burst(e.x, e.y, big ? 12 : 6, '#ffffff', big ? 180 : 130, 2, 0.35);
+    burst(e.x, e.y, big ? 12 : 6, '#e8e2d2', big ? 180 : 130, 2, 0.35);
+    explosionLayers(e.x, e.y, color, big);
+    if (big || e.elite) state.hitstop = Math.max(state.hitstop, JUICE.hitstopEnemy || 0.05);
     state.shake = Math.max(state.shake, big ? 10 : e.type === 'weaver' ? 3 : 5);
     A.sfxExplosion(big);
 
@@ -2532,10 +2605,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     updateSignalMarks(dt);
   }
 
-  function spawnShockwave(x, y, max, color) {
+  function spawnShockwave(x, y, max, color, life) {
+    const span = life || 0.75;
     state.shockwaves.push({
-      x, y, r: 24, max, life: 0.75, maxLife: 0.75,
-      color: color || '255,240,168',
+      x, y, r: 24, max, life: span, maxLife: span,
+      color: color || '#78d8c2',
     });
   }
 
@@ -2605,19 +2679,20 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   function updateEffects(dt) {
     state.invuln = Math.max(0, state.invuln - dt);
-    for (let i = state.particles.length - 1; i >= 0; i--) {
-      const p = state.particles[i];
+    ensureParticlePool();
+    for (let i = 0; i < particlePool.length; i++) {
+      const p = particlePool[i];
+      if (!p.active) continue;
       p.life -= dt;
-      if (p.life <= 0) {
-        state.particles.splice(i, 1);
-        continue;
-      }
+      if (p.life <= 0) { p.active = false; continue; }
+      if (p.flashFrames > 0) p.flashFrames -= 1;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       const drag = Math.pow(p.drag, dt * 60);
       p.vx *= drag;
       p.vy *= drag;
       p.vy += p.grav * dt;
+      if (p.spin) p.rot += p.spin * dt;
     }
 
     for (let i = state.texts.length - 1; i >= 0; i--) {
@@ -2657,6 +2732,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     nearestTarget,
     addParticle,
     burst,
+    resetParticles,
+    explosionLayers,
     popText,
     startPlayer,
     hitRadius,

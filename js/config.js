@@ -38,6 +38,41 @@
   };
   NK.BOSS_DEFEAT_DELAY = 3.4;
 
+  /* Fase 1 de juice: todos los tiempos en segundos y todas las cantidades
+     ajustables aqui. El color siempre sale de la paleta KRAKEN_INK. */
+  NK.JUICE = {
+    particleCap: 520,
+    slowFrameThresholdMs: 20,
+    restoreMarginMs: 3,
+    perfWindow: 60,
+    hitstopScale: 0.05,
+    hitstopEnemy: 0.05,
+    hitstopBoss: 0.08,
+    bossDeathSlow: 0.5,
+    bossDeathSlowScale: 0.4,
+    flashFrames: 2,
+    sparkLife: 0.12,
+    sparkCount: 6,
+    debrisCount: 10,
+    debrisLife: 0.9,
+    debrisGravity: 520,
+    debrisSpin: 7,
+    smokeCount: 8,
+    smokeLife: 1.0,
+    smokeSize: 9,
+    ringLife: 0.36,
+    ringRadius: 72,
+    ringRadiusBoss: 108,
+    bossChainGapMin: 0.12,
+    bossChainGapMax: 0.24,
+    bossChainCountMin: 8,
+    bossChainCountMax: 16,
+    bossChainSizeMin: 80,
+    bossChainSizeMax: 130,
+    bossFinalBurst: 70,
+    glowSize: 32,
+  };
+
   /* Contratos de KRAKEN: pactos opcionales antes de descender. Se evaluan al
      derrotar cada Nodo; si se cumple la condicion, cae chatarra extra. */
   NK.KRAKEN_CONTRACTS = {

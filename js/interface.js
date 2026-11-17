@@ -73,6 +73,39 @@
     'cover-cero': 'assets/sprites/atlases/cover-cero.webp',
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6 };
+
+  /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
+     y explosiones. Sin shadowBlur y sin archivos nuevos. */
+  let glowSprite = null;
+  function getGlowSprite() {
+    if (glowSprite !== null) return glowSprite;
+    if (typeof document === 'undefined' || !document.createElement) { glowSprite = false; return null; }
+    try {
+      const size = (NK.JUICE && NK.JUICE.glowSize) || 32;
+      const cnv = document.createElement('canvas');
+      cnv.width = size; cnv.height = size;
+      const g = cnv.getContext('2d');
+      if (!g) { glowSprite = false; return null; }
+      const half = size / 2;
+      const grad = g.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, 'rgba(232,226,210,0.95)');
+      grad.addColorStop(0.35, 'rgba(120,216,194,0.45)');
+      grad.addColorStop(1, 'rgba(120,216,194,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      glowSprite = cnv;
+    } catch (error) { glowSprite = false; }
+    return glowSprite || null;
+  }
+  function drawGlow(c, x, y, size, alpha) {
+    const sprite = getGlowSprite();
+    if (!sprite) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = alpha == null ? 0.5 : alpha;
+    c.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+    c.restore();
+  }
   const HUD_SPRITES = {
     life: 'assets/sprites/ui/life.webp',
     shield: 'assets/sprites/ui/shield.webp',
@@ -565,6 +598,7 @@
     const progress = Math.min(1, fx.age / fx.maxLife);
     const frame = Math.min(3, Math.floor(progress * 4));
     const fade = progress > .78 ? Math.max(0, 1 - (progress - .78) / .22) : 1;
+    if (fx.atlas === 'effects-explosions') drawGlow(c, fx.x, fx.y, fx.size * 0.9, 0.32 * fade);
     c.save();
     c.globalAlpha = fade;
     c.translate(fx.x, fx.y);
@@ -2177,6 +2211,7 @@
       c.save();
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
+      drawGlow(c, b.x, b.y, size * 5, 0.30);
       // Alto contraste: aro blanco para distinguir la bala del fondo.
       if (hc) {
         c.strokeStyle = '#ffffff';
@@ -2229,6 +2264,7 @@
     for (const b of st.bullets) {
       const playerCell = b.homing ? 3 : b.pierce > 0 ? 2 : b.wide ? 1 : 0;
       const size = Math.max(12, (b.r || 3) * 4.2);
+      drawGlow(c, b.x, b.y, size * 1.6, 0.34);
       if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         drawAtlasCell(c, combatAtlas, 4, 4, playerCell, 0, -size / 2, -size / 2, size, size); c.restore();
@@ -2251,11 +2287,24 @@
       }
     }
     for (const part of st.particles) {
-      c.save(); c.globalAlpha = Math.max(0, part.life / part.max);
-      if (part.spriteCell != null && drawAtlasCell(c, combatAtlas, 4, 4, part.spriteCell, 2, part.x - part.size * 2, part.y - part.size * 2, part.size * 4, part.size * 4)) {
-        // Destello pixelado de impacto.
+      if (!part.active) continue;
+      const alpha = Math.max(0, part.life / part.max);
+      c.save();
+      if (part.kind === 1) {
+        c.globalAlpha = alpha;
+        c.translate(part.x, part.y); c.rotate(part.rot || 0);
+        c.fillStyle = part.color;
+        c.fillRect(-part.size, -part.size * 0.5, part.size * 2, part.size);
       } else {
-        c.fillStyle = part.color; c.beginPath(); c.arc(part.x, part.y, Math.max(.6, part.size), 0, Math.PI * 2); c.fill();
+        c.globalAlpha = part.kind === 2 ? alpha * 0.5 : alpha;
+        if (part.flashFrames > 0) {
+          drawGlow(c, part.x, part.y, part.size * 5, 0.55 * alpha);
+        }
+        if (part.spriteCell != null && drawAtlasCell(c, combatAtlas, 4, 4, part.spriteCell, 2, part.x - part.size * 2, part.y - part.size * 2, part.size * 4, part.size * 4)) {
+          // Destello pixelado de impacto.
+        } else {
+          c.fillStyle = part.color; c.beginPath(); c.arc(part.x, part.y, Math.max(.6, part.size), 0, Math.PI * 2); c.fill();
+        }
       }
       c.restore();
     }
@@ -4622,6 +4671,23 @@
   let previous = NK.utils.now();
   let frameFault = false;
   let faultRetry = 0;
+  const juiceWindow = (NK.JUICE && NK.JUICE.perfWindow) || 60;
+  const frameSamples = new Float32Array(juiceWindow);
+  let frameSampleCount = 0;
+  function trackJuicePerf(rawDt) {
+    frameSamples[frameSampleCount % juiceWindow] = rawDt * 1000;
+    frameSampleCount += 1;
+    if (frameSampleCount < juiceWindow) return;
+    frameSampleCount = 0;
+    let sum = 0;
+    for (let i = 0; i < juiceWindow; i++) sum += frameSamples[i];
+    const avg = sum / juiceWindow;
+    const cap = (NK.JUICE && NK.JUICE.particleCap) || 520;
+    const threshold = (NK.JUICE && NK.JUICE.slowFrameThresholdMs) || 20;
+    const margin = (NK.JUICE && NK.JUICE.restoreMarginMs) || 3;
+    if (avg > threshold && state.particleCap === cap) state.particleCap = Math.floor(cap / 2);
+    else if (avg < threshold - margin && state.particleCap !== cap) state.particleCap = cap;
+  }
   function frame(now) {
     // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
     // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
@@ -4657,8 +4723,18 @@
       if (faultRetry <= 0) { faultRetry = 2; frameFault = false; }
       return;
     }
-    const dt = Math.min(.04, Math.max(0, (now - previous) / 1000));
+    const rawDt = Math.min(.04, Math.max(0, (now - previous) / 1000));
     previous = now;
+    trackJuicePerf(rawDt);
+    let dt = rawDt;
+    if (state.hitstop > 0) {
+      dt *= (NK.JUICE && NK.JUICE.hitstopScale) || 0.05;
+      state.hitstop = Math.max(0, state.hitstop - rawDt);
+    }
+    if (state.bossDeathSlow > 0) {
+      dt *= (NK.JUICE && NK.JUICE.bossDeathSlowScale) || 0.4;
+      state.bossDeathSlow = Math.max(0, state.bossDeathSlow - rawDt);
+    }
     try {
       if (state.mode !== 'paused') state.time += dt;
       if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);

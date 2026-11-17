@@ -1890,6 +1890,9 @@
     hudTimer: 0,
     elapsed: 0,
     slowFactor: 1,
+    hitstop: 0,
+    bossDeathSlow: 0,
+    particleCap: NK.JUICE ? NK.JUICE.particleCap : 520,
 
     keys: Object.create(null),
     touch: { active: false, x: 0, y: 0, dedoX: 0, dedoY: 0, naveX: 0, naveY: 0, targetX: 0, targetY: 0 },    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton

@@ -186,7 +186,7 @@
     state.enemyBullets = [];
     state.powerups = [];
     state.activeSynergies = [];
-    state.particles = [];
+    if (NK.entities && NK.entities.resetParticles) NK.entities.resetParticles();
     state.texts = [];
     state.arcs = [];
     state.spawnTimer = 0.28;
@@ -194,6 +194,9 @@
     state.flash = 0;
     state.shake = 0;
     state.slowFactor = 1;
+    state.hitstop = 0;
+    state.bossDeathSlow = 0;
+    state.particleCap = NK.JUICE ? NK.JUICE.particleCap : 520;
     state.lastRun = null;
     state.lastRecordBeat = false;
     state.rescueUsed = false;
