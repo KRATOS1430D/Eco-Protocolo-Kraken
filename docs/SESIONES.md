@@ -1057,3 +1057,9 @@
 - Archivos: js/interface.js.
 - Verificacion: node --check OK; check-all 4/4 PASS; navegador integrado muestra h2=Diario con 0 errores (commit 0aa07b8).
 - Pendiente: distill en portada/Hangar/Codice; medidor de lectura; contratos; archivo vivo.
+
+## 2026-11-17 - Distill naves, dificultades y bestiario
+- Paso: acortar ship.desc, dificultades y roles del bestiario; corregir typos (protege:cea, trusts).
+- Archivos: js/config.js, js/interface.js.
+- Verificacion: node --check OK; check-all 4/4 PASS; navegador: Bestiario visible, 0 errores (commit da3b767).
+- Pendiente: medidor de lectura; contratos; archivo vivo.
