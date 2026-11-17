@@ -1063,3 +1063,9 @@
 - Archivos: js/config.js, js/interface.js.
 - Verificacion: node --check OK; check-all 4/4 PASS; navegador: Bestiario visible, 0 errores (commit da3b767).
 - Pendiente: medidor de lectura; contratos; archivo vivo.
+
+## 2026-11-17 - Medidor de lectura
+- Paso: etiqueta LECTURA en el HUD del jefe con la zona dominante del genoma.
+- Archivos: index.html, js/interface.js, css/game.css.
+- Verificacion: node --check OK; check-all 4/4 PASS; navegador: #boss-read presente, 0 errores (commit 53897cd).
+- Pendiente: contratos de KRAKEN; archivo vivo.
