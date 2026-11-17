@@ -1110,6 +1110,9 @@
     },
   };
 
+  const VOICE_LOW = (NK.JUICE && NK.JUICE.voicePriorityLow) || 0;
+  const VOICE_HIGH = (NK.JUICE && NK.JUICE.voicePriorityHigh) || 2;
+
   NK.audio = {
     ctx: null,
     master: null,
@@ -1219,21 +1222,34 @@
       return this.muted;
     },
 
-    /* Tope de voces: si se llena, se descarta la mas antigua en vez de
-       acumular osciladores (importante en movil). */
-    reserveVoice(node, end) {
+    /* Tope de voces con prioridad: primero se corta la de menor prioridad y,
+       entre iguales, la mas antigua. Un sonido bajo nunca corta a uno alto. */
+    reserveVoice(node, end, priority) {
       if (!this.ctx) return false;
       if (!this.voices) this.voices = [];
       const now = this.ctx.currentTime;
       for (let i = this.voices.length - 1; i >= 0; i--) {
         if (this.voices[i].end <= now) this.voices.splice(i, 1);
       }
-      const cap = (NK.JUICE && NK.JUICE.audioMaxVoices) || 8;
-      if (this.voices.length >= cap) {
-        const old = this.voices.shift();
-        try { old.node.stop(now); } catch (error) { /* ya habia terminado */ }
+      const pr = priority == null ? ((NK.JUICE && NK.JUICE.voicePriorityNormal) || 1) : priority;
+      if (this.voices.length < ((NK.JUICE && NK.JUICE.audioMaxVoices) || 8)) {
+        this.voices.push({ node: node, end: end, priority: pr, start: now });
+        return true;
       }
-      this.voices.push({ node: node, end: end });
+      let victim = 0;
+      for (let i = 1; i < this.voices.length; i++) {
+        const v = this.voices[i];
+        const best = this.voices[victim];
+        if (v.priority < best.priority || (v.priority === best.priority && v.start < best.start)) victim = i;
+      }
+      const old = this.voices[victim];
+      if (pr < old.priority) {
+        try { node.stop(now); } catch (error) { /* cortamos la nueva */ }
+        return false;
+      }
+      try { old.node.stop(now); } catch (error) { /* ya habia terminado */ }
+      this.voices.splice(victim, 1);
+      this.voices.push({ node: node, end: end, priority: pr, start: now });
       return true;
     },
 
@@ -1252,7 +1268,7 @@
       p.linearRampToValueAtTime(this.muted ? 0 : base, now + dur);
     },
 
-    tone(f1, f2, dur, type, vol) {
+    tone(f1, f2, dur, type, vol, priority) {
       if (!this.ctx || !this.master || this.muted) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1267,10 +1283,10 @@
       gain.connect(this.sfxGain || this.master);
       osc.start(t);
       osc.stop(t + dur + 0.03);
-      this.reserveVoice(osc, t + dur + 0.03);
+      this.reserveVoice(osc, t + dur + 0.03, priority);
     },
 
-    noise(dur, vol, cutoff) {
+    noise(dur, vol, cutoff, priority) {
       if (!this.ctx || !this.master || this.muted || !this.noiseBuffer) return;
       const t = this.ctx.currentTime;
       const src = this.ctx.createBufferSource();
@@ -1287,11 +1303,11 @@
       gain.connect(this.sfxGain || this.master);
       src.start(t);
       src.stop(t + Math.min(dur, this.noiseBuffer.duration) + 0.02);
-      this.reserveVoice(src, t + Math.min(dur, this.noiseBuffer.duration) + 0.02);
+      this.reserveVoice(src, t + Math.min(dur, this.noiseBuffer.duration) + 0.02, priority);
     },
 
-    sfxShoot() { this.tone(1250, 520, 0.05, 'square', 0.011); },
-    sfxEnemyShoot() { this.tone(340, 185, 0.1, 'sawtooth', 0.010); },
+    sfxShoot() { this.tone(1250, 520, 0.05, 'square', 0.011, VOICE_LOW); },
+    sfxEnemyShoot() { this.tone(340, 185, 0.1, 'sawtooth', 0.010, VOICE_LOW); },
     sfxHit() { this.noise(0.42, 0.15, 900); this.tone(160, 45, 0.38, 'sawtooth', 0.05); },
     /* Explosion por capas: golpe grave (seno 120 -> 40 Hz), ruido filtrado
        y chispa aguda corta. Tres voces, controladas por el tope global. */
@@ -1299,34 +1315,34 @@
       const J = NK.JUICE || {};
       const scale = big ? 1 : 0.6;
       this.tone(J.audioBassFrom || 120, J.audioBassTo || 40, (J.audioBassDur || 0.3) * scale,
-        'sine', (J.audioBassVol || 0.055) * scale);
+        'sine', (J.audioBassVol || 0.055) * scale, VOICE_HIGH);
       this.noise((J.audioNoiseDur || 0.22) * scale, (J.audioNoiseVol || 0.16) * scale,
-        J.audioNoiseCutoff || 1450);
+        J.audioNoiseCutoff || 1450, VOICE_HIGH);
       this.tone(J.audioSparkFrom || 1180, J.audioSparkTo || 1640, (J.audioSparkDur || 0.07) * scale,
-        'triangle', (J.audioSparkVol || 0.02) * scale);
+        'triangle', (J.audioSparkVol || 0.02) * scale, VOICE_HIGH);
     },
     sfxPowerup() {
-      this.tone(720, 1080, 0.12, 'triangle', 0.03);
-      window.setTimeout(() => this.tone(1080, 1440, 0.1, 'triangle', 0.02), 80);
+      this.tone(720, 1080, 0.12, 'triangle', 0.03, VOICE_LOW);
+      window.setTimeout(() => this.tone(1080, 1440, 0.1, 'triangle', 0.02, VOICE_LOW), 80);
     },
     sfxLevel() {
-      this.tone(520, 880, 0.12, 'triangle', 0.028);
-      window.setTimeout(() => this.tone(880, 1320, 0.16, 'triangle', 0.028), 115);
+      this.tone(520, 880, 0.12, 'triangle', 0.028, VOICE_LOW);
+      window.setTimeout(() => this.tone(880, 1320, 0.16, 'triangle', 0.028, VOICE_LOW), 115);
     },
     sfxShield() { this.noise(0.28, 0.12, 1800); this.tone(300, 90, 0.24, 'sawtooth', 0.03); },
     sfxEMP() { this.noise(0.7, 0.2, 1600); this.tone(90, 36, 0.6, 'sawtooth', 0.06); this.tone(520, 160, 0.35, 'triangle', 0.03); },
-    sfxMissile() { this.tone(620, 1120, 0.09, 'sawtooth', 0.012); },
-    sfxDrone() { this.tone(1500, 980, 0.045, 'triangle', 0.006); },
+    sfxMissile() { this.tone(620, 1120, 0.09, 'sawtooth', 0.012, VOICE_LOW); },
+    sfxDrone() { this.tone(1500, 980, 0.045, 'triangle', 0.006, VOICE_LOW); },
     sfxBeam() { this.tone(180, 60, 0.5, 'sawtooth', 0.025); this.noise(0.5, 0.08, 1200); },
     sfxBossAlert() {
       [0, 180, 360, 540].forEach((ms, i) => window.setTimeout(
-        () => this.tone(i % 2 ? 260 : 170, i % 2 ? 210 : 140, 0.17, 'sawtooth', 0.032), ms
+        () => this.tone(i % 2 ? 260 : 170, i % 2 ? 210 : 140, 0.17, 'sawtooth', 0.032, VOICE_HIGH), ms
       ));
     },
     sfxBossDeath() {
-      this.noise(1.1, 0.2, 900);
+      this.noise(1.1, 0.2, 900, VOICE_HIGH);
       [170, 130, 95, 62].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 0.55, 0.45, 'triangle', 0.038), i * 170
+        () => this.tone(f, f * 0.55, 0.45, 'triangle', 0.038, VOICE_HIGH), i * 170
       ));
     },
     sfxVictory() {
@@ -1340,19 +1356,19 @@
         () => this.tone(f, f * 0.98, 0.28, 'triangle', 0.033), i * 150
       ));
     },
-    sfxClick() { this.tone(640, 880, 0.06, 'triangle', 0.022); },
+    sfxClick() { this.tone(640, 880, 0.06, 'triangle', 0.022, VOICE_LOW); },
     sfxBuy() {
-      this.tone(520, 780, 0.09, 'triangle', 0.03);
-      window.setTimeout(() => this.tone(780, 1170, 0.12, 'triangle', 0.026), 90);
+      this.tone(520, 780, 0.09, 'triangle', 0.03, VOICE_LOW);
+      window.setTimeout(() => this.tone(780, 1170, 0.12, 'triangle', 0.026, VOICE_LOW), 90);
     },
-    sfxError() { this.tone(260, 160, 0.16, 'square', 0.025); },
+    sfxError() { this.tone(260, 160, 0.16, 'square', 0.025, VOICE_LOW); },
 
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     /* Dash/Esquiva - CRITICO: accion mas frecuente sin sonido propio */
-    sfxDash() { this.tone(800, 400, 0.04, 'square', 0.02); this.noise(0.08, 0.1, 2000); },
+    sfxDash() { this.tone(800, 400, 0.04, 'square', 0.02, VOICE_LOW); this.noise(0.08, 0.1, 2000, VOICE_LOW); },
 
     /* Graze (rozadura) - CRITICA: mecanica central bullet hell sin audio */
-    sfxGraze() { this.tone(2000, 2500, 0.015, 'sine', 0.008); },
+    sfxGraze() { this.tone(2000, 2500, 0.015, 'sine', 0.008, VOICE_LOW); },
 
     /* PURGA activada - ALTA: mecanica poderosa sin audio */
     sfxPurge() {
@@ -1365,14 +1381,14 @@
     sfxShieldBreak() { this.tone(120, 60, 0.3, 'triangle', 0.06); this.noise(0.3, 0.12, 600); },
 
     /* FOCO on/off - MEDIA: cambio de modo sin feedback audio propio */
-    sfxFocusOn() { this.tone(800, 1600, 0.2, 'sine', 0.015); },
-    sfxFocusOff() { this.tone(1600, 800, 0.2, 'sine', 0.015); },
+    sfxFocusOn() { this.tone(800, 1600, 0.2, 'sine', 0.015, VOICE_LOW); },
+    sfxFocusOff() { this.tone(1600, 800, 0.2, 'sine', 0.015, VOICE_LOW); },
 
     /* Graze shield regen - MEDIA: feedback regeneracion por graze */
-    sfxGrazeShield() { this.tone(1000, 1500, 0.1, 'sine', 0.01); window.setTimeout(() => this.tone(2000, 3000, 0.05, 'sine', 0.005), 50); },
+    sfxGrazeShield() { this.tone(1000, 1500, 0.1, 'sine', 0.01, VOICE_LOW); window.setTimeout(() => this.tone(2000, 3000, 0.05, 'sine', 0.005, VOICE_LOW), 50); },
 
     /* Graze PURGA cargada - MEDIA: feedback PURGA lista por graze */
-    sfxGrazePurge() { this.tone(400, 300, 0.15, 'triangle', 0.02); window.setTimeout(() => this.tone(800, 600, 0.1, 'sine', 0.01), 100); },
+    sfxGrazePurge() { this.tone(400, 300, 0.15, 'triangle', 0.02, VOICE_LOW); window.setTimeout(() => this.tone(800, 600, 0.1, 'sine', 0.01, VOICE_LOW), 100); },
 
     /* Rescate/Reimpresion - MEDIA: mecanica importante sin audio */
     sfxRescue() {
@@ -1381,29 +1397,29 @@
     },
 
     /* Desconexion mando - MEDIA: feedback hardware */
-    sfxGamepadDisconnect() { this.tone(120, 80, 0.3, 'square', 0.04); this.noise(0.2, 0.08, 400); },
+    sfxGamepadDisconnect() { this.tone(120, 80, 0.3, 'square', 0.04, VOICE_LOW); this.noise(0.2, 0.08, 400, VOICE_LOW); },
 
     /* KRAKEN RELEE aviso - MEDIA: evento especial sin audio */
     sfxKrakenRelee() {
       [0, 150, 300].forEach((ms, i) => window.setTimeout(
-        () => this.tone(170, 140, 0.2, 'sawtooth', 0.03), ms
+        () => this.tone(170, 140, 0.2, 'sawtooth', 0.03, VOICE_HIGH), ms
       ));
     },
 
     /* SENUELO activado - MEDIA: contramedida bait */
-    sfxBait() { this.tone(1000, 600, 0.2, 'sawtooth', 0.025); },
+    sfxBait() { this.tone(1000, 600, 0.2, 'sawtooth', 0.025, VOICE_LOW); },
 
     /* PURGA LIMPIA - BAJA: logro sin dano en descarga */
     sfxPurgeClean() {
       [523, 659, 784, 1046].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 1.01, 0.15, 'triangle', 0.03), i * 125
+        () => this.tone(f, f * 1.01, 0.15, 'triangle', 0.03, VOICE_LOW), i * 125
       ));
     },
 
     /* Toast tipos - BAJA: feedback UI */
-    sfxToastLoot() { this.tone(800, 1000, 0.08, 'triangle', 0.012); },
-    sfxToastMemory() { this.tone(600, 800, 0.1, 'sine', 0.01); },
-    sfxToastError() { this.tone(200, 150, 0.15, 'square', 0.02); },
+    sfxToastLoot() { this.tone(800, 1000, 0.08, 'triangle', 0.012, VOICE_LOW); },
+    sfxToastMemory() { this.tone(600, 800, 0.1, 'sine', 0.01, VOICE_LOW); },
+    sfxToastError() { this.tone(200, 150, 0.15, 'square', 0.02, VOICE_LOW); },
 
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.

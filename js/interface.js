@@ -2284,7 +2284,7 @@
       const q = glowQuality(st);
       const stretch = 1 + ((NK.JUICE && NK.JUICE.trailStretch) || 2.2) * Math.min(1, speed / 260) * q;
       queueGlow(b.x - (b.vx || 0) * .012, b.y - (b.vy || 0) * .012, size * 5,
-        0.30 * q, stretch, Math.atan2(b.vy || 0, b.vx || 0));
+        ((NK.JUICE && NK.JUICE.trailAlpha) || .30) * q, stretch, Math.atan2(b.vy || 0, b.vx || 0));
       // Alto contraste: aro blanco para distinguir la bala del fondo.
       if (hc) {
         c.strokeStyle = '#ffffff';
@@ -2340,7 +2340,7 @@
       const bspeed = Math.hypot(b.vx || 0, b.vy || 0);
       const bstretch = 1 + ((NK.JUICE && NK.JUICE.trailStretch) || 2.2) * Math.min(1, bspeed / 420) * q;
       queueGlow(b.x - (b.vx || 0) * .016, b.y - (b.vy || 0) * .016, size * 1.6,
-        0.34 * q, bstretch, Math.atan2(b.vy || 0, b.vx || 0));
+        ((NK.JUICE && NK.JUICE.trailAlpha) || .30) * q, bstretch, Math.atan2(b.vy || 0, b.vx || 0));
       if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         drawAtlasCell(c, combatAtlas, 4, 4, playerCell, 0, -size / 2, -size / 2, size, size); c.restore();
