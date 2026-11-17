@@ -1342,6 +1342,19 @@
         osc.start(t);
         osc.stop(t + dur + .03);
         this.reserveVoice(osc, t + dur + .03, pr);
+        if (p.sub > 0) {
+          const sub = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(Math.max(1, p.f0 * .5), t);
+          sub.frequency.exponentialRampToValueAtTime(Math.max(1, (p.f1 || p.f0) * .5), t + dur);
+          sg.gain.value = Math.min(1, p.sub);
+          sub.connect(sg);
+          sg.connect(out);
+          sub.start(t);
+          sub.stop(t + dur + .03);
+          this.reserveVoice(sub, t + dur + .03, pr);
+        }
       }
       const amount = p.wave === 'noise' && p.noise == null ? 1 : (p.noise || 0);
       if (amount > 0 && this.noiseBuffer) {
