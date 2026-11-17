@@ -97,14 +97,41 @@
     } catch (error) { glowSprite = false; }
     return glowSprite || null;
   }
-  function drawGlow(c, x, y, size, alpha) {
+  /* Todos los glows se acumulan y se dibujan en un unico bloque con
+     'lighter': el modo de composicion se cambia una sola vez por frame. */
+  const glowQueue = Array.from({ length: 512 }, () => ({ x: 0, y: 0, w: 0, h: 0, a: 0, rot: 0 }));
+  let glowCount = 0;
+  function queueGlow(x, y, size, alpha, stretch, angle) {
+    if (glowCount >= glowQueue.length) return;
+    const g = glowQueue[glowCount++];
+    g.x = x; g.y = y;
+    g.w = size * (stretch || 1);
+    g.h = size;
+    g.a = alpha == null ? 0.5 : alpha;
+    g.rot = angle || 0;
+  }
+  function flushGlow(c) {
+    if (glowCount <= 0) return;
     const sprite = getGlowSprite();
+    const count = glowCount;
+    glowCount = 0;
     if (!sprite) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = alpha == null ? 0.5 : alpha;
-    c.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+    for (let i = 0; i < count; i++) {
+      const g = glowQueue[i];
+      c.save();
+      c.translate(g.x, g.y);
+      if (g.rot) c.rotate(g.rot);
+      c.globalAlpha = g.a;
+      c.drawImage(sprite, -g.w / 2, -g.h / 2, g.w, g.h);
+      c.restore();
+    }
     c.restore();
+  }
+  function glowQuality(stateRef) {
+    const full = (NK.JUICE && NK.JUICE.particleCap) || 520;
+    return (stateRef.particleCap || full) >= full ? 1 : 0.5;
   }
   const HUD_SPRITES = {
     life: 'assets/sprites/ui/life.webp',
@@ -364,6 +391,30 @@
       g.bezierCurveTo(x + Math.sin(i * 2) * 80, st.H * .3, x - Math.cos(i) * 90, st.H * .7, x + Math.sin(i * 1.7) * 55, st.H);
       g.stroke();
     }
+    // Nebulosas pre-renderizadas en su propio lienzo: se desplazan muy despacio
+    // sin volver a calcular degradados en cada frame.
+    const J = NK.JUICE || {};
+    if (typeof document !== 'undefined' && document.createElement) {
+      if (!st.nebulaCanvas) st.nebulaCanvas = document.createElement('canvas');
+      st.nebulaCanvas.width = Math.max(1, st.W);
+      st.nebulaCanvas.height = Math.max(2, st.H * 2);
+      const ng = st.nebulaCanvas.getContext('2d');
+      if (ng) {
+        ng.clearRect(0, 0, st.nebulaCanvas.width, st.nebulaCanvas.height);
+        const nebulaCount = J.nebulaCount || 4;
+        for (let i = 0; i < nebulaCount; i++) {
+          const x = st.W * (0.18 + 0.64 * ((i * .37) % 1));
+          const y = st.H * (0.25 + 1.2 * ((i * .29) % 1));
+          const r = Math.max(st.W, st.H) * (0.16 + 0.05 * i);
+          const rgb = i % 2 ? '198,108,104' : '120,216,194';
+          const grad = ng.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, 'rgba(' + rgb + ',' + (J.nebulaAlpha || .06) + ')');
+          grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+          ng.fillStyle = grad;
+          ng.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      }
+    }
     if (scarCount) {
       // Cada hito abre una cicatriz vascular permanente en el fondo del sector.
       g.strokeStyle = scarCount >= 3 ? 'rgba(198,108,104,.12)' : 'rgba(209,154,98,.11)';
@@ -379,13 +430,24 @@
   }
 
   function makeStars() {
-    const count = Math.round(Math.min(92, (state.W * state.H) / 15000));
-    state.stars = Array.from({ length: count }, () => ({
-      x: Math.random() * state.W,
-      y: Math.random() * state.H,
-      z: .2 + Math.random() * .8,
-      phase: Math.random() * Math.PI * 2,
-    }));
+    const layers = (NK.JUICE && NK.JUICE.parallaxLayers) || [];
+    state.stars = [];
+    for (let layer = 0; layer < layers.length; layer++) {
+      const cfg = layers[layer];
+      const count = Math.round(Math.min(cfg.count, (state.W * state.H) / 15000 * (layer + 1)));
+      for (let i = 0; i < count; i++) {
+        state.stars.push({
+          layer: layer,
+          x: Math.random() * state.W,
+          y: Math.random() * state.H,
+          z: cfg.size * U.rand(.8, 1.2),
+          phase: Math.random() * Math.PI * 2,
+          alpha: cfg.alpha,
+          speed: cfg.speed,
+          color: cfg.color,
+        });
+      }
+    }
   }
 
   function polygonPath(c, x, y, radius, sides, rotation) {
@@ -598,7 +660,7 @@
     const progress = Math.min(1, fx.age / fx.maxLife);
     const frame = Math.min(3, Math.floor(progress * 4));
     const fade = progress > .78 ? Math.max(0, 1 - (progress - .78) / .22) : 1;
-    if (fx.atlas === 'effects-explosions') drawGlow(c, fx.x, fx.y, fx.size * 0.9, 0.32 * fade);
+    if (fx.atlas === 'effects-explosions') queueGlow(fx.x, fx.y, fx.size * 0.9, 0.32 * fade * glowQuality(state));
     c.save();
     c.globalAlpha = fade;
     c.translate(fx.x, fx.y);
@@ -1923,11 +1985,18 @@
     const st = state;
     const c = ctx;
     if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
+    const nodeBoost = 1 + (st.nodeIndex || 0) * ((NK.JUICE && NK.JUICE.parallaxNodeBoost) || .05);
+    if (st.nebulaCanvas && glowQuality(st) > .5) {
+      const drift = (st.time * ((NK.JUICE && NK.JUICE.nebulaSpeed) || 2) * nodeBoost) % st.H;
+      c.drawImage(st.nebulaCanvas, 0, -drift, st.W, st.H * 2);
+      c.drawImage(st.nebulaCanvas, 0, st.H - drift, st.W, st.H * 2);
+    }
     for (const star of st.stars) {
-      const a = .2 + .65 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase));
+      const a = star.alpha * (.55 + .45 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase)));
       c.globalAlpha = a;
-      c.fillStyle = star.z > .72 ? '#e8e2d2' : '#685a6b';
-      c.fillRect(star.x, (star.y + st.time * star.z * 8) % st.H, star.z * 1.6, star.z * 1.6);
+      c.fillStyle = star.color;
+      const sy = (star.y + st.time * star.speed * nodeBoost) % st.H;
+      c.fillRect(star.x, sy, star.z, star.z);
     }
     c.globalAlpha = 1;
 
@@ -2211,7 +2280,11 @@
       c.save();
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
       const size = b.r || 4;
-      drawGlow(c, b.x, b.y, size * 5, 0.30);
+      const speed = Math.hypot(b.vx || 0, b.vy || 0);
+      const q = glowQuality(st);
+      const stretch = 1 + ((NK.JUICE && NK.JUICE.trailStretch) || 2.2) * Math.min(1, speed / 260) * q;
+      queueGlow(b.x - (b.vx || 0) * .012, b.y - (b.vy || 0) * .012, size * 5,
+        0.30 * q, stretch, Math.atan2(b.vy || 0, b.vx || 0));
       // Alto contraste: aro blanco para distinguir la bala del fondo.
       if (hc) {
         c.strokeStyle = '#ffffff';
@@ -2236,7 +2309,6 @@
         }
       }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
-      const speed = Math.hypot(b.vx || 0, b.vy || 0);
       if (speed > 300) {
         const k = Math.min(.05, 18 / speed);
         c.save();
@@ -2264,7 +2336,11 @@
     for (const b of st.bullets) {
       const playerCell = b.homing ? 3 : b.pierce > 0 ? 2 : b.wide ? 1 : 0;
       const size = Math.max(12, (b.r || 3) * 4.2);
-      drawGlow(c, b.x, b.y, size * 1.6, 0.34);
+      const q = glowQuality(st);
+      const bspeed = Math.hypot(b.vx || 0, b.vy || 0);
+      const bstretch = 1 + ((NK.JUICE && NK.JUICE.trailStretch) || 2.2) * Math.min(1, bspeed / 420) * q;
+      queueGlow(b.x - (b.vx || 0) * .016, b.y - (b.vy || 0) * .016, size * 1.6,
+        0.34 * q, bstretch, Math.atan2(b.vy || 0, b.vx || 0));
       if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         drawAtlasCell(c, combatAtlas, 4, 4, playerCell, 0, -size / 2, -size / 2, size, size); c.restore();
@@ -2298,7 +2374,7 @@
       } else {
         c.globalAlpha = part.kind === 2 ? alpha * 0.5 : alpha;
         if (part.flashFrames > 0) {
-          drawGlow(c, part.x, part.y, part.size * 5, 0.55 * alpha);
+          queueGlow(part.x, part.y, part.size * 5, 0.55 * alpha * glowQuality(st));
         }
         if (part.spriteCell != null && drawAtlasCell(c, combatAtlas, 4, 4, part.spriteCell, 2, part.x - part.size * 2, part.y - part.size * 2, part.size * 4, part.size * 4)) {
           // Destello pixelado de impacto.
@@ -2407,6 +2483,8 @@
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
     }
+    // Un solo cambio de composite para todos los resplandores del frame.
+    flushGlow(c);
   }
 
   function drawFrame() {

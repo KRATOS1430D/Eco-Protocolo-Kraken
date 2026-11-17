@@ -678,6 +678,7 @@
     state.enemyBullets = [];
     state.bossBeams = [];
     A.sfxBossDeath();
+    if (A.duckMusic) A.duckMusic();
     // El golpe se siente aqui; la explosion grande queda para el final.
     state.hitstop = Math.max(state.hitstop, JUICE.hitstopBoss || 0.08);
     state.bossDeathSlow = JUICE.bossDeathSlow || 0.5;

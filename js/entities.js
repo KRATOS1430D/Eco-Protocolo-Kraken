@@ -288,9 +288,12 @@
 
     const engineScale = player.r / 15;
     player.thruster -= dt;
+    const fullCap = (NK.JUICE && NK.JUICE.particleCap) || 520;
+    const lowQ = (state.particleCap || fullCap) < fullCap;
+    const thrustGap = ((NK.JUICE && NK.JUICE.thrusterInterval) || 0.018) * (lowQ ? 2 : 1);
     let guard = 0;
     while (player.thruster <= 0 && guard < 6) {
-      player.thruster += 0.018;
+      player.thruster += thrustGap;
       guard++;
       addParticle(
         player.x + U.rand(-5, 5),
@@ -1227,10 +1230,26 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   function updateEnemies(dt) {
     const sdt = dt * state.slowFactor;
+    const fullCap = (NK.JUICE && NK.JUICE.particleCap) || 520;
+    const lowQ = (state.particleCap || fullCap) < fullCap;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       e.t += sdt;
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
+      if (e.vy > 0 && !e.routeSac && e.y < state.H) {
+        e.exhaust = (e.exhaust || 0) - sdt;
+        if (e.exhaust <= 0) {
+          e.exhaust = ((NK.JUICE && NK.JUICE.enemyExhaustInterval) || 0.09) * (lowQ ? 2 : 1);
+          const cfgType = NK.ENEMY_TYPES[e.type];
+          addParticle(
+            e.x + U.rand(-4, 4), e.y - (e.r || 20) * 0.7,
+            U.rand(-18, 18), U.rand(55, 120),
+            (NK.JUICE && NK.JUICE.enemyExhaustLife) || 0.26,
+            ((NK.JUICE && NK.JUICE.enemyExhaustSize) || 1.6) * (e.elite ? 1.4 : 1),
+            (cfgType && cfgType.color) || '#c66c68', 0.9, 0
+          );
+        }
+      }
 
       if (e.routeSac) {
         if (e.resolved) continue;

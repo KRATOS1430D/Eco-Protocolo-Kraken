@@ -1117,6 +1117,7 @@
     muted: false,
     musicGain: null,
     sfxGain: null,
+    voices: [],
 
     get volume() {
       return NK.save.data.settings.volume;
@@ -1218,6 +1219,39 @@
       return this.muted;
     },
 
+    /* Tope de voces: si se llena, se descarta la mas antigua en vez de
+       acumular osciladores (importante en movil). */
+    reserveVoice(node, end) {
+      if (!this.ctx) return false;
+      if (!this.voices) this.voices = [];
+      const now = this.ctx.currentTime;
+      for (let i = this.voices.length - 1; i >= 0; i--) {
+        if (this.voices[i].end <= now) this.voices.splice(i, 1);
+      }
+      const cap = (NK.JUICE && NK.JUICE.audioMaxVoices) || 8;
+      if (this.voices.length >= cap) {
+        const old = this.voices.shift();
+        try { old.node.stop(now); } catch (error) { /* ya habia terminado */ }
+      }
+      this.voices.push({ node: node, end: end });
+      return true;
+    },
+
+    duckMusic(duration, gain) {
+      if (!this.ctx || !this.musicGain) return;
+      const J = NK.JUICE || {};
+      const dur = duration || J.musicDuckDuration || 0.9;
+      const low = gain || J.musicDuckGain || 0.45;
+      const base = (this.muted || !NK.save || !NK.save.data || !NK.save.data.settings
+        || typeof NK.save.data.settings.musicVolume !== 'number') ? 1 : NK.save.data.settings.musicVolume;
+      const now = this.ctx.currentTime;
+      const p = this.musicGain.gain;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(this.muted ? 0 : base, now);
+      p.linearRampToValueAtTime(Math.max(0.0001, base * low), now + 0.05);
+      p.linearRampToValueAtTime(this.muted ? 0 : base, now + dur);
+    },
+
     tone(f1, f2, dur, type, vol) {
       if (!this.ctx || !this.master || this.muted) return;
       const t = this.ctx.currentTime;
@@ -1233,6 +1267,7 @@
       gain.connect(this.sfxGain || this.master);
       osc.start(t);
       osc.stop(t + dur + 0.03);
+      this.reserveVoice(osc, t + dur + 0.03);
     },
 
     noise(dur, vol, cutoff) {
@@ -1252,14 +1287,23 @@
       gain.connect(this.sfxGain || this.master);
       src.start(t);
       src.stop(t + Math.min(dur, this.noiseBuffer.duration) + 0.02);
+      this.reserveVoice(src, t + Math.min(dur, this.noiseBuffer.duration) + 0.02);
     },
 
     sfxShoot() { this.tone(1250, 520, 0.05, 'square', 0.011); },
     sfxEnemyShoot() { this.tone(340, 185, 0.1, 'sawtooth', 0.010); },
     sfxHit() { this.noise(0.42, 0.15, 900); this.tone(160, 45, 0.38, 'sawtooth', 0.05); },
+    /* Explosion por capas: golpe grave (seno 120 -> 40 Hz), ruido filtrado
+       y chispa aguda corta. Tres voces, controladas por el tope global. */
     sfxExplosion(big) {
-      this.noise(big ? 0.5 : 0.22, big ? 0.16 : 0.08, big ? 1450 : 1000);
-      this.tone(big ? 110 : 150, 40, big ? 0.3 : 0.18, 'triangle', 0.03);
+      const J = NK.JUICE || {};
+      const scale = big ? 1 : 0.6;
+      this.tone(J.audioBassFrom || 120, J.audioBassTo || 40, (J.audioBassDur || 0.3) * scale,
+        'sine', (J.audioBassVol || 0.055) * scale);
+      this.noise((J.audioNoiseDur || 0.22) * scale, (J.audioNoiseVol || 0.16) * scale,
+        J.audioNoiseCutoff || 1450);
+      this.tone(J.audioSparkFrom || 1180, J.audioSparkTo || 1640, (J.audioSparkDur || 0.07) * scale,
+        'triangle', (J.audioSparkVol || 0.02) * scale);
     },
     sfxPowerup() {
       this.tone(720, 1080, 0.12, 'triangle', 0.03);

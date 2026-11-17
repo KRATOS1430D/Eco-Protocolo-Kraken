@@ -71,6 +71,37 @@
     bossChainSizeMax: 130,
     bossFinalBurst: 70,
     glowSize: 32,
+
+    /* Fase 2: parallax, estelas, propulsores y audio por capas. */
+    parallaxLayers: [
+      { count: 34, size: .9, alpha: .35, speed: 6, color: '#685a6b' },
+      { count: 28, size: 1.4, alpha: .55, speed: 14, color: '#78869a' },
+      { count: 18, size: 2.0, alpha: .85, speed: 26, color: '#e8e2d2' },
+    ],
+    parallaxNodeBoost: .05,
+    nebulaCount: 4,
+    nebulaAlpha: .06,
+    nebulaSpeed: 2,
+    trailStretch: 2.2,
+    trailAlpha: .22,
+    thrusterInterval: .018,
+    enemyExhaustInterval: .09,
+    enemyExhaustLife: .26,
+    enemyExhaustSize: 1.6,
+    audioMaxVoices: 8,
+    audioBassFrom: 120,
+    audioBassTo: 40,
+    audioBassDur: .30,
+    audioBassVol: .055,
+    audioNoiseDur: .22,
+    audioNoiseVol: .16,
+    audioNoiseCutoff: 1450,
+    audioSparkFrom: 1180,
+    audioSparkTo: 1640,
+    audioSparkDur: .07,
+    audioSparkVol: .02,
+    musicDuckGain: .45,
+    musicDuckDuration: .9,
   };
 
   /* Contratos de KRAKEN: pactos opcionales antes de descender. Se evaluan al
