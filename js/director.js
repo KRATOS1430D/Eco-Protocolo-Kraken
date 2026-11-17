@@ -92,6 +92,10 @@
     state.elapsed = 0;
     state.runScrap = 0;
     state.scrapRemainder = 0;
+    state.contractShieldUsed = false;
+    state.contractFocusUsed = false;
+    state.contractPowerUsed = false;
+    state.contractDashUsed = false;
     state.incursionDeaths = 0;
     state.deathPattern = null;
     state.deathDetail = null;
@@ -597,6 +601,26 @@
     try { if (NK.sessionLog) NK.sessionLog.push('NODEEND', { nodo: def.id }); } catch (e) { /* el registro nunca rompe la incursion */ }
     for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
     state.anatomy = null;
+    // Contrato de KRAKEN: se evalua al caer cada organo.
+    if (state.contract && state.contract !== 'none' && NK.KRAKEN_CONTRACTS) {
+      const contract = NK.KRAKEN_CONTRACTS[state.contract];
+      const limpio = !state.contractShieldUsed && !state.contractFocusUsed && !state.contractPowerUsed && !state.contractDashUsed;
+      const ok = state.contract === 'triple' ? limpio
+        : state.contract === 'shield' ? !state.contractShieldUsed
+        : state.contract === 'focus' ? !state.contractFocusUsed
+        : state.contract === 'powers' ? !state.contractPowerUsed
+        : state.contract === 'nodash' ? !state.contractDashUsed : false;
+      if (ok && contract && contract.reward) {
+        addScrapRun(contract.reward);
+        if (NK.ui) NK.ui.showToast('CONTRATO CUMPLIDO - ' + contract.name + ' - +' + contract.reward + ' CHATARRA', 'loot');
+      } else if (NK.ui && contract) {
+        NK.ui.showToast('CONTRATO ROTO - ' + contract.name, 'memory');
+      }
+      state.contractShieldUsed = false;
+      state.contractFocusUsed = false;
+      state.contractPowerUsed = false;
+      state.contractDashUsed = false;
+    }
     if (NK.ui) {
       NK.ui.hideBossIntro();
       NK.ui.hideBossBar();

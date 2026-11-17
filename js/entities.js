@@ -148,6 +148,7 @@
     const focusOn = state.mode === 'playing' && NK.input.isFocus();
     if (focusOn !== state.focus) {
       state.focus = focusOn;
+      if (focusOn) state.contractFocusUsed = true;
       if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(focusOn);
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     }
@@ -174,6 +175,7 @@
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
         player.dodgeTime = .24;
+        state.contractDashUsed = true;
         state.dodgeCooldown = 1.9;
         state.invuln = Math.max(state.invuln, .52);
         // Estela de la evasiva, orientada hacia donde se lanza la nave.
@@ -692,6 +694,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
     if (player.shield > 0) {
       player.shield -= 1;
+      state.contractShieldUsed = true;
       state.invuln = 1.2;
       state.flash = 0.65;
       state.shake = 13;
@@ -1829,6 +1832,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       const rr = 24 + player.r;
       if (U.dist2(p.x, p.y, player.x, player.y) < rr * rr) {
         state.runPowerupsCollected = (state.runPowerupsCollected || 0) + 1;
+        state.contractPowerUsed = true;
         applyPowerup(p.type);
         state.powerups.splice(i, 1);
       }

@@ -38,6 +38,17 @@
   };
   NK.BOSS_DEFEAT_DELAY = 3.4;
 
+  /* Contratos de KRAKEN: pactos opcionales antes de descender. Se evaluan al
+     derrotar cada Nodo; si se cumple la condicion, cae chatarra extra. */
+  NK.KRAKEN_CONTRACTS = {
+    none: { key: 'none', name: 'SIN CONTRATO', desc: 'Sin pacto. Juega normal.', reward: 0 },
+    shield: { key: 'shield', name: 'PIEL DESNUDA', desc: 'Sin escudo. KRAKEN dice que el casco tambien suda.', reward: 120 },
+    focus: { key: 'focus', name: 'A OJO', desc: 'Sin FOCO. KRAKEN se ofende si entrecierras los ojos.', reward: 100 },
+    powers: { key: 'powers', name: 'AYUNO DE INJERTOS', desc: 'Sin poderes. KRAKEN te ha puesto a dieta.', reward: 140 },
+    nodash: { key: 'nodash', name: 'QUIETO QUE TE VEO', desc: 'Sin evasiva. KRAKEN cree que bailas y no le gusta.', reward: 110 },
+    triple: { key: 'triple', name: 'KRAKEN SE ABURRE', desc: 'Sin escudo, FOCO, poderes ni evasiva. Nada de nada.', reward: 320 },
+  };
+
   NK.DIFFICULTIES = {
     contencion: {
       key: 'contencion',
