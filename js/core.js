@@ -1110,9 +1110,6 @@
     },
   };
 
-  const VOICE_LOW = (NK.JUICE && NK.JUICE.voicePriorityLow) || 0;
-  const VOICE_HIGH = (NK.JUICE && NK.JUICE.voicePriorityHigh) || 2;
-
   NK.audio = {
     ctx: null,
     master: null,
@@ -1306,120 +1303,151 @@
       this.reserveVoice(src, t + Math.min(dur, this.noiseBuffer.duration) + 0.02, priority);
     },
 
-    sfxShoot() { this.tone(1250, 520, 0.05, 'square', 0.011, VOICE_LOW); },
-    sfxEnemyShoot() { this.tone(340, 185, 0.1, 'sawtooth', 0.010, VOICE_LOW); },
-    sfxHit() { this.noise(0.42, 0.15, 900); this.tone(160, 45, 0.38, 'sawtooth', 0.05); },
-    /* Explosion por capas: golpe grave (seno 120 -> 40 Hz), ruido filtrado
-       y chispa aguda corta. Tres voces, controladas por el tope global. */
-    sfxExplosion(big) {
+    /* Generador tipo sfxr: onda con barrido de frecuencia, ruido filtrado y
+       envolvente. Todos los valores vienen de NK.JUICE.sfxr. */
+    sfxr(name, overrides) {
+      if (!this.ctx || !this.master || this.muted) return;
       const J = NK.JUICE || {};
+      const cfg = J.sfxr || {};
+      const base = cfg.sounds && cfg.sounds[name];
+      if (!base) return;
+      const p = overrides ? Object.assign({}, base, overrides) : base;
+      const t = this.ctx.currentTime;
+      const dur = Math.max(0.012, p.dur || 0.12);
+      const vol = Math.max(0, Math.min(1, p.vol == null ? 0.03 : p.vol));
+      const pr = p.priority == null ? ((J.voicePriorityNormal) || 1) : p.priority;
+      const attack = Math.max(0.002, (p.attack == null ? cfg.attackDefault || .01 : p.attack) * dur);
+      const sustain = p.sustain == null ? (cfg.sustainDefault == null ? .6 : cfg.sustainDefault) : p.sustain;
+      const out = this.ctx.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.linearRampToValueAtTime(vol, t + attack);
+      out.gain.linearRampToValueAtTime(Math.max(0.0001, vol * sustain), t + Math.max(attack + .002, dur * .4));
+      out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let sink = out;
+      if (p.cutoff) {
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.max(90, p.cutoff), t);
+        if (p.cutoffEnd) filter.frequency.exponentialRampToValueAtTime(Math.max(90, p.cutoffEnd), t + dur);
+        out.connect(filter);
+        sink = filter;
+      }
+      sink.connect(this.sfxGain || this.master);
+      if (p.wave !== 'noise' && p.f0) {
+        const osc = this.ctx.createOscillator();
+        osc.type = p.wave || 'square';
+        osc.frequency.setValueAtTime(Math.max(1, p.f0), t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(1, p.f1 || p.f0), t + dur);
+        osc.connect(out);
+        osc.start(t);
+        osc.stop(t + dur + .03);
+        this.reserveVoice(osc, t + dur + .03, pr);
+      }
+      const amount = p.wave === 'noise' && p.noise == null ? 1 : (p.noise || 0);
+      if (amount > 0 && this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const ng = this.ctx.createGain();
+        ng.gain.value = amount;
+        src.connect(ng);
+        ng.connect(out);
+        src.start(t);
+        src.stop(t + Math.min(dur, this.noiseBuffer.duration) + .02);
+        this.reserveVoice(src, t + Math.min(dur, this.noiseBuffer.duration) + .02, pr);
+      }
+    },
+
+    sfxShoot() { this.sfxr('shoot'); },
+    sfxEnemyShoot() { this.sfxr('enemyShoot'); },
+    sfxHit() { this.sfxr('hit'); },
+    /* Explosion por capas con el generador sfxr: grave + ruido + chispa. */
+    sfxExplosion(big) {
+      const S = (NK.JUICE && NK.JUICE.sfxr && NK.JUICE.sfxr.sounds) || {};
+      const bass = S.explosionBass || { dur: .3, vol: .055 };
+      const noise = S.explosionNoise || { dur: .22, vol: .16 };
+      const spark = S.explosionSpark || { dur: .07, vol: .02 };
       const scale = big ? 1 : 0.6;
-      this.tone(J.audioBassFrom || 120, J.audioBassTo || 40, (J.audioBassDur || 0.3) * scale,
-        'sine', (J.audioBassVol || 0.055) * scale, VOICE_HIGH);
-      this.noise((J.audioNoiseDur || 0.22) * scale, (J.audioNoiseVol || 0.16) * scale,
-        J.audioNoiseCutoff || 1450, VOICE_HIGH);
-      this.tone(J.audioSparkFrom || 1180, J.audioSparkTo || 1640, (J.audioSparkDur || 0.07) * scale,
-        'triangle', (J.audioSparkVol || 0.02) * scale, VOICE_HIGH);
+      this.sfxr('explosionBass', { dur: bass.dur * scale, vol: bass.vol * scale });
+      this.sfxr('explosionNoise', { dur: noise.dur * scale, vol: noise.vol * scale });
+      this.sfxr('explosionSpark', { dur: spark.dur * scale, vol: spark.vol * scale });
     },
     sfxPowerup() {
-      this.tone(720, 1080, 0.12, 'triangle', 0.03, VOICE_LOW);
-      window.setTimeout(() => this.tone(1080, 1440, 0.1, 'triangle', 0.02, VOICE_LOW), 80);
+      this.sfxr('powerup');
+      window.setTimeout(() => this.sfxr('powerup2'), 80);
     },
     sfxLevel() {
-      this.tone(520, 880, 0.12, 'triangle', 0.028, VOICE_LOW);
-      window.setTimeout(() => this.tone(880, 1320, 0.16, 'triangle', 0.028, VOICE_LOW), 115);
+      this.sfxr('level');
+      window.setTimeout(() => this.sfxr('level2'), 115);
     },
-    sfxShield() { this.noise(0.28, 0.12, 1800); this.tone(300, 90, 0.24, 'sawtooth', 0.03); },
-    sfxEMP() { this.noise(0.7, 0.2, 1600); this.tone(90, 36, 0.6, 'sawtooth', 0.06); this.tone(520, 160, 0.35, 'triangle', 0.03); },
-    sfxMissile() { this.tone(620, 1120, 0.09, 'sawtooth', 0.012, VOICE_LOW); },
-    sfxDrone() { this.tone(1500, 980, 0.045, 'triangle', 0.006, VOICE_LOW); },
-    sfxBeam() { this.tone(180, 60, 0.5, 'sawtooth', 0.025); this.noise(0.5, 0.08, 1200); },
+    sfxShield() { this.sfxr('shield'); },
+    sfxEMP() { this.sfxr('emp'); this.sfxr('emp2'); },
+    sfxMissile() { this.sfxr('missile'); },
+    sfxDrone() { this.sfxr('drone'); },
+    sfxBeam() { this.sfxr('beam'); },
     sfxBossAlert() {
       [0, 180, 360, 540].forEach((ms, i) => window.setTimeout(
-        () => this.tone(i % 2 ? 260 : 170, i % 2 ? 210 : 140, 0.17, 'sawtooth', 0.032, VOICE_HIGH), ms
+        () => this.sfxr('bossAlert', { f0: i % 2 ? 260 : 170, f1: i % 2 ? 210 : 140 }), ms
       ));
     },
     sfxBossDeath() {
-      this.noise(1.1, 0.2, 900, VOICE_HIGH);
+      this.sfxr('bossDeathNoise');
       [170, 130, 95, 62].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 0.55, 0.45, 'triangle', 0.038, VOICE_HIGH), i * 170
+        () => this.sfxr('bossDeath', { f0: f, f1: f * .55 }), i * 170
       ));
     },
     sfxVictory() {
       [523, 659, 784, 1046].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 1.01, 0.22, 'triangle', 0.032), i * 125
+        () => this.sfxr('victory', { f0: f, f1: f * 1.01 }), i * 125
       ));
     },
     sfxGameOver() {
-      this.noise(0.8, 0.13, 700);
+      this.sfxr('gameOverNoise');
       [440, 330, 247, 165].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 0.98, 0.28, 'triangle', 0.033), i * 150
+        () => this.sfxr('gameOver', { f0: f, f1: f * .98 }), i * 150
       ));
     },
-    sfxClick() { this.tone(640, 880, 0.06, 'triangle', 0.022, VOICE_LOW); },
+    sfxClick() { this.sfxr('click'); },
     sfxBuy() {
-      this.tone(520, 780, 0.09, 'triangle', 0.03, VOICE_LOW);
-      window.setTimeout(() => this.tone(780, 1170, 0.12, 'triangle', 0.026, VOICE_LOW), 90);
+      this.sfxr('buy');
+      window.setTimeout(() => this.sfxr('buy2'), 90);
     },
-    sfxError() { this.tone(260, 160, 0.16, 'square', 0.025, VOICE_LOW); },
+    sfxError() { this.sfxr('error'); },
 
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
-    /* Dash/Esquiva - CRITICO: accion mas frecuente sin sonido propio */
-    sfxDash() { this.tone(800, 400, 0.04, 'square', 0.02, VOICE_LOW); this.noise(0.08, 0.1, 2000, VOICE_LOW); },
-
-    /* Graze (rozadura) - CRITICA: mecanica central bullet hell sin audio */
-    sfxGraze() { this.tone(2000, 2500, 0.015, 'sine', 0.008, VOICE_LOW); },
-
-    /* PURGA activada - ALTA: mecanica poderosa sin audio */
+    sfxDash() { this.sfxr('dash'); },
+    sfxGraze() { this.sfxr('graze'); },
     sfxPurge() {
-      this.tone(80, 30, 0.5, 'sawtooth', 0.05);
-      this.noise(0.3, 0.1, 500);
-      window.setTimeout(() => this.tone(800, 1200, 0.1, 'sine', 0.02), 400);
+      this.sfxr('purge');
+      window.setTimeout(() => this.sfxr('purgeEcho'), 400);
     },
-
-    /* Escudo rota (hit sin escudo) - ALTA: distinguir de hit con escudo */
-    sfxShieldBreak() { this.tone(120, 60, 0.3, 'triangle', 0.06); this.noise(0.3, 0.12, 600); },
-
-    /* FOCO on/off - MEDIA: cambio de modo sin feedback audio propio */
-    sfxFocusOn() { this.tone(800, 1600, 0.2, 'sine', 0.015, VOICE_LOW); },
-    sfxFocusOff() { this.tone(1600, 800, 0.2, 'sine', 0.015, VOICE_LOW); },
-
-    /* Graze shield regen - MEDIA: feedback regeneracion por graze */
-    sfxGrazeShield() { this.tone(1000, 1500, 0.1, 'sine', 0.01, VOICE_LOW); window.setTimeout(() => this.tone(2000, 3000, 0.05, 'sine', 0.005, VOICE_LOW), 50); },
-
-    /* Graze PURGA cargada - MEDIA: feedback PURGA lista por graze */
-    sfxGrazePurge() { this.tone(400, 300, 0.15, 'triangle', 0.02, VOICE_LOW); window.setTimeout(() => this.tone(800, 600, 0.1, 'sine', 0.01, VOICE_LOW), 100); },
-
-    /* Rescate/Reimpresion - MEDIA: mecanica importante sin audio */
+    sfxShieldBreak() { this.sfxr('shieldBreak'); },
+    sfxFocusOn() { this.sfxr('focusOn'); },
+    sfxFocusOff() { this.sfxr('focusOff'); },
+    sfxGrazeShield() {
+      this.sfxr('grazeShield');
+      window.setTimeout(() => this.sfxr('grazeShield2'), 50);
+    },
+    sfxGrazePurge() {
+      this.sfxr('grazePurge');
+      window.setTimeout(() => this.sfxr('grazePurge2'), 100);
+    },
     sfxRescue() {
-      this.tone(200, 800, 0.4, 'sine', 0.03);
-      window.setTimeout(() => this.tone(1200, 1600, 0.08, 'sine', 0.015), 300);
+      this.sfxr('rescue');
+      window.setTimeout(() => this.sfxr('rescue2'), 300);
     },
-
-    /* Desconexion mando - MEDIA: feedback hardware */
-    sfxGamepadDisconnect() { this.tone(120, 80, 0.3, 'square', 0.04, VOICE_LOW); this.noise(0.2, 0.08, 400, VOICE_LOW); },
-
-    /* KRAKEN RELEE aviso - MEDIA: evento especial sin audio */
+    sfxGamepadDisconnect() { this.sfxr('gamepadDisconnect'); },
     sfxKrakenRelee() {
-      [0, 150, 300].forEach((ms, i) => window.setTimeout(
-        () => this.tone(170, 140, 0.2, 'sawtooth', 0.03, VOICE_HIGH), ms
-      ));
+      [0, 150, 300].forEach((ms) => window.setTimeout(() => this.sfxr('krakenRelee'), ms));
     },
-
-    /* SENUELO activado - MEDIA: contramedida bait */
-    sfxBait() { this.tone(1000, 600, 0.2, 'sawtooth', 0.025, VOICE_LOW); },
-
-    /* PURGA LIMPIA - BAJA: logro sin dano en descarga */
+    sfxBait() { this.sfxr('bait'); },
     sfxPurgeClean() {
       [523, 659, 784, 1046].forEach((f, i) => window.setTimeout(
-        () => this.tone(f, f * 1.01, 0.15, 'triangle', 0.03, VOICE_LOW), i * 125
+        () => this.sfxr('purgeClean', { f0: f, f1: f * 1.01 }), i * 125
       ));
     },
-
-    /* Toast tipos - BAJA: feedback UI */
-    sfxToastLoot() { this.tone(800, 1000, 0.08, 'triangle', 0.012, VOICE_LOW); },
-    sfxToastMemory() { this.tone(600, 800, 0.1, 'sine', 0.01, VOICE_LOW); },
-    sfxToastError() { this.tone(200, 150, 0.15, 'square', 0.02, VOICE_LOW); },
+    sfxToastLoot() { this.sfxr('toastLoot'); },
+    sfxToastMemory() { this.sfxr('toastMemory'); },
+    sfxToastError() { this.sfxr('toastError'); },
 
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
