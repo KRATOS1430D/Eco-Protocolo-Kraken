@@ -1105,3 +1105,9 @@
 - Archivos: docs/godot-traspaso/*.
 - Verificacion: check-all 4/4 PASS; commit 55df8db.
 - Pendiente: el usuario debe decidir Godot 4 + GDScript y si se acepta perder el HTML unico offline antes de empezar el port.
+
+## 2026-11-17 - SFXR en WebAudio
+- Paso: generador tipo sfxr (onda con barrido, ruido filtrado y envolvente) dentro de NK.audio.sfxr, aplicado a los 34 metodos sfx*. Parametros en NK.JUICE.sfxr.sounds; se retiraron las claves audioBass/audioNoise/audioSpark. Sin archivos de sonido ni dependencias. tone/noise quedan solo para musica y silencio.
+- Archivos: js/config.js, js/core.js.
+- Verificacion: node --check OK; check-all 4/4 PASS; QA temporal fuera del repo: 34 sfx sin errores, 30 osciladores/11 fuentes de ruido/11 filtros, voces 8/8, prioridad alta sobrevive a baja (commit 6d7615e).
+- Pendiente: escuchar en navegador y comparar con la version anterior; no se regeno dist/.
