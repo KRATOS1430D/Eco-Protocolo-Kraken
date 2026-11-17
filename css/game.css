@@ -676,3 +676,5 @@ body.high-contrast{--line:rgba(255,255,255,.55);--muted:#d8dde2}
 body.high-contrast .hud-card,body.high-contrast .boss-hud,body.high-contrast .banner,body.high-contrast .buff-chip,body.high-contrast .toast{background:#05080e;border-color:#ffffff}
 body.high-contrast .eyebrow,body.high-contrast .hud-caption,body.high-contrast .status-bottom,body.high-contrast .hud-campaign-bottom,body.high-contrast .hud-campaign-top{color:#e9edf2}
 body.high-contrast .boss-track,body.high-contrast .threat-track{background:#3a4250}
+
+.boss-read{margin-top:5px;font:8px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}

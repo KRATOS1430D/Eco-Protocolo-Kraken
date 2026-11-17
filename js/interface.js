@@ -2853,16 +2853,24 @@
       if (!mini) return;
       byId('boss-name').textContent = 'GUARDIAN - ' + mini.def.name;
       byId('boss-phase').textContent = 'PATRON DE CAMARA';
+      const readEl = byId('boss-read');
+      if (readEl) readEl.textContent = '';
       byId('boss-fill').style.width = Math.max(0, mini.hp / mini.maxHp * 100) + '%';
       byId('boss-fill').style.background = mini.def.color;
     },
-    hideBossBar() { byId('boss-hud').hidden = true; document.documentElement.dataset.boss = '0'; },
+    hideBossBar() { byId('boss-hud').hidden = true; document.documentElement.dataset.boss = '0'; const readEl = byId('boss-read'); if (readEl) readEl.textContent = ''; },
     updateBossBar(boss) {
       if (!boss) return;
       byId('boss-fill').style.background = '';
       byId('boss-name').textContent = 'NODO ' + pad2(boss.def.id) + ' - ' + boss.def.name;
       byId('boss-phase').textContent = 'FASE ' + boss.phase + '/' + boss.phases;
       byId('boss-fill').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
+      const readEl = byId('boss-read');
+      if (readEl) {
+        const zoneLabels = ['ARRIBA IZQ', 'ARRIBA', 'ARRIBA DER', 'CENTRO IZQ', 'CENTRO', 'CENTRO DER', 'ABAJO IZQ', 'ABAJO', 'ABAJO DER'];
+        const vector = (NK.genome && typeof NK.genome.current === 'function') ? NK.genome.current() : null;
+        readEl.textContent = vector ? ('LECTURA: ' + zoneLabels[vector[1]]) : 'LECTURA: SIN REGISTRO';
+      }
       if (state.runMode === 'recitados' && state.recital) {
         const recital = state.recital;
         const entry = NK.RECITADOS[recital.index];
