@@ -1069,3 +1069,9 @@
 - Archivos: index.html, js/interface.js, css/game.css.
 - Verificacion: node --check OK; check-all 4/4 PASS; navegador: #boss-read presente, 0 errores (commit 53897cd).
 - Pendiente: contratos de KRAKEN; archivo vivo.
+
+## 2026-11-17 - Contratos de KRAKEN
+- Paso: pactos opcionales en el Hangar (SIN CONTRATO, PIEL DESNUDA, A OJO, AYUNO DE INJERTOS, QUIETO QUE TE VEO, KRAKEN SE ABURRE); se evaluan al caer cada Nodo; premio en chatarra, solo se pierde el premio si se rompen; pacto de una sola incursion.
+- Archivos: js/config.js, js/entities.js, js/director.js, js/interface.js.
+- Verificacion: node --check en 4 js OK; check-all 4/4 PASS; navegador: 6 opciones en el selector, descripcion al cambiar, contrato en NK.state, toast al iniciar, selector reiniciado, toasts de cumplido/roto simulados con onBossDefeated via CDP, 0 errores (commit 5d559d5).
+- Pendiente: archivo vivo (bosses.js); rebuild de dist/ si se pide; revision visual en ventana visible y campana completa ABISMO/CERO.
