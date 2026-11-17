@@ -1045,3 +1045,9 @@
 - Archivos: css/game.css, js/interface.js, .opencode/skills/qa-eco/SKILL.md, .git/hooks/pre-commit.
 - Verificacion: node --check OK; check-all 4/4 PASS (salida en commit e37f849).
 - Pendiente: medir rendimiento con browser trace; filtro daltonismo de balas; ideas nuevas de diseno (seccion C).
+
+## 2026-11-17 - Semilla compartible
+- Paso: boton COPIAR ENLACE CON SEMILLA al terminar la incursion.
+- Archivos: js/interface.js.
+- Verificacion: node --check OK; check-all 4/4 PASS (commit f8511bc).
+- Pendiente: diario de KRAKEN, medidor de lectura, contratos, archivo vivo.
