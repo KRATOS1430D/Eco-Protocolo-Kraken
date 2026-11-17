@@ -96,6 +96,7 @@
     state.contractFocusUsed = false;
     state.contractPowerUsed = false;
     state.contractDashUsed = false;
+    state.archivoSeen = false;
     state.incursionDeaths = 0;
     state.deathPattern = null;
     state.deathDetail = null;

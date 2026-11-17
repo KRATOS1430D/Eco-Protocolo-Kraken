@@ -26,6 +26,7 @@
     scent_mark: 1.20,
     plate_wall: 1.50,
     volley: 0.60,
+    archivo: 1.00,
   };
   const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55);
   const BOSS_WEAKPOINTS = {
@@ -194,6 +195,74 @@
       if (picked.length >= 3) break;
     }
     return picked;
+  }
+
+  /* Archivo Vivo: KRAKEN reimprime el ultimo vuelo que registro. No crea
+     enemigos nuevos: solo balas normales y marcas de aviso en esas posiciones. */
+  function archivoPoints() {
+    const save = NK.save && NK.save.data;
+    const log = save && Array.isArray(save.witnessLog) ? save.witnessLog : [];
+    if (!log.length || !state.W || !state.H) return [];
+    const entry = log.slice().reverse().find((item) => item && Array.isArray(item.frames) && item.frames.length >= 8);
+    if (!entry) return [];
+    const frames = entry.frames.slice(-40);
+    const points = [];
+    for (let i = 0; i < 4; i++) {
+      const frame = frames[Math.min(frames.length - 1, Math.floor((i + .5) * frames.length / 4))];
+      if (!frame || !Number.isFinite(frame[1]) || !Number.isFinite(frame[2])) continue;
+      points.push({
+        x: U.clamp(frame[1] / 1000 * state.W, 40, state.W - 40),
+        y: U.clamp(frame[2] / 1000 * state.H, 70, state.H - 40),
+      });
+    }
+    return points;
+  }
+
+  function armArchivo(boss) {
+    if (!boss || state.runMode === 'recitados') return;
+    let blind = !!boss.blind;
+    // RUIDO DE ECO ciega al Archivo tambien en los protocolos que no releen
+    // muerte: el preparativo se gasta aqui si la relectura no lo consumo antes.
+    if (state.countermeasures && state.countermeasures.blindNode === 'nodo-' + boss.def.id) {
+      blind = true;
+      state.countermeasures.blindNode = null;
+      if (NK.ui) NK.ui.showToast('RUIDO DE ECO - EL ARCHIVO NO REIMPRIME ESTE NODO', 'memory');
+    }
+    if (blind) return;
+    const attacks = [];
+    const timers = [];
+    for (let i = 0; i < boss.attacks.length; i++) {
+      if (boss.attacks[i].type === 'archivo') continue;
+      attacks.push(boss.attacks[i]);
+      timers.push(boss.timers[i]);
+    }
+    boss.attacks = attacks;
+    boss.timers = timers;
+    const points = archivoPoints();
+    if (points.length < 3) return;
+    boss.attacks.push({ type: 'archivo', delay: 3.6, interval: 11, points: points });
+    boss.timers.push(3.6);
+  }
+
+  function fireArchivo(spec) {
+    const boss = state.boss;
+    if (!boss || !Array.isArray(spec.points)) return;
+    const color = (boss.def.palette && boss.def.palette.accent) || '#78d8c2';
+    const speed = bulletSpeed(190);
+    for (const point of spec.points) {
+      for (const offset of [-0.32, 0, 0.32]) {
+        const a = Math.PI / 2 + offset;
+        state.enemyBullets.push({
+          x: point.x, y: point.y,
+          vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+          r: 5, tone: 2, color: color,
+        });
+      }
+    }
+    if (!state.archivoSeen) {
+      state.archivoSeen = true;
+      if (NK.ui) NK.ui.showToast('ARCHIVO VIVO - KRAKEN REIMPRIME TU VUELO', 'memory');
+    }
   }
 
   function armPastDeathPattern(boss, phase) {
@@ -504,6 +573,7 @@
     if (boss.genomeAntibodies.length && NK.ui && state.runMode !== 'recitados') {
       NK.ui.showToast('KRAKEN ADAPTA - ' + boss.genomeAntibodies[0].label, 'memory');
     }
+    armArchivo(boss);
 
     A.ensure();
     A.sfxBossAlert();
@@ -546,6 +616,9 @@
     boss.silence = null;
     boss.silenceSafeLane = null;
     armPastDeathPattern(boss, phase);
+    // El Nodo 1 arma el Archivo desde spawnBoss, cuando ya se sabe si RUIDO
+    // DE ECO dejo ciego al organo. En fases posteriores el ciego ya es estable.
+    if (phase > 1) armArchivo(boss);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1005,7 +1078,8 @@
   function executeAttack(spec) {
     const boss = state.boss;
     if (!boss) return;
-    if (spec.type === 'aimed') fireAimed(spec);
+    if (spec.type === 'archivo') fireArchivo(spec);
+    else if (spec.type === 'aimed') fireAimed(spec);
     else if (spec.type === 'predict') firePredict(spec);
     else if (spec.type === 'volley') firePunishVolley(spec);
     else if (spec.type === 'lectura_windup') firePredictVolley(boss.lecturaSpec);

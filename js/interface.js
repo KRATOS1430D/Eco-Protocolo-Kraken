@@ -1613,6 +1613,17 @@
           c.beginPath(); c.moveTo(0, r * .55); c.lineTo(target.x - boss.x, target.y - boss.y); c.stroke();
           c.beginPath(); c.arc(target.x - boss.x, target.y - boss.y, Math.max(8, r * .13), 0, Math.PI * 2); c.stroke();
         }
+      } else if (tell === 'archivo' && boss.tellSpec && Array.isArray(boss.tellSpec.points)) {
+        const size = Math.max(6, r * .11);
+        for (const point of boss.tellSpec.points) {
+          const px = point.x - boss.x;
+          const py = point.y - boss.y;
+          c.beginPath();
+          c.moveTo(px - size, py); c.lineTo(px + size, py);
+          c.moveTo(px, py - size); c.lineTo(px, py + size);
+          c.stroke();
+          c.beginPath(); c.arc(px, py, size * (1.1 + progress * .5), 0, Math.PI * 2); c.stroke();
+        }
       } else if (tell === 'ring' || tell === 'spiral') {
         c.beginPath(); c.arc(0, 0, r * (1.2 + progress * .45), 0, Math.PI * 2); c.stroke();
       } else if (tell === 'minions') {
