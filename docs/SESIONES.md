@@ -1117,3 +1117,9 @@
 - Archivos: dist/Eco_Protocolo_Kraken_0f3ead8.html, _archivo/*, docs/SESIONES.md.
 - Verificacion: build PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); check-all 4/4 tras el movimiento; commit 0f3ead8.
 - Pendiente: probar el HTML en el celular (abrir file:// con ?debug=1 para FPS); no se toco proyecto/ ni escalado/tactiles.
+
+## 2026-11-17 - Rediseno sonoro
+- Paso: el usuario detecto que el sfxr sonaba igual porque se copiaron los parametros antiguos. Se redisenaron los 46 sonidos en NK.JUICE.sfxr.sounds con perfil organico-oscuro (barridos descendentes, ruido con cutoff que se cierra, cola corta) y se anadio sub-oscilador una octava abajo en el generador. attackDefault .004, sustainDefault .35.
+- Archivos: js/config.js, js/core.js.
+- Verificacion: node --check OK; check-all 4/4 PASS; QA temporal: 34 sfx sin errores, bossDeath crea 2 osciladores, 8/8 voces; navegador: shoot 1680->420, explosion 92->32 con sub .45, hit 140->38, 0 errores (commit 48490df).
+- Pendiente: escuchar en la partida; regenerar dist/ si se pide.
