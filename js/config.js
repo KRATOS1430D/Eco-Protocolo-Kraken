@@ -58,7 +58,7 @@
       readsPlayer: true,
       antibodyCount: 0,
       habitShot: false,
-      desc: 'El protocolo de entrada. KRAKEN todavia no ha aprendido a leer tu senal: hay margen para aprender los organos.',
+      desc: 'Protocolo de entrada. KRAKEN aun no lee tu senal.',
     },
     cerco: {
       key: 'cerco',
@@ -79,7 +79,7 @@
       readsPlayer: true,
       antibodyCount: 1,
       habitShot: true,
-      desc: 'El protocolo de un equipo que ya conoce la camara. Entra con menos margen y los organos ya responden a lo que haces.',
+      desc: 'Equipo veterano. Menos margen; los organos responden a ti.',
     },
     cero: {
       key: 'cero',
@@ -101,7 +101,7 @@
       relee: true,
       antibodyCount: 1,
       habitShot: true,
-      desc: 'Una sola vida, un solo escudo, sin rescate. La camara conserva la telemetria de tus muertes y las usa contra ti.',
+      desc: 'Una vida, un escudo, sin rescate. KRAKEN usa tus muertes contra ti.',
     },
     maximo: {
       key: 'maximo',
@@ -154,7 +154,7 @@
           secondAt: 0.18,
         },
       },
-      desc: 'La defensa terminal. KRAKEN lee tu huella y cierra los margenes: guardianes antes, mas anticuerpos y sin recarga de casco entre organos. Conserva dos vidas y el rescate normal.',
+      desc: 'Defensa terminal. KRAKEN lee tu huella: guardianes antes, mas anticuerpos. Dos vidas y rescate normal.',
     },
   };
   NK.DIFF_ORDER = ['contencion', 'cerco', 'cero', 'maximo'];
@@ -210,7 +210,7 @@
       focusShrink: 0.85,
       focusSkill: 'LECTURA',
       passive: 'Su ventana de roce es un 45% mas ancha y en FOCO se abre un 50% mas: puedes aprender rozando.',
-      desc: 'La nave insignia del Protocolo Navecitas. No es la mas rapida ni la mas dura: es la que perdona. Su casco abierto aceita el roce y lo convierte en puntos.',
+      desc: 'La nave que perdona. Su casco abierto convierte el roce en puntos.',
       stats: [3, 3, 3],
     },
     titan: {
@@ -234,7 +234,7 @@
       focusShrink: 0.55,
       focusSkill: 'YUNQUE',
       passive: '+1 vida y canones de 2 danos. Al recibir un impacto suelta una onda que borra los proyectiles; en FOCO la onda sale el doble de ancha.',
-      desc: 'Blindaje recuperado del Nodo Colmena. Su hitbox es enorme y su castigo tambien: cuando la golpean, el casco revienta hacia fuera y despeja la sala.',
+      desc: 'Blindaje de la Colmena. Hitbox enorme; al golpearla, el casco despeja la sala.',
       stats: [2, 2, 5],
     },
     specter: {
@@ -258,7 +258,7 @@
       focusShrink: 0.70,
       focusSkill: 'VER',
       passive: 'Velocidad y cadencia extremas. Sus disparos siempre derivan hacia el enemigo; en FOCO la curva se vuelve certera.',
-      desc: 'Tecnologia de sigilo del Nodo Espiral. Su modo de concentracion no es solo para esquivar: al mirar de cerca, la sombra ve a donde disparar.',
+      desc: 'Sigilo del Nodo Espiral. En FOCO, la sombra apunta sola.',
       stats: [5, 5, 1],
     },
     aurora: {
@@ -282,7 +282,7 @@
       focusShrink: 0.80,
       focusSkill: 'VIGIA',
       passive: 'Su dron es permanente y su pulso roza los proyectiles cercanos por ti; en FOCO el pulso se dispara el doble de rapido. Sus mejoras duran un 40% mas.',
-      desc: 'Nave nodriza reconstruida con el enlace de la Colmena y Geminis. No protege:cea. Sus dron trabaja por ella y le roza las balas al enemigo.',
+      desc: 'Nodriza con enlace de Colmena y Geminis. Su dron roza las balas al enemigo.',
       stats: [4, 3, 3],
     },
     quasar: {
@@ -306,7 +306,7 @@
       focusShrink: 0.60,
       focusSkill: 'ASEDIO',
       passive: 'Su canon atraviesa todo lo que finds. En FOCO hace ademas un 50% mas de dano contra los jefes. Muy lenta, pero devastadora.',
-      desc: 'Canon de asedio ensamblado con los restos del Nodo Cancerbero. El disparo no se detiene en el primer muro: lo atraviesa todo y sigue pegando.',
+      desc: 'Canon de asedio de Cancerbero. Atraviesa todo y sigue pegando.',
       stats: [1, 1, 4],
     },
     nova: {
@@ -330,7 +330,7 @@
       focusShrink: 0.70,
       focusSkill: 'PREDICT',
       passive: 'Lanza un misil teledirigido que detona al impactar; en FOCO los lanza el doble de rapido y con mas radio. Fragil y explosiva.',
-      desc: 'Prototipo de asalto del Nodo Oraculo. No dispara a la linea: dispara al objetivo y trusts en que la explosion hara el resto.',
+      desc: 'Asalto del Nodo Oraculo. Dispara al objetivo; la explosion hace el resto.',
       stats: [4, 4, 2],
     },
   };

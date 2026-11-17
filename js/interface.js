@@ -3518,19 +3518,19 @@
 
   function bestiaryMarkup() {
     const roles = {
-      grunt: 'Cria de respuesta: se coordina en bandadas para empujarte hacia los organos de tiro.',
-      shooter: 'Polipo sensor: abre el nucleo, fija una ruta y dispara una salva tras un aviso breve.',
-      weaver: 'Tejedor de membranas: serpentea por el campo y corta trayectorias.',
-      kamikaze: 'Linfocito de choque: marca tu posicion y se lanza contra ese punto.',
-      tank: 'Blindado de contencion: lento y acorazado; suelta una salva cuando abre las placas.',
-      cyst: 'Quiste de esporas: se ancla, se hincha y suelta una corona radial si no lo interrumpes.',
-      needle: 'Aguja de intercepcion: dibuja el carril de una embestida y atraviesa la posicion que marco.',
-      mantle: 'Manto nacarado: se repliega para reunir una salva radial lenta. Su capa inspira el velo y las placas de nacar de ECO.',
-      mimic: 'Mimica: copia la firma de vuelo del invasor y apunta al ultimo lugar donde lo vio. Su tejido produce senuelos y pasos falsos.',
-      valve: 'Valvula branquial: carga presion antes de abrir una descarga en abanico. ECO recupera su impulso y la tecnica de abrir corredores.',
-      lens: 'Lente Vigia: fija una trayectoria visible y la corrige antes de disparar una rafaga precisa. Deja una sonda de punteria.',
-      ootheca: 'Ooteca: permanece anclada y libera crias de respuesta si no la destruyes. ECO invierte parte de esa senal con larvas aliadas.',
-      recycler: 'Reciclador: tritura restos y los expulsa en una corona lenta. Su residuo conductor carga pulsos sinapticos.',
+      grunt: 'Cria en bandada: te empuja hacia los tiradores.',
+      shooter: 'Polipo sensor: fija una ruta y dispara tras un aviso.',
+      weaver: 'Tejedor: serpentea y corta trayectorias.',
+      kamikaze: 'Linfocito de choque: se lanza a tu posicion.',
+      tank: 'Blindado: lento; dispara al abrir las placas.',
+      cyst: 'Quiste: se hincha y suelta una corona radial.',
+      needle: 'Aguja: marca un carril y embiste.',
+      mantle: 'Manto: se repliega y lanza una salva radial lenta.',
+      mimic: 'Mimica: copia tu vuelo y apunta donde te vio.',
+      valve: 'Valvula: carga y abre una descarga en abanico.',
+      lens: 'Lente: fija una trayectoria y dispara una rafaga.',
+      ootheca: 'Ooteca: anclada; libera crias si no la destruyes.',
+      recycler: 'Reciclador: tritura restos y los expulsa en corona.',
     };
     const cards = Object.keys(NK.ENEMY_TYPES).map((key) => {
       const enemy = NK.ENEMY_TYPES[key];
@@ -3542,7 +3542,7 @@
       return '<div class="module-row organ-power-row"><div><h3>' + escapeHtml(power.name) + '</h3><p>' + escapeHtml(power.desc) + '</p></div><span class="module-cost">NODO ' + pad2(power.unlockNode) + '</span><span class="status-label done">' + escapeHtml(affinityNames[power.affinity] || 'ORGANO') + '</span></div>';
     }).join('');
     const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Organos de defensa y firmas que ECO puede reimprimir durante la incursion.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Los poderes especiales solo caen de la firma de KRAKEN que los origino. Los temporales evolucionan al repetirse; los pulsos instantaneos conservan su efecto unico.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos durante una misma incursion. ECO los sincroniza una vez y eleva sus evoluciones sin reiniciar sus contadores.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos en la misma incursion.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
   }
 
   let bestiarySpriteFrame = 0;
