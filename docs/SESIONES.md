@@ -1087,3 +1087,9 @@
 - Archivos: js/config.js, js/core.js, js/director.js, js/entities.js, js/bosses.js, js/interface.js.
 - Verificacion: node --check en 6 js OK; check-all 4/4 PASS; navegador via CDP: hitstop 50 ms al matar tanque con 7 chispas/10 escombros/8 humo/1 anillo, hitstop 80 ms + slow 500 ms al morir jefe, explosion final 15->152 particulas activas, flash 0.85 y shake 26, 0 errores (commit 01533e2).
 - Pendiente: rebuild de dist/ si se pide; revision visual; campana completa ABISMO/CERO.
+
+## 2026-11-17 - Juice fase 2
+- Paso: glow en un solo lote con composite lighter; 3 capas de estrellas y nebulosas pre-renderizadas con escala por Nodo; estelas de balas con sprite estirado y escapes de propulsores en nave/enemigos desde el pool; audio de explosion por capas con tope de 8 voces y duck de musica al morir el jefe; calidad adaptativa reduce glow, nebulosas, estelas y propulsores.
+- Archivos: js/config.js, js/core.js, js/entities.js, js/bosses.js, js/interface.js.
+- Verificacion: node --check en 5 js OK; check-all 4/4 PASS (commit c0c903a). No se pudo verificar en navegador: el servidor MCP browse estaba desactualizado y pidio reconexion.
+- Pendiente: reconectar browse y verificar en navegador; rebuild de dist/ si se pide; medicion real en movil.
