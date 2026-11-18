@@ -1123,3 +1123,9 @@
 - Archivos: js/config.js, js/core.js.
 - Verificacion: node --check OK; check-all 4/4 PASS; QA temporal: 34 sfx sin errores, bossDeath crea 2 osciladores, 8/8 voces; navegador: shoot 1680->420, explosion 92->32 con sub .45, hit 140->38, 0 errores (commit 48490df).
 - Pendiente: escuchar en la partida; regenerar dist/ si se pide.
+
+## 2026-11-17 - Resumen actualizado
+- Paso: regenerar dist/Eco_Protocolo_Kraken_792e4ef.html con el rediseno sonoro y crear docs/ESTADO_ACTUAL.md con el resumen vigente del proyecto.
+- Archivos: dist/Eco_Protocolo_Kraken_792e4ef.html, docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: build PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); un solo HTML en dist/ de 6.92 MB.
+- Pendiente: escuchar SFX, probar en celular, campana ABISMO/CERO, decision Godot.
