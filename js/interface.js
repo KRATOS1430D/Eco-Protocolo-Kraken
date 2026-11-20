@@ -4781,14 +4781,22 @@
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!stage || !bgLayer || !midLayer || !shipLayer || still) return { update() {} };
 
+    // Amplitud en fraccion del viewport visible (no del stage recortado).
+    // Subir estos valores hace el efecto mas evidente sin tocar el suavizado.
+    const AMP = {
+      bg: [0.016, 0.020],
+      mid: [0.035, 0.043],
+      ship: [0.066, 0.080],
+      tilt: 4
+    };
     let tx = 0, ty = 0, cx = 0, cy = 0;
     let width = 1, height = 1;
     let baseGamma = null, baseBeta = null;
     const clamp = (v) => Math.max(-1, Math.min(1, v));
 
     function measure() {
-      width = stage.clientWidth || 1;
-      height = stage.clientHeight || 1;
+      width = landing.clientWidth || window.innerWidth || 1;
+      height = landing.clientHeight || window.innerHeight || 1;
     }
     function setTargetFromPoint(clientX, clientY) {
       const rect = stage.getBoundingClientRect();
@@ -4852,12 +4860,12 @@
         if (landing.hidden) return;
         cx += (tx - cx) * 0.08;
         cy += (ty - cy) * 0.08;
-        const bgX = (cx * width * 0.006).toFixed(2), bgY = (cy * height * 0.004).toFixed(2);
-        const midX = (cx * width * 0.013).toFixed(2), midY = (cy * height * 0.009).toFixed(2);
-        const shipX = (cx * width * 0.025).toFixed(2), shipY = (cy * height * 0.018).toFixed(2);
+        const bgX = (cx * width * AMP.bg[0]).toFixed(2), bgY = (cy * height * AMP.bg[1]).toFixed(2);
+        const midX = (cx * width * AMP.mid[0]).toFixed(2), midY = (cy * height * AMP.mid[1]).toFixed(2);
+        const shipX = (cx * width * AMP.ship[0]).toFixed(2), shipY = (cy * height * AMP.ship[1]).toFixed(2);
         bgLayer.style.transform = 'translate3d(' + bgX + 'px,' + bgY + 'px,0)';
         midLayer.style.transform = 'translate3d(' + midX + 'px,' + midY + 'px,0)';
-        shipLayer.style.transform = 'translate3d(calc(-50% + ' + shipX + 'px),calc(-50% + ' + shipY + 'px),0) rotate(' + (cx * 2).toFixed(2) + 'deg)';
+        shipLayer.style.transform = 'translate3d(calc(-50% + ' + shipX + 'px),calc(-50% + ' + shipY + 'px),0) rotate(' + (cx * AMP.tilt).toFixed(2) + 'deg)';
       }
     };
   })();
