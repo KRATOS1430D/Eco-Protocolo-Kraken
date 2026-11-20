@@ -1135,3 +1135,9 @@
 - Archivos: index.html, css/game.css, js/interface.js, assets/portada-fondo.webp, assets/portada-nave.webp, assets/portada-polvo.webp, tools/generate-cover-layers.py, tools/build-standalone.js, tools/build-standalone.ps1, docs/SESIONES.md.
 - Verificacion: node --check OK en js/interface.js y tools/build-standalone.js; `node tools/build-standalone.js` PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); Playwright Chromium 1366x768: stage 1.7769 de ratio, mouse en 4 esquinas con fondo +-20px / polvo +-44px / nave +-83px y rotacion +-3.7deg, centro ~0; 390x844 ratio 1.7768 sin deformacion; deviceorientation con lectura base y touchmove responden; iOS con requestPermission muestra "ACTIVAR INCLINACION" y se oculta tras el tap, Android no la muestra; unico error de consola: favicon.ico 404. Ajuste posterior: amplitud medida sobre el viewport visible (no sobre el stage recortado) y subida ~2.7x porque el usuario la percibia imperceptible.
 - Pendiente: probar en telefono real inclinando en 4 ejes y revisar la portada en ventana visible; regenerar dist/ tras el commit si se va a publicar.
+
+## 2026-11-20 - Recomposicion de la portada en vertical
+- Paso: el usuario pidio una imagen alternativa o escena de entrada; se decidio recomponer el mismo arte sin assets nuevos. En portrait el stage mide 1500px pero solo se ven 390px y el encuadre centrado dejaba fuera la cabeza del Kraken.
+- Archivos: css/game.css, docs/SESIONES.md.
+- Verificacion: media query `@media(max-width:700px) and (orientation:portrait)` corre el stage con `translate(-80%,-50%)` (ventana visible 67%-93% del stage) y mueve la nave a `left:84%; top:39%`. Playwright Chromium 390x844: stage left -1005/right 495, ratio 1.7768, nave visible a la derecha del logo y junto al ojo del Kraken; 844x390 y 1366x768 conservan el transform centrado y la nave en 48.7%/54.5%. Sin errores de consola nuevos.
+- Pendiente: revision en telefono real; regenerar dist/ si se va a publicar.
