@@ -1266,7 +1266,11 @@
       if (data.zeroComplete && coverSpriteReady('cover-cero')) {
         target.drawImage(SPRITE_ATLASES['cover-cero'], coreX - 80 * scale, coreY - 100 * scale, 160 * scale, 200 * scale);
       }
-      landingArt.src = output.toDataURL('image/png');
+      const coverUrl = output.toDataURL('image/png');
+      landingArt.src = coverUrl;
+      // La capa visible debe mostrar las mismas cicatrices/rutas que el export.
+      const coverBgLayer = byId('layer-bg');
+      if (coverBgLayer) coverBgLayer.style.backgroundImage = 'url("' + coverUrl + '")';
       return true;
     } catch (error) {
       return false;
@@ -4766,11 +4770,104 @@
     if (avg > threshold && state.particleCap === cap) state.particleCap = Math.floor(cap / 2);
     else if (avg < threshold - margin && state.particleCap !== cap) state.particleCap = cap;
   }
+  // Parallax de la portada. Un solo bucle: se actualiza desde frame(), que ya
+  // existe. Movimiento suavizado y proporcional al tamano del stage (sin px fijos).
+  const coverParallax = (function initLandingParallax() {
+    const stage = byId('stage');
+    const bgLayer = byId('layer-bg');
+    const midLayer = byId('layer-mid');
+    const shipLayer = byId('layer-ship');
+    const tiltButton = byId('tilt-permission');
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!stage || !bgLayer || !midLayer || !shipLayer || still) return { update() {} };
+
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    let width = 1, height = 1;
+    let baseGamma = null, baseBeta = null;
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+
+    function measure() {
+      width = stage.clientWidth || 1;
+      height = stage.clientHeight || 1;
+    }
+    function setTargetFromPoint(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      tx = clamp(((clientX - rect.left) / rect.width) * 2 - 1);
+      ty = clamp(((clientY - rect.top) / rect.height) * 2 - 1);
+    }
+    measure();
+    window.addEventListener('resize', measure);
+
+    // Desktop: posicion relativa al centro del stage.
+    landing.addEventListener('mousemove', (e) => setTargetFromPoint(e.clientX, e.clientY));
+    landing.addEventListener('mouseleave', () => { tx = 0; ty = 0; });
+
+    // Fallback tactil: arrastrar como si fuera el mouse.
+    let dragOrigin = null;
+    landing.addEventListener('touchstart', (e) => {
+      if (!e.touches.length) return;
+      dragOrigin = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx, ty };
+    }, { passive: true });
+    landing.addEventListener('touchmove', (e) => {
+      if (!dragOrigin || !e.touches.length) return;
+      const rect = stage.getBoundingClientRect();
+      tx = clamp(dragOrigin.tx + (e.touches[0].clientX - dragOrigin.x) / (rect.width * 0.5));
+      ty = clamp(dragOrigin.ty + (e.touches[0].clientY - dragOrigin.y) / (rect.height * 0.5));
+      e.preventDefault();
+    }, { passive: false });
+    landing.addEventListener('touchend', () => { dragOrigin = null; }, { passive: true });
+
+    // Gyroscope: gamma = eje x, beta = eje y, siempre contra una lectura base.
+    function onOrientation(e) {
+      if (e.gamma == null || e.beta == null) return;
+      if (baseGamma === null) { baseGamma = e.gamma; baseBeta = e.beta; }
+      tx = clamp((e.gamma - baseGamma) / 35);
+      ty = clamp((e.beta - baseBeta) / 35);
+    }
+    function attachGyro() {
+      window.addEventListener('deviceorientation', onOrientation);
+      if (tiltButton) tiltButton.hidden = true;
+    }
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    if (typeof DeviceOrientationEvent !== 'undefined') {
+      if (isIOS && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS 13+ exige permiso detras de un gesto del usuario.
+        if (tiltButton) {
+          tiltButton.hidden = false;
+          tiltButton.addEventListener('click', () => {
+            DeviceOrientationEvent.requestPermission().then((answer) => {
+              if (answer === 'granted') attachGyro();
+            }).catch(() => {});
+          });
+        }
+      } else {
+        // Android y escritorio no piden permiso; el boton no se muestra.
+        attachGyro();
+      }
+    }
+
+    return {
+      update() {
+        if (landing.hidden) return;
+        cx += (tx - cx) * 0.08;
+        cy += (ty - cy) * 0.08;
+        const bgX = (cx * width * 0.006).toFixed(2), bgY = (cy * height * 0.004).toFixed(2);
+        const midX = (cx * width * 0.013).toFixed(2), midY = (cy * height * 0.009).toFixed(2);
+        const shipX = (cx * width * 0.025).toFixed(2), shipY = (cy * height * 0.018).toFixed(2);
+        bgLayer.style.transform = 'translate3d(' + bgX + 'px,' + bgY + 'px,0)';
+        midLayer.style.transform = 'translate3d(' + midX + 'px,' + midY + 'px,0)';
+        shipLayer.style.transform = 'translate3d(calc(-50% + ' + shipX + 'px),calc(-50% + ' + shipY + 'px),0) rotate(' + (cx * 2).toFixed(2) + 'deg)';
+      }
+    };
+  })();
+
   function frame(now) {
     // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
     // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
     // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
     window.requestAnimationFrame(frame);
+    coverParallax.update();
     // --- T7: Medicion de rendimiento (?debug=1) ---
     const perfDebug = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
     if (perfDebug) {

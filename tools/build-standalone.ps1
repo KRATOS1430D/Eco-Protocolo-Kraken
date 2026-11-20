@@ -67,6 +67,17 @@ foreach ($relative in $spriteData.Keys) {
   $css = $css.Replace($relative, $spriteData[$relative])
   $html = $html.Replace($relative, $spriteData[$relative])
 }
+# Capas del parallax de la portada: se incrustan igual que los sprites.
+$coverLayers = @('portada-fondo.webp', 'portada-polvo.webp', 'portada-nave.webp')
+foreach ($layer in $coverLayers) {
+  $relative = 'assets/' + $layer
+  $layerPath = Join-Path $projectRoot ('assets\' + $layer)
+  if (-not (Test-Path -LiteralPath $layerPath)) { throw "Falta la capa de portada $relative" }
+  $layerData = 'data:image/webp;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($layerPath))
+  $css = $css.Replace('../' + $relative, $layerData).Replace($relative, $layerData)
+  $html = $html.Replace($relative, $layerData)
+}
+
 $styleLink = '<link rel="stylesheet" href="css/game.css">'
 if (-not $html.Contains($styleLink)) { throw 'No se encontró el enlace local a css/game.css en index.html.' }
 $html = $html.Replace($styleLink, "<style>`r`n$css`r`n</style>")

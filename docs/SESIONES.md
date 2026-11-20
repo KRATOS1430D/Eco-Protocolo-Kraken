@@ -1083,7 +1083,7 @@
 - Pendiente: rebuild de dist/ si se pide; revision visual en ventana visible; campana completa ABISMO/CERO.
 
 ## 2026-11-17 - Juice fase 1
-- Paso: hitstop (0.05 s tanque/elite, 0.08 s jefe), explosion en capas (flash 2 frames, anillo, escombros con gravedad/rotacion, humo 1 s), muerte de jefe con cadenas parametrizadas, cámara lenta 0.4x por 0.5 s y explosion grande al final, glow con canvas pre-dibujado y composite lighter, pool de 520 particulas sin push/splice con bajada a 260 si el frame promedio pasa 20 ms. Parametros en NK.JUICE (js/config.js).
+- Paso: hitstop (0.05 s tanque/elite, 0.08 s jefe), explosion en capas (flash 2 frames, anillo, escombros con gravedad/rotacion, humo 1 s), muerte de jefe con cadenas parametrizadas, cï¿½mara lenta 0.4x por 0.5 s y explosion grande al final, glow con canvas pre-dibujado y composite lighter, pool de 520 particulas sin push/splice con bajada a 260 si el frame promedio pasa 20 ms. Parametros en NK.JUICE (js/config.js).
 - Archivos: js/config.js, js/core.js, js/director.js, js/entities.js, js/bosses.js, js/interface.js.
 - Verificacion: node --check en 6 js OK; check-all 4/4 PASS; navegador via CDP: hitstop 50 ms al matar tanque con 7 chispas/10 escombros/8 humo/1 anillo, hitstop 80 ms + slow 500 ms al morir jefe, explosion final 15->152 particulas activas, flash 0.85 y shake 26, 0 errores (commit 01533e2).
 - Pendiente: rebuild de dist/ si se pide; revision visual; campana completa ABISMO/CERO.
@@ -1129,3 +1129,9 @@
 - Archivos: dist/Eco_Protocolo_Kraken_792e4ef.html, docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
 - Verificacion: build PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); un solo HTML en dist/ de 6.92 MB.
 - Pendiente: escuchar SFX, probar en celular, campana ABISMO/CERO, decision Godot.
+
+## 2026-11-20 - Parallax de profundidad en portada
+- Paso: portada por capas con reaccion a mouse, gyro y drag; fondo sin nave, nave con alpha y polvo cercano. El build autonomo incrusta las tres capas.
+- Archivos: index.html, css/game.css, js/interface.js, assets/portada-fondo.webp, assets/portada-nave.webp, assets/portada-polvo.webp, tools/generate-cover-layers.py, tools/build-standalone.js, tools/build-standalone.ps1, docs/SESIONES.md.
+- Verificacion: node --check OK en js/interface.js y tools/build-standalone.js; `node tools/build-standalone.js` PASS (check-all 4/4, 85 sprites, galeria ABISMO incluida); Playwright Chromium 1366x768: stage 1.7769 de ratio, mouse en 4 esquinas con fondo +-7px / polvo +-17px / nave +-33px y rotacion +-1.9deg, centro ~0; 390x844 ratio 1.7768 sin deformacion; deviceorientation con lectura base y touchmove responden; iOS con requestPermission muestra "ACTIVAR INCLINACION" y se oculta tras el tap, Android no la muestra; unico error de consola: favicon.ico 404.
+- Pendiente: probar en telefono real inclinando en 4 ejes y revisar la portada en ventana visible; regenerar dist/ tras el commit si se va a publicar.

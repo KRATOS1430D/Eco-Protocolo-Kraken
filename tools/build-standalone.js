@@ -81,6 +81,19 @@ for (const [relative, dataUri] of Object.entries(spriteData)) {
   html = html.replace(new RegExp(relative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), dataUri);
 }
 
+// Capas del parallax de la portada: se incrustan igual que los sprites para
+// que el HTML autonomo siga funcionando sin red.
+const coverLayerFiles = ['portada-fondo.webp', 'portada-polvo.webp', 'portada-nave.webp'];
+for (const file of coverLayerFiles) {
+  const relative = 'assets/' + file;
+  const layerPath = path.join(projectRoot, relative);
+  if (!fs.existsSync(layerPath)) throw new Error('Falta la capa de portada ' + relative);
+  const layerData = 'data:image/webp;base64,' + fs.readFileSync(layerPath).toString('base64');
+  css = css.split('../' + relative).join(layerData);
+  css = css.split(relative).join(layerData);
+  html = html.split(relative).join(layerData);
+}
+
 const styleLink = '<link rel="stylesheet" href="css/game.css">';
 if (!html.includes(styleLink)) throw new Error('No se encontró el enlace local a css/game.css en index.html.');
 html = html.replace(styleLink, "<style>\r\n" + css + "\r\n</style>");
