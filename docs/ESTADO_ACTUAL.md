@@ -1,6 +1,6 @@
 # Eco - Protocolo Kraken - estado actual
 
-Fecha: 2026-11-23. Commit de referencia: d0329f8. HTML: dist/Eco_Protocolo_Kraken_d0329f8.html (7,79 MB, 99 sprites, galeria ABISMO incluida).
+Fecha: 2026-11-24. Commit de referencia: f535a61. HTML: dist/Eco_Protocolo_Kraken_v3.0.0.html (7,79 MB, 99 sprites, galeria ABISMO incluida). El nombre del HTML es estable (version del juego); hash, fecha y flag de prueba siguen dentro del HTML en NK.BUILD.
  Este archivo es el resumen vigente. Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
 
 ## 1. Que es
@@ -67,4 +67,4 @@ Todos los parametros en NK.JUICE (js/config.js):
 - Probar el HTML en el celular y medir FPS con ?debug=1 (excluido de esta tanda por decision del usuario).
 - Godot: decidir GDScript o C#, web o tiendas, y si sustituye al HTML offline. El port no ha empezado (excluido de esta tanda).
 - Los cambios concurrentes en index.html (favicon) y js/bosses.js (drops de injertos) fueron revisados y commiteados en d0329f8 por decision del usuario; solo se ajusto la indentacion de un bloque.
-- dist/ regenerado con nombre limpio: un solo HTML, d0329f8, 7,79 MB. Los builds +dirty anteriores se borraron.
+- dist/ regenerado con nombre legible: un solo HTML, Eco_Protocolo_Kraken_v3.0.0.html, 7,79 MB. Los builds con hash y +dirty anteriores se borraron. Ambos generadores (ps1 y js) producen el mismo nombre.

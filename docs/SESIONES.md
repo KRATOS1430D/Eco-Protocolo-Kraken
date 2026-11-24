@@ -1155,3 +1155,10 @@
 - Verificacion: node --check js/bosses.js OK; check-all 4/4 PASS; build PASS (99 sprites, galeria ABISMO incluida); dist/ con un solo HTML de 7,79 MB; arbol limpio.
 - Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
 
+
+## 2026-11-24 - Nombres legibles para el HTML
+- Paso: el usuario pidio dejar los nombres con hash y +dirty. Ambos generadores usan ahora un nombre estable basado en NK.VERSION (Eco_Protocolo_Kraken_v3.0.0.html); hash, fecha y dirty siguen en NK.BUILD dentro del HTML y se imprimen en la salida del build.
+- Archivos: tools/build-standalone.ps1, tools/build-standalone.js (f535a61), docs/ESTADO_ACTUAL.md, docs/SESIONES.md, dist/Eco_Protocolo_Kraken_v3.0.0.html.
+- Verificacion: node --check tools/build-standalone.js OK; check-all 4/4 PASS; ambos build scripts generan el mismo nombre y reportan LIMPIO, 99 sprites y galeria ABISMO; dist/ con un solo HTML de 7,79 MB; se borro el ultimo HTML con hash.
+- Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
+
