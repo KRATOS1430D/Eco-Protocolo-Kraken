@@ -1183,3 +1183,10 @@
 - Verificacion: build PASS (check-all 4/4, 114 sprites WebP/PNG = 99 anteriores + 15 atlases nuevos, galeria ABISMO incluida).
 - Pendiente: el WIP de Nodo 0, modo espejo, fusiones, parasito y libreas sigue sin commitear; canon pendiente de aprobacion; no se abrio el HTML generado (regla AGENTS).
 
+
+## 2026-11-24 - Reemplazo de 4 atlas de baja calidad
+- Paso: el usuario genero 4 imagenes nuevas y las dejo en la raiz. Se convirtieron (fondo a transparencia, nearest-neighbor, WebP lossless) y se reemplazaron los atlas boss-semilla, boss-semilla-max, enemy-parasito y fx-mirror-echo. Copias de los anteriores en %TEMP%/opencode/atlas_backup.
+- Archivos: assets/sprites/atlases/boss-semilla.webp (512x512), boss-semilla-max.webp (512x512), enemy-parasito.webp (256x256), fx-mirror-echo.webp (384x96); dist/Eco_Protocolo_Kraken_v3.0.0.html (8,71 MB).
+- Verificacion: dimensiones confirmadas con PIL; check-all 4/4 PASS; build PASS con 114 sprites y galeria ABISMO; inspeccion visual de los 4 atlas sin fondo blanco ni sangrado entre celdas.
+- Pendiente: los 4 PNG de origen siguen en la raiz del repo; WIP aun no commiteado.
+
