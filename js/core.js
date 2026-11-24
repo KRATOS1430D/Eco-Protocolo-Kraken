@@ -178,6 +178,7 @@
       records,
       settings: {
         volume: 0.7,
+        muted: false,
         ship: 'vega',
         difficulty: 'contencion',
         runMode: 'campana',
@@ -327,6 +328,7 @@
       if (!NK.SCRAP_PAINTS[this.data.settings.paint] || !this.data.paints.includes(this.data.settings.paint)) this.data.settings.paint = 'standard';
       if (this.data.settings.kit !== 'none' && !NK.SCRAP_KITS[this.data.settings.kit]) this.data.settings.kit = 'none';
       this.data.settings.volume = NK.utils.clamp(Number(this.data.settings.volume) || 0, 0, 1);
+      if (typeof this.data.settings.muted !== 'boolean') this.data.settings.muted = false;
       if (typeof this.data.settings.musicVolume !== 'number') this.data.settings.musicVolume = 1;
       if (typeof this.data.settings.sfxVolume !== 'number') this.data.settings.sfxVolume = 1;
       this.data.settings.musicVolume = NK.utils.clamp(Number(this.data.settings.musicVolume) || 0, 0, 1);
@@ -922,8 +924,33 @@
   function musicNote(name) {
     const match = /^([A-G][#b]?)(-?\d+)$/.exec(String(name || 'A4'));
     if (!match) return 220;
-    const midi = (parseInt(match[2], 10) + 1) * 12 + (MUSIC_NOTE_OFFSET[match[1]] || 0);
+    let midi = (parseInt(match[2], 10) + 1) * 12 + (MUSIC_NOTE_OFFSET[match[1]] || 0);
+    // Paso 8: el centro tonal del organo se desplaza segun el genoma. El
+    // desplazamiento se fija al entrar en el tema para que no oscile a mitad.
+    const shift = (NK.audio && NK.audio.music && NK.audio.music.transpose) || 0;
+    midi += shift;
     return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  /* Habito dominante -> semitonos. La zona (0..8) da el centro y el rasgo
+     continuo mas alto (borde, disparo, foco, poder) el color. Sin lectura
+     clara no se transpone: la partitura suena como esta escrita. */
+  function genomeTonalShift() {
+    const G = NK.genome;
+    if (!G) return 0;
+    const agg = typeof G.aggregate === 'function' ? G.aggregate() : null;
+    const vector = agg && agg.vector ? agg.vector
+      : (typeof G.current === 'function' ? G.current() : null);
+    if (!Array.isArray(vector) || vector.length < 6) return 0;
+    const zone = Math.max(0, Math.min(8, Math.round(Number(vector[1]) || 0)));
+    const traits = [[2, -2], [3, -1], [4, 1], [5, 2]];
+    let habit = 0;
+    let best = 24;
+    for (const entry of traits) {
+      const value = Number(vector[entry[0]]) || 0;
+      if (value > best) { best = value; habit = entry[1]; }
+    }
+    return Math.max(-5, Math.min(5, zone - 4 + habit));
   }
 
   const MUSIC_SCENES = {
@@ -1124,6 +1151,11 @@
     },
 
     ensure() {
+      // El mute es estado de guardado: un save con mute activo debe seguir
+      // silencioso tras recargar, aunque el objeto de audio sea nuevo.
+      if (NK.save && NK.save.data && typeof NK.save.data.settings.muted === 'boolean') {
+        this.muted = NK.save.data.settings.muted;
+      }
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return false;
@@ -1164,7 +1196,11 @@
 
     setVolume(value, persist) {
       const v = NK.utils.clamp(Number(value) || 0, 0, 1);
-      if (v > 0 && this.muted) this.muted = false;
+      if (v > 0 && this.muted) {
+        this.muted = false;
+        NK.save.data.settings.muted = false;
+        if (persist) NK.save.persist();
+      }
       NK.save.data.settings.volume = v;
       if (persist) NK.save.persist();
       this.applyGain();
@@ -1210,6 +1246,10 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      if (NK.save && NK.save.data) {
+        NK.save.data.settings.muted = this.muted;
+        NK.save.persist();
+      }
       this.applyGain();
       if (NK.ui && NK.ui.syncSoundButton) NK.ui.syncSoundButton();
       if (!this.muted) {
@@ -1398,6 +1438,8 @@
     sfxDrone() { this.sfxr('drone'); },
     sfxBeam() { this.sfxr('beam'); },
     sfxBossAlert() {
+      // El aviso del organo baja la musica una vez; no apilar cuatro ducks.
+      this.duckMusic();
       [0, 180, 360, 540].forEach((ms, i) => window.setTimeout(
         () => this.sfxr('bossAlert', { f0: i % 2 ? 260 : 170, f1: i % 2 ? 210 : 140 }), ms
       ));
@@ -1465,7 +1507,7 @@
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
-    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, partBroken: false, halfHealth: false, shipLow: false, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, transpose: 0, partBroken: false, halfHealth: false, shipLow: false, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
 
     /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
        anterior al soltar. El cambio de tema es la senal de que el modo esta
@@ -1500,6 +1542,10 @@
       if (this.music.scene === name) return;
       const scene = MUSIC_SCENES[name];
       this.music.scene = name;
+      // El genoma solo afina los temas de organo; portada, hangar y finales
+      // conservan su tonalidad escrita. FOCO mantiene el tema que tenia.
+      if (name.indexOf('jefe-') === 0) this.music.transpose = genomeTonalShift();
+      else if (name !== 'foco') this.music.transpose = 0;
       this.music.step = 0;
       this.music.nextTime = 0;
       this.music.partBroken = false;
@@ -1749,6 +1795,7 @@
        }
      },
      playTheme(name) { this.musicScene(name); },
+     tonalShift() { return genomeTonalShift(); },
     musicTick() {
       if (!this.ctx || this.muted || !this.music.scene) return;
       const scene = MUSIC_SCENES[this.music.scene];

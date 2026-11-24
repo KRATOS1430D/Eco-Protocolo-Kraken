@@ -54,7 +54,8 @@ const QA_SCRIPTS = [
   'tools/qa-waves.js',
   'tools/qa-ships.js',
   'tools/qa-sfxr.js',
-  'tools/qa-campaign.js'
+  'tools/qa-campaign.js',
+  'tools/qa-audio-review.js'
 ];
 
 let allPassed = true;
