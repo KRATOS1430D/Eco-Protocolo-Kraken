@@ -1197,3 +1197,14 @@
 - Verificacion: 0 PNG en raiz; los 4 presentes en assets/sprites/source/ con sus tamanos originales intactos.
 - Pendiente: WIP aun no commiteado; atlas convertidos en assets/sprites/atlases/.
 
+
+## 2026-11-24 - Cierre completo: canon, QA, limpieza, laser y audio
+- Paso 1: el usuario autorizo el WIP y el canon nuevo. Se commitearon Nodo 0, modo espejo, fusiones, parasito y libreas (e520bc8) con 15 atlas y 4 fuentes PNG renombradas a ASCII.
+- Paso 2: se creo tools/qa-expansion.js (24/24) para los nuevos sistemas y se anadio qa-replay-patterns.js (9/9) a check-all (90fb242). qa-gamepad.js queda fuera: falla 2/6.
+- Paso 3: limpieza aprobada. Se archivaron en _archivo/ sprite-frames, bosses-duplicado, legacy-navecitas, portada.jpg y proyecto-obsoleto; se borraron los logs de .playwright-mcp (9433d82). El primer commit fallo por el hook y se reintento con exito.
+- Paso 4: el usuario pregunto por el sprite del laser. Estaba registrado y spawneado (entities.js:546) pero la rama especial de interface.js nunca se ejecutaba porque fx-laser-column no estaba en SPRITE_STRIP_FRAMES. Se anadio con 4 frames de 32x128 (1c3d944); verificado en navegador: haz fino, 0 errores.
+- Paso 5: audio suavizado. NK.JUICE.sfxr.sfxLowpass=5000 con filtro global en ensure(); bajadas las frecuencias de drone, click, graze, focus y grazeShield. qa-sfxr 8/8, qa-smoke arreglado con createBiquadFilter, check-all 4/4, WAV de audicion regenerado con el filtro (1d3e180).
+- Paso 6: documentacion reescrita en ESTADO_ACTUAL.md con canon autorizado, sistemas, QA y pendientes congelados.
+- Verificacion: node --check OK; check-all 4/4 PASS en cada commit; navegador con cache forzada para Nodo 0, espejo, laser y audio; 0 errores de consola.
+- Pendiente: escuchar el WAV; celular, campana completa y Godot congelados por decision del usuario.
+
