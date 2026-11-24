@@ -1176,3 +1176,10 @@
 - Verificacion: reproduccion en Playwright antes del arreglo (scrollTop 0, foco cambiado); despues, rueda real sobre .boss-codex-grid -> scrollTop 400 sin cambio de foco; rueda en el Hangar sin scroll -> sigue moviendo el foco; node --check OK y check-all 4/4 PASS. El commit aisla solo el hunk de la rueda: el WIP de Nodo 0, espejo, fusiones y parasito queda sin commitear.
 - Pendiente: el usuario quiere probar el WIP; dist/ sigue en 6896450.
 
+
+## 2026-11-24 - Build de prueba con el WIP
+- Paso: el usuario pidio una version nueva del HTML con todos los cambios nuevos, sin commitear el WIP. Se regenero el HTML autonomo con el arbol de trabajo actual (hash 7dd4813, PRUEBA).
+- Archivos: dist/Eco_Protocolo_Kraken_v3.0.0.html (8,12 MB), docs/SESIONES.md.
+- Verificacion: build PASS (check-all 4/4, 114 sprites WebP/PNG = 99 anteriores + 15 atlases nuevos, galeria ABISMO incluida).
+- Pendiente: el WIP de Nodo 0, modo espejo, fusiones, parasito y libreas sigue sin commitear; canon pendiente de aprobacion; no se abrio el HTML generado (regla AGENTS).
+
