@@ -4683,12 +4683,34 @@
     });
   }
 
-  // Navegacion con la rueda del raton en cualquier panel abierto.
+  /* Hay un ancestro desplazable en la direccion de la rueda? Entonces el
+     scroll es del contenido (Codice, Bestiario, Archivo, paneles largos) y no
+     debe convertirse en salto de foco. Se mira overflow-inline/block para no
+     depender de prefijos de navegador. */
+  function wheelScrollableAncestor(node, horizontal) {
+    let el = node && node.nodeType === 1 ? node : (node && node.parentElement);
+    while (el && el !== document.body) {
+      const style = window.getComputedStyle(el);
+      const axis = horizontal ? style.overflowX : style.overflowY;
+      if (axis === 'auto' || axis === 'scroll') {
+        const max = horizontal
+          ? el.scrollWidth - el.clientWidth
+          : el.scrollHeight - el.clientHeight;
+        if (max > 1) return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  // Navegacion con la rueda del raton solo donde no hay nada que desplazar.
   document.addEventListener('wheel', (event) => {
     const overlayOpen = !overlay.hidden && landing.hidden;
     if (state.mode !== 'playing' && overlayOpen) {
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (wheelScrollableAncestor(event.target, horizontal)) return;
       event.preventDefault();
-      const dir = event.deltaY > 0 ? 1 : -1;
+      const dir = (horizontal ? event.deltaX : event.deltaY) > 0 ? 1 : -1;
       moveMenuFocus(dir);
     }
   }, { passive: false });
