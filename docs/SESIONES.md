@@ -1190,3 +1190,10 @@
 - Verificacion: dimensiones confirmadas con PIL; check-all 4/4 PASS; build PASS con 114 sprites y galeria ABISMO; inspeccion visual de los 4 atlas sin fondo blanco ni sangrado entre celdas.
 - Pendiente: los 4 PNG de origen siguen en la raiz del repo; WIP aun no commiteado.
 
+
+## 2026-11-24 - Fuentes PNG de los nuevos atlas
+- Paso: se movieron los 4 PNG generados por el usuario desde la raiz a assets/sprites/source/, junto al resto de hojas fuente. La raiz quedo sin imagenes sueltas.
+- Archivos: Sprite de criatura alienigena en evolucion.png, Sprite de jefe mecanico en pixel art.png, Hoja de sprites_ criatura alienigena pixelada.png, Secuencia de teletransporte pixelado.png.
+- Verificacion: 0 PNG en raiz; los 4 presentes en assets/sprites/source/ con sus tamanos originales intactos.
+- Pendiente: WIP aun no commiteado; atlas convertidos en assets/sprites/atlases/.
+
