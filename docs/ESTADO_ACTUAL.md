@@ -55,10 +55,14 @@ El 2026-11-24 el usuario autorizo explicitamente ampliar el contenido congelado:
 - Build: check-all PASS, 99 sprites antes del ultimo lote y 114 despues, galeria ABISMO incluida.
 - qa-gamepad.js queda fuera de check-all: falla 2/6, es un arnes obsoleto que se ejecuta solo a mano.
 
-## 6. Pendiente (congelado por decision del usuario)
+## 6. Audio validado
 
-- Escuchar tools/sfx-audicion.wav (regenerado con los sonidos suavizados) y decir si algo sigue molestando.
+- El usuario escucho tools/sfx-audicion.wav (regenerado con los sonidos suavizados) y confirmo que le convence. El perfil organico-oscuro con el filtro de 5000 Hz queda cerrado.
+
+## 7. Pendiente (congelado por decision del usuario)
+
+- Vinetas de los cinco finales: el usuario tiene las imagenes generadas pero aun no las guardo en el repo. Cuando lo haga, convertir a ui-ending-cards.webp (960x192) y conectar en la pantalla de victoria, que hoy solo muestra texto. Las cinco insignias ya estan resueltas con el arte historico.
 - Prueba en celular con ?debug=1.
 - Campana completa jugada de verdad en ABISMO y CERO.
 - Godot: elegir GDScript/C#, web o tiendas, y si sustituye al HTML offline.
-- Los cuatro puntos quedan congelados hasta que el usuario lo pida.
+- Estos puntos quedan congelados hasta que el usuario lo pida.

@@ -1208,3 +1208,10 @@
 - Verificacion: node --check OK; check-all 4/4 PASS en cada commit; navegador con cache forzada para Nodo 0, espejo, laser y audio; 0 errores de consola.
 - Pendiente: escuchar el WAV; celular, campana completa y Godot congelados por decision del usuario.
 
+
+## 2026-11-24 - Audio validado por el usuario
+- Paso: el usuario escucho tools/sfx-audicion.wav (regenerado con el suavizado de agudos de 5000 Hz) y confirmo que le convence. Se cierra el punto de revision de audio del Paso 8.
+- Archivos: docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: sin cambios de codigo; check-all 4/4 PASS.
+- Pendiente: vinetas de finales (imagenes aun no guardadas en el repo), celular, campana completa y Godot, congelados.
+
