@@ -1,6 +1,6 @@
 # Eco - Protocolo Kraken - estado actual
 
-Fecha: 2026-11-23. Ultimo commit propio: 96ae670.
+Fecha: 2026-11-23. Commit de referencia: d0329f8. HTML: dist/Eco_Protocolo_Kraken_d0329f8.html (7,79 MB, 99 sprites, galeria ABISMO incluida).
  Este archivo es el resumen vigente. Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
 
 ## 1. Que es
@@ -57,14 +57,14 @@ Todos los parametros en NK.JUICE (js/config.js):
 - node --check en los 8 modulos y node tools/check-all.js: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs). check-all incluye ahora tools/qa-sfxr.js (7/7) y tools/qa-campaign.js (103/103).
 - Pre-commit hook ejecuta node --check y check-all.
 - Campanas completas de 10 Nodos simuladas a nivel de director para CONTENCION, CERO y ABISMO: 103/103 PASS, tres bifurcaciones resueltas, records propios y victoria final en Nodo 10. CERO: rescate denegado, relectura abre el Nodo una vez y la segunda muerte lo cierra. ABISMO: sin relectura y Taller deshabilitado.
-- Campana en navegador real con render y UI activos: 10 Nodos, pantalla de victoria, 0 errores de consola (solo el 404 de favicon.ico, ya corregido en el arbol de trabajo).
+- Campana en navegador real con render y UI activos: 10 Nodos, pantalla de victoria, 0 errores de consola desde que index.html apunta al favicon local.
 - FX verificados con Playwright: 14 atlas nuevos cargan sin 404, sinergia y sello sin solapamiento, 0 errores de juego.
-- Revision en ventana visible: portada con parallax sin deformacion; unico error de consola era el favicon.
+- Revision en ventana visible: portada con parallax sin deformacion y 0 errores de consola.
 
 ## 7. Pendiente
 
 - Escuchar los 46 FX: generado tools/sfx-audicion.wav (23,5 s) con tools/sfx-audicion-orden.txt. El agente no puede oir; el usuario debe escucharlo y decir si algo molesta. Afinar en NK.JUICE.sfxr.sounds.
 - Probar el HTML en el celular y medir FPS con ?debug=1 (excluido de esta tanda por decision del usuario).
 - Godot: decidir GDScript o C#, web o tiendas, y si sustituye al HTML offline. El port no ha empezado (excluido de esta tanda).
-- Decidir que hacer con los cambios concurrentes en index.html (favicon) y js/bosses.js (drops de injertos): no son del agente que escribio este resumen y no se commitearon.
-- Regenerar dist/ con un nombre limpio una vez resuelto lo anterior; el build actual quedo como 96ae670+dirty.
+- Los cambios concurrentes en index.html (favicon) y js/bosses.js (drops de injertos) fueron revisados y commiteados en d0329f8 por decision del usuario; solo se ajusto la indentacion de un bloque.
+- dist/ regenerado con nombre limpio: un solo HTML, d0329f8, 7,79 MB. Los builds +dirty anteriores se borraron.

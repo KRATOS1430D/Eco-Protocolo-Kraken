@@ -1148,3 +1148,10 @@
 - Verificacion: node --check OK en 4 JS; check-all 4/4 PASS; FX en Playwright con 14 atlas sin 404 y 0 errores de juego; se corrigio el solapamiento del sello de contrato con la cinematica de sinergia (top 38% -> 17%); qa-sfxr 7/7 PASS; qa-campaign 103/103 PASS para CONTENCION, CERO y ABISMO (10 Nodos, 3 bifurcaciones, records propios, RELEE en CERO, sin RELEE en ABISMO); campana en navegador real hasta pantalla de victoria con 0 errores; WAV de 46 efectos generado con el WebAudio real (23,5 s, 1.036.072 bytes); portada revisada en ventana visible sin errores.
 - Pendiente: escuchar el WAV y afinar en NK.JUICE.sfxr.sounds; telefono y Godot excluidos por decision del usuario; hay cambios concurrentes NO propios en index.html (favicon) y js/bosses.js (drops de injertos) que no se commitearon; dist/ quedo como build 96ae670+dirty hasta resolverlo.
 
+
+## 2026-11-23 - Cierre final (build limpio)
+- Paso: por decision del usuario se commitearon los cambios concurrentes de index.html (favicon) y js/bosses.js (gotas de injerto) como d0329f8; se elimino un favicon.ico suelto no referenciado generado durante la sesion; se regenero dist/ con un unico HTML limpio y se actualizo el resumen.
+- Archivos: index.html, js/bosses.js, dist/Eco_Protocolo_Kraken_d0329f8.html, docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: node --check js/bosses.js OK; check-all 4/4 PASS; build PASS (99 sprites, galeria ABISMO incluida); dist/ con un solo HTML de 7,79 MB; arbol limpio.
+- Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
+
