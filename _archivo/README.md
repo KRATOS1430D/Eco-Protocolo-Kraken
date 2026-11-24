@@ -13,3 +13,9 @@ El build (tools/build-standalone.ps1) solo incrusta sprites de assets/sprites/{a
 
 Para restaurar cualquier elemento, moverlo de vuelta a su ruta original indicada arriba.
 Los PNG originales en assets/sprites/source/ NO se movieron: sprite-lab y herramientas de prosesamiento los usan.
+
+- sprite-frames/ - 251 PNG de fotogramas sueltos (boss-*-r#c#.png). Sin referencias en codigo. Antes en assets/sprites/frames.
+- bosses-duplicado/ - vigia_atlas.png duplicado de assets/sprites/source/ y README. Antes en assets/bosses.
+- legacy-navecitas/ - index.html del juego anterior Navecitas. Antes en legacy/.
+- portada.jpg - portada vieja 2,5 MB. El build usa portada.webp. Antes en assets/.
+- proyecto-obsoleto/ - espejo manual desactualizado (7 de 8 JS distintos, atlas en PNG). Antes en proyecto/.
