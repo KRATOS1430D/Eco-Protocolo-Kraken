@@ -76,6 +76,21 @@
     'ui-weakpoint-reticle': 'assets/sprites/atlases/ui-weakpoint-reticle.webp',
     'ui-power-edge-arrow': 'assets/sprites/atlases/ui-power-edge-arrow.webp',
     'ui-contract-stamp': 'assets/sprites/atlases/ui-contract-stamp.webp',
+    'ui-mirror-mode-badge': 'assets/sprites/atlases/ui-mirror-mode-badge.webp',
+    'fx-mirror-echo': 'assets/sprites/atlases/fx-mirror-echo.webp',
+    'fx-mirror-boss-aura': 'assets/sprites/atlases/fx-mirror-boss-aura.webp',
+    'fx-fusion-aura': 'assets/sprites/atlases/fx-fusion-aura.webp',
+    'ui-genome-helix': 'assets/sprites/atlases/ui-genome-helix.webp',
+    'boss-semilla': 'assets/sprites/atlases/boss-semilla.webp',
+    'boss-semilla-max': 'assets/sprites/atlases/boss-semilla-max.webp',
+    'fx-semilla-open': 'assets/sprites/atlases/fx-semilla-open.webp',
+    'ui-node0-intro': 'assets/sprites/atlases/ui-node0-intro.webp',
+    'enemy-parasito': 'assets/sprites/atlases/enemy-parasito.webp',
+    'fx-parasito-steal': 'assets/sprites/atlases/fx-parasito-steal.webp',
+    'fx-parasito-release': 'assets/sprites/atlases/fx-parasito-release.webp',
+    'ui-parasito-icon': 'assets/sprites/atlases/ui-parasito-icon.webp',
+    'ui-skin-final-badges': 'assets/sprites/atlases/ui-skin-final-badges.webp',
+    'ui-fusion-icons': 'assets/sprites/atlases/ui-fusion-icons.webp',
     'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
     'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.webp',
     'ui-powers-2': 'assets/sprites/atlases/ui-powers-2.webp',
@@ -89,7 +104,10 @@
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
     'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
     'fx-singularity': 6, 'fx-reprint-burst': 4, 'fx-prism-aura': 4, 'fx-nacre-shards': 4,
-    'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2 };
+    'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2,
+    'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
+    'fx-semilla-open': 4, 'fx-parasito-steal': 4, 'fx-parasito-release': 4,
+    'ui-skin-final-badges': 5, 'ui-fusion-icons': 5 };
 
   /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
      y explosiones. Sin shadowBlur y sin archivos nuevos. */
@@ -217,10 +235,11 @@
     tank: ['resistant', 0], cyst: ['resistant', 1], needle: ['resistant', 2], mantle: ['resistant', 3],
     mimic: ['special', 0], valve: ['special', 1], lens: ['special', 2], ootheca: ['special', 3], recycler: ['special', 4],
     vestigial: ['guardian-vestigial', 0],
+    parasite: ['enemy-parasito', 0],
   };
   /* Filas reales de cada atlas: el guardian es una tira de 4 x 1, no de 4 x 4. */
   const ENEMY_ATLAS_ROWS_COUNT = {
-    common: 4, resistant: 4, special: 5, 'guardian-vestigial': 4,
+    common: 4, resistant: 4, special: 5, 'guardian-vestigial': 4, 'enemy-parasito': 4,
   };
   // Atlas de guardianes: 4 columnas (frames) x 4 filas (estados).
   // fila 0 latido, 1 aviso, 2 descarga, 3 colapso.
@@ -945,8 +964,8 @@
   const BOSS_ATLAS_LAYOUTS = {
     vigia: { columns: 4, rows: { idle: 0, warning: 1, attack: 1, damaged: 2, collapse: 3 }, idleFps: 2.1 },
   };
-  const BOSS_ATLAS_KEYS = { 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 6: 'boss-geminis', 7: 'boss-forja', 8: 'boss-cancerbero', 9: 'boss-oraculo', 10: 'boss-leviatan' };
-  const MAX_BOSS_ATLAS_KEYS = { 1: 'boss-vigia-max', 2: 'boss-colmena-max', 3: 'boss-taladro-max', 4: 'boss-espiral-max', 5: 'boss-carronero-max', 6: 'boss-geminis-max', 7: 'boss-forja-max', 8: 'boss-cancerbero-max', 9: 'boss-oraculo-max', 10: 'boss-leviatan-max' };
+  const BOSS_ATLAS_KEYS = { 0: 'boss-semilla', 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 6: 'boss-geminis', 7: 'boss-forja', 8: 'boss-cancerbero', 9: 'boss-oraculo', 10: 'boss-leviatan' };
+  const MAX_BOSS_ATLAS_KEYS = { 0: 'boss-semilla-max', 1: 'boss-vigia-max', 2: 'boss-colmena-max', 3: 'boss-taladro-max', 4: 'boss-espiral-max', 5: 'boss-carronero-max', 6: 'boss-geminis-max', 7: 'boss-forja-max', 8: 'boss-cancerbero-max', 9: 'boss-oraculo-max', 10: 'boss-leviatan-max' };
   const SHIP_ATLAS_INDEX = { vega: 0, titan: 1, specter: 2, aurora: 3, quasar: 4, nova: 5 };
   const ECHO_ATLAS_ROWS = { drift: 0, volley: 1, 'last-signal': 2 };
 
@@ -1489,6 +1508,17 @@
     c.shadowColor = hitGlow > 0 ? '#ffffff' : (p.core || '#78d8c2');
     c.shadowBlur = 4 + hitGlow * 10;
     c.fillStyle = boss.flash > 0 ? '#fff' : (p.dark || '#111728');
+    // MODO ESPEJO: el organo lleva el aura de la huella que leyo.
+    if (boss.mirrorAura) {
+      const mirrorAtlas = SPRITE_ATLASES['fx-mirror-boss-aura'];
+      if (mirrorAtlas && mirrorAtlas.complete && mirrorAtlas.naturalWidth && mirrorAtlas.__krakenDecoded !== false) {
+        c.save();
+        c.globalAlpha = .55 + .2 * Math.sin(boss.t * 3.4);
+        const mw = r * 3.6;
+        drawAtlasCell(c, mirrorAtlas, 4, 1, Math.floor(boss.t * 3) % 4, 0, -mw / 2, -mw / 2, mw, mw);
+        c.restore();
+      }
+    }
     let atlasDamageHandled = false;
     const generatedAtlasDrawn = drawBossAtlasFrame(boss, c, r);
     if (generatedAtlasDrawn) {
@@ -2594,6 +2624,18 @@
         c.beginPath(); c.arc(st.player.x, st.player.y, radius * 0.72, 0, Math.PI * 2); c.stroke();
         c.restore();
       }
+      // FUSIONES TEMPORALES: aura de la ultima combinacion activa.
+      if (st.activeFusions && st.activeFusions.length) {
+        const fusionAtlas = SPRITE_ATLASES['fx-fusion-aura'];
+        if (fusionAtlas && fusionAtlas.complete && fusionAtlas.naturalWidth && fusionAtlas.__krakenDecoded !== false) {
+          c.save();
+          c.globalAlpha = .45 + .2 * Math.sin(st.time * 6);
+          const fw = st.player.r * 6.5;
+          drawAtlasCell(c, fusionAtlas, 4, 1, Math.floor(st.time * 4) % 4, 0,
+            st.player.x - fw / 2, st.player.y - fw / 2, fw, fw);
+          c.restore();
+        }
+      }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
     }
@@ -3046,6 +3088,14 @@
         const sdef = NK.POWER_SYNERGIES[sidx];
         buffsHtml += '<span class="buff-chip" title="' + escapeHtml(sdef.name) + '" style="display:inline-block;width:20px;height:20px;padding:0;background-image:url(assets/sprites/atlases/fx-synergy-badges.webp);background-size:100px 20px;background-position:-' + (sidx * 20) + 'px 0;background-repeat:no-repeat;"></span>';
       }
+      const activeFusions = Array.isArray(st.activeFusions) ? st.activeFusions : [];
+      for (const fkey of activeFusions) {
+        const fidx = (NK.TEMPORAL_FUSIONS || []).findIndex((f) => f.key === fkey);
+        if (fidx < 0) continue;
+        const fdef = NK.TEMPORAL_FUSIONS[fidx];
+        const left = Math.ceil((st.fusions && st.fusions[fkey]) || 0);
+        buffsHtml += '<span class="buff-chip" title="' + escapeHtml(fdef.name + ' - ' + left + 's') + '" style="display:inline-block;width:20px;height:20px;padding:0;background-image:url(assets/sprites/atlases/ui-fusion-icons.webp);background-size:160px 32px;background-position:-' + (fidx * 32) + 'px 0;background-repeat:no-repeat;"></span>';
+      }
       buffsHtml += buffLayout.visible.map((entry) => entry.html).join('');
       if (buffLayout.hidden.length) {
         const hiddenLabel = buffLayout.hidden.map((entry) => entry.label).join(', ');
@@ -3493,6 +3543,19 @@
     });
   }
 
+  /* Insignias por desenlace: los cinco frames de ui-skin-final-badges.webp
+     se muestran apagados hasta que el Archivo registra ese final. */
+  function finalSkinBadgesMarkup() {
+    const endings = NK.save.data.endings || [];
+    const cells = (NK.FINAL_SKINS || []).map((key, index) => {
+      const earned = endings.includes(key);
+      const skin = NK.FINAL_SKIN_BY_ENDING && NK.FINAL_SKIN_BY_ENDING[key];
+      const label = (NK.ENDINGS[key] && NK.ENDINGS[key].name) || (key === 'cero' ? 'PROTOCOLO CERO' : key.toUpperCase());
+      return '<span class="buff-chip" title="' + escapeHtml(label + (skin ? ' - ' + skin.name : '') + (earned ? ' - DESBLOQUEADA' : ' - PENDIENTE')) + '" aria-label="' + escapeHtml(label) + '" style="display:inline-block;width:32px;height:32px;padding:0;opacity:' + (earned ? '1' : '.28') + ';background-image:url(assets/sprites/atlases/ui-skin-final-badges.webp);background-size:160px 32px;background-position:-' + (index * 32) + 'px 0;background-repeat:no-repeat;"></span>';
+    }).join('');
+    return '<div class="ship-paints" role="list" aria-label="Libreas por desenlace">' + cells + '</div>';
+  }
+
   function menuMarkup() {
     const save = NK.save.data;
     const shipKey = save.settings.ship;
@@ -3549,7 +3612,7 @@
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
       '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
-      '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
+      '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '<p class="ship-desc">LIBREAS POR DESENLACE</p>' + finalSkinBadgesMarkup() + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
 
 
       '<div class="action-row"><button type="button" class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="daily">Calibracion de ECO (diaria)</button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="logros">Logros</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
@@ -3605,6 +3668,14 @@
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
+      '<div class="settings-card"><span class="field-label">Sistemas nuevos</span>' +
+        '<div class="ship-select-row ui-mode-row" role="group" aria-label="Sistemas nuevos">' +
+          '<span class="buff-chip" title="MODO ESPEJO" style="display:inline-block;width:32px;height:32px;padding:0;background-image:url(assets/sprites/atlases/ui-mirror-mode-badge.webp);background-size:128px 64px;background-position:-' + ((NK.save.data.endings || []).length ? 0 : 64) + 'px 0;background-repeat:no-repeat;"></span>' +
+          '<label><span class="field-label">MODO ESPEJO</span><input class="check-control" id="mirror-mode" type="checkbox" ' + (save.mirrorMode ? 'checked' : '') + ' ' + ((NK.save.data.endings || []).length ? '' : 'disabled') + '></label>' +
+          '<label><span class="field-label">NODO 0 - LA SEMILLA</span><input class="check-control" id="seed-prologue" type="checkbox" ' + (save.seedPrologue ? 'checked' : '') + '></label>' +
+        '</div><p class="ship-desc">' + ((NK.save.data.endings || []).length
+          ? 'MODO ESPEJO usa tu ultima huella y muerte como patrones extra del jefe. NODO 0 anade un prologo fuera del indice de la campana.'
+          : 'Consigue un desenlace para habilitar MODO ESPEJO. NODO 0 se puede activar desde el primer descenso.') + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Guardado</span><p class="ship-desc">Exporta o importa una copia completa. No sale de este dispositivo.</p>' +
       '<textarea class="save-transfer" id="save-transfer-code" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aqui una copia del guardado"></textarea>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="save-export">Exportar guardado</button><button type="button" class="secondary-button" data-action="save-import">Importar guardado</button></div>' +
@@ -4304,7 +4375,12 @@
     const scoreScrapLine = (data.scoreScrap || 0) > 0
       ? '<br>DE SCORE: +' + format(data.scoreScrap) + ' chatarra (' + Math.round((data.scoreScrap / Math.max(1, data.scrap)) * 100) + '%)'
       : '';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + actionRow;
+    const endingsCount = (NK.save.data.endings || []).length;
+    const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CAMARA</span>' +
+      '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
+      '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA') + '</button></div>' +
+      '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' NODO 0 es un prologo fuera del indice de la campana.</p>' + finalSkinBadgesMarkup() + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -4632,6 +4708,21 @@
       }
       case 'download-genome-cover': downloadGenomeCover(); break;
   case 'copy-link': if (NK.ui && typeof NK.ui.copyRunLink === 'function') NK.ui.copyRunLink(); break;
+      case 'activate-mirror': {
+        if (!(NK.save.data.endings || []).length) break;
+        const next = !NK.save.data.settings.mirrorMode;
+        NK.save.saveSetting('mirrorMode', next);
+        action.textContent = next ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO';
+        ui.showToast(next ? 'MODO ESPEJO ACTIVADO' : 'MODO ESPEJO DESACTIVADO', 'memory');
+        break;
+      }
+      case 'toggle-seed': {
+        const next = !NK.save.data.settings.seedPrologue;
+        NK.save.saveSetting('seedPrologue', next);
+        action.textContent = next ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA';
+        ui.showToast(next ? 'NODO 0 - PROLOGO ACTIVADO' : 'PROLOGO DESACTIVADO', 'memory');
+        break;
+      }
     }
   });
 
@@ -4651,6 +4742,16 @@
     if (event.target.id === 'high-contrast') { NK.save.saveSetting('highContrast', event.target.checked); if (event.target.checked) document.body.classList.add('high-contrast'); else document.body.classList.remove('high-contrast'); }
     if (event.target.id === 'focus-toggle') NK.save.saveSetting('focusToggle', event.target.checked);
     if (event.target.id === 'auto-fire') NK.save.saveSetting('autoFire', event.target.checked);
+    if (event.target.id === 'mirror-mode') {
+      if ((NK.save.data.endings || []).length || !event.target.checked) {
+        NK.save.saveSetting('mirrorMode', event.target.checked);
+        ui.showToast(event.target.checked ? 'MODO ESPEJO ACTIVADO' : 'MODO ESPEJO DESACTIVADO', 'memory');
+      } else event.target.checked = false;
+    }
+    if (event.target.id === 'seed-prologue') {
+      NK.save.saveSetting('seedPrologue', event.target.checked);
+      ui.showToast(event.target.checked ? 'NODO 0 - PROLOGO ACTIVADO' : 'PROLOGO DESACTIVADO', 'memory');
+    }
   });
   panel.addEventListener('input', (event) => {
     const id = event.target.id;

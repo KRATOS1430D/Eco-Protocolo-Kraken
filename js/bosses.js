@@ -43,6 +43,7 @@
     10: { x: 0, y: -.05, radius: .18, name: 'NUCLEO DEL MANTO', desc: 'El nucleo aparece debajo de las placas cefalicas.', effect: 'Espirales y anillos pierden una linea de fuego.', breakHits: 6 },
   };
   const BOSS_SIGNATURES = {
+    0: { name: 'GERMINACION DE LA SEMILLA', color: '#78d8c2' },
     1: { name: 'JUICIO DEL OJO', color: '#c66c68' },
     2: { name: 'ECLOSION DE LA OOTECA', color: '#d19a62' },
     3: { name: 'EMBESTIDA DE PERFORACION', color: '#fff2c4' },
@@ -316,6 +317,64 @@
     return record;
   }
 
+  /* ---------------- MODO ESPEJO ---------------- */
+  /* KRAKEN abre su archivo y usa la ultima huella del piloto como patrones
+     extra. Reutiliza replaySpecFor: no hay tipos de bala nuevos. */
+  function mirrorSources() {
+    const sources = [];
+    const archive = NK.save && NK.save.data && NK.save.data.genomeArchive;
+    const runs = archive && Array.isArray(archive.runs) ? archive.runs : [];
+    const last = runs[runs.length - 1];
+    if (last && last.cause) sources.push(String(last.cause));
+    if (last && Array.isArray(last.vector)) {
+      const zones = last.vector.slice(0, 9);
+      let top = 0;
+      for (let i = 1; i < zones.length; i++) if ((Number(zones[i]) || 0) > (Number(zones[top]) || 0)) top = i;
+      if ((Number(zones[top]) || 0) > 0) {
+        const byZone = ['proyectil', 'rafaga', 'misil', 'haz', 'quiste', 'esquirla', 'muro', 'tentaculo', 'raiz'];
+        sources.push(byZone[top] || 'proyectil');
+      }
+    }
+    const deaths = NK.save && NK.save.data && NK.save.data.deaths;
+    if (deaths && typeof deaths === 'object') {
+      const keys = Object.keys(deaths).filter((key) => /^nodo-\d+$/.test(key));
+      keys.sort((a, b) => (Number(deaths[b].count) || 0) - (Number(deaths[a].count) || 0));
+      if (keys.length && deaths[keys[0]] && deaths[keys[0]].attack) sources.push(String(deaths[keys[0]].attack));
+    }
+    return sources.slice(0, 3);
+  }
+
+  function armMirrorPatterns(boss) {
+    if (!state.mirrorMode || !boss || boss.def.id === 0 || state.runMode === 'recitados') return [];
+    const sources = mirrorSources();
+    const specs = [];
+    const seen = Object.create(null);
+    const record = NK.save.deathRecord('nodo-' + boss.def.id) || { x: state.W / 2 };
+    for (const source of sources) {
+      if (seen[source]) continue;
+      seen[source] = true;
+      const spec = replaySpecFor(source, record);
+      spec.delay = 2.2 + specs.length * 2.4;
+      if (Number.isFinite(spec.interval)) spec.interval = Math.max(4.2, spec.interval * .9);
+      spec.mirrorPattern = true;
+      specs.push(spec);
+      boss.attacks.push(spec);
+      boss.timers.push(spec.delay);
+    }
+    boss.mirrorSpecs = specs;
+    boss.mirrorAura = specs.length > 0;
+    if (specs.length) {
+      if (NK.entities && NK.entities.spawnSpriteEffect) {
+        NK.entities.spawnSpriteEffect('fx-mirror-echo', 0, boss.x, boss.y, 140, 0.7, 0, 'front');
+      }
+      if (NK.ui) {
+        NK.ui.showBanner('MODO ESPEJO - KRAKEN USA TU HUELLA');
+        NK.ui.showToast('ESPEJO - ' + specs.length + ' PATRONES TUYOS EN EL ORGANO', 'memory');
+      }
+    }
+    return specs;
+  }
+
   /* Vector de la incursion en curso desde el Nodo 4 (muestra viva); antes, el
      archivo. Devuelve tambien el peso de la celda dominante, que solo existe
      en la muestra viva. */
@@ -425,6 +484,8 @@
   }
 
   function currentDef() {
+    // NODO 0: prologo opcional fuera del indice de la campana.
+    if (state.seedEncounter && NK.SEED_BOSS) return NK.SEED_BOSS;
     return NK.BOSSES[state.nodeIndex] || NK.BOSSES[NK.BOSSES.length - 1];
   }
 
@@ -576,6 +637,9 @@
     if (deathRecord && NK.ui) {
       NK.ui.showBanner('KRAKEN RELEE - ' + deathRecord.attack.toUpperCase());
     }
+    // MODO ESPEJO: la ultima huella y la muerte mas repetida vuelven como
+    // patrones del organo. Se suman a la relectura normal de CERO/ABISMO.
+    armMirrorPatterns(boss);
     boss.genomeAntibodies = boss.blind || state.runMode === 'recitados'
       ? [] : genomeAntibodiesFor(boss.genomeVector, def.id, boss.adaptation, antibodyLimit(), boss.genomeZone);
     applyGenomeAntibodies(boss);
@@ -587,7 +651,7 @@
     A.ensure();
     A.sfxBossAlert();
     // Cada Nodo tiene su propio tema: el organo suena a si mismo.
-    if (A.musicScene) A.musicScene('jefe-' + def.id);
+    if (A.musicScene) A.musicScene('jefe-' + (def.id === 0 ? 1 : def.id));
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);
@@ -2012,6 +2076,8 @@
     readPlayer,
     replayLethalPattern,
     replaySpecFor: function (attack, record) { return replaySpecFor(attack, record); },
+    mirrorSources,
+    armMirrorPatterns,
     // Ganchos de verificacion (Paso 7). No cambian el comportamiento del juego.
     pastDeathsFor: function (bossId) { return collectPastDeaths({ def: { id: bossId } }); },
     armPastDeathFor: function (boss, phase) { armPastDeathPattern(boss, phase); return boss; },

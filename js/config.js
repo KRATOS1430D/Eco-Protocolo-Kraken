@@ -466,12 +466,21 @@
   // Libreas ganadas por logros. El frame sigue el orden de la hoja 5x1:
   // TITAN, VEGA, QUASAR, ESPECTRO y AURORA.
   NK.SHIP_SKIN_REWARDS = [
-    { id: 'mantle-containment', achievement: 'cerco_sin_rescate', ship: 'titan', name: 'MANTO DE CONTENCION', frame: 0 },
-    { id: 'seamless-hull', achievement: 'manto_intacto', ship: 'vega', name: 'CASCO SIN FISURAS', frame: 1 },
-    { id: 'echo-trace', achievement: 'descarga_limpia', ship: 'quasar', name: 'TRAZA DE ECO', frame: 2 },
-    { id: 'echo-silence', achievement: 'sin_injertos', ship: 'specter', name: 'SILENCIO DE ECO', frame: 3 },
-    { id: 'closing-nerve', achievement: 'maximo_presion_total', ship: 'aurora', name: 'NERVIO DE CIERRE', frame: 4 },
+    { id: 'mantle-containment', achievement: 'cerco_sin_rescate', ending: 'repair', ship: 'titan', name: 'MANTO DE CONTENCION', frame: 0 },
+    { id: 'seamless-hull', achievement: 'manto_intacto', ending: 'breach', ship: 'vega', name: 'CASCO SIN FISURAS', frame: 1 },
+    { id: 'echo-trace', achievement: 'descarga_limpia', ending: 'echo', ship: 'quasar', name: 'TRAZA DE ECO', frame: 2 },
+    { id: 'echo-silence', achievement: 'sin_injertos', ending: 'discharge', ship: 'specter', name: 'SILENCIO DE ECO', frame: 3 },
+    { id: 'closing-nerve', achievement: 'maximo_presion_total', ending: 'cero', ship: 'aurora', name: 'NERVIO DE CIERRE', frame: 4 },
   ];
+
+  /* Cinco desenlaces, cinco libreas ya existentes. El orden sigue la tira de
+     ui-skin-final-badges.webp (32 px por insignia) y la decision D60. */
+  NK.FINAL_SKINS = ['repair', 'breach', 'echo', 'discharge', 'cero'];
+  NK.FINAL_SKIN_BY_ENDING = (function () {
+    const map = {};
+    NK.SHIP_SKIN_REWARDS.forEach((entry) => { if (entry.ending) map[entry.ending] = entry; });
+    return map;
+  })();
 
   /* TUNEO DEL RECORRIDO DE LOS ORGANOS.
      La velocidad de desplazamiento baja un 20 % y el alcance crece con la fase:
@@ -648,6 +657,17 @@
     { key: 'brood-wing', name: 'ALA DE OOTECA', pair: ['drone', 'brood'], ranks: ['drone', 'brood'], text: 'El dron transporta las larvas aliadas: la escolta y la eclosion alcanzan su forma avanzada.' },
   ];
 
+  /* FUSIONES TEMPORALES: cinco pares distintos de las sinergias actuales.
+     Si los dos injertos estan activos a la vez, la mejora dura 6 s y se
+     reimprime una sola vez por incursion. icono = frame de ui-fusion-icons.webp. */
+  NK.TEMPORAL_FUSIONS = [
+    { key: 'pulso-espejo', name: 'PULSO DE ESPEJO', pair: ['aim', 'mirror'], icon: 0, color: '#e8e2d2', text: 'PUNTERIA + ESPEJO: las balas atraviesan y ganan fuerza durante 6 s.' },
+    { key: 'marea-muco', name: 'MAREA BRANQUIAL', pair: ['mucus', 'branchia'], icon: 1, color: '#83b9a5', text: 'VELO MUCOSO + IMPULSO BRANQUIAL: la nave se desliza mas rapido durante 6 s.' },
+    { key: 'eco-espejo', name: 'ECO DESDOBLADO', pair: ['echo', 'decoy'], icon: 2, color: '#d19a62', text: 'ECO RETARDADO + SENUELO: la senal vale mas puntos durante 6 s.' },
+    { key: 'nacar-hilo', name: 'HILO DE NACAR', pair: ['nacre', 'thread'], icon: 3, color: '#d4d1c4', text: 'NUBE DE NACAR + HILO DE TEJEDOR: la cadena salta a mas objetivos durante 6 s.' },
+    { key: 'dron-cadena', name: 'ENJAMBRE CONDUCTOR', pair: ['drone', 'chain'], icon: 4, color: '#beb5ba', text: 'DRON + CADENA VOLTAICA: la cadencia se acelera durante 6 s.' },
+  ];
+
   /* Hitos persistentes: cada paquete combina herramienta, archivo, pintura y
      un cambio ambiental acumulativo que representa el desgaste de la camara. */
   NK.MILESTONES = [
@@ -736,6 +756,27 @@
     breach: { key: 'breach', name: 'UNA SENAL ATRAVIESA EL MANTO', title: 'Ruta de ruptura', lore: 'El cruce por los nervios activos abre una salida hacia el exterior. ECO transmite la senal de KRAKEN junto con la tuya; no sabe si alguien podra distinguir una llamada de auxilio de una alarma.' },
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATAN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la senal abierta para que ambas puedan ser escuchadas.' },
     discharge: { key: 'discharge', name: 'LA CAMARA SE VACIA', title: 'Ruta de descarga', lore: 'No hubo pausa entre los diez organos. KRAKEN no tuvo tiempo de recalibrar y el manto termino con el manto abierto. Lo que quedo del Sector 5 respira sin guardian: es la primera vez que la camara queda vacia.' },
+  };
+
+  /* NODO 0 - LA SEMILLA. Prologo opcional FUERA de NK.BOSSES: la campana
+     sigue teniendo diez organos, los records no se tocan y este encuentro
+     no entra en el indice de nodos. Reutiliza los patrones de VIGIA con un
+     parasito suelto para ensenar el robo de poderes. */
+  NK.SEED_BOSS = {
+    id: 0, name: 'LA SEMILLA', sigil: '0', shape: 'seed', size: 0.82,
+    title: 'El organo que precede al ojo',
+    lore: 'Antes de mirar, KRAKEN germina. La SEMILLA no defiende un Nodo: comprueba si la senal que llega merece seguir respirando. ECO la recuerda de un descenso que nunca llego a empezar.',
+    memory: 'La camara recuerda un nombre que aun no existe.',
+    intro: 'LA SEMILLA se abre antes de que VIGIA te vea.',
+    hp: 620, phases: 1,
+    palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#d19a62', core2: '#78d8c2' },
+    move: { pattern: 'sweep', reach: 0.8, speed: 0.38, vertical: 6, depth: 'fondo' },
+    attacks: [[
+      { type: 'aimed', delay: 1.6, interval: 2.2, count: 2, spread: 0.16, speed: 195, tone: 1 },
+      { type: 'ring', delay: 3.0, interval: 4.2, count: 8, speed: 160, tone: 1 },
+      { type: 'minions', delay: 6.0, interval: 12.0, count: 1, kinds: ['parasite'] },
+      { type: 'blink', delay: 8.0, interval: 14.0, charge: 0.9, count: 5, spread: 0.36, speed: 205, tone: 1 },
+    ]],
   };
 
   /* ---------- forense de la muerte (Muestra testigo) ---------- */
@@ -1113,6 +1154,10 @@
     lens: { key: 'lens', name: 'LENTE VIGIA', color: '#d1b878', hp: 20, score: 460, threat: 4, scrap: 0.3, drop: 0.42, radius: 15, vy: [38, 56], unlockNode: 7, powerAffinity: 'lens' },
     ootheca: { key: 'ootheca', name: 'OOTECA', color: '#a9b887', hp: 40, score: 500, threat: 4, scrap: 0.36, drop: 0.48, radius: 21, vy: [36, 52], unlockNode: 3, powerAffinity: 'ootheca' },
     recycler: { key: 'recycler', name: 'RECICLADOR', color: '#c49b72', hp: 50, score: 560, threat: 4, scrap: 0.5, drop: 0.5, radius: 22, vy: [34, 48], unlockNode: 9, powerAffinity: 'recycler' },
+    // ECO-PARASITO: no dispara. Roba un injierto activo al tocar la nave y lo
+    // devuelve como capsula dorada al morir. Solo aparece en Nodos avanzados
+    // y en el prologo de LA SEMILLA.
+    parasite: { key: 'parasite', name: 'PARASITO DE ECO', color: '#d19a62', hp: 26, score: 420, threat: 3, scrap: 0.3, drop: 0, radius: 17, vy: [70, 96], unlockNode: 7, powerAffinity: 'echo' },
   };
 
   /* ---------- guardianes menores de camara ---------- */

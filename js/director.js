@@ -72,6 +72,16 @@
     state.runMode = (opts && opts.runMode) || save.data.settings.runMode || 'campana';
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
 
+    // MODO ESPEJO / NODO 0 / FUSIONES TEMPORALES: estado de incursion.
+    // Solo se activan desde ajustes, con desenlaces ya registrados en v14.
+    state.mirrorMode = !!save.data.settings.mirrorMode && (save.data.endings || []).length > 0;
+    const soloOrganos = state.runMode === 'descarga' || state.runMode === 'recitados' || state.runMode === 'calibration';
+    state.seedPrologue = !!save.data.settings.seedPrologue && !soloOrganos;
+    state.seedPending = state.seedPrologue;
+    state.fusions = {};
+    state.activeFusions = [];
+    state.fusionUsed = [];
+
     // T5: calibracion diaria - semilla fija por fecha (SOLO si no hay seed en URL)
     const urlParams = new URLSearchParams(location.search || '');
     const hasUrlSeed = urlParams.get('seed') != null;
@@ -238,6 +248,11 @@
         NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
       }
       if (state.echoSource) NK.ui.showToast('ECO RECUPERA UNA DERIVA DE UN DESCENSO ANTERIOR.', 'memory');
+      if (state.seedPending) {
+        NK.ui.showBanner('PROLOGO - NODO 0 - LA SEMILLA');
+        NK.ui.showToast('NODO 0 - UN ORGANO FUERA DEL INDICE DE LA CAMPANA', 'memory');
+      }
+      if (state.mirrorMode) NK.ui.showToast('MODO ESPEJO - KRAKEN LEERA TU ULTIMA HUELLA', 'memory');
     }
     A.sfxLevel();
   }
@@ -247,7 +262,9 @@
     // El graze multiplica la puntuacion: esquivar cerca rinde mas que lejos.
     // En FOCO la puntuacion del roce se multiplica: la concentracion renta.
     const grazeMult = Math.min(2.5, (1 + Math.floor((state.graze || 0) / 20) * .1) * (state.focus ? 1.3 : 1));
-    const amount = Math.round(base * state.diff.score * multiplier * grazeMult);
+    // FUSION TEMPORAL ECO DESDOBLADO: la senal vale mas durante 6 s.
+    const fusionMult = state.fusions && (state.fusions['eco-espejo'] || 0) > 0 ? 1.25 : 1;
+    const amount = Math.round(base * state.diff.score * multiplier * grazeMult * fusionMult);
     state.score += amount;
     if (x !== undefined && y !== undefined) {
       const rewardColor = colorOverride || (amount >= 1000 ? '#fff45c' : amount >= 250 ? '#ff49dc' : '#35f6ff');
@@ -536,7 +553,7 @@
     state.bossCooldown = 0;
     if (NK.ui) {
       NK.ui.hideThreat(true);
-      NK.ui.showBossIntro(NK.BOSSES[state.nodeIndex]);
+      NK.ui.showBossIntro(NK.bosses && NK.bosses.currentDef ? NK.bosses.currentDef() : NK.BOSSES[state.nodeIndex]);
     }
     NK.bosses.spawn();
   }
@@ -597,6 +614,27 @@
 
   function onBossDefeated(def) {
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+    /* NODO 0: cierra el prologo sin tocar el indice de la campana, los
+       records ni los desbloqueos de Nodo. Despues vuelve a Amenaza normal. */
+    if (def && def.id === 0) {
+      state.seedEncounter = false;
+      state.seedPending = false;
+      state.nodeIndex = 0;
+      state.threat = 0;
+      state.bossCooldown = 2.6;
+      state.spawnTimer = 1.6;
+      if (NK.entities && NK.entities.spawnSpriteEffect) {
+        NK.entities.spawnSpriteEffect('fx-semilla-open', 0, state.W / 2, state.H * .3, 220, 0.8, 0, 'front');
+      }
+      if (NK.ui) {
+        NK.ui.hideThreat(false);
+        NK.ui.showBanner('NODO 0 CERRADO - VIGIA TE ESPERA');
+        NK.ui.showToast('LA SEMILLA SE ABRE - PROLOGO ARCHIVADO FUERA DEL INDICE', 'memory');
+        NK.ui.updateThreat();
+      }
+      A.sfxExplosion(true);
+      return;
+    }
     // El organo cae: la camara se limpia y el nodo avanza en ambos modos.
     state.bossActive = false;
     state.boss = null;
@@ -875,8 +913,10 @@
       : NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
         ? 'echo' : risky >= 2 ? 'breach' : 'repair';
     const ending = NK.ENDINGS[endingKey];
-    NK.save.registerEnding(endingKey);
+    const firstEnding = !(NK.save.data.endings || []).length;
+    const newEnding = NK.save.registerEnding(endingKey);
     if (state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
+    const unlockedSkin = NK.save.lastFinalSkinUnlock;
     state.mode = 'win';
     saveEchoTrace();
     state.echoEvent = null;
@@ -917,6 +957,8 @@
         NK.ui.showToast('LOGROS NUEVOS - ' + state.lastRun.newAchievements.length, 'memory');
       }
       if (state.lastRun.maxProtocolUnlocked) NK.ui.showToast('PROTOCOLO ABISMO DISPONIBLE', 'loot');
+      if (unlockedSkin) NK.ui.showToast('LIBREA DE DESENLACE - ' + unlockedSkin.name, 'loot');
+      if (firstEnding) NK.ui.showToast('MODO ESPEJO DISPONIBLE EN AJUSTES', 'memory');
     }
     // Debug: log final de partida (victoria)
     if (NK.gradeDebugLog) NK.gradeDebugLog({ victory: true, node: NK.BOSSES.length, endOfNode: true });
@@ -943,7 +985,8 @@
     state.bossActive = false;
     // La camara archiva como termino la incursion: que patron mato al piloto.
     const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardian-' + state.miniboss.def.key : null);
-    if (deathKey) {
+    // El prologo no ensucia el archivo de muertes de los diez Nodos.
+    if (deathKey && deathKey !== 'nodo-0') {
       NK.save.registerDeath(deathKey, {
         attack: state.lastDamageSource || 'contacto',
         x: state.player ? state.player.x : state.W / 2,
@@ -1170,6 +1213,12 @@
     }
     spawnWave(dt);
     updateDeniedZone(dt);
+    // El prologo se abre en cuanto la camara esta lista, antes de la Amenaza.
+    if (state.seedPending && !state.boss && !state.miniboss && state.bossCooldown <= 0 && state.mode === 'playing') {
+      state.seedPending = false;
+      state.seedEncounter = true;
+      startBoss();
+    }
     checkThreshold();
   }
 

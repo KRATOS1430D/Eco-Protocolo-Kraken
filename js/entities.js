@@ -249,7 +249,8 @@
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     } else {
-      const swimBoost = state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1;
+      const swimBoost = (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1)
+        * (fusionActive('marea-muco') ? 1.25 : 1);
       const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
       const focusSpeed = state.focus ? .45 : 1;
@@ -318,7 +319,8 @@
       // Bonificacion de brecha: +10 % extra durante 4 s tras romper una pieza.
       const bossSync = (state.bossActive || state.bossCadenceTimer > 0) ? 0.87 : 1;
       const breachSync = state.bossCadenceTimer > 0 ? 0.90 : 1;
-      state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync;
+      const fusionCadence = fusionActive('dron-cadena') ? .75 : 1;
+      state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync * fusionCadence;
       fire();
     }
 
@@ -351,14 +353,16 @@
     const overdriveRank = state.buffRanks.overdrive || 0;
     // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
     const lastLife = state.lives === 1 ? 1.4 : 1;
-    const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife);
+    const fusionDamage = fusionActive('pulso-espejo') ? 1.25 : 1;
+    const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife * fusionDamage);
     // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
     // ESPECTRO: sus disparos siempre derivan; en FOCO la curva es certera.
     const shadow = ship.key === 'specter';
     const sombraCierta = shadow && !!state.focus;
     // QUASAR: el canon de asedio atraviesa todo lo que finds.
     const siege = ship.key === 'quasar';
-    const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0);
+    const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0)
+      + (fusionActive('pulso-espejo') ? 2 : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
 const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (state.boss.x - player.x) * 0.55)) : 0;
     const y = player.y - 14 * s;
@@ -598,8 +602,52 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
   }
 
+  /* ---------------- FUSIONES TEMPORALES ---------------- */
+  /* Cinco pares nuevos (distintos de POWER_SYNERGIES). Cada fusion dura
+     6 s, se imprime una vez por incursion y convive con las sinergias. */
+  function fusionActive(key) {
+    return !!(state.fusions && (state.fusions[key] || 0) > 0);
+  }
+
+  function tickTemporalFusions(dt) {
+    if (!state.fusions) return;
+    for (const key of Object.keys(state.fusions)) {
+      state.fusions[key] = Math.max(0, state.fusions[key] - dt);
+      if (state.fusions[key] > 0) continue;
+      delete state.fusions[key];
+      if (Array.isArray(state.activeFusions)) {
+        const idx = state.activeFusions.indexOf(key);
+        if (idx >= 0) state.activeFusions.splice(idx, 1);
+      }
+    }
+  }
+
+  function activateTemporalFusions() {
+    const list = NK.TEMPORAL_FUSIONS || [];
+    if (!list.length || !state.player) return;
+    if (!state.fusions) state.fusions = {};
+    if (!Array.isArray(state.fusionUsed)) state.fusionUsed = [];
+    if (!Array.isArray(state.activeFusions)) state.activeFusions = [];
+    for (const fusion of list) {
+      if (state.fusionUsed.indexOf(fusion.key) >= 0) continue;
+      if (state.fusions[fusion.key] > 0) continue;
+      if (!fusion.pair.every((key) => (state.buffs[key] || 0) > 0)) continue;
+      state.fusionUsed.push(fusion.key);
+      state.fusions[fusion.key] = 6;
+      state.activeFusions.push(fusion.key);
+      spawnSpriteEffect('fx-fusion-aura', 0, state.player.x, state.player.y, 150, .9, 0, 'back');
+      burst(state.player.x, state.player.y, 22, fusion.color || '#78d8c2', 240, 2.4, .6);
+      state.shockwaves.push({ x: state.player.x, y: state.player.y, r: 14, max: 92, life: .36, maxLife: .36, color: fusion.color || '#78d8c2' });
+      if (NK.ui) {
+        NK.ui.showBanner('FUSION TEMPORAL - ' + fusion.name);
+        NK.ui.showToast('FUSION 6 s - ' + fusion.name, 'memory');
+      }
+    }
+  }
+
   function updateBuffs(dt) {
     const buffs = state.buffs;
+    tickTemporalFusions(dt);
     for (const key of Object.keys(buffs)) {
       if (buffs[key] > 0) {
         buffs[key] = Math.max(0, buffs[key] - dt);
@@ -681,6 +729,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     } else {
       state.laserTimer = 0;
     }
+    activateTemporalFusions();
   }
 
   /* ---------------- dano / muerte del jugador ---------------- */
@@ -878,6 +927,13 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       e.baseX = x;
       e.amp = U.rand(42, 78);
       e.rot = 0;
+    } else if (type === 'parasite') {
+      // No dispara: busca el casco, roba un injierto y huye con el.
+      e.targetY = U.rand(110, Math.max(160, Math.min(320, state.H * 0.38)));
+      e.stolen = null;
+      e.stealFlash = 0;
+      e.vy *= 1.25;
+      e.rot = 0;
     } else {
       e.wob = U.rand(22, 46);
       e.fire = U.rand(1.7, 2.7);
@@ -912,6 +968,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (node >= 5) weights.push(['valve', 4 + Math.floor((node - 5) * 0.4)]);
     if (node >= 7) weights.push(['lens', 4 + Math.floor((node - 7) * 0.45)]);
     if (node >= 9) weights.push(['recycler', 4]);
+    // ECO-PARASITO: solo en Nodos avanzados (7 en adelante) o en el prologo.
+    if (node >= 7 || state.seedEncounter) weights.push(['parasite', state.seedEncounter ? 9 : 4 + (node - 7)]);
     const type = U.pick(weights);
     const eliteChance = node >= 3 ? 0.06 + node * 0.015 : 0;
     spawnEnemy(type, { elite: NK.rng.random() < eliteChance });
@@ -1230,6 +1288,29 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     A.sfxEnemyShoot();
   }
 
+  /* ECO-PARASITO: arranca un poder activo. Conserva la clave para
+     devolverla como capsula dorada cuando el parasito muere. */
+  function stealPowerFromPlayer(enemy) {
+    if (!enemy || enemy.stolen) return false;
+    const pool = Array.isArray(NK.POWERUP_ORDER) ? NK.POWERUP_ORDER : Object.keys(NK.POWERUPS || {});
+    let key = null;
+    for (const candidate of pool) {
+      if ((state.buffs[candidate] || 0) > 0) { key = candidate; break; }
+    }
+    if (!key) return false;
+    state.buffs[key] = 0;
+    if (Object.prototype.hasOwnProperty.call(state.buffRanks, key)) state.buffRanks[key] = 0;
+    enemy.stolen = key;
+    enemy.stealFlash = .8;
+    spawnSpriteEffect('fx-parasito-steal', 0, enemy.x, enemy.y, 96, .5, 0, 'front');
+    burst(enemy.x, enemy.y, 14, '#d19a62', 180, 2, .4);
+    if (NK.ui) {
+      NK.ui.showToast('PARASITO ROBO - ' + String((NK.POWERUPS[key] && NK.POWERUPS[key].name) || key).toUpperCase(), 'memory');
+      if (NK.ui.updateHUD) NK.ui.updateHUD();
+    }
+    return true;
+  }
+
   function updateEnemies(dt) {
     const sdt = dt * state.slowFactor;
     const fullCap = (NK.JUICE && NK.JUICE.particleCap) || 520;
@@ -1485,6 +1566,17 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           }
         }
         e.rot = Math.sin(e.t * 2 + e.phase) * .14;
+      } else if (e.type === 'parasite') {
+        // Deriva hacia el carril del piloto; si lleva un injierto robado huye.
+        const player = state.player;
+        const targetX = player ? player.x : state.W / 2;
+        const dx = targetX - e.x;
+        const drift = e.stolen ? -1 : 1;
+        e.x += U.clamp(dx, -1, 1) * (e.stolen ? 62 : 34) * sdt * drift;
+        if (e.y < e.targetY) e.y += e.vy * sdt;
+        else e.y = e.targetY + Math.sin(e.t * 2.4 + e.phase) * 9;
+        if (e.stealFlash > 0) e.stealFlash = Math.max(0, e.stealFlash - dt);
+        e.rot = Math.atan2(U.clamp(dx, -1, 1) * .3, 1) + Math.sin(e.t * 5) * .06;
       } else {
         e.y += e.vy * sdt;
         e.x += Math.sin(e.t * 0.8 + e.phase) * 16 * sdt;
@@ -1515,6 +1607,12 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (state.invuln <= 0 && state.mode === 'playing' && !e.noContact) {
         const rr = e.r + hitRadius() - 1;
         if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
+          if (e.type === 'parasite' && !e.stolen && stealPowerFromPlayer(e)) {
+            // El robo no quita vida: el parasito se lleva el injierto y se aparta.
+            state.invuln = Math.max(state.invuln, .85);
+            e.y -= 48;
+            continue;
+          }
           killEnemy(i, false);
           damagePlayer('contacto', { x: e.x, y: e.y });
         }
@@ -1585,6 +1683,14 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (big || e.elite) state.hitstop = Math.max(state.hitstop, JUICE.hitstopEnemy || 0.05);
     state.shake = Math.max(state.shake, big ? 10 : e.type === 'weaver' ? 3 : 5);
     A.sfxExplosion(big);
+
+    // ECO-PARASITO: al morir suelta el poder robado como capsula dorada.
+    if (e.type === 'parasite' && e.stolen) {
+      const graft = spawnPowerup(e.x, e.y, e.stolen);
+      if (graft) { graft.graft = true; graft.fromParasite = true; }
+      spawnSpriteEffect('fx-parasito-release', 0, e.x, e.y, 110, .6, 0, 'front');
+      if (NK.ui) NK.ui.showToast('CAPSULA DORADA - INJERTO RECUPERADO', 'loot');
+    }
 
     if (award && !wasRouteSac) {
       if (NK.director && NK.director.onEnemyKilled) NK.director.onEnemyKilled(e);
@@ -2084,8 +2190,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
           if (state.buffs.chain > 0) {
             let chained = 0;
-            const chainLimit = state.buffRanks.chain >= 2 ? 4 : 2;
-            const chainRadius = state.buffRanks.chain >= 2 ? 210 : 160;
+            const chainLimit = (state.buffRanks.chain >= 2 ? 4 : 2) + (fusionActive('nacar-hilo') ? 2 : 0);
+            const chainRadius = (state.buffRanks.chain >= 2 ? 210 : 160) + (fusionActive('nacar-hilo') ? 40 : 0);
             for (let k = state.enemies.length - 1; k >= 0 && chained < chainLimit; k--) {
               const other = state.enemies[k];
               if (other === e) continue;
@@ -2801,6 +2907,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     spawnShockwave,
     spawnSingularity,
     spawnSpriteEffect,
+    fusionActive,
+    activateTemporalFusions,
+    stealPowerFromPlayer,
     laserStrike,
     dronePosition,
     launchMissiles,

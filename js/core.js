@@ -182,6 +182,9 @@
         ship: 'vega',
         difficulty: 'contencion',
         runMode: 'campana',
+        // MODO ESPEJO y NODO 0 viven en settings: no cambian la version v14.
+        mirrorMode: false,
+        seedPrologue: false,
         sealMode: 'off',
         chainTier: 'contenida',
         tutorialSeen: false,
@@ -319,7 +322,7 @@
         ? this.data.settings.shipSkins : {};
       this.data.settings.shipSkins = {};
       for (const skin of NK.SHIP_SKIN_REWARDS) {
-        const earned = this.data.achievements.includes(skin.achievement);
+        const earned = this.hasShipSkin(skin.id);
         this.data.settings.shipSkins[skin.ship] = earned && selectedSkins[skin.ship] === skin.id ? skin.id : '';
       }
       if (!NK.SHIPS[this.data.settings.ship]) this.data.settings.ship = 'vega';
@@ -337,6 +340,10 @@
       if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
       if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
+      if (typeof this.data.settings.mirrorMode !== 'boolean') this.data.settings.mirrorMode = false;
+      if (typeof this.data.settings.seedPrologue !== 'boolean') this.data.settings.seedPrologue = false;
+      // Sin desenlace no hay modo espejo, aunque venga de una copia externa.
+      if (this.data.settings.mirrorMode && !this.data.endings.length) this.data.settings.mirrorMode = false;
       if (NK.layout.MODES.indexOf(this.data.settings.uiMode) < 0) this.data.settings.uiMode = 'auto';
       this.evaluateMaxProtocolUnlock();
       // Un save antiguo puede traer ABISMO seleccionado sin el acceso ganado.
@@ -502,7 +509,11 @@
 
     hasShipSkin(id) {
       const skin = NK.SHIP_SKIN_REWARDS.find((entry) => entry.id === id);
-      return !!skin && this.hasAchievement(skin.achievement);
+      if (!skin) return false;
+      // Un desenlace desbloquea la librea aunque falte el logro: son cinco
+      // skins ya existentes, no se anade ninguna nueva.
+      const byEnding = !!skin.ending && Array.isArray(this.data.endings) && this.data.endings.includes(skin.ending);
+      return this.hasAchievement(skin.achievement) || byEnding;
     },
 
     equippedShipSkin(shipKey) {
@@ -875,9 +886,18 @@
 
     registerEnding(key) {
       if (!NK.ENDINGS[key] && key !== 'cero') return false;
-      if (!this.data.endings.includes(key)) this.data.endings.push(key);
+      const isNew = !this.data.endings.includes(key);
+      if (isNew) this.data.endings.push(key);
+      // SKINS POR FINAL: cada desenlace desbloquea su librea canon.
+      const skin = NK.FINAL_SKIN_BY_ENDING && NK.FINAL_SKIN_BY_ENDING[key];
+      this.lastFinalSkinUnlock = null;
+      if (skin && (!this.data.settings.shipSkins || !this.data.settings.shipSkins[skin.ship])) {
+        if (!this.data.settings.shipSkins) this.data.settings.shipSkins = {};
+        this.data.settings.shipSkins[skin.ship] = skin.id;
+        this.lastFinalSkinUnlock = skin;
+      }
       this.persist();
-      return true;
+      return isNew;
     },
 
     modulePool() {
