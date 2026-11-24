@@ -31,7 +31,13 @@ function getBuildInfo() {
 }
 
 const buildInfo = getBuildInfo();
-const outputPath = path.join(projectRoot, 'dist', `Eco_Protocolo_Kraken_${buildInfo.buildId}.html`);
+// Nombre legible y estable: la version del juego. El hash/fecha/dirty siguen
+// disponibles dentro del HTML en NK.BUILD para diagnostico.
+const versionMatch = fs.readFileSync(path.join(projectRoot, 'js', 'config.js'), 'utf8')
+  .match(/NK\.VERSION\s*=\s*'([^']+)'/);
+const version = versionMatch ? versionMatch[1] : 'sin-version';
+const fileName = `Eco_Protocolo_Kraken_v${version}.html`;
+const outputPath = path.join(projectRoot, 'dist', fileName);
 
 console.log('Ejecutando check-all.js...');
 const checkResult = require('child_process').spawnSync('node', ['tools/check-all.js'], { cwd: projectRoot, encoding: 'utf8' });
@@ -145,5 +151,6 @@ html = html.replace('</body>', buildScript + "\r\n</body>");
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, html, 'utf8');
 console.log('Generado: ' + outputPath);
+console.log(`Version: ${version} | hash: ${buildInfo.hash} | fecha: ${buildInfo.date} | ${buildInfo.dirty ? 'PRUEBA (arbol con cambios)' : 'LIMPIO'}`);
 console.log('Sprites incrustados: ' + Object.keys(spriteData).length + ' (WebP/PNG)');
 console.log('Galeria de jefes ABISMO: incluida');

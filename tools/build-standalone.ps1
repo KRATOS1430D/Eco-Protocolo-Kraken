@@ -21,7 +21,14 @@ function Get-BuildInfo {
 }
 $buildInfo = Get-BuildInfo
 $buildId = $buildInfo.BuildId
-$outputPath = Join-Path $projectRoot "dist\Eco_Protocolo_Kraken_$buildId.html"
+# Nombre legible y estable: la version del juego. El hash/fecha/dirty siguen
+# disponibles dentro del HTML en NK.BUILD para diagnostico.
+$configPath = Join-Path $projectRoot 'js\config.js'
+$configText = Get-Content -LiteralPath $configPath -Raw
+$versionMatch = [regex]::Match($configText, "NK\.VERSION\s*=\s*'([^']+)'")
+$version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { 'sin-version' }
+$fileName = "Eco_Protocolo_Kraken_v$version.html"
+$outputPath = Join-Path $projectRoot "dist\$fileName"
 
 # Ejecutar check-all antes de generar
 Write-Output "Ejecutando check-all.js..."
@@ -137,7 +144,9 @@ if (-not (Test-Path -LiteralPath $distDirectory -PathType Container)) {
   New-Item -ItemType Directory -Path $distDirectory | Out-Null
 }
 [IO.File]::WriteAllText($outputPath, $html, (New-Object System.Text.UTF8Encoding($false)))
+$estado = if ($buildInfo.Dirty) { 'PRUEBA (arbol con cambios)' } else { 'LIMPIO' }
 Write-Output "Generado: $outputPath"
+Write-Output "Version: $version | hash: $($buildInfo.Hash) | fecha: $($buildInfo.Date) | $estado"
 $count = $spriteData.Count
 Write-Output "Sprites incrustados: $count (WebP/PNG)"
 Write-Output 'Galeria de jefes ABISMO: incluida'
