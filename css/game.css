@@ -183,7 +183,7 @@ html,body{background:#080d1a;color:var(--text)}
 .synergy-row .status-label,.milestone-row .status-label{align-self:start;white-space:nowrap;font-size:7px}
 .rescue-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:12px 0;padding:14px;border:1px solid rgba(120,216,194,.42);background:rgba(120,216,194,.06)}
 .rescue-card h3{margin:5px 0;color:var(--text);font:600 12px var(--mono)}.rescue-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.55}.rescue-card small{grid-column:1/-1;color:#c66c68;font:9px var(--mono)}
-.rescue-card button:disabled{opacity:.45;cursor:not-allowed}.ending-stamp{display:inline-block;margin:12px 0;padding:8px 11px;border:1px solid rgba(120,216,194,.38);color:var(--cyan);font:9px var(--mono);letter-spacing:.08em}
+.rescue-card button:disabled{opacity:.45;cursor:not-allowed}.ending-stamp{display:inline-block;margin:12px 0;padding:8px 11px;border:1px solid rgba(120,216,194,.38);color:var(--cyan);font:9px var(--mono);letter-spacing:.08em}.ending-card{width:192px;height:192px;margin:14px 0 4px;border:1px solid rgba(120,216,194,.28);background-repeat:no-repeat;image-rendering:pixelated;box-shadow:0 6px 26px rgba(0,0,0,.45)}
 @media(max-width:700px){.rescue-card{grid-template-columns:1fr}.rescue-card button{width:100%}}
 
 /* Tutorial de cinco vinetas animadas en pixel art local. */

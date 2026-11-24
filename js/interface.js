@@ -91,6 +91,7 @@
     'fx-parasito-release': 'assets/sprites/atlases/fx-parasito-release.webp',
     'ui-parasito-icon': 'assets/sprites/atlases/ui-parasito-icon.webp',
     'ui-skin-final-badges': 'assets/sprites/atlases/ui-skin-final-badges.webp',
+    'ui-ending-cards': 'assets/sprites/atlases/ui-ending-cards.webp',
     'ui-fusion-icons': 'assets/sprites/atlases/ui-fusion-icons.webp',
     'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
     'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.webp',
@@ -109,7 +110,7 @@
     'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2,
     'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
     'fx-semilla-open': 4, 'fx-parasito-steal': 4, 'fx-parasito-release': 4,
-    'ui-skin-final-badges': 5, 'ui-fusion-icons': 5 };
+    'ui-skin-final-badges': 5, 'ui-fusion-icons': 5, 'ui-ending-cards': 5 };
 
   /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
      y explosiones. Sin shadowBlur y sin archivos nuevos. */
@@ -4391,11 +4392,19 @@
       ? '<br>DE SCORE: +' + format(data.scoreScrap) + ' chatarra (' + Math.round((data.scoreScrap / Math.max(1, data.scrap)) * 100) + '%)'
       : '';
     const endingsCount = (NK.save.data.endings || []).length;
+    // Vinetta del desenlace: la pantalla de victoria antes solo mostraba texto.
+    let endingCardMarkup = '';
+    if (ending) {
+      const idx = (NK.FINAL_SKINS || []).indexOf(data.ending);
+      if (idx >= 0) {
+        endingCardMarkup = '<div class="ending-card" role="img" aria-label="' + escapeHtml(ending.name) + '" style="background-image:url(assets/sprites/atlases/ui-ending-cards.webp);background-size:960px 192px;background-position:-' + (idx * 192) + 'px 0;"></div>';
+      }
+    }
     const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CAMARA</span>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
       '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA') + '</button></div>' +
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' NODO 0 es un prologo fuera del indice de la campana.</p>' + finalSkinBadgesMarkup() + '</div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
