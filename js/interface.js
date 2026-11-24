@@ -103,6 +103,7 @@
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
     'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
+    'fx-laser-column': 4,
     'fx-singularity': 6, 'fx-reprint-burst': 4, 'fx-prism-aura': 4, 'fx-nacre-shards': 4,
     'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2,
     'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
