@@ -1,6 +1,6 @@
 # Eco - Protocolo Kraken - estado actual
 
-Fecha: 2026-11-24. Commit de referencia: f535a61. HTML: dist/Eco_Protocolo_Kraken_v3.0.0.html (7,79 MB, 99 sprites, galeria ABISMO incluida). El nombre del HTML es estable (version del juego); hash, fecha y flag de prueba siguen dentro del HTML en NK.BUILD.
+Fecha: 2026-11-24. Commit de referencia: 4f1d16e. HTML: dist/Eco_Protocolo_Kraken_v3.0.0.html (7,79 MB, 99 sprites, galeria ABISMO incluida). El nombre del HTML es estable (version del juego); hash, fecha y flag de prueba siguen dentro del HTML en NK.BUILD.
  Este archivo es el resumen vigente. Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
 
 ## 1. Que es
@@ -51,10 +51,12 @@ Todos los parametros en NK.JUICE (js/config.js):
 - Parallax de 3 capas, nebulosas, estelas, propulsores y duck de musica.
 - FX con sprites (commit 8c33ca7): onda de cambio de fase, columna laser, rotura de sello, reimpresion de poderes, singularidad, pulso EMP, chispa de graze, capsula de injerto, aura PRISMA, placas NACAR, reticula de punto debil, flecha de borde hacia injertos, sello de contrato e insignias de sinergia. Incluye una cinematica de sinergia de 1,2 s; el sello de contrato se desplazo arriba para no taparla.
 - Audio WebAudio sin archivos: generador tipo sfxr con 46 sonidos de perfil organico-oscuro (barridos descendentes, ruido filtrado, sub-oscilador), tope de 8 voces con prioridad y duck de musica.
+- Paso 8 de la Ruta 2 cerrado: el mute se guarda en settings.muted y sobrevive a la recarga; el aviso de jefe baja la musica una vez (antes solo se bajaba al morir); el centro tonal de los temas de jefe se desplaza -5..+5 semitonos segun la zona dominante y el rasgo dominante del genoma, calculado al entrar en el tema para que no oscile a mitad de la escena. Portada, hangar y finales no se transponen. Sin historial de genoma no hay desplazamiento.
 
 ## 6. Verificacion
 
-- node --check en los 8 modulos y node tools/check-all.js: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs). check-all incluye ahora tools/qa-sfxr.js (7/7) y tools/qa-campaign.js (103/103).
+- node --check en los 8 modulos y node tools/check-all.js: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs). check-all incluye ahora tools/qa-sfxr.js (7/7), tools/qa-campaign.js (103/103) y tools/qa-audio-review.js (9/9).
+- Paso 8 verificado ademas en navegador: ctx running tras el gesto, genoma de prueba con zona 8 y rasgo borde daba shift +2 y transpose +2 en jefe-1, mute persistente tras recarga con master a 0, 0 errores de consola. Audio sin archivos: 0 archivos de sonido en assets/, ~39 KB de codigo de audio dentro de core.js.
 - Pre-commit hook ejecuta node --check y check-all.
 - Campanas completas de 10 Nodos simuladas a nivel de director para CONTENCION, CERO y ABISMO: 103/103 PASS, tres bifurcaciones resueltas, records propios y victoria final en Nodo 10. CERO: rescate denegado, relectura abre el Nodo una vez y la segunda muerte lo cierra. ABISMO: sin relectura y Taller deshabilitado.
 - Campana en navegador real con render y UI activos: 10 Nodos, pantalla de victoria, 0 errores de consola desde que index.html apunta al favicon local.

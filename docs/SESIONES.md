@@ -1162,3 +1162,10 @@
 - Verificacion: node --check tools/build-standalone.js OK; check-all 4/4 PASS; ambos build scripts generan el mismo nombre y reportan LIMPIO, 99 sprites y galeria ABISMO; dist/ con un solo HTML de 7,79 MB; se borro el ultimo HTML con hash.
 - Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
 
+
+## 2026-11-24 - Paso 8: revision de audio (Ruta 2)
+- Paso: revision sin reescribir de los seis puntos del Paso 8. Se detectaron tres huecos y el usuario pidio arreglarlos: mute no persistente, duck solo al morir el jefe y centro tonal fijo por Nodo sin lectura del genoma.
+- Archivos: js/core.js, tools/qa-audio-review.js, tools/check-all.js (4f1d16e); docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: node --check js/core.js OK; check-all 4/4 PASS; qa-audio-review 9/9 PASS; navegador con cache forzada: ctx running tras gesto, shift +2 y transpose +2 en jefe-1 con genoma de prueba, mute true tras recarga con master 0, 0 errores. Antes del arreglo el audio arrancaba tras gesto (OK), SILENCIO del Nodo 10 funcionaba (OK) y no habia archivos de audio (OK).
+- Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
+
