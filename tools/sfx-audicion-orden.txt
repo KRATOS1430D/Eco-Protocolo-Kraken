@@ -1,5 +1,5 @@
 Eco - Protocolo Kraken - orden del WAV de audicion (sfx-audicion.wav)
-Renderizado con el generador WebAudio real del juego (NK.audio.sfxr) mediante OfflineAudioContext a 22050 Hz, 16 bits, mono. 46 sonidos, 0,18 s de silencio entre ellos, 23,5 s en total.
+Renderizado con el generador WebAudio real del juego (NK.audio.sfxr) mediante OfflineAudioContext a 22050 Hz, 16 bits, mono. Incluye el filtro lowpass global de 5000 Hz. 46 sonidos, 0,18 s de silencio entre ellos, 23,5 s en total.
 Cada linea indica el numero de orden, la clave en NK.JUICE.sfxr.sounds y sus parametros.
 
 01 shoot  (triangle 1680->420, 0.045s)
@@ -16,7 +16,7 @@ Cada linea indica el numero de orden, la clave en NK.JUICE.sfxr.sounds y sus par
 12 emp  (sawtooth 76->28, 0.65s)
 13 emp2  (triangle 440->120, 0.38s)
 14 missile  (sawtooth 940->260, 0.085s)
-15 drone  (triangle 1100->520, 0.05s)
+15 drone  (triangle 900->460, 0.05s)
 16 beam  (sawtooth 150->45, 0.52s)
 17 bossAlert  (sawtooth 150->105, 0.24s)
 18 bossDeath  (triangle 130->58, 0.6s)
@@ -24,19 +24,19 @@ Cada linea indica el numero de orden, la clave en NK.JUICE.sfxr.sounds y sus par
 20 victory  (triangle 392->523, 0.26s)
 21 gameOver  (triangle 330->165, 0.32s)
 22 gameOverNoise  (noise -->-, 0.9s)
-23 click  (triangle 520->380, 0.055s)
+23 click  (triangle 480->360, 0.055s)
 24 buy  (triangle 440->660, 0.1s)
 25 buy2  (triangle 660->990, 0.13s)
 26 error  (square 190->95, 0.17s)
 27 dash  (square 620->180, 0.055s)
-28 graze  (sine 2400->1700, 0.022s)
+28 graze  (sine 2000->1500, 0.022s)
 29 purge  (sawtooth 70->26, 0.55s)
 30 purgeEcho  (sine 680->420, 0.12s)
 31 shieldBreak  (triangle 110->48, 0.32s)
-32 focusOn  (sine 620->1240, 0.2s)
-33 focusOff  (sine 1240->620, 0.2s)
-34 grazeShield  (sine 820->1240, 0.1s)
-35 grazeShield2  (sine 1640->2460, 0.05s)
+32 focusOn  (sine 560->1080, 0.2s)
+33 focusOff  (sine 1080->560, 0.2s)
+34 grazeShield  (sine 760->1120, 0.1s)
+35 grazeShield2  (sine 1400->2000, 0.05s)
 36 grazePurge  (triangle 340->240, 0.15s)
 37 grazePurge2  (sine 680->460, 0.1s)
 38 rescue  (sine 160->640, 0.42s)
@@ -50,4 +50,4 @@ Cada linea indica el numero de orden, la clave en NK.JUICE.sfxr.sounds y sus par
 46 toastError  (square 170->95, 0.15s)
 
 Nota: en la partida algunos efectos se combinan (por ejemplo explosionBass + explosionNoise + explosionSpark, o emp + emp2).
-El WAV los presenta por separado para poder identificar cual molesta. Los parametros viven en NK.JUICE.sfxr.sounds (js/config.js).
+El WAV los presenta por separado para poder identificar cual molesta. Los parametros viven en NK.JUICE.sfxr.sounds (js/config.js) y el suavizado en NK.JUICE.sfxr.sfxLowpass.

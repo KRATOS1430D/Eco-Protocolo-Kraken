@@ -87,6 +87,8 @@ try {
   check('tabla de sonidos', keys.length === 46, 'cantidad=' + keys.length);
   check('envolvente seca', sfxr.attackDefault === .004 && sfxr.sustainDefault === .35,
     'attack=' + sfxr.attackDefault + ' sustain=' + sfxr.sustainDefault);
+  check('suavizado de agudos', sfxr.sfxLowpass > 0,
+    'sfxLowpass=' + sfxr.sfxLowpass);
   const bad = keys.filter(k => !sounds[k] || !sounds[k].wave || !sounds[k].dur || sounds[k].vol == null);
   check('parametros completos', bad.length === 0, JSON.stringify(bad));
 } catch (e) {

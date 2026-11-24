@@ -1164,6 +1164,7 @@
     muted: false,
     musicGain: null,
     sfxGain: null,
+    sfxFilter: null,
     voices: [],
 
     get volume() {
@@ -1188,7 +1189,17 @@
         this.musicGain.connect(this.master);
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = (NK.save && NK.save.data && NK.save.data.settings && typeof NK.save.data.settings.sfxVolume === 'number') ? NK.save.data.settings.sfxVolume : 1;
-        this.sfxGain.connect(this.master);
+        // Paso 8: suavizado global de agudos. El valor vive en NK.JUICE.sfxr.
+        const lowpass = (NK.JUICE && NK.JUICE.sfxr && NK.JUICE.sfxr.sfxLowpass) || 0;
+        if (lowpass > 0) {
+          this.sfxFilter = this.ctx.createBiquadFilter();
+          this.sfxFilter.type = 'lowpass';
+          this.sfxFilter.frequency.value = lowpass;
+          this.sfxGain.connect(this.sfxFilter);
+          this.sfxFilter.connect(this.master);
+        } else {
+          this.sfxGain.connect(this.master);
+        }
 
         const len = Math.floor(this.ctx.sampleRate * 1.2);
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
