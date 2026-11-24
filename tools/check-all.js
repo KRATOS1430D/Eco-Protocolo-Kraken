@@ -52,7 +52,8 @@ const QA_SCRIPTS = [
   'tools/qa-save-transfer.js',
   'tools/qa-abyss.js',
   'tools/qa-waves.js',
-  'tools/qa-ships.js'
+  'tools/qa-ships.js',
+  'tools/qa-sfxr.js'
 ];
 
 let allPassed = true;
