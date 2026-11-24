@@ -1169,3 +1169,10 @@
 - Verificacion: node --check js/core.js OK; check-all 4/4 PASS; qa-audio-review 9/9 PASS; navegador con cache forzada: ctx running tras gesto, shift +2 y transpose +2 en jefe-1 con genoma de prueba, mute true tras recarga con master 0, 0 errores. Antes del arreglo el audio arrancaba tras gesto (OK), SILENCIO del Nodo 10 funcionaba (OK) y no habia archivos de audio (OK).
 - Pendiente: escuchar tools/sfx-audicion.wav; telefono y Godot excluidos por decision del usuario.
 
+
+## 2026-11-24 - Rueda del raton en paneles con scroll
+- Paso: el usuario reporto que el scroll con el mouse parecia desconfigurado. El handler de wheel de interface.js llamaba preventDefault y moveMenuFocus para cualquier panel abierto, asi que en el Codice (scrollHeight 3245, clientHeight 551) la rueda no desplazaba y saltaba el foco a un boton.
+- Archivos: js/interface.js (9489ea0), docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: reproduccion en Playwright antes del arreglo (scrollTop 0, foco cambiado); despues, rueda real sobre .boss-codex-grid -> scrollTop 400 sin cambio de foco; rueda en el Hangar sin scroll -> sigue moviendo el foco; node --check OK y check-all 4/4 PASS. El commit aisla solo el hunk de la rueda: el WIP de Nodo 0, espejo, fusiones y parasito queda sin commitear.
+- Pendiente: el usuario quiere probar el WIP; dist/ sigue en 6896450.
+

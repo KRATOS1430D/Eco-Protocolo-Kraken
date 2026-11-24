@@ -1,6 +1,6 @@
 # Eco - Protocolo Kraken - estado actual
 
-Fecha: 2026-11-24. Commit de referencia: 4f1d16e. HTML: dist/Eco_Protocolo_Kraken_v3.0.0.html (7,79 MB, 99 sprites, galeria ABISMO incluida). El nombre del HTML es estable (version del juego); hash, fecha y flag de prueba siguen dentro del HTML en NK.BUILD.
+Fecha: 2026-11-24. Commit de referencia: 9489ea0. HTML: dist/Eco_Protocolo_Kraken_v3.0.0.html (7,79 MB, 99 sprites, galeria ABISMO incluida). El nombre del HTML es estable (version del juego); hash, fecha y flag de prueba siguen dentro del HTML en NK.BUILD.
  Este archivo es el resumen vigente. Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
 
 ## 1. Que es
@@ -42,6 +42,7 @@ Canon invariable: 10 Nodos con fases; Nodo 10 = LEVIATAN (defensa terminal, no e
 - Archivo Vivo: KRAKEN reimprime el ultimo vuelo grabado (witnessLog.frames); se apaga con RUIDO DE ECO.
 - Guardado v14 con migracion, export/import completo, copia de registro de sesion sin persistencia.
 - Alto contraste real; textos de UI distill.
+- Rueda del raton: en paneles con contenido desplazable (Codice, Bestiario, Archivo, tutoriales) la rueda desplaza la lista; solo mueve el foco entre controles cuando no hay nada que desplazar.
 - Portada con parallax de profundidad (mouse, gyro y drag), tres capas y recomposicion vertical para telefonos.
 
 ## 5. Juice, FX y audio
