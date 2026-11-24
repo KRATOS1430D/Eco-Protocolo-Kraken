@@ -64,6 +64,7 @@
     'effect-emp': 'assets/sprites/effects/emp.webp',
     'fx-graft-phase': 'assets/sprites/atlases/fx-graft-phase.webp',
     'fx-laser-column': 'assets/sprites/atlases/fx-laser-column.webp',
+    'fx-laser-hostile': 'assets/sprites/atlases/fx-laser-hostile.webp',
     'fx-synergy-badges': 'assets/sprites/atlases/fx-synergy-badges.webp',
     'fx-phase-shockwave': 'assets/sprites/atlases/fx-phase-shockwave.webp',
     'fx-graze-spark': 'assets/sprites/atlases/fx-graze-spark.webp',
@@ -103,7 +104,7 @@
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
     'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
-    'fx-laser-column': 4,
+    'fx-laser-column': 4, 'fx-laser-hostile': 4,
     'fx-singularity': 6, 'fx-reprint-burst': 4, 'fx-prism-aura': 4, 'fx-nacre-shards': 4,
     'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2,
     'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
@@ -703,7 +704,7 @@
     c.translate(fx.x, fx.y);
     if (fx.rotation) c.rotate(fx.rotation);
     const stripFrames = SPRITE_STRIP_FRAMES[fx.atlas];
-    if (fx.atlas === 'fx-laser-column' && stripFrames) {
+    if ((fx.atlas === 'fx-laser-column' || fx.atlas === 'fx-laser-hostile') && stripFrames) {
       // La columna es 32x128: conservar la proporcion en vez de estirarla.
       const stripFrame = Math.min(stripFrames - 1, Math.floor(progress * stripFrames));
       const frameW = atlas.naturalWidth / stripFrames;
@@ -2155,13 +2156,26 @@
       const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       const left = beam.x - beam.width / 2;
       c.save();
-      c.strokeStyle = '#c66c68';
-      c.fillStyle = '#c66c68';
       if (ready) {
-        c.globalAlpha = .62;
-        c.fillRect(left, 0, beam.width, st.H);
+        // Haz activo: tira animada de energia carmesi, mas estrecha que el
+        // rectangulo de aviso para no tapar la lectura del carril.
+        const atlas = ensureSpriteAtlas('fx-laser-hostile');
+        if (atlas && atlas.complete && atlas.naturalWidth && atlas.__krakenDecoded !== false) {
+          c.globalAlpha = .9;
+          c.imageSmoothingEnabled = false;
+          const fw = atlas.naturalWidth / 4;
+          const frame = Math.min(3, Math.floor(((beam.time - beam.charge) / Math.max(.01, beam.active)) * 4));
+          const w = Math.max(beam.width * .5, 18);
+          c.drawImage(atlas, frame * fw, 0, fw, atlas.naturalHeight,
+            beam.x - w / 2, 0, w, st.H);
+        } else {
+          c.globalAlpha = .62;
+          c.fillStyle = '#a84e58';
+          c.fillRect(left, 0, beam.width, st.H);
+        }
       } else {
         c.globalAlpha = .85;
+        c.strokeStyle = '#a84e58';
         c.lineWidth = 2;
         c.strokeRect(left + 1, 0, Math.max(1, beam.width - 2), st.H);
       }
