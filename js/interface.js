@@ -62,6 +62,20 @@
     'effect-graze': 'assets/sprites/effects/graze.webp',
     'effect-dash': 'assets/sprites/effects/dash.webp',
     'effect-emp': 'assets/sprites/effects/emp.webp',
+    'fx-graft-phase': 'assets/sprites/atlases/fx-graft-phase.webp',
+    'fx-laser-column': 'assets/sprites/atlases/fx-laser-column.webp',
+    'fx-synergy-badges': 'assets/sprites/atlases/fx-synergy-badges.webp',
+    'fx-phase-shockwave': 'assets/sprites/atlases/fx-phase-shockwave.webp',
+    'fx-graze-spark': 'assets/sprites/atlases/fx-graze-spark.webp',
+    'fx-seal-break': 'assets/sprites/atlases/fx-seal-break.webp',
+    'fx-emp-pulse': 'assets/sprites/atlases/fx-emp-pulse.webp',
+    'fx-singularity': 'assets/sprites/atlases/fx-singularity.webp',
+    'fx-reprint-burst': 'assets/sprites/atlases/fx-reprint-burst.webp',
+    'fx-prism-aura': 'assets/sprites/atlases/fx-prism-aura.webp',
+    'fx-nacre-shards': 'assets/sprites/atlases/fx-nacre-shards.webp',
+    'ui-weakpoint-reticle': 'assets/sprites/atlases/ui-weakpoint-reticle.webp',
+    'ui-power-edge-arrow': 'assets/sprites/atlases/ui-power-edge-arrow.webp',
+    'ui-contract-stamp': 'assets/sprites/atlases/ui-contract-stamp.webp',
     'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
     'ui-powers-1': 'assets/sprites/atlases/ui-powers-1.webp',
     'ui-powers-2': 'assets/sprites/atlases/ui-powers-2.webp',
@@ -72,7 +86,10 @@
     'cover-memory': 'assets/sprites/atlases/cover-memory.webp',
     'cover-cero': 'assets/sprites/atlases/cover-cero.webp',
   };
-  const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6 };
+  const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
+    'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
+    'fx-singularity': 6, 'fx-reprint-burst': 4, 'fx-prism-aura': 4, 'fx-nacre-shards': 4,
+    'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2 };
 
   /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
      y explosiones. Sin shadowBlur y sin archivos nuevos. */
@@ -666,6 +683,17 @@
     c.translate(fx.x, fx.y);
     if (fx.rotation) c.rotate(fx.rotation);
     const stripFrames = SPRITE_STRIP_FRAMES[fx.atlas];
+    if (fx.atlas === 'fx-laser-column' && stripFrames) {
+      // La columna es 32x128: conservar la proporcion en vez de estirarla.
+      const stripFrame = Math.min(stripFrames - 1, Math.floor(progress * stripFrames));
+      const frameW = atlas.naturalWidth / stripFrames;
+      const h = fx.size;
+      const w = h * frameW / atlas.naturalHeight;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(atlas, stripFrame * frameW, 0, frameW, atlas.naturalHeight, -w / 2, -h / 2, w, h);
+      c.restore();
+      return;
+    }
     if (stripFrames) {
       const stripFrame = Math.min(stripFrames - 1, Math.floor(progress * stripFrames));
       const frameW = atlas.naturalWidth / stripFrames;
@@ -1801,6 +1829,27 @@
   /* El organo puede quedar fuera del encuadre si el piloto se va al borde
      contrario. Una flecha en el borde de la pantalla lo senala: nunca se
      ataca a ciegas. */
+  function drawSynergyCine(c, w, h) {
+    const cine = state.synergyCine;
+    if (!cine) return;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now >= cine.until) { state.synergyCine = null; return; }
+    const a = Math.min(1, (cine.until - now) / 400);
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = 'rgba(8,13,26,.62)';
+    c.fillRect(0, 0, w, h);
+    const bw = 256, bh = 128;
+    const bx = w / 2 - bw / 2, by = h * 0.38 - bh / 2;
+    c.strokeStyle = '#78d8c2'; c.lineWidth = 2;
+    c.strokeRect(bx, by, bw, bh);
+    c.fillStyle = '#e8e2d2';
+    c.font = 'bold 14px Cascadia Mono, Consolas, monospace';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('SINERGIA - ' + cine.name, w / 2, by + bh * 0.55);
+    c.restore();
+  }
+
   function drawBossPointer(c, w, h) {
     const st = state;
     const boss = st.boss;
@@ -2250,9 +2299,14 @@
       const def = NK.POWERUPS[power.type] || {};
       const color = def.color || '#78d8c2';
       c.save(); c.translate(Math.round(power.x), Math.round(power.y + Math.sin(power.t * 3) * 2));
-      // Base oscura para que el icono se lea sobre cualquier fondo.
-      c.fillStyle = 'rgba(8,13,26,.62)';
-      c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
+      // Base: capsula dorada para injertos de jefe, circulo oscuro si no.
+      if (power.graft && drawAtlasCell(c, SPRITE_ATLASES['fx-graft-phase'], 2, 1,
+          Math.floor((power.t || 0) * 2.5) % 2, 0, -16, -16, 32, 32)) {
+        // la capsula ya incluye su propio fondo
+      } else {
+        c.fillStyle = 'rgba(8,13,26,.62)';
+        c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
+      }
       const index = powerOrder.indexOf(power.type);
       let iconAtlas = null, iconCol = 0, iconRow = 0;
       if (index >= 0 && index < 16) {
@@ -2278,6 +2332,21 @@
         c.fillText(String(def.glyph || '?').slice(0, 1), 0, 1);
       }
       c.restore();
+    }
+    // Flecha de borde hacia el injerto mas cercano cuando esta lejos de la nave.
+    if (st.player && st.powerups && st.powerups.length) {
+      let nearest = null, bestD2 = Infinity;
+      for (const p of st.powerups) {
+        const d2 = U.dist2(st.player.x, st.player.y, p.x, p.y);
+        if (d2 < bestD2) { bestD2 = d2; nearest = p; }
+      }
+      if (nearest && bestD2 > 260 * 260) {
+        const dx = nearest.x - st.player.x, dy = nearest.y - st.player.y;
+        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+        const ax = dir === 1 ? st.W - 36 : dir === 3 ? 10 : st.W / 2 - 12;
+        const ay = dir === 0 ? 46 : dir === 2 ? st.H - 36 : st.H / 2 - 12;
+        drawAtlasCell(c, SPRITE_ATLASES['ui-power-edge-arrow'], 4, 1, dir, 0, ax, ay, 24, 24, .95);
+      }
     }
     const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
     for (const b of st.enemyBullets) {
@@ -2358,6 +2427,14 @@
     drawMiniBoss(st.miniboss);
     drawEchoProjection(st.echoActor);
     drawBoss(st.boss);
+    if (st.boss && st.boss.weakPoint && !st.boss.partBroken) {
+      const part = st.boss.weakPoint;
+      const wx = st.boss.x + part.x * st.boss.r;
+      const wy = st.boss.y + part.y * st.boss.r;
+      const rs = Math.max(28, part.radius * st.boss.r * 2);
+      drawAtlasCell(c, SPRITE_ATLASES['ui-weakpoint-reticle'], 2, 1,
+        Math.floor(st.time * 4) % 2, 0, wx - rs / 2, wy - rs / 2, rs, rs, .9);
+    }
     if (st.buffs.decoy > 0) {
       for (const echo of [st.decoy, st.decoyTwin]) {
         if (!echo || echo.life <= 0) continue;
@@ -2419,11 +2496,44 @@
         c.strokeStyle = '#83b9a5'; c.lineWidth = 2; c.globalAlpha *= .72;
         c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 16, 0, Math.PI * 2); c.stroke();
       }
+      const maxLives = (st.diff && st.diff.lives) || 4;
+      if (st.lives < maxLives) {
+        const stage = st.lives <= maxLives - 2 ? 3 : 2;
+        c.save();
+        c.strokeStyle = stage === 3 ? '#a84e58' : '#d19a62';
+        c.lineWidth = 1.6;
+        c.globalAlpha = .55;
+        const r = st.player.r + 4;
+        c.beginPath();
+        c.moveTo(st.player.x - r, st.player.y - r * .3);
+        c.lineTo(st.player.x - r * .2, st.player.y + r * .1);
+        c.lineTo(st.player.x + r * .3, st.player.y - r * .5);
+        c.stroke();
+        if (stage === 3) {
+          c.beginPath();
+          c.moveTo(st.player.x + r, st.player.y + r * .4);
+          c.lineTo(st.player.x + r * .2, st.player.y - r * .1);
+          c.stroke();
+        }
+        c.restore();
+      }
+      if (st.buffs.prism > 0) {
+        const auraSize = (st.player.r + 30) * 2;
+        if (!drawAtlasCell(c, SPRITE_ATLASES['fx-prism-aura'], 4, 1,
+            Math.floor(st.time * 8) % 4, 0, st.player.x - auraSize / 2, st.player.y - auraSize / 2, auraSize, auraSize, .85)) {
+          c.strokeStyle = '#e8e2d2'; c.lineWidth = 1.5; c.globalAlpha *= .7;
+          c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 24, 0, Math.PI * 2); c.stroke();
+        }
+      }
       if (st.buffs.nacre > 0 && st.nacreCharges > 0) {
-        c.fillStyle = '#d4d1c4';
-        for (let plate = 0; plate < st.nacreCharges; plate++) {
-          const angle = st.time * 2.2 + plate * Math.PI * 2 / Math.max(3, st.nacreCharges);
-          c.fillRect(Math.round(st.player.x + Math.cos(angle) * (st.player.r + 20) - 3), Math.round(st.player.y + Math.sin(angle) * (st.player.r + 20) - 3), 6, 6);
+        const nacreSize = (st.player.r + 26) * 2;
+        if (!drawAtlasCell(c, SPRITE_ATLASES['fx-nacre-shards'], 4, 1,
+            Math.floor(st.time * 8) % 4, 0, st.player.x - nacreSize / 2, st.player.y - nacreSize / 2, nacreSize, nacreSize, .9)) {
+          c.fillStyle = '#d4d1c4';
+          for (let plate = 0; plate < st.nacreCharges; plate++) {
+            const angle = st.time * 2.2 + plate * Math.PI * 2 / Math.max(3, st.nacreCharges);
+            c.fillRect(Math.round(st.player.x + Math.cos(angle) * (st.player.r + 20) - 3), Math.round(st.player.y + Math.sin(angle) * (st.player.r + 20) - 3), 6, 6);
+          }
         }
       }
       if (st.focus) {
@@ -2519,6 +2629,7 @@
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
     drawBossPointer(c, sceneWidth, sceneHeight);
+    drawSynergyCine(c, sceneWidth, sceneHeight);
     drawTouchDebug(c, sceneWidth, sceneHeight);
     displayCtx.imageSmoothingEnabled = false;
     displayCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2927,10 +3038,36 @@
       const buffLayout = currentUiMode() === 'touch'
         ? NK.layout.compactBuffs(activeBuffs, 2)
         : { visible: activeBuffs, hidden: [] };
-      let buffsHtml = buffLayout.visible.map((entry) => entry.html).join('');
+      let buffsHtml = '';
+      const activeSynergies = Array.isArray(st.activeSynergies) ? st.activeSynergies : [];
+      for (const skey of activeSynergies) {
+        const sidx = NK.POWER_SYNERGIES.findIndex((s) => s.key === skey);
+        if (sidx < 0) continue;
+        const sdef = NK.POWER_SYNERGIES[sidx];
+        buffsHtml += '<span class="buff-chip" title="' + escapeHtml(sdef.name) + '" style="display:inline-block;width:20px;height:20px;padding:0;background-image:url(assets/sprites/atlases/fx-synergy-badges.webp);background-size:100px 20px;background-position:-' + (sidx * 20) + 'px 0;background-repeat:no-repeat;"></span>';
+      }
+      buffsHtml += buffLayout.visible.map((entry) => entry.html).join('');
       if (buffLayout.hidden.length) {
         const hiddenLabel = buffLayout.hidden.map((entry) => entry.label).join(', ');
         buffsHtml += '<span class="buff-chip buff-more" title="' + escapeHtml(hiddenLabel) + '" aria-label="' + escapeHtml('Buffs ocultos: ' + hiddenLabel) + '">+' + buffLayout.hidden.length + '</span>';
+      }
+      // Sello de contrato cumplido/roto, superpuesto durante 1.6 s.
+      const stampNow2 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      let stampEl = byId('contract-stamp');
+      if (st.contractStamp && stampNow2 < st.contractStamp.until) {
+        if (!stampEl) {
+          stampEl = document.createElement('div');
+          stampEl.id = 'contract-stamp';
+          stampEl.style.cssText = 'position:fixed;left:50%;top:17%;transform:translate(-50%,-50%);width:96px;height:96px;pointer-events:none;z-index:60;background-repeat:no-repeat;';
+          document.body.appendChild(stampEl);
+        }
+        stampEl.style.display = 'block';
+        stampEl.style.opacity = String(Math.min(1, Math.max(0, (st.contractStamp.until - stampNow2) / 400)));
+        stampEl.style.backgroundImage = 'url(assets/sprites/atlases/ui-contract-stamp.webp)';
+        stampEl.style.backgroundSize = '192px 96px';
+        stampEl.style.backgroundPosition = '-' + (st.contractStamp.index * 96) + 'px 0';
+      } else if (stampEl) {
+        stampEl.style.display = 'none';
       }
       byId('buffs').innerHTML = buffsHtml;
     },

@@ -539,6 +539,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (!target) return;
     const width = 26;
     state.beams.push({ x: target.x, width, life: 0.3, maxLife: 0.3 });
+    spawnSpriteEffect('fx-laser-column', 0, target.x, state.H * 0.5, state.H * 0.9, 0.5, 0, 'front');
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (Math.abs(e.x - target.x) < width / 2 + e.r) {
@@ -700,6 +701,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       state.sealBroken = true;
       if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL SELLO SE ROMPE');
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      spawnSpriteEffect('fx-seal-break', 0, state.player.x, state.player.y, 84, 0.5, 0, 'front');
     }
     if (state.boss && state.boss.def) {
       const bossId = Number(state.boss.def.id) || 0;
@@ -1654,14 +1656,16 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   function spawnPowerup(x, y, forcedType) {
     const type = forcedType || choosePowerupType();
     if (!NK.POWERUPS[type]) return;
-    state.powerups.push({
+    const p = {
       uid: state.uid++,
       type,
       x, y,
       vy: U.rand(60, 90),
       phase: U.rand(0, Math.PI * 2),
       t: 0,
-    });
+    };
+    state.powerups.push(p);
+    return p;
   }
 
   function applyPowerup(type) {
@@ -1710,6 +1714,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           state.lifeSlots = Math.max(state.lifeSlots, state.lives);
           message = 'VIDA +1';
         }
+        if (message !== 'VIDA > PUNTOS') spawnSpriteEffect('fx-reprint-burst', 0, player.x, player.y, 96, 0.55, 0, 'front');
         break;
       case 'emp':
         detonateEMP();
@@ -1727,6 +1732,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           NK.director.addScore(300, player.x, player.y - 20);
           message = 'REPARACION > PUNTOS';
         }
+        if (message !== 'REPARACION > PUNTOS') spawnSpriteEffect('fx-reprint-burst', 0, player.x, player.y, 96, 0.55, 0, 'front');
         break;
       case 'prism':
         addBuff('prism', 8, { cap: 18, stackSeconds: 3, evolve: true });
@@ -1863,6 +1869,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         const sx = target ? target.x : player.x;
         const sy = target ? target.y : player.y - 40;
         spawnSingularity(sx, sy);
+        spawnSpriteEffect('fx-singularity', 0, sx, sy, 180, 0.7, 0, 'front');
         message = 'SINGULARIDAD';
         break;
       }
@@ -1890,6 +1897,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         state.buffs[key] = Math.min(cap, state.buffs[key] + 2);
       }
       state.activeSynergies.push(synergy.key);
+      const cineNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      state.synergyCine = { key: synergy.key, name: synergy.name, until: cineNow + 1200 };
       burst(state.player.x, state.player.y, 20, '#78d8c2', 230, 2.2, .62);
       state.shockwaves.push({ x: state.player.x, y: state.player.y, r: 12, max: 72, life: .3, maxLife: .3, color: '#78d8c2' });
       if (NK.ui) NK.ui.showToast('SINERGIA ECO - ' + synergy.name, 'memory');
@@ -1965,7 +1974,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (state.miniboss) damageMiniBoss(8);
 
     spawnShockwave(state.player.x, state.player.y, Math.max(state.W, state.H) * 0.8);
-    spawnSpriteEffect('effect-emp', 0, state.player.x, state.player.y, 200, 0.46, 0, 'front');
+    spawnSpriteEffect('fx-emp-pulse', 0, state.player.x, state.player.y, 200, 0.46, 0, 'front');
     state.flash = Math.max(state.flash, 0.8);
     state.shake = Math.max(state.shake, 18);
     popText(state.player.x, state.player.y - 34, 'PULSO EMP!', '#e8e2d2');
@@ -2149,7 +2158,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
           state.grazeFlash = .25;
           A.sfxGraze();
-          spawnSpriteEffect('effect-graze', 0, b.x, b.y, 24, 0.18, 0, 'front');
+          spawnSpriteEffect('fx-graze-spark', 0, b.x, b.y, 24, 0.18, 0, 'front');
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
           if (state.graze % 60 === 0) {

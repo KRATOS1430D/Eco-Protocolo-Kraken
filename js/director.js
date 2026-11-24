@@ -614,6 +614,8 @@
         : state.contract === 'focus' ? !state.contractFocusUsed
         : state.contract === 'powers' ? !state.contractPowerUsed
         : state.contract === 'nodash' ? !state.contractDashUsed : false;
+      const stampNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      state.contractStamp = { index: ok ? 0 : 1, until: stampNow + 1600 };
       if (ok && contract && contract.reward) {
         addScrapRun(contract.reward);
         if (NK.ui) NK.ui.showToast('CONTRATO CUMPLIDO - ' + contract.name + ' - +' + contract.reward + ' CHATARRA', 'loot');

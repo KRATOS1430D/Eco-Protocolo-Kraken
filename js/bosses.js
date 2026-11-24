@@ -496,6 +496,7 @@
       r: 70 * scale,
       maxHp: hp,
       hp,
+      graftMilestones: [0.8, 0.6, 0.4, 0.2],
       phase: 1,
       phases: def.phases,
       lanePatternTimer: 0,
@@ -653,6 +654,9 @@
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 16);
     burstBoss(boss, 34, 280);
+    if (NK.entities && NK.entities.spawnSpriteEffect) {
+      NK.entities.spawnSpriteEffect('fx-phase-shockwave', 0, boss.x, boss.y, 180, 0.45, 0, 'front');
+    }
     if (NK.ui) {
       NK.ui.showBanner('FASE ' + boss.phase);
       if (boss.def.id === 10 && boss.phase === 3 && boss.memoryPattern) {
@@ -717,6 +721,9 @@
           const py = boss.y + part.y * boss.r;
           NK.entities.burst(px, py, 24, boss.def.palette.accent, 210, 3, .55);
           NK.entities.burst(px, py, 12, boss.def.palette.core, 130, 2, .42);
+          if (NK.entities.spawnSpriteEffect) {
+            NK.entities.spawnSpriteEffect('effects-explosions', 1, px, py, 150, 0.5, 0, 'front');
+          }
           if (NK.ui) NK.ui.showBanner(part.name + ' - ROTA');
           A.sfxExplosion(true);
           // Bonificacion de brecha: evasion lista de inmediato y cadencia breve.
