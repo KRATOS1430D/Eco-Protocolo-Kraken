@@ -549,6 +549,13 @@
     };
 
     state.boss = boss;
+    const offensive = ['rapid', 'triple', 'prism', 'pierce', 'drone', 'laser', 'chain', 'mirror',
+      'overdrive', 'homing', 'echo', 'mycelium', 'thread', 'sentry', 'brood', 'synapse'];
+    const hasOffensive = offensive.some((k) => (state.buffs[k] || 0) > 0);
+    if (!hasOffensive && state.player) {
+      const floorPower = NK.entities.spawnPowerup(state.player.x, state.player.y - 70);
+      if (floorPower) floorPower.graft = true;
+    }
     boss.pastDeaths = collectPastDeaths(boss);
     // La campana sincroniza un escudo por organo. Recitados conserva el casco
     // durante toda la partitura: no hay recarga entre sus ocho encuentros.
@@ -654,6 +661,11 @@
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 16);
     burstBoss(boss, 34, 280);
+    const graftCount = boss.phase >= boss.phases ? 2 : 1;
+    for (let g = 0; g < graftCount; g++) {
+      const gp = NK.entities.spawnPowerup(boss.x + (g - (graftCount - 1) * 0.5) * 80, boss.y + 34);
+      if (gp) gp.graft = true;
+    }
     if (NK.entities && NK.entities.spawnSpriteEffect) {
       NK.entities.spawnSpriteEffect('fx-phase-shockwave', 0, boss.x, boss.y, 180, 0.45, 0, 'front');
     }
@@ -701,6 +713,13 @@
     const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
     const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio);
     boss.hp -= value;
+    if (!Array.isArray(boss.graftMilestones)) boss.graftMilestones = [0.8, 0.6, 0.4, 0.2];
+    const graftRatio = boss.hp / boss.maxHp;
+    while (boss.graftMilestones.length && graftRatio <= boss.graftMilestones[0]) {
+      boss.graftMilestones.shift();
+      const gp = NK.entities.spawnPowerup(boss.x + U.rand(-40, 40), boss.y + 36);
+      if (gp) gp.graft = true;
+    }
      if (!boss.halfHealthTriggered && boss.hp <= boss.maxHp * 0.5) { boss.halfHealthTriggered = true; if (NK.audio && NK.audio.musicBossHalf) NK.audio.musicBossHalf(); }
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -724,6 +743,8 @@
           if (NK.entities.spawnSpriteEffect) {
             NK.entities.spawnSpriteEffect('effects-explosions', 1, px, py, 150, 0.5, 0, 'front');
           }
+          const partGraft = NK.entities.spawnPowerup(px, py + 14);
+          if (partGraft) partGraft.graft = true;
           if (NK.ui) NK.ui.showBanner(part.name + ' - ROTA');
           A.sfxExplosion(true);
           // Bonificacion de brecha: evasion lista de inmediato y cadencia breve.
@@ -1046,10 +1067,13 @@
     const kinds = spec.kinds || ['grunt'];
     for (let i = 0; i < spec.count; i++) {
       const kind = kinds[i % kinds.length];
-      NK.entities.spawnEnemy(kind, {
-        x: U.clamp(boss.x + U.rand(-100, 100), 30, state.W - 30),
-        y: boss.y + 36,
-      });
+      const mx = U.clamp(boss.x + U.rand(-100, 100), 30, state.W - 30);
+      const my = boss.y + 36;
+      NK.entities.spawnEnemy(kind, { x: mx, y: my });
+      if (NK.rng.random() < 0.45) {
+        const mp = NK.entities.spawnPowerup(mx, my);
+        if (mp) mp.graft = true;
+      }
     }
     NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
   }
