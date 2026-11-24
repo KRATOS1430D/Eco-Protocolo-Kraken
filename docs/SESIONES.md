@@ -1215,3 +1215,10 @@
 - Verificacion: sin cambios de codigo; check-all 4/4 PASS.
 - Pendiente: vinetas de finales (imagenes aun no guardadas en el repo), celular, campana completa y Godot, congelados.
 
+
+## 2026-11-24 - Vinetas de desenlace implementadas
+- Paso: el usuario guardo download.jpg con las cinco vinetas. Se quito el fondo negro a transparencia, se recortaron las cinco celdas por bbox y se escalaron a 192x192 con nearest-neighbor, WebP lossless (ui-ending-cards.webp, 960x192). Se registro el atlas en interface.js y se anadio .ending-card al CSS para mostrar la vineta en la pantalla de victoria. Fuente movida a assets/sprites/source/ui-ending-cards-source.jpg.
+- Archivos: assets/sprites/atlases/ui-ending-cards.webp, assets/sprites/source/ui-ending-cards-source.jpg, js/interface.js, css/game.css (4707e43, cf7d182), docs.
+- Verificacion: node --check OK; check-all 4/4 PASS; navegador con cache forzada: las cuatro vinetas narrativas mapean a 0, -192, -384 y -576 px; 0 errores de consola; build limpio con 116 sprites.
+- Pendiente: solo celular, campana completa y Godot, congelados.
+

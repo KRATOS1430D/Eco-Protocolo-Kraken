@@ -61,7 +61,7 @@ El 2026-11-24 el usuario autorizo explicitamente ampliar el contenido congelado:
 
 ## 7. Pendiente (congelado por decision del usuario)
 
-- Vinetas de los cinco finales: el usuario tiene las imagenes generadas pero aun no las guardo en el repo. Cuando lo haga, convertir a ui-ending-cards.webp (960x192) y conectar en la pantalla de victoria, que hoy solo muestra texto. Las cinco insignias ya estan resueltas con el arte historico.
+- Vinetas de los cinco finales: resueltas. El usuario guardo el JPG, se convirtio a ui-ending-cards.webp (960x192) y se conecto en la pantalla de victoria (4707e43). Solo se muestran las cuatro vinetas narrativas: NK.ENDINGS define repair, breach, echo y discharge; la quinta celda (cero) queda reservada porque CERO es un protocolo, no un desenlace con texto. Las cinco insignias se resolveron antes con el arte historico (13674be).
 - Prueba en celular con ?debug=1.
 - Campana completa jugada de verdad en ABISMO y CERO.
 - Godot: elegir GDScript/C#, web o tiendas, y si sustituye al HTML offline.
