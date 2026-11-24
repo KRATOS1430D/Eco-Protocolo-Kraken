@@ -1141,3 +1141,10 @@
 - Archivos: css/game.css, docs/SESIONES.md.
 - Verificacion: media query `@media(max-width:700px) and (orientation:portrait)` corre el stage con `translate(-80%,-50%)` (ventana visible 67%-93% del stage) y mueve la nave a `left:84%; top:39%`. Playwright Chromium 390x844: stage left -1005/right 495, ratio 1.7768, nave visible a la derecha del logo y junto al ojo del Kraken; 844x390 y 1366x768 conservan el transform centrado y la nave en 48.7%/54.5%. Sin errores de consola nuevos.
 - Pendiente: revision en telefono real; regenerar dist/ si se va a publicar.
+
+## 2026-11-23 - Cierre de tareas pendientes (sin Godot ni telefono)
+- Paso: cerrar el WIP de FX, versionar QA de audio y campana, audicion de SFX, campanas completas, revision visual y documentacion.
+- Archivos: js/bosses.js, js/director.js, js/entities.js, js/interface.js (FX, commit 8c33ca7); 14 atlas WebP nuevos; tools/qa-sfxr.js, tools/qa-campaign.js, tools/check-all.js (da181ba, baca47c); tools/sfx-audicion.wav y tools/sfx-audicion-orden.txt (96ae670); docs/ESTADO_ACTUAL.md, docs/SESIONES.md.
+- Verificacion: node --check OK en 4 JS; check-all 4/4 PASS; FX en Playwright con 14 atlas sin 404 y 0 errores de juego; se corrigio el solapamiento del sello de contrato con la cinematica de sinergia (top 38% -> 17%); qa-sfxr 7/7 PASS; qa-campaign 103/103 PASS para CONTENCION, CERO y ABISMO (10 Nodos, 3 bifurcaciones, records propios, RELEE en CERO, sin RELEE en ABISMO); campana en navegador real hasta pantalla de victoria con 0 errores; WAV de 46 efectos generado con el WebAudio real (23,5 s, 1.036.072 bytes); portada revisada en ventana visible sin errores.
+- Pendiente: escuchar el WAV y afinar en NK.JUICE.sfxr.sounds; telefono y Godot excluidos por decision del usuario; hay cambios concurrentes NO propios en index.html (favicon) y js/bosses.js (drops de injertos) que no se commitearon; dist/ quedo como build 96ae670+dirty hasta resolverlo.
+

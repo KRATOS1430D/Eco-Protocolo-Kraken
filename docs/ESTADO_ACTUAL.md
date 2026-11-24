@@ -1,71 +1,70 @@
 # Eco - Protocolo Kraken - estado actual
 
-Fecha: 2026-11-17. Commit de referencia: 792e4ef.
-Este archivo es el resumen vigente.Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
+Fecha: 2026-11-23. Ultimo commit propio: 96ae670.
+ Este archivo es el resumen vigente. Los documentos antiguos de docs/ pueden estar desactualizados; la verdad es el codigo.
 
 ## 1. Que es
 
 Bullet hell vertical, autonomo y offline. El jugador es un invasor en el Sector 5, la quinta camara de terraformacion de KRAKEN, una IA organica defensiva abandonada. ECO es una reimpresion incompleta del piloto, no una asistente. KRAKEN lee al jugador, lo recuerda y evoluciona.
 
-Canon invariable: 10 Nodos con fases; Nodo 10 = LEVIATAN (defensa terminal, no el corazon del sistema); Amenaza separada del score; PROTOCOLO CERO (1 vida, escudo 1, sin rescate ni Taller, TITAN sin escudo, x3.00, KRAKEN RELEE solo ahi, records.cero); PROTOCOLO ABISMO (2 vidas, escudo 2, rescate 160, records.maximo, puerta maxProtocolUnlocked); rescate normal 160; SELLO roto por el primer impacto aunque lo absorba el escudo. Texto en espanol ASCII sin tildes. Sin backend, red, dependencias ni frameworks.
+Canon invariable: 10 Nodos con fases; Nodo 10 = LEVIATAN (defensa terminal, no el corazon del sistema); Amenaza separada del score; PROTOCOLO CERO (1 vida, escudo 1, sin rescate ni Taller, TITAN sin escudo, x3.00, KRAKEN RELEE solo ahi, records.cero); PROTOCOLO ABISMO (2 vidas, escudo 2, rescate 160, records.maximo, puerta maxProtocolUnlocked); rescate normal 160; SELLO roto por el primer impacto aunque lo absorba el escudo; CONTENCION y CERCO no reabren el Nodo tras la muerte. Texto en espanol ASCII sin tildes. Sin backend, red, dependencias ni frameworks.
 
 ## 2. Stack y distribucion
 
-- Canvas 2D puro, JS (IIFEs), NK.VERSION 3.0.0. Sin motor, sin bundler, sin npm, 0 dependencias.
+- Canvas 2D puro, JS (IIFEs), sin motor, sin bundler, sin npm, 0 dependencias.
 - Desarrollo: servidor estatico local (python -m http.server 8000) con index.html + js/ + css/ + assets/.
-- Distribucion: un unico HTML autocontenido generado por tools/build-standalone.ps1, con CSS, JS y 85 sprites incrustados en base64. Funciona con file:// sin conexion.
-- HTML actual: dist/Eco_Protocolo_Kraken_792e4ef.html (6,92 MB). Solo ese; los anteriores se borraron. dist/ esta en .gitignore.
-- Sin app movil nativa: se juega en navegador de escritorio o celular.
+- Distribucion: un unico HTML autocontenido generado por tools/build-standalone.ps1, con CSS, JS y los sprites incrustados en base64. Funciona con file:// sin conexion.
+- El build actual incrusta 99 sprites (85 anteriores + 14 atlas nuevos de FX) e incluye la galeria de jefes ABISMO.
+- dist/ esta en .gitignore y no se commitea.
 
 ## 3. Archivos principales
 
 - index.html: estructura, HUD, portada, paneles.
-- css/game.css: estilos, responsive, high-contrast, boss-read.
+- css/game.css: estilos, responsive, alto contraste, reencuadre vertical de portada.
 - js/rng.js: RNG determinista con semilla.
-- js/config.js: constantes, naves, jefes, mejoras, dificultades, contratos y NK.JUICE.
-- js/core.js: guardado v14 con migracion, meta-progresion, audio WebAudio, input, resize, genoma, archivo forense.
+- js/config.js: constantes, naves, jefes, mejoras, dificultades, contratos, NK.JUICE y NK.JUICE.sfxr.sounds (46 sonidos).
+- js/core.js: guardado v14 con migracion, meta-progresion, audio WebAudio, input, genoma, registro de sesion.
 - js/assets.js: manifiesto de sprites y carga tolerante.
 - js/entities.js: jugador, enemigos, balas, poderes, escudo, pool de particulas.
 - js/bosses.js: 10 Nodos, fases, patrones, relectura, anticuerpos, Archivo Vivo.
 - js/director.js: Amenaza, oleadas, Nodos, muerte, rescate, CERO y ABISMO.
-- js/interface.js: portada, Hangar, Archivo, Codice, Diario, HUD, bucle, render, parallax.
-- tools/: build-standalone.ps1, check-all.js y ~35 arneses QA.
-- _archivo/: arte historico (proposals, lotes, landing, portadas viejas) movido, no borrado.
-- docs/godot-traspaso/: handoff para un port a Godot 4.
+- js/interface.js: portada, Hangar, Archivo, Codice, Diario, HUD, bucle, render, parallax, glow y FX.
+- tools/: build-standalone.ps1, check-all.js y ~38 arneses QA.
+- _archivo/: arte historico movido, no borrado.
+- docs/godot-traspaso/: handoff para un port a Godot 4 (no iniciado).
 
 ## 4. Sistemas implementados
 
-- 10 jefes con fases, puntos debiles, despedidas y relectura; COLMENA nerfeado; auto-aim sutil encombates de jefe.
+- 10 jefes con fases, puntos debiles, despedidas y relectura; COLMENA nerfeado; auto-aim sutil en combates de jefe.
 - 4 dificultades, 6 naves, mejoras del Taller, sinergias de poderes, logros, Codice y Bestiario.
-- Semilla compartible por URL (?seed=), semilla diaria, Diario (dailyHistory), medidor de lectura del genoma en el HUD.
-- Contratos de KRAKEN: 6 opciones (PIEL DESNUDA, A OJO, AYUNO DE INJERTOS, QUIETO QUE TE VEO, KRAKEN SE ABURRE, SIN CONTRATO), pacto de una incursion, premio en chatarra, solo se pierde el premio.
-- Archivo Vivo: KRAKEN reimprime el ultimo vuelo grabado (witnessLog.frames) como avisos y balas; se apaga con RUIDO DE ECO.
-- Guardado version 14 con migracion, export/import completo, copia de registro de sesion sin persistencia.
+- Semilla compartible por URL (?seed=), semilla diaria, Diario, medidor de lectura del genoma.
+- Contratos de KRAKEN: 6 opciones, pacto de una incursion, premio en chatarra, solo se pierde el premio.
+- Archivo Vivo: KRAKEN reimprime el ultimo vuelo grabado (witnessLog.frames); se apaga con RUIDO DE ECO.
+- Guardado v14 con migracion, export/import completo, copia de registro de sesion sin persistencia.
 - Alto contraste real; textos de UI distill.
+- Portada con parallax de profundidad (mouse, gyro y drag), tres capas y recomposicion vertical para telefonos.
 
-## 5. Juice y audio
+## 5. Juice, FX y audio
 
 Todos los parametros en NK.JUICE (js/config.js):
-- Hitstop 50 ms al matar tanque/elite y 80 ms al morir jefe; dt de juego x0.05.
-- Explosion en capas: flash 2 frames, anillo, escombros con gravedad y rotacion, humo ~1 s; pool de 520 particulas que baja a 260 si el frame promedio supera 20 ms.
-- Muerte de jefe: cadenas de 8-16 chispas cada 0.12-0.24 s, camara lenta x0.4 por 0.5 s, explosion grande al final.
-- Glow pre-dibujado en canvas 32x32, dibujado en un solo lote con globalCompositeOperation='lighter'; sin shadowBlur.
-- Parallax de 3 estrellas (12/40/90 px/s), nebulosas pre-renderizadas a 2 px/s, boost por Nodo 0.05, nebulaAlpha 0.12, trailAlpha 0.30.
-- Propulsores y estelas desde el pool; calidad adaptativa reduce glow, nebulosas, estelas y propulsores.
-- Audio WebAudio sin archivos: generador tipo sfxr con 46 sonidos, perfil organico-oscuro (barridos descendentes, ruido filtrado, sub-oscilador), tope de 8 voces con prioridad (jefe/explosion altas, disparos/efectos bajas), duck de musica al morir el jefe.
+- Hitstop, explosiones en capas, camara lenta al morir el jefe, glow por lote, pool de particulas y calidad adaptativa.
+- Parallax de 3 capas, nebulosas, estelas, propulsores y duck de musica.
+- FX con sprites (commit 8c33ca7): onda de cambio de fase, columna laser, rotura de sello, reimpresion de poderes, singularidad, pulso EMP, chispa de graze, capsula de injerto, aura PRISMA, placas NACAR, reticula de punto debil, flecha de borde hacia injertos, sello de contrato e insignias de sinergia. Incluye una cinematica de sinergia de 1,2 s; el sello de contrato se desplazo arriba para no taparla.
+- Audio WebAudio sin archivos: generador tipo sfxr con 46 sonidos de perfil organico-oscuro (barridos descendentes, ruido filtrado, sub-oscilador), tope de 8 voces con prioridad y duck de musica.
 
 ## 6. Verificacion
 
-- node --check en los 8 modulos y node tools/check-all.js: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs).
+- node --check en los 8 modulos y node tools/check-all.js: 4/4 PASS (node-syntax, qa-scripts, git-diff-check, qa-refs). check-all incluye ahora tools/qa-sfxr.js (7/7) y tools/qa-campaign.js (103/103).
 - Pre-commit hook ejecuta node --check y check-all.
-- Verificaciones en navegador con browse/browser/playwright: 0 errores de consola, 30 peticiones OK, 3 capas de estrellas, sfxr activo, ctx running, parametros de fase 2 correctos.
-- build-standalone.ps1: check-all PASS, 85 sprites, galeria ABISMO incluida.
+- Campanas completas de 10 Nodos simuladas a nivel de director para CONTENCION, CERO y ABISMO: 103/103 PASS, tres bifurcaciones resueltas, records propios y victoria final en Nodo 10. CERO: rescate denegado, relectura abre el Nodo una vez y la segunda muerte lo cierra. ABISMO: sin relectura y Taller deshabilitado.
+- Campana en navegador real con render y UI activos: 10 Nodos, pantalla de victoria, 0 errores de consola (solo el 404 de favicon.ico, ya corregido en el arbol de trabajo).
+- FX verificados con Playwright: 14 atlas nuevos cargan sin 404, sinergia y sello sin solapamiento, 0 errores de juego.
+- Revision en ventana visible: portada con parallax sin deformacion; unico error de consola era el favicon.
 
 ## 7. Pendiente
 
-- Escuchar los SFX redisenados y afinar en NK.JUICE.sfxr.sounds.
-- Probar el HTML en el celular y medir FPS con ?debug=1.
-- Campana completa de ABISMO y CERO.
-- Revision visual en ventana visible (ya hay MCPs de navegador disponibles).
-- Godot: decidir GDScript o C#, web o tiendas, y si sustituye al HTML offline. El port no ha empezado.
-- Opcional: versionar tools/qa-sfxr.js y meterlo en check-all.
+- Escuchar los 46 FX: generado tools/sfx-audicion.wav (23,5 s) con tools/sfx-audicion-orden.txt. El agente no puede oir; el usuario debe escucharlo y decir si algo molesta. Afinar en NK.JUICE.sfxr.sounds.
+- Probar el HTML en el celular y medir FPS con ?debug=1 (excluido de esta tanda por decision del usuario).
+- Godot: decidir GDScript o C#, web o tiendas, y si sustituye al HTML offline. El port no ha empezado (excluido de esta tanda).
+- Decidir que hacer con los cambios concurrentes en index.html (favicon) y js/bosses.js (drops de injertos): no son del agente que escribio este resumen y no se commitearon.
+- Regenerar dist/ con un nombre limpio una vez resuelto lo anterior; el build actual quedo como 96ae670+dirty.
