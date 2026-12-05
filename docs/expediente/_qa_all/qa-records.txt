@@ -1,0 +1,8 @@
+=== QA RECORDS (logica recordRun real) ===
+OK Test 1: Primera vez - crea record con bestScore/bestNode/lastDate/streak/dailyHistory
+OK Test 2: Record nuevo - actualiza bestScore/bestNode, a├▒ade a dailyHistory
+OK Test 3: Mismo dia - streak incrementa a 3, dailyHistory tiene 3 entradas
+OK Test 4: Dia siguiente - streak reinicia a 1, dailyHistory tiene 4 entradas
+OK Test 5: Raacha rota (gap 3 dias) - streak = 1
+OK Test 6: dailyHistory limite 30 (FIFO), primer score=1005
+RESULTADO 6/6

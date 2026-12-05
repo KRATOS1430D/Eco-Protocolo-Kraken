@@ -1,0 +1,21 @@
+OK    exportar devuelve texto [len=1461]
+OK    la copia identifica el formato
+OK    importar restaura chatarra [scrap=4321]
+OK    importar restaura records [score=9876]
+OK    importar restaura logros
+OK    importar restaura Taller [cadence=3]
+OK    importar restaura registro de muertes [nodo-1=2]
+OK    importar restaura genoma [total=4]
+OK    importar restaura ajustes
+OK    importar deja version 14 [version=14]
+OK    rechaza las 8 copias invalidas [8/8]
+OK    un rechazo no modifica el guardado
+OK    acepta un guardado v1
+OK    v1 migra a version 14 [version=14]
+OK    v1 conserva la nave [ship=titan]
+OK    v1 conserva stats [runs=5]
+OK    acepta un guardado v13
+OK    v13 migra records [score=1234]
+OK    v13 migra dificultad antigua [diff=contencion]
+
+RESULTADO SAVETRANSFER: 19/19

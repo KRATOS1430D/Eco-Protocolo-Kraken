@@ -1,0 +1,11 @@
+CONTENCION: reopened=0 mode=over deaths=1 notas=1
+CERCO: reopened=0 mode=over deaths=1 notas=1
+CERO: reopened=1 mode=playing deaths=0 notas=1
+ABISMO: reopened=0 mode=over deaths=1 notas=1
+OK    CONTENCION NO reabre y archiva la muerte [reopened=0 mode=over lives=0 deaths=1 notas=1]
+OK    CERCO NO reabre y archiva la muerte [reopened=0 mode=over lives=0 deaths=1 notas=1]
+OK    CERO reabre [reopened=1 mode=playing lives=1 deaths=0 notas=1]
+OK    ABISMO NO reabre y archiva la muerte [reopened=0 mode=over lives=0 deaths=1 notas=1]
+OK    CERO: la segunda muerte en el mismo Nodo cierra la incursion [primera=1 segunda=1 mode=over deaths=1]
+
+RESULTADO RELEE: 5/5

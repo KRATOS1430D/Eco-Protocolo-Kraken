@@ -1,0 +1,21 @@
+=== QA GRADE COMBOS (19 casos, umbrales actuales) ===
+OK grado A (contencion): lives=2 sealBroken=false graze=60 -> A
+OK grado A (contencion): lives=2 sealBroken=false graze=100 -> A
+OK grado A (cerco): lives=2 sealBroken=false graze=60 -> A
+OK grado A (maximo): lives=2 sealBroken=false graze=60 -> A
+OK grado B (contencion): lives=2 sealBroken=true graze=20 -> B
+OK grado B (contencion): lives=2 sealBroken=true graze=59 -> B
+OK grado B (contencion): lives=1 sealBroken=false graze=20 -> B
+OK grado B (contencion): lives=1 sealBroken=true graze=100 -> B
+OK grado C (contencion): lives=1 sealBroken=true graze=10 -> C
+OK grado C (contencion): lives=2 sealBroken=true graze=10 -> C
+OK grado C (contencion): lives=2 sealBroken=false graze=10 -> C
+OK grado D (contencion): lives=0 sealBroken=false graze=0 -> D
+OK grado A (cero): lives=1 sealBroken=false graze=60 -> A
+OK grado A (cero): lives=1 sealBroken=false graze=100 -> A
+OK grado B (cero): lives=1 sealBroken=true graze=20 -> B
+OK grado B (cero): lives=1 sealBroken=true graze=59 -> B
+OK grado C (cero): lives=1 sealBroken=true graze=10 -> C
+OK grado C (cero): lives=1 sealBroken=false graze=10 -> C
+OK grado D (cero): lives=0 sealBroken=false graze=0 -> D
+RESULTADO 19/19

@@ -1,0 +1,23 @@
+node.exe : C:\dev\Kraken\tools\qa-espiral.js:122
+En línea: 1 Carácter: 156
++ ... \qa-*.js | Sort-Object Name) { $out = & node $f.FullName 2>&1 | Out-S ...
++                                           ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\dev\Kraken\tools\qa-espiral.js:122:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  for (const key of sandbox.NK.ui.universalAtlases.keys) {
+                                                   ^
+
+TypeError: Cannot read properties of undefined (reading 'keys')
+    at createEngine (C:\dev\Kraken\tools\qa-espiral.js:122:52)
+    at C:\dev\Kraken\tools\qa-espiral.js:175:13
+    at test (C:\dev\Kraken\tools\qa-espiral.js:15:27)
+    at Object.<anonymous> (C:\dev\Kraken\tools\qa-espiral.js:174:1)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+
+Node.js v24.19.0

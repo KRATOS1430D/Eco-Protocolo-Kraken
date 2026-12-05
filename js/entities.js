@@ -958,15 +958,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       ['grunt', Math.max(25, 66 - node * 3)],
       ['shooter', 10 + node * 2],
     ];
-    if (node >= 1) weights.push(['weaver', 6 + node * 2]);
+    if (node >= 1) weights.push(['weaver', (node === 5 ? 2 : 1) * (6 + node * 2)]);
     if (node >= 2) weights.push(['kamikaze', 5 + node * 2]);
-    if (node >= 3) weights.push(['tank', 3 + node]);
+    if (node >= 3) weights.push(['tank', (node === 6 ? 3 : 1) * (3 + node)]);
     if (node >= 4) weights.push(['cyst', 4 + Math.floor((node - 4) * 0.8)]);
     if (node >= 6) weights.push(['needle', 4 + Math.floor((node - 6) * 0.9)]);
     if (node >= 3) weights.push(['mantle', 4 + Math.floor((node - 3) * 0.4)], ['ootheca', 3 + Math.floor((node - 3) * 0.35)]);
-    if (node >= 4) weights.push(['mimic', 4 + Math.floor((node - 4) * 0.35)]);
+    if (node >= 4) weights.push(['mimic', (node === 8 ? 2 : 1) * (4 + Math.floor((node - 4) * 0.35))]);
     if (node >= 5) weights.push(['valve', 4 + Math.floor((node - 5) * 0.4)]);
-    if (node >= 7) weights.push(['lens', 4 + Math.floor((node - 7) * 0.45)]);
+    if (node >= 7) weights.push(['lens', (node === 7 ? 3 : 1) * (4 + Math.floor((node - 7) * 0.45))]);
     if (node >= 9) weights.push(['recycler', 4]);
     // ECO-PARASITO: solo en Nodos avanzados (7 en adelante) o en el prologo.
     if (node >= 7 || state.seedEncounter) weights.push(['parasite', state.seedEncounter ? 9 : 4 + (node - 7)]);
@@ -2047,6 +2047,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function pullPowerups(x, y, radius, dt) {
+    // El campo tractor sigue siendo generico: mueve y descarta pickups sueltos.
+    // Solo CARRONERO (id 5) convierte la absorcion en carga de capacitor.
+    const boss = state.boss;
+    const capacitor = !!(boss && boss.def && boss.def.id === 5);
     for (let i = state.powerups.length - 1; i >= 0; i--) {
       const p = state.powerups[i];
       const dx = x - p.x;
@@ -2055,7 +2059,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (d < radius && d > 1) {
         p.x += (dx / d) * 190 * dt;
         p.y += (dy / d) * 190 * dt;
-        if (d < 46) {
+        // CAPACITOR DE CHATARRA: absorber mejora si hay espacio.
+        // La primera pieza de un ciclo nuevo reabre la restauracion.
+        if (d < 46 && capacitor && boss.charge < boss.chargeMax) {
+          if (boss.charge === 0) boss.capacitorRestored = false;
+          boss.charge += 1;
+          boss.recoveryPowerups.push(p.type);
+          burst(p.x, p.y, 5, boss.def.palette.accent || '#d19a62', 100, 1.6, 0.3);
+          state.powerups.splice(i, 1);
+        } else if (d < 46) {
           burst(p.x, p.y, 5, '#d19a62', 100, 1.6, 0.3);
           state.powerups.splice(i, 1);
         }
@@ -2225,6 +2237,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const sdt = dt * state.slowFactor;
     for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
       const b = state.enemyBullets[i];
+      // El array puede haberse vaciado o reasignado DENTRO del bucle (purga
+      // de 200 roces, muerte CERO con RELEE, onda de TITAN): protege el acceso.
+      if (!b) continue;
 
       if (b.homing > 0) {
         const speed = Math.hypot(b.vx, b.vy);
@@ -2288,6 +2303,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
             state.flash = Math.max(state.flash, .5);
             A.sfxPurge();
             if (NK.ui) NK.ui.showToast('PURGA - ' + cleared + ' PROYECTILES BORRADOS', 'memory');
+            // El array se ha vaciado DENTRO del bucle que lo recorre: seguir
+            // iterando daria b === undefined y b.homing lanzaria TypeError.
+            break;
           }
         }
       }
@@ -2467,15 +2485,16 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         h.x += h.vx * dt;
         h.y += h.vy * dt;
         const pr = state.player.r;
-        if (state.invuln <= 0 && U.dist2(h.x, h.y, state.player.x, state.player.y) < (h.r + pr) * (h.r + pr)) {
+        if (!h.hit && state.invuln <= 0
+          && U.dist2(h.x, h.y, state.player.x, state.player.y) < (h.r + pr) * (h.r + pr)) {
           h.hit = true;
-          state.invuln = Math.max(state.invuln, 0.85);
+          // Golpe real: el dano pasa por el sistema habitual (escudo/vida/invuln).
+          // Ya no regala invulnerabilidad ni chatarra; el empuje se conserva.
+          NK.entities.damagePlayer('scent_mark', { x: h.x, y: h.y });
           state.player.vx = h.vx * 0.5;
           state.player.vy = h.vy * 0.5;
           state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
           NK.entities.burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
-          // suelta chatarra directa al run
-          state.scrapRun = (state.scrapRun || 0) + 10;
         }
       }
       if (h.life <= 0) state.bossHooks.splice(i, 1);
@@ -2888,6 +2907,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     updatePowerups,
     applyPowerup,
     pullPowerups,
+    updateBossHooks,
     detonateEMP,
     updateBullets,
     updateEnemyBullets,

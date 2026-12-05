@@ -1,0 +1,219 @@
+== CONSUMERS ==
+--- SCRAP_UPGRADES ---
+config.js:296: NK.SCRAP_UPGRADES = {
+core.js:316: for (const key of Object.keys(base.upgrades)) this.data.upgrades[key] = NK.utils.clamp(Math.floor(Number(this.data.upgrades[key]) || 0), 0, NK.SCRAP_UPGRADES[key].costs.length);
+core.js:777: const def = NK.SCRAP_UPGRADES[key];
+interface.js:3776: const upgrades = Object.keys(NK.SCRAP_UPGRADES).map((key) => {
+interface.js:3777: const def = NK.SCRAP_UPGRADES[key], level = save.upgrades[key] || 0, cost = def.costs[level];
+--- metaUpgrades ---
+core.js:2085: metaUpgrades: { cadence: 0, navigation: 0, salvage: 0 },
+director.js:130: state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
+director.js:289: const boost = state.diff && state.diff.oneLife ? 0 : ((state.metaUpgrades && state.metaUpgrades.salvage) || 0) * .06;
+entities.js:254: const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
+entities.js:317: const cadence = 1 - ((state.metaUpgrades && state.metaUpgrades.cadence) || 0) * .025;
+--- cadence ---
+bosses.js:848: state.bossCadenceTimer = 4;
+bosses.js:2156: const cadence = (state.nodeIndex < 6 ? 1.2 : 1.08) * (state.runMode === 'descarga' ? ((NK.CHAIN_TIERS[state.chainTier] || NK.CHAIN_TIERS.contenida).cadence) : 1);
+bosses.js:2165: boss.timers[i] -= sdt * cadence * 0.90 * pressure;
+config.js:297: cadence: { name: 'SINCRONIA DE DISPARO', desc: 'Reduce un poco el intervalo entre salvas. No se aplica en Protocolo Cero.', costs: [160, 320, 560], effect: '-2,5% por nivel' },
+config.js:730: hp: 1, cadence: 1, aura: false,
+config.js:735: hp: 1.25, cadence: 1.15, aura: true,
+core.js:175: upgrades: { cadence: 0, navigation: 0, salvage: 0 },
+core.js:2005: bossCadenceTimer: 0,
+core.js:2085: metaUpgrades: { cadence: 0, navigation: 0, salvage: 0 },
+director.js:130: state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
+entities.js:317: const cadence = 1 - ((state.metaUpgrades && state.metaUpgrades.cadence) || 0) * .025;
+entities.js:320: const bossSync = (state.bossActive || state.bossCadenceTimer > 0) ? 0.87 : 1;
+entities.js:321: const breachSync = state.bossCadenceTimer > 0 ? 0.90 : 1;
+entities.js:322: const fusionCadence = fusionActive('dron-cadena') ? .75 : 1;
+entities.js:323: state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync * fusionCadence;
+interface.js:5260: if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);
+--- navigation ---
+config.js:298: navigation: { name: 'TIMON DE INERCIA', desc: 'Mejora la respuesta de movimiento de la nave. No se aplica en Protocolo Cero.', costs: [140, 300, 520], effect: '+3% de velocidad por nivel' },
+core.js:175: upgrades: { cadence: 0, navigation: 0, salvage: 0 },
+core.js:2085: metaUpgrades: { cadence: 0, navigation: 0, salvage: 0 },
+director.js:130: state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
+entities.js:254: const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
+entities.js:270: const step = Math.min(dist, ship.speed * touchMul * swimBoost * navigation * focusSpeed * dt);
+entities.js:275: player.vx += (move.x * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vx) * smooth;
+entities.js:276: player.vy += (move.y * ship.speed * touchMul * swimBoost * navigation * focusSpeed - player.vy) * smooth;
+--- salvage ---
+config.js:299: salvage: { name: 'RECUPERADOR DE ALEACION', desc: 'Aumenta la chatarra recuperada durante una incursion. No se aplica en Protocolo Cero.', costs: [180, 360, 600], effect: '+6% de chatarra por nivel' },
+core.js:175: upgrades: { cadence: 0, navigation: 0, salvage: 0 },
+core.js:2085: metaUpgrades: { cadence: 0, navigation: 0, salvage: 0 },
+director.js:130: state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
+director.js:289: const boost = state.diff && state.diff.oneLife ? 0 : ((state.metaUpgrades && state.metaUpgrades.salvage) || 0) * .06;
+--- SCORE_TO_SCRAP ---
+config.js:1474: NK.SCORE_TO_SCRAP = {
+director.js:25: const cfg = NK.SCORE_TO_SCRAP;
+--- RESCUE_COST ---
+config.js:716: NK.RESCUE_COST = 160;
+director.js:1053: if (!NK.save.spendScrap(NK.RESCUE_COST)) return false;
+interface.js:4432: ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
+--- SHIPS\[ ---
+core.js:328: if (!NK.SHIPS[this.data.settings.ship]) this.data.settings.ship = 'vega';
+core.js:364: if (oldShip && NK.SHIPS[oldShip]) {
+core.js:747: if (!NK.SHIPS[key] || this.data.ships.includes(key)) return false;
+director.js:42: if (params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
+director.js:50: const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
+director.js:62: state.ship = Object.assign({}, NK.SHIPS[shipKey], { color: paint.color, color2: paint.color2 });
+director.js:737: NK.ui.showToast('NAVE DESBLOQUEADA - ' + NK.SHIPS[meta.ship].name, 'ship');
+interface.js:3588: const ship = NK.SHIPS[NK.save.data.settings.ship] || NK.SHIPS.vega;
+interface.js:3631: const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
+interface.js:3644: const def = NK.SHIPS[key];
+--- SHIP_ORDER ---
+config.js:468: NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+interface.js:3643: const shipButtons = NK.SHIP_ORDER.map((key) => {
+--- POWERUPS ---
+bosses.js:618: recoveryPowerups: [],
+bosses.js:783: boss.recoveryPowerups = [];
+bosses.js:829: if (boss.def.id === 5 && boss.exposed) restoreCapacitorPowerups(boss);
+bosses.js:1222: function restoreCapacitorPowerups(boss) {
+bosses.js:1224: const stored = Array.isArray(boss.recoveryPowerups) ? boss.recoveryPowerups.slice() : [];
+bosses.js:1234: if (!stored.length) { boss.recoveryPowerups = []; return 0; }
+bosses.js:1249: const farFromOthers = !Array.isArray(state.powerups)
+bosses.js:1250: || state.powerups.every((o) => U.dist2(px, py, o.x, o.y) > minGap * minGap);
+bosses.js:1259: boss.recoveryPowerups = remaining;
+bosses.js:1321: boss.recoveryPowerups = [];
+bosses.js:2244: NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
+bosses.js:2297: restoreCapacitorPowerups: function (boss) { return restoreCapacitorPowerups(boss); },
+config.js:519: NK.POWERUPS = {
+config.js:644: Object.keys(POWERUP_INKS).forEach((key) => { NK.POWERUPS[key].color = POWERUP_INKS[key]; });
+config.js:645: NK.BASE_POWERUPS = Object.keys(NK.POWERUPS).filter((k) => NK.POWERUPS[k].base);
+config.js:646: NK.BOSS_MODULES = Object.keys(NK.POWERUPS).filter((k) => !NK.POWERUPS[k].base && !NK.POWERUPS[k].dropOnly);
+config.js:649: NK.MODULE_BY_NODE[NK.POWERUPS[key].node] = key;
+config.js:651: NK.POWERUP_ORDER = Object.keys(NK.POWERUPS);
+config.js:1463: NK.MODULE_COST[boss.module] = NK.POWERUPS[boss.module].cost;
+core.js:766: const def = NK.POWERUPS[moduleKey];
+core.js:904: return NK.BASE_POWERUPS.concat(this.data.modules.filter((key) => NK.POWERUPS[key]));
+core.js:1978: powerups: [],
+core.js:2052: runPowerupsCollected: 0,
+director.js:171: state.runPowerupsCollected = 0;
+director.js:199: state.powerups = [];
+director.js:734: NK.ui.showToast('PLANO RECUPERADO - ' + NK.POWERUPS[meta.module].name + '. Visita el Taller.', 'loot');
+director.js:887: sin_injertos: campaign && difficulty === 'cerco' && (state.runPowerupsCollected || 0) === 0,
+director.js:1188: NK.entities.updatePowerups(dt);
+entities.js:1295: const pool = Array.isArray(NK.POWERUP_ORDER) ? NK.POWERUP_ORDER : Object.keys(NK.POWERUPS || {});
+entities.js:1308: NK.ui.showToast('PARASITO ROBO - ' + String((NK.POWERUPS[key] && NK.POWERUPS[key].name) || key).toUpperCase(), 'memory');
+entities.js:1742: const def = NK.POWERUPS[key];
+entities.js:1751: const def = NK.POWERUPS[key];
+entities.js:1764: if (!NK.POWERUPS[type]) return;
+entities.js:1773: state.powerups.push(p);
+entities.js:1778: const def = NK.POWERUPS[type];
+entities.js:2014: function updatePowerups(dt) {
+entities.js:2017: for (let i = state.powerups.length - 1; i >= 0; i--) {
+entities.js:2018: const p = state.powerups[i];
+entities.js:2035: state.powerups.splice(i, 1);
+entities.js:2041: state.runPowerupsCollected = (state.runPowerupsCollected || 0) + 1;
+entities.js:2044: state.powerups.splice(i, 1);
+entities.js:2049: function pullPowerups(x, y, radius, dt) {
+entities.js:2054: for (let i = state.powerups.length - 1; i >= 0; i--) {
+entities.js:2055: const p = state.powerups[i];
+entities.js:2067: boss.recoveryPowerups.push(p.type);
+entities.js:2069: state.powerups.splice(i, 1);
+entities.js:2072: state.powerups.splice(i, 1);
+entities.js:2907: updatePowerups,
+entities.js:2909: pullPowerups,
+interface.js:2397: for (const power of st.powerups) {
+interface.js:2398: const def = NK.POWERUPS[power.type] || {};
+interface.js:2436: if (st.player && st.powerups && st.powerups.length) {
+interface.js:2438: for (const p of st.powerups) {
+interface.js:3121: const def = NK.POWERUPS[entry[0]] || {};
+interface.js:3769: const def = NK.POWERUPS[key];
+interface.js:3858: const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta esta registrada. Neutraliza este organo para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
+interface.js:3967: const organs = NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).map((key) => {
+interface.js:3968: const power = NK.POWERUPS[key];
+interface.js:3971: const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
+interface.js:3972: return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos en la misma incursion.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+--- BOSS_MODULES ---
+config.js:646: NK.BOSS_MODULES = Object.keys(NK.POWERUPS).filter((k) => !NK.POWERUPS[k].base && !NK.POWERUPS[k].dropOnly);
+config.js:648: for (const key of NK.BOSS_MODULES) {
+interface.js:3768: const modules = NK.BOSS_MODULES.map((key) => {
+--- POWER_SYNERGIES ---
+config.js:655: NK.POWER_SYNERGIES = [
+entities.js:606: /* Cinco pares nuevos (distintos de POWER_SYNERGIES). Cada fusion dura
+entities.js:1996: for (const synergy of NK.POWER_SYNERGIES) {
+interface.js:3155: const sidx = NK.POWER_SYNERGIES.findIndex((s) => s.key === skey);
+interface.js:3157: const sdef = NK.POWER_SYNERGIES[sidx];
+interface.js:3971: const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
+interface.js:3972: return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos en la misma incursion.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+--- TEMPORAL_FUSIONS ---
+config.js:666: NK.TEMPORAL_FUSIONS = [
+entities.js:626: const list = NK.TEMPORAL_FUSIONS || [];
+interface.js:3162: const fidx = (NK.TEMPORAL_FUSIONS || []).findIndex((f) => f.key === fkey);
+interface.js:3164: const fdef = NK.TEMPORAL_FUSIONS[fidx];
+--- GRADE_CONFIG ---
+config.js:689: NK.GRADE_CONFIG = {
+interface.js:2949: // Umbrales en NK.GRADE_CONFIG.thresholds (PROVISIONAL)
+interface.js:2951: const gc = NK.GRADE_CONFIG || { enabled: false };
+interface.js:3527: const gc = NK.GRADE_CONFIG || {};
+interface.js:3544: const gc = NK.GRADE_CONFIG || {};
+--- COUNTERMEASURES ---
+bosses.js:234: if (state.countermeasures && state.countermeasures.blindNode === 'nodo-' + boss.def.id) {
+bosses.js:236: state.countermeasures.blindNode = null;
+bosses.js:296: if (state.countermeasures && state.countermeasures.blindNode === key) {
+bosses.js:299: state.countermeasures.blindNode = null;
+bosses.js:312: if (state.countermeasures && state.countermeasures.bait) {
+bosses.js:315: state.countermeasures.bait = false;
+bosses.js:1925: if (state.countermeasures && state.countermeasures.bait) {
+bosses.js:1928: state.countermeasures.bait = false;
+bosses.js:1955: if (state.countermeasures && state.countermeasures.bait) {
+bosses.js:1958: state.countermeasures.bait = false;
+config.js:718: NK.COUNTERMEASURES = {
+core.js:173: countermeasures: { bait: false, blindNode: null },
+core.js:313: const __cm = this.data.countermeasures && typeof this.data.countermeasures === 'object' ? this.data.countermeasures : {};
+core.js:314: this.data.countermeasures = { bait: !!__cm.bait, blindNode: isNodeKey(__cm.blindNode) ? __cm.blindNode : null };
+core.js:424: const objects = ['settings', 'stats', 'records', 'upgrades', 'kits', 'genomeArchive', 'countermeasures', 'deaths', 'witnesses'];
+core.js:629: canUseCountermeasures() {
+core.js:647: if (!this.canUseCountermeasures()) return false;
+core.js:648: const cm = NK.COUNTERMEASURES || {};
+core.js:659: if (this.data.countermeasures && this.data.countermeasures.bait) return false;
+core.js:663: if (!this.data.countermeasures) this.data.countermeasures = { bait: false, blindNode: null };
+core.js:664: this.data.countermeasures.bait = true;
+core.js:670: if (this.data.countermeasures && this.data.countermeasures.blindNode) return false;
+core.js:674: if (!this.data.countermeasures) this.data.countermeasures = { bait: false, blindNode: null };
+core.js:675: this.data.countermeasures.blindNode = nodeKey;
+core.js:682: consumeCountermeasures(diffKey) {
+core.js:685: const cm = this.data.countermeasures && typeof this.data.countermeasures === 'object' ? this.data.countermeasures : { bait: false, blindNode: null };
+core.js:687: if (this.data.countermeasures) {
+core.js:688: this.data.countermeasures.bait = false;
+core.js:689: this.data.countermeasures.blindNode = null;
+core.js:2023: countermeasures: { bait: false, blindNode: null },
+director.js:65: state.countermeasures = NK.save.consumeCountermeasures(diffKey);
+director.js:66: if (state.countermeasures && (state.countermeasures.bait || state.countermeasures.blindNode)) {
+director.js:1240: function resetRun() { state.countermeasures = { bait: false, blindNode: null }; state.focusTime = 0; }
+interface.js:3798: const __cm = NK.COUNTERMEASURES;
+interface.js:3799: const __canCM = NK.save.canUseCountermeasures();
+interface.js:3818: const __baitPrepared = !!(save.countermeasures && save.countermeasures.bait);
+interface.js:3821: const __blindNode = save.countermeasures && save.countermeasures.blindNode;
+--- MAX_LIVES ---
+config.js:11: NK.MAX_LIVES = 5;
+entities.js:143: const startLives = diff.oneLife ? 1 : U.clamp(diff.lives + ship.lifeMod, 1, NK.MAX_LIVES);
+entities.js:1744: if (key === 'life' && (state.diff.oneLife || state.lives >= NK.MAX_LIVES)) continue;
+entities.js:1815: if (state.diff.oneLife || state.lives >= NK.MAX_LIVES) {
+entities.js:1830: if (!state.diff.oneLife && state.lives < NK.MAX_LIVES) {
+--- maxShield ---
+bosses.js:641: if (state.maxShield > 0 && state.player.shield < state.maxShield) {
+bosses.js:642: state.player.shield = Math.min(state.player.shield + 1, state.maxShield);
+config.js:185: maxShield: 2,
+config.js:206: maxShield: 2,
+config.js:227: maxShield: 1,
+config.js:249: maxShield: 2,
+core.js:1972: maxShield: 2,
+director.js:679: if (state.player && state.player.shield < state.maxShield) state.player.shield += 1;
+director.js:852: else if (state.player.shield < state.maxShield) NK.entities.applyPowerup('shield');
+director.js:1058: state.player.shield = Math.min(state.maxShield, Math.max(1, state.player.shield));
+entities.js:146: state.maxShield = diff.maxShield;
+entities.js:202: if (state.mode === 'playing' && state.player && state.diff && state.diff.key !== 'cero' && state.player.shield < state.maxShield) {
+entities.js:1745: if (key === 'shield' && state.player.shield >= state.maxShield) continue;
+entities.js:1806: if (player.shield < state.maxShield) {
+entities.js:1834: } else if (player.shield < state.maxShield) {
+entities.js:2287: if (state.player.shield < state.maxShield) {
+interface.js:2964: const maxShield = diff.maxShield || 2;
+interface.js:2969: resistance = (curLives + curShield) / (maxLives + maxShield);
+interface.js:3071: maxShield: (NK.DIFFICULTIES[(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion'] || NK.DIFFICULTIES.contencion).maxShield || 2,
+interface.js:3117: byId('hud-shield').innerHTML = '<img class="hud-shield-icon" src="' + HUD_SPRITES.shield + '" alt=""> ESCUDO ' + (st.player ? st.player.shield : 0) + '/' + (st.maxShield || 0);
+interface.js:3552: const maxShield = diffObj.maxShield || 2;
+interface.js:3562: maxShield: maxShield,
+--- noWorkshop ---
+config.js:267: noWorkshop: true,

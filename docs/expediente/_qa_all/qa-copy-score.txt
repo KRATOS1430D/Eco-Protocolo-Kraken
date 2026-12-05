@@ -1,0 +1,11 @@
+=== QA COPY SCORE (referencia de codigo, NO ejecucion real) ===
+OK Test 1: copyScoreResult() existe en interface.js
+OK Test 2: Incluye campo SCORE
+OK Test 3: Incluye campo NODO
+OK Test 4: Incluye campo RUTA
+OK Test 5: Incluye campo SEMILLA
+OK Test 6: Incluye campo GRAZE
+OK Test 7: Incluye campo SELLO
+RESULTADO 7/7
+NOTA: Este test NO ejecuta copyScoreResult() real (requiere navegador, DOM, state, clipboard).
+      Para prueba real: abrir index.html, jugar partida, pausar, click boton COPIAR.

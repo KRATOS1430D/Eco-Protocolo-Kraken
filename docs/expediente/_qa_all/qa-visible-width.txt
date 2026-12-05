@@ -1,0 +1,6 @@
+OK    Caso 1: viewW = 0, W = 1350 -> visibleWidth = 1350
+OK    Caso 2: viewW = 800, W = 1200 -> visibleWidth = 800
+OK    Caso 3: st explicito viewW = 0, W = 480 -> visibleWidth = 480
+OK    Caso 4: st explicito viewW = 390 -> visibleWidth = 390
+
+RESULTADO 4/4

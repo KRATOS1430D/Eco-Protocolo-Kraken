@@ -30,16 +30,22 @@
   };
   const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55);
   const JUICE = NK.JUICE || {};
+  // CAPACITOR DE CHATARRA: geometria unica para aviso, emision, dibujo y QA.
+  // El pasillo central se mide en pixeles a la distancia del objetivo congelado;
+  // asi el hueco real no depende de la resolucion ni de la nave elegida.
+  const CAPACITOR_SAFE_GAP_PX = 132;
+  const CAPACITOR_BULLET_SPACING_PX = 34;
+  const CAPACITOR_DISCHARGE_SPEED = 300;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
     3: { x: 0, y: -.2, radius: .17, name: 'CAMARA DE PRESION', desc: 'El nucleo caliente queda expuesto entre las placas del taladro.', breakHits: 0 },
     4: { x: 0, y: 0, radius: .19, name: 'EJE CENTRAL', desc: 'El nucleo queda expuesto cuando las espirales se cruzan.', effect: 'Pierde un brazo de su patron espiral.', breakHits: 4 },
     5: { x: 0, y: 0, radius: .18, name: 'ANILLO MAGNETICO', desc: 'El campo tractor pulsa alrededor del nucleo.', effect: 'Succion mas corta y un misil menos.', breakHits: 4 },
-    6: { x: -.62, y: 0, radius: .2, name: 'GEMELO IZQUIERDO', desc: 'El nucleo izquierdo alterna su brillo antes del fuego cruzado.', effect: 'El gemelo izquierdo deja de disparar.', breakHits: 4 },
+    6: { x: -.62, y: 0, radius: .2, name: 'GEMELO IZQUIERDO', desc: 'El nucleo izquierdo alterna su brillo antes del fuego cruzado.', effect: 'El gemelo izquierdo deja de disparar y se acaba el fuego cruzado.', breakHits: 4 },
     7: { x: 0, y: 0, radius: .18, name: 'VENTILA DE FORJA', desc: 'El calor blanco se ve entre las placas frontales.', effect: 'Los anillos pierden tres proyectiles.', breakHits: 5 },
-    8: { x: 0, y: .34, radius: .18, name: 'MANDIBULA', desc: 'La mandibula se abre antes del lanzamiento de misiles.', effect: 'La descarga de persecucion pierde un misil.', breakHits: 5 },
-    9: { x: 0, y: 0, radius: .17, name: 'PUPILA PREDICTIVA', desc: 'La pupila queda expuesta en el centro de los aros.', effect: 'Sus abanicos predictivos pierden dos proyectiles.', breakHits: 5 },
+    8: { x: 0, y: .34, radius: .18, name: 'MANDIBULA', desc: 'La mandibula se abre antes del lanzamiento de misiles.', effect: 'La descarga de persecucion y la salva de misiles pierden un proyectil.', breakHits: 5 },
+    9: { x: 0, y: 0, radius: .17, name: 'PUPILA PREDICTIVA', desc: 'La pupila queda expuesta en el centro de los aros.', effect: 'Sus abanicos predictivos pierden dos proyectiles y la lectura tarda mas.', breakHits: 5 },
     10: { x: 0, y: -.05, radius: .18, name: 'NUCLEO DEL MANTO', desc: 'El nucleo aparece debajo de las placas cefalicas.', effect: 'Espirales y anillos pierden una linea de fuego.', breakHits: 6 },
   };
   const BOSS_SIGNATURES = {
@@ -92,7 +98,7 @@
   function firePredict(spec) {
     const boss = state.boss;
     boss.lecturaSpec = spec;
-    boss.tellTimer = spec.lectura || 0.5;
+    boss.tellTimer = (spec.lectura || 0.5) + (boss.partBroken && boss.def.id === 9 ? 0.2 : 0);
     boss.tellDuration = boss.tellTimer;
     boss.tellSpec = { type: 'lectura_windup' };
   }
@@ -600,6 +606,16 @@
       lecturaSpec: null,
       twinPulse: 0,
       damagePopups: [],
+      charge: 0,
+      chargeMax: 2,
+      exposed: false,
+      dischargeWindup: 0,
+      dischargeTargetX: null,
+      dischargeTargetY: null,
+      dischargeGeometry: null,
+      capacitorRestored: false,
+      echoTimer: 0,
+      recoveryPowerups: [],
       genomeVector: genome.vector,
       genomeZone: genome.zoneScore,
       genomeAntibodies: [],
@@ -662,6 +678,8 @@
 
   function setupPhase(boss, phase) {
     boss.phase = phase;
+    // Capacidad por fase de CARRONERO: 2 en fase 1, 3 en fase 2.
+    if (boss.def && boss.def.id === 5) boss.chargeMax = phase >= 2 ? 3 : 2;
     const specs = boss.def.attacks[phase - 1] || [];
     // Canal continuo: la espiral deja de competir por el hueco de los ataques
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
@@ -755,6 +773,15 @@
     boss.dying = NK.BOSS_DEFEAT_DELAY;
     boss.deathTick = 0;
     boss.transition = 0;
+    // CARRONERO: al morir no queda capacitor pendiente ni referencia colgante.
+    if (boss.def && boss.def.id === 5) {
+      boss.exposed = false;
+      boss.dischargeWindup = 0;
+      boss.dischargeGeometry = null;
+      boss.echoTimer = 0;
+      boss.charge = 0;
+      boss.recoveryPowerups = [];
+    }
     state.enemyBullets = [];
     state.bossBeams = [];
     A.sfxBossDeath();
@@ -775,7 +802,8 @@
     // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
     // QUASAR: el asedio solo duele el doble cuando el piloto se concentra.
     const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio);
+    const armorMult = (boss.def.armor && !boss.partBroken) ? (1 - boss.def.armor) : 1;
+    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio * armorMult);
     boss.hp -= value;
     if (!Array.isArray(boss.graftMilestones)) boss.graftMilestones = [0.8, 0.6, 0.4, 0.2];
     const graftRatio = boss.hp / boss.maxHp;
@@ -796,6 +824,10 @@
         boss.weakPointHits += 1;
         if (boss.weakPointHits >= part.breakHits) {
           boss.partBroken = true;
+          // CAPACITOR DE CHATARRA: romper el anillo DURANTE la ventana
+          // interrumpe la descarga y devuelve fisicamente las piezas guardadas.
+          // Fuera de la ventana la ruptura es normal (no hay nada que devolver).
+          if (boss.def.id === 5 && boss.exposed) restoreCapacitorPowerups(boss);
            if (NK.audio && NK.audio.musicPartBroken) NK.audio.musicPartBroken();
           if (!Array.isArray(state.runBrokenParts)) state.runBrokenParts = [];
           if (!state.runBrokenParts.includes(boss.def.id)) state.runBrokenParts.push(boss.def.id);
@@ -889,7 +921,7 @@
       const ox = boss.x + side * 46 * boss.scale;
       const oy = boss.y + 30 * boss.scale;
       const target = aimedTarget();
-      const targetX = spec.mirror ? state.W - target.x : target.x;
+      const targetX = (spec.mirror || (spec.crossfire && side < 0)) ? state.W - target.x : target.x;
       const base = Math.atan2(target.y - oy, targetX - ox);
       // KRAKEN RELEE: un solo disparo por ciclo se desvia hacia el lado por el
       // que el piloto suele esquivar. Nunca desvia una salva entera.
@@ -972,9 +1004,14 @@
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 210);
     const homingCount = NK.DANMAKU && NK.DANMAKU.homingCount ? NK.DANMAKU.homingCount : 1;
-    const count = boss.partBroken && (boss.def.id === 5 || boss.def.id === 8)
-      ? Math.max(1, spec.count - 1)
-      : Math.max(1, Math.round((spec.count || 4) * homingCount));
+    const rawCount = spec.count || 4;
+    // Salva REAL ya escalada: restar uno despues del redondeo garantiza que
+    // romper la pieza quite exactamente un misil emitido.
+    const baseCount = Math.max(1, Math.round(rawCount * homingCount));
+    let count = baseCount;
+    if (boss.partBroken && (boss.def.id === 5 || boss.def.id === 8)) {
+      count = Math.max(1, baseCount - 1);
+    }
     for (let i = 0; i < count; i++) {
       const side = (i % 2 === 0 ? -1 : 1);
       addBullet(
@@ -1142,16 +1179,101 @@
     NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
   }
 
+  // Radio real del campo: unica fuente para atraccion, aviso y QA.
+  function carroneroFieldRadius(boss) {
+    return (boss && boss.drainRadius) || 480;
+  }
+
+  // Segmentos del anillo: el dibujo lee exactamente el estado del jefe.
+  function capacitorSegments(boss) {
+    if (!boss || !boss.def || boss.def.id !== 5) return { count: 0, lit: 0, exposed: false };
+    const max = boss.chargeMax || 2;
+    const lit = Math.max(0, Math.min(max, boss.charge || 0));
+    return { count: max, lit, exposed: !!boss.exposed };
+  }
+
+  // Geometria de la descarga. Se calcula una sola vez al abrir la ventana y se
+  // conserva: el aviso, los proyectiles y el eco usan los mismos angulos.
+  function dischargeGeometryFor(boss, targetX, targetY) {
+    const bx = boss.x;
+    const by = boss.y + 30 * boss.scale;
+    const tx = Number.isFinite(targetX) ? targetX : bx;
+    const ty = Number.isFinite(targetY) ? targetY : by;
+    const dist = Math.max(180, Math.hypot(tx - bx, ty - by));
+    const baseAngle = Math.atan2(ty - by, tx - bx);
+    const safeAngle = Math.atan((CAPACITOR_SAFE_GAP_PX / 2) / dist);
+    const stepAngle = Math.atan(CAPACITOR_BULLET_SPACING_PX / dist);
+    const angles = [];
+    // Tres proyectiles a la izquierda y cuatro a la derecha. El pasillo central
+    // (2 * safeAngle) queda realmente vacio: ningun angulo cae dentro de el.
+    for (let i = 0; i < 3; i++) angles.push(baseAngle - (safeAngle + stepAngle * (i + 0.5)));
+    for (let i = 0; i < 4; i++) angles.push(baseAngle + (safeAngle + stepAngle * (i + 0.5)));
+    return {
+      count: 7, angles, baseAngle, safeAngle, stepAngle,
+      x: bx, y: by, targetX: tx, targetY: ty,
+      speed: bulletSpeed(CAPACITOR_DISCHARGE_SPEED),
+      safeGapPx: 2 * dist * Math.tan(safeAngle),
+    };
+  }
+
+  // Restauracion fisica: devuelve al mundo exactamente los pickups absorbidos.
+  function restoreCapacitorPowerups(boss) {
+    if (!boss || !boss.def || boss.def.id !== 5 || boss.capacitorRestored) return 0;
+    const stored = Array.isArray(boss.recoveryPowerups) ? boss.recoveryPowerups.slice() : [];
+    boss.capacitorRestored = true;
+    boss.charge = 0;
+    boss.exposed = false;
+    boss.dischargeWindup = 0;
+    boss.echoTimer = 0;
+    boss.dischargeGeometry = null;
+    // Cerrar el campo: si sigue activo, reabsorberia las mejoras recien
+    // devueltas antes de que el jugador pueda recogerlas.
+    boss.drainTimer = 0;
+    if (!stored.length) { boss.recoveryPowerups = []; return 0; }
+    const minGap = 44;
+    const remaining = [];
+    let restored = 0;
+    for (let i = 0; i < stored.length; i++) {
+      const type = stored[i];
+      let placed = null;
+      for (let attempt = 0; attempt < 16 && !placed; attempt++) {
+        const ring = Math.floor(attempt / 4);
+        const a = -Math.PI / 2 + (i - (stored.length - 1) / 2) * 0.5 + ring * 0.6 + (attempt % 4) * 0.18;
+        const radius = boss.r + 62 + ring * 34;
+        const px = U.clamp(boss.x + Math.cos(a) * radius, 36, state.W - 36);
+        const py = U.clamp(boss.y + Math.sin(a) * radius, 84, state.H - 46);
+        const farFromBoss = U.dist2(px, py, boss.x, boss.y) > (boss.r + 24) * (boss.r + 24);
+        const farFromPlayer = !state.player || U.dist2(px, py, state.player.x, state.player.y) > minGap * minGap;
+        const farFromOthers = !Array.isArray(state.powerups)
+          || state.powerups.every((o) => U.dist2(px, py, o.x, o.y) > minGap * minGap);
+        if (!farFromBoss || !farFromPlayer || !farFromOthers) continue;
+        const p = NK.entities.spawnPowerup(px, py, type);
+        // Confirmar firma real: solo se cuenta si el objeto existe y es del tipo pedido.
+        if (p && p.type === type) { p.fromCapacitor = true; placed = p; restored += 1; }
+      }
+      if (!placed) remaining.push(type);
+    }
+    // Solo se vacian las piezas confirmadas en el mundo; las demas se conservan.
+    boss.recoveryPowerups = remaining;
+    if (restored > 0 && NK.ui && NK.ui.showToast) {
+      NK.ui.showToast('ANILLO QUEBRADO - ' + restored + ' MEJORA(S) DEVUELTA(S)', 'loot');
+    }
+    return restored;
+  }
+
   function startDrain(spec) {
     const weakened = state.boss.partBroken && state.boss.def.id === 5;
     state.boss.drainTimer = weakened ? 1.25 : 2.5;
     state.boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
+    // La carga del capacitor es persistente: las activaciones periodicas del
+    // campo NO borran la carga ni las piezas guardadas para devolver.
   }
 
   function fireMissiles(spec) {
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 240);
-    const count = spec.count || 3;
+    let count = spec.count || 3;
+    if (boss.partBroken && (boss.def.id === 7 || boss.def.id === 8)) count = Math.max(2, count - 1);
     const base = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
     // Misiles rapidos: no siguen, se lanzan en abanico. Obligan a reaccionar
     // de lado en vez de rodear.
@@ -1167,6 +1289,47 @@
     }
     NK.entities.burst(boss.x, boss.y + 30, 8, '#d1745a', 150, 2, 0.35);
     A.sfxMissile();
+  }
+
+  function emitDischargeVolley(geo) {
+    for (let i = 0; i < geo.angles.length; i++) {
+      const a = geo.angles[i];
+      state.enemyBullets.push({
+        x: geo.x,
+        y: geo.y,
+        vx: Math.cos(a) * geo.speed,
+        vy: Math.sin(a) * geo.speed,
+        r: 4, tone: 3, color: '#d19a62', capacitor: true,
+      });
+    }
+    NK.entities.burst(geo.x, geo.y + 8, 8, '#d19a62', 150, 2, 0.35);
+    A.sfxMissile();
+  }
+
+  function launchDischarge() {
+    const boss = state.boss;
+    if (!boss || !boss.def || boss.def.id !== 5) return;
+    // Si la ventana fue interrumpida, la restauracion ya cancelo todo.
+    if (boss.capacitorRestored) return;
+    const geo = boss.dischargeGeometry
+      || dischargeGeometryFor(boss, boss.dischargeTargetX, boss.dischargeTargetY);
+    boss.dischargeGeometry = geo;
+    emitDischargeVolley(geo);
+    // La carga se consume: las piezas se convirtieron en esta descarga.
+    boss.charge = 0;
+    boss.recoveryPowerups = [];
+    boss.exposed = false;
+    boss.dischargeWindup = 0;
+    // Eco de fase 2 con la MISMA geometria congelada.
+    if (boss.phase >= 2 && !boss.partBroken) boss.echoTimer = 1.1;
+  }
+
+  function launchEchoDischarge() {
+    const boss = state.boss;
+    if (!boss || !boss.def || boss.def.id !== 5 || boss.capacitorRestored) return;
+    const geo = boss.dischargeGeometry
+      || dischargeGeometryFor(boss, boss.dischargeTargetX, boss.dischargeTargetY);
+    emitDischargeVolley(geo);
   }
 
   function executeAttack(spec) {
@@ -1401,7 +1564,7 @@
       hit: false,
       r: 8,
     });
-    if (NK.ui) NK.ui.showBanner('CARRONERO - MARCA DE OLOR');
+    if (NK.ui) NK.ui.showBanner(spec.banner || 'CARRONERO - MARCA DE OLOR');
   }
 
   function firePlateWall(spec) {
@@ -1625,7 +1788,7 @@
       startDrain({ radius: 500 });
       fireRing({ count: 12, speed: 165, tone: 1 });
     } else if (id === 6) {
-      fireAimed({ count: 3, spread: .08, speed: 235, tone: 1 });
+      fireAimed({ count: 3, spread: .08, speed: 235, tone: 1, crossfire: true });
       fireRing({ count: 12, speed: 175, tone: 2 });
     } else if (id === 7) {
       // Three staggered furnace columns leave time to cross between impacts.
@@ -1853,7 +2016,7 @@
       depthY = Math.cos(phase) * state.H * .1;
       follow = 3.4;
     } else if (pattern === 'split') {
-      // El gemelo cruza la camara de lado a lado sin apartarse de su mitad.
+      // El gemelo barre la camara de lado a lado.
       targetX = center + Math.sin(phase * .72) * amplitude;
       bob = Math.cos(phase * .72) * (move.vertical || 9) * .65;
       follow = 4.2;
@@ -1864,7 +2027,7 @@
       if (boss.marchTravel) {
         const dist = boss.marchX - boss.x;
         const step = (move.marchSpeed || 180) * sdt;
-        if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6); }
+        if (Math.abs(dist) <= step) { boss.x = boss.marchX; boss.marchTravel = false; boss.marchWait = (move.hold || 2.6) * (boss.partBroken ? 0.55 : 1); }
         else boss.x += Math.sign(dist) * step;
       } else {
         boss.marchWait -= sdt;
@@ -1882,7 +2045,7 @@
       targetX = U.clamp(state.player.x + state.player.vx * lead, left, right);
       follow = pattern === 'hunt' ? 2.6 : 4.4;
     } else if (pattern === 'predict') {
-      // El oraculo lee tu recorrido anterior y barre la camara con el.
+      // El oraculo barre la camara con una oscilacion lenta; no lee al piloto.
       targetX = center + Math.sin(phase) * amplitude + Math.sin(phase * .47) * amplitude * .12;
       follow = 4.2;
     }
@@ -2037,6 +2200,44 @@
     }
     if (state.mode !== 'playing' || state.boss !== boss) return;
 
+    // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
+    // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
+    if (boss.def && boss.def.id === 5) {
+      if (boss.charge >= boss.chargeMax && !boss.exposed && boss.dischargeWindup <= 0 && !boss.capacitorRestored) {
+        // Sobrecarga completada: preparacion telegrafiada de 1.2 s.
+        boss.exposed = true;
+        boss.dischargeWindup = 1.2;
+        // Objetivo congelado: la posicion que tenia el jugador al abrir la ventana.
+        boss.dischargeTargetX = state.player ? state.player.x : boss.x;
+        boss.dischargeTargetY = state.player ? state.player.y : boss.y;
+        // Una sola geometria para aviso, emision, eco, dibujo y QA.
+        boss.dischargeGeometry = dischargeGeometryFor(boss, boss.dischargeTargetX, boss.dischargeTargetY);
+        if (NK.ui && NK.ui.showToast) {
+          NK.ui.showToast('SOBRECARGA - Ventana del anillo abierta', 'warning');
+        }
+      }
+
+      if (boss.exposed && boss.dischargeWindup > 0) {
+        boss.dischargeWindup -= dt;
+        if (boss.dischargeWindup <= 0) {
+          // Ventana cumplida sin interrupcion: la descarga consume la carga.
+          boss.exposed = false;
+          launchDischarge();
+          if (NK.ui && NK.ui.showToast) {
+            NK.ui.showToast('DESCARGA DIRECTA', 'warning');
+          }
+        }
+      }
+
+      if (boss.echoTimer > 0) {
+        boss.echoTimer -= dt;
+        if (boss.echoTimer <= 0) {
+          launchEchoDischarge();
+          boss.echoTimer = 0;
+        }
+      }
+    }
+
     if (boss.drainTimer > 0) {
       boss.drainTimer -= dt;
       NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
@@ -2088,6 +2289,12 @@
     fireRoots,
     fireEdgeSweep,
     firePunishVolley,
+    // Ganchos de CARRONERO (13.1B): misma geometria/funciones que usa el juego.
+    capacitorSegments: function (boss) { return capacitorSegments(boss); },
+    carroneroFieldRadius: function (boss) { return carroneroFieldRadius(boss); },
+    dischargeGeometryFor: function (boss, x, y) { return dischargeGeometryFor(boss, x, y); },
+    restoreCapacitorPowerups: function (boss) { return restoreCapacitorPowerups(boss); },
+    setPhaseForQA: function (boss, phase) { setupPhase(boss, phase); return boss; },
     updateBossBar: function () {
       if (state.boss && NK.ui) NK.ui.updateBossBar(state.boss);
     },

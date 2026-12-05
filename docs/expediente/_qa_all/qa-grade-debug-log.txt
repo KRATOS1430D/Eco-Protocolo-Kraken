@@ -1,0 +1,8 @@
+=== QA GRADE DEBUG LOG ===
+OK Test 1: Log final nodo - endOfNode=true, node=3, scrapConverted=75
+OK Test 2: Log final victoria - victory=true, node=10
+OK Test 3: Log final derrota - victory=false, node=5
+OK Test 4: Log frame - isFrameLog=true, score=15000
+OK Test 5: Limite 500 entradas (FIFO), primer node=0
+OK Test 6: Campos completos - score=50000 lives=1 graze=80 sealBroken=true scrapConverted=200
+RESULTADO 6/6

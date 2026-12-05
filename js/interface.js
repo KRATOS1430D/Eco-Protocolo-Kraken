@@ -1794,13 +1794,66 @@
       }
       c.restore();
     }
-    if (boss.drainTimer > 0 && deathProgress <= 0) {
+    if (boss.drainTimer > 0 && deathProgress <= 0 && boss.def.id === 5) {
       const pulse = .5 + .5 * Math.sin(boss.t * 7);
+      // MISMA fuente que la atraccion: el radio real del campo. No se reduce
+      // para que quepa; el viewport lo recorta naturalmente.
+      const radius = NK.bosses.carroneroFieldRadius(boss);
       c.save(); c.globalAlpha = .12 + pulse * .09; c.strokeStyle = p.accent || '#d19a62';
       c.lineWidth = 2; c.setLineDash([8, 9]);
-      c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * (.28 + pulse * .08), 0, Math.PI * 2); c.stroke();
-      c.beginPath(); c.arc(0, 0, Math.min(state.W, state.H) * (.2 + pulse * .05), 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(0, 0, radius * (.72 + pulse * .06), 0, Math.PI * 2); c.stroke();
       c.setLineDash([]); c.restore();
+    }
+    // CAPACITOR DE CHATARRA: anillo de segmentos. Lee el estado real del jefe;
+    // nunca mantiene una carga visual independiente.
+    if (boss.def.id === 5 && deathProgress <= 0 && NK.bosses.capacitorSegments) {
+      const seg = NK.bosses.capacitorSegments(boss);
+      if (seg.count > 0) {
+        const segR = r * 1.42;
+        const warn = seg.exposed ? (.5 + .5 * Math.sin(boss.t * 12)) : 0;
+        const step = Math.PI * 2 / seg.count;
+        c.save();
+        c.lineWidth = Math.max(3, r * .09);
+        c.lineCap = 'round';
+        for (let i = 0; i < seg.count; i++) {
+          const mid = -Math.PI / 2 + i * step + step / 2;
+          const a0 = mid - step * .34;
+          const a1 = mid + step * .34;
+          const lit = i < seg.lit;
+          c.globalAlpha = lit ? .95 : .22;
+          c.strokeStyle = lit ? (warn > .5 ? '#ffffff' : (p.core2 || '#78d8c2')) : (p.dark || '#111728');
+          c.beginPath(); c.arc(0, 0, segR, a0, a1); c.stroke();
+        }
+        c.restore();
+      }
+    }
+    // Aviso de descarga: traza EXACTAMENTE la geometria que se disparara,
+    // incluidos los bordes del pasillo seguro y el objetivo congelado.
+    if (boss.def.id === 5 && boss.exposed && boss.dischargeGeometry && deathProgress <= 0) {
+      const geo = boss.dischargeGeometry;
+      const progress = 1 - Math.max(0, boss.dischargeWindup) / 1.2;
+      const oy = 30 * boss.scale;
+      const len = 620;
+      c.save();
+      c.globalAlpha = .26 + progress * .42;
+      c.strokeStyle = '#d19a62'; c.lineWidth = 2; c.setLineDash([6, 8]);
+      for (let i = 0; i < geo.angles.length; i++) {
+        const a = geo.angles[i];
+        c.beginPath(); c.moveTo(0, oy);
+        c.lineTo(Math.cos(a) * len, oy + Math.sin(a) * len); c.stroke();
+      }
+      c.setLineDash([3, 6]); c.strokeStyle = '#78d8c2'; c.lineWidth = 3;
+      for (let i = 0; i < 2; i++) {
+        const a = geo.baseAngle + (i ? 1 : -1) * geo.safeAngle;
+        c.beginPath(); c.moveTo(0, oy);
+        c.lineTo(Math.cos(a) * len, oy + Math.sin(a) * len); c.stroke();
+      }
+      c.setLineDash([]);
+      const tx = geo.targetX - boss.x;
+      const ty = geo.targetY - boss.y;
+      c.beginPath(); c.arc(tx, ty, 14 + (1 - progress) * 10, 0, Math.PI * 2); c.stroke();
+      c.restore();
     }
     if (boss.transition > 0 && boss.transitionMax > 0) {
       const pulse = 1 - boss.transition / boss.transitionMax;
@@ -3958,7 +4011,7 @@
       return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('echo', record.key, ['DERIVA', 'SALVA', 'RUIDO', 'DISOLUCION']) + '<span>REIMPRESION - NODO ' + pad2(record.node) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REIMPRESO' : 'SIN SENAL') + '</span></article>';
     }).join('');
     const found = knownMinis.size + knownEchoes.size;
-    return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Seis guardianes de camara anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni dano, una trayectoria de una incursion anterior. Cada ficha conserva el retrato, la senal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Ocho guardianes de camara anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni dano, una trayectoria de una incursion anterior. Cada ficha conserva el retrato, la senal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
   }
 
   let encounterCodexFrame = 0;

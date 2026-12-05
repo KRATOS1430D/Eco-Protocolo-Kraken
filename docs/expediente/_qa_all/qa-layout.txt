@@ -1,0 +1,21 @@
+OK  L0/layout-existe - NK.layout.detect/resolve/compactBuffs
+OK  L1/detect/telefono - esperado touch, obtenido touch
+OK  L1/detect/telefono-horizontal - esperado touch, obtenido touch
+OK  L1/detect/pc - esperado pc, obtenido pc
+OK  L1/detect/portatil-tactil - esperado pc, obtenido pc
+OK  L1/detect/tablet-con-teclado - esperado touch, obtenido touch
+OK  L1/detect/coarse-con-hover - esperado pc, obtenido pc
+OK  L1/detect/hover-sin-touch - esperado pc, obtenido pc
+OK  L1/detect/sin-datos - esperado pc, obtenido pc
+OK  L2/auto-telefono - auto + telefono
+OK  L2/auto-pc - auto + pc
+OK  L2/manual-touch-en-pc - manual touch gana
+OK  L2/manual-pc-en-telefono - manual pc gana
+OK  L2/preferencia-invalida - preferencia invalida vuelve a auto
+OK  L3/buffs-dos-visibles - visibles 2
+OK  L3/buffs-ocultos - ocultos 3
+OK  L3/buffs-orden - conserva el orden original
+OK  L3/buffs-cero - max 0
+OK  L3/buffs-default - max por defecto 2
+OK  L3/buffs-vacio - null no rompe
+RESULTADO LAYOUT 20/20

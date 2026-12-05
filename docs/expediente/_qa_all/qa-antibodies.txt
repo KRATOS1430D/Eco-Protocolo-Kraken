@@ -1,0 +1,14 @@
+OK    A: nota y jefe usan los mismos anticuerpos
+OK    B: el foco llega al primer puesto
+OK    B: el borde puede superar a la zona
+OK    C: la nota nombra el mismo anticuerpo que el jefe
+OK    D: CONTENCION 0, CERCO 1, CERO 1, ABISMO 3
+OK    C: CONTENCION nota sin anticuerpos
+OK    C: CERCO nota con 1 anticuerpo
+OK    C: CERO nota con 1 anticuerpo
+OK    G: anticuerpos con ids distintos (roots, edge, volley, pulse)
+OK    E: habitShot es bandera propia
+OK    F: Nodo 1-3 usa el archivo (zona 6)
+OK    F: desde el Nodo 4 usa la muestra viva (zona 4)
+
+RESULTADO 12/12

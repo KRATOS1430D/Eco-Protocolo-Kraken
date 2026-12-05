@@ -1,0 +1,23 @@
+TOUCH EN PANTALLA - 6 naves x 3 viewports x 2 dt x 2 lados
+Regla: mover en pantalla >= 80% del dedo y conservarlo al soltar (rebote <= 8.5 px)
+== vega 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== titan 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== specter 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== aurora 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== quasar 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== nova 360x640 | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0] | der [OK pantalla=70.0/70 rebote=0.0] | izq [OK pantalla=70.0/70 rebote=0.0]
+== vega 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== titan 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== specter 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== aurora 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== quasar 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== nova 390x844 | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0] | der [OK pantalla=77.0/77 rebote=0.0] | izq [OK pantalla=78.0/78 rebote=0.0]
+== vega 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+== titan 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+== specter 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+== aurora 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+== quasar 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+== nova 412x915 | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0] | der [OK pantalla=83.0/83 rebote=0.0] | izq [OK pantalla=83.0/83 rebote=0.0]
+
+
+RESULTADO TOUCH PANTALLA 146/146

@@ -1,0 +1,6 @@
+=== QA CALIBRATION (T5) ===
+OK Test 1: Mismo dailyKey -> misma semilla RNG (0)
+OK Test 2: Dia distinto -> semilla distinta (0)
+OK Test 3: runMode=calibration en settings -> usa dailyKey (2026-10-26)
+OK Test 4: seed en URL tiene prioridad (manual-seed-123)
+RESULTADO 4/4

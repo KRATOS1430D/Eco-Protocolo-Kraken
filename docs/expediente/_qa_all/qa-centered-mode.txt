@@ -1,0 +1,19 @@
+=== QA CENTERED MODE (1920x1080, 2560x1080) ===
+OK 1920x1080 full: gameW=1920 (expected 1920)
+OK 1920x1080 full: canvasOffsetX=0 (expected 0)
+OK 1920x1080 full: touchBegin con offset correcto
+OK 1920x1080 full: alcance jugador right=true left=true finalX=96
+OK 1920x1080 centered: gameW=1920 (expected 1920)
+OK 1920x1080 centered: canvasOffsetX=0 (expected 0)
+OK 1920x1080 centered: touchBegin con offset correcto
+OK 1920x1080 centered: alcance jugador right=true left=true finalX=96
+OK 2560x1080 full: gameW=2560 (expected 2560)
+OK 2560x1080 full: canvasOffsetX=0 (expected 0)
+OK 2560x1080 full: touchBegin con offset correcto
+OK 2560x1080 full: alcance jugador right=true left=true finalX=128
+OK 2560x1080 centered: gameW=1920 (expected 1920)
+OK 2560x1080 centered: canvasOffsetX=320 (expected 320)
+OK 2560x1080 centered: touchBegin con offset correcto
+OK 2560x1080 centered: alcance jugador right=true left=true finalX=96
+OK 1600x900 centered: gameW=1600, offset=0 (se comporta como full)
+RESULTADO 17/17

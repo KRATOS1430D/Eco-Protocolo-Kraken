@@ -1,0 +1,7 @@
+OK E: hay gamepad en indice 0
+OK E: centro sin movimiento
+FALLA E: derecha con eje +0.3
+FALLA E: arriba con eje -0.3
+FALLA E: diagonal derecha+abajo
+FALLA E: eje derecho normalizado
+RESULTADO GAMEPAD FALSO 2/6

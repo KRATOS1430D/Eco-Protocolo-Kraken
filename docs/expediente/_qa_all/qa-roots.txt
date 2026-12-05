@@ -1,0 +1,14 @@
+CLAVES REALES NK.SHIPS: ["vega","titan","specter","aurora","quasar","nova"]
+OK    A: corredor libre >= 2.5 x ancho nave
+OK    B: aviso raiz >= 1.0 s
+OK    B: aviso raiz >= BOSS_MIN_TELL
+OK    B: ciclo = aviso + activa + retirada
+OK    C: CERCO dispara al menos 3 raices
+OK    D: CONTENCION 0 raices
+OK    B-matriz: corredor real (18 casos unicos: 6 naves x 3 viewports)
+OK    B-ciclo-vida: aviso -> activa -> dano carril -> sin dano fuera -> expira -> retirada sin dano
+OK    B-caso-forzado: falla si nave no cabe (vp 320, r=50 -> libre 160 < req 250)
+OK    E: W=1350 carril=450 colision=30 seguro=75 corredorReal=110
+OK    F: el radio de la nave coincide con su caja de colision
+
+RESULTADO 11/11

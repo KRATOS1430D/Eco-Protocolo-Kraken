@@ -1,0 +1,78 @@
+== GIT LOG 30 ==
+acd5440 docs: vinetas de desenlace implementadas
+cf7d182 art: fuente JPG de las vinetas de desenlace
+4707e43 feat(ui): vinetas de desenlace en la pantalla de victoria
+e5a3a3d docs: audio validado por el usuario
+13674be art: insignias de desenlace del arte historico aprobado
+4d084ff feat(fx): haz hostil con sprite de energia carmesi para los jefes
+668aa58 docs: estado vigente tras cierre de canon, QA, limpieza y audio
+1d3e180 tune: suavizar agudos y efectos punzantes; regenerar audicion
+1c3d944 fix(fx): activar el dibujo del haz laser con sus 4 frames
+9433d82 chore: archivar arte sin uso y limpiar logs de QA
+90fb242 test: arnes de 24 pruebas para las nuevas funciones y replay
+e520bc8 feat: Nodo 0, modo espejo, fusiones, parasito y libreas de desenlace
+36e891e docs: registro de las fuentes PNG movidas a source
+98ab39a docs: registro del reemplazo de 4 atlas
+1474648 docs: registro del build de prueba con WIP
+7dd4813 docs: fix de rueda del raton y estado
+9489ea0 fix(ui): la rueda del raton desplaza los paneles con scroll
+6896450 docs: Paso 8 cerrado y estado actualizado
+4f1d16e fix(audio): Paso 8 - mute persistente, duck en avisos y tono segun genoma
+65580f6 docs: nombre estable del HTML y estado al 2026-11-24
+f535a61 build: nombre de HTML estable con la version del juego
+58256ce docs: build final y cierre de sesion
+d0329f8 feat: favicon local y gotas de injerto en encuentros de jefe
+60e5d31 docs: estado actualizado tras cierre de QA y campanas
+96ae670 test: WAV de audicion con los 46 efectos del sfxr
+baca47c test: campana completa de 10 Nodos para los tres protocolos
+da181ba test: versionar qa-sfxr y anadirlo a check-all
+8c33ca7 feat: FX con sprites para fases, laser, sello, sinergias y contratos
+aa2ac65 Recomponer el encuadre de la portada en vertical
+6df53f9 Hacer mas visible el parallax de la portada
+== GIT STATUS PORCELAIN ==
+ M docs/SESIONES.md
+ M js/bosses.js
+ M js/config.js
+ M js/director.js
+ M js/entities.js
+ M js/interface.js
+ M tools/check-all.js
+?? SPRITE_ATLAS_INTEGRATION_REPORT.md
+?? SPRITE_ATLAS_NORMALIZATION_REPORT.md
+?? TALADRO_IMPLEMENTATION_REPORT.md
+?? TALADRO_IMPLEMENTATION_SPEC.md
+?? assets/sprites/atlases/boss-organs-fx.png
+?? assets/sprites/atlases/boss-organs-fx.webp
+?? assets/sprites/atlases/bullets-fx.png
+?? assets/sprites/atlases/bullets-fx.webp
+?? assets/sprites/atlases/fx-telegraphs.png
+?? assets/sprites/atlases/fx-telegraphs.webp
+?? assets/sprites/atlases/hazards-destructible.png
+?? assets/sprites/atlases/hazards-destructible.webp
+?? assets/sprites/atlases/terrain-hazards.png
+?? assets/sprites/atlases/terrain-hazards.webp
+?? assets/sprites/source/generated-atlases/
+?? config_diff.txt
+?? docs/CARRONERO_DESIGN_AUDIT.md
+?? docs/CARRONERO_IMPLEMENTATION_REPORT.md
+?? docs/CORE_BOSSES_PATTERN_AUDIT.md
+?? docs/ESPIRAL_CORREDOR_12_5.md
+?? docs/ESPIRAL_COSTURA_IMPLEMENTATION_REPORT.md
+?? docs/ESPIRAL_DESIGN_AUDIT.md
+?? docs/ESPIRAL_IMPLEMENTATION_REPORT.md
+?? docs/ESPIRAL_PLAYTEST_REDESIGN.md
+?? docs/PROJECT_WIDE_AUDIT.md
+?? docs/REGLAS_OBSOLETAS.md
+?? docs/SPRITE_ATLAS_CELL_MANIFEST.md
+?? docs/_qa_table.md
+?? docs/expediente/
+?? js/bosses.js.diff_orig
+?? scratch/
+?? tools/qa-boss-economy.js
+?? tools/qa-carronero.js
+?? tools/qa-colmena.js
+?? tools/qa-espiral.js
+?? tools/qa-purge-iteration.js
+?? tools/qa-sprite-atlases.js
+?? tools/qa-taladro.js
+?? tools/qa-vigia.js

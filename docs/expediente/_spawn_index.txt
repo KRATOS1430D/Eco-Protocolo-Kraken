@@ -1,0 +1,59 @@
+== SPAWN CALLS ==
+bosses.js:550: function spawnBoss() {
+bosses.js:1053: NK.entities.spawnBossBeam(x, width, charge, active, sweep);
+bosses.js:1079: NK.entities.spawnSignalMarks(Object.assign({}, spec, { real: realIndex }), marks);
+bosses.js:1129: NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, .42);
+bosses.js:1160: NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, 0.02);
+bosses.js:1175: NK.entities.spawnEnemy(kind, { x: mx, y: my });
+bosses.js:1769: NK.entities.spawnBossBeam(U.clamp(x, width / 2, state.W - width / 2), width, charge, active);
+director.js:342: NK.entities.spawnMiniBoss(def);
+director.js:804: const sac = NK.entities.spawnEnemy('ootheca', { x: x, y: y });
+director.js:1099: function spawnWave(dt) {
+director.js:1113: NK.entities.spawnRandomEnemy();
+director.js:1114: if (state.nodeIndex >= 4 && NK.rng.random() < 0.25) NK.entities.spawnRandomEnemy();
+director.js:1115: if (state.nodeIndex >= 7 && NK.rng.random() < 0.16) NK.entities.spawnRandomEnemy();
+director.js:1121: && NK.rng.random() < abyss.waveExtra) NK.entities.spawnRandomEnemy();
+director.js:1168: NK.entities.spawnEnemy('grunt', { x: (lane + 0.5) * state.W / 3, y: -30 });
+director.js:1220: spawnWave(dt);
+entities.js:843: function spawnEnemy(type, options) {
+entities.js:953: function spawnRandomEnemy() {
+entities.js:975: spawnEnemy(type, { elite: NK.rng.random() < eliteChance });
+entities.js:978: function spawnMiniBoss(def) {
+entities.js:1347: const add = NK.entities.spawnEnemy(cfg.addType || 'tank', { x: x, y: y, elite: !!cfg.addElite });
+entities.js:1534: for (let n = 0; n < count; n++) spawnEnemy('grunt', { x: U.clamp(e.x + (n ? 28 : -28), 28, state.W - 28), y: e.y + e.r * .6 });
+entities.js:2332: function spawnBossBeam(x, width, charge, active, sweep) {
+entities.js:2439: NK.entities.spawnEnemy('grunt', { x: c.x, y: c.y });
+entities.js:2440: NK.entities.spawnEnemy('weaver', { x: c.x + 12, y: c.y });
+entities.js:2686: function spawnSignalMarks(spec, marks) {
+entities.js:2713: spawnBossBeam(mark.x, width, 0, 0.42);
+entities.js:2916: spawnBossBeam,
+entities.js:2918: spawnSignalMarks,
+== DENSITY/LIMITS ==
+bosses.js:1168: function spawnMinions(spec) {
+bosses.js:1364: else if (spec.type === 'minions') spawnMinions(spec);
+bosses.js:1777: spawnMinions({ count: 3, kinds: ['grunt', 'weaver', 'grunt'] });
+config.js:780: { type: 'minions', delay: 6.0, interval: 12.0, count: 1, kinds: ['parasite'] },
+config.js:1247: { type: 'cysts', delay: 2.8, interval: 7.5, count: 4, radius: 58, hatch: 1.8, burstCount: 5, burstSpeed: 140, maxAlive: 4 },
+config.js:1249: { type: 'minions', delay: 1.8, interval: 6.5, count: 2, kinds: ['grunt', 'weaver'], maxAlive: 3 },
+config.js:1255: { type: 'cysts', delay: 2.2, interval: 7.0, count: 5, radius: 60, hatch: 1.8, burstCount: 5, burstSpeed: 150, maxAlive: 5 },
+config.js:1257: { type: 'minions', delay: 1.5, interval: 6.0, count: 2, kinds: ['kamikaze', 'weaver'], flank: true, maxAlive: 4 },
+config.js:1370: { type: 'minions', delay: 2.2, interval: 4.6, count: 2, kinds: ['tank', 'shooter'] },
+config.js:1394: { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
+config.js:1420: { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
+config.js:1446: { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
+director.js:332: if (!state.enemies.length) startMiniBoss(sentinel);
+director.js:648: for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
+director.js:984: for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
+director.js:1190: if (state.minibossPending && !state.enemies.length) startMiniBoss(state.minibossPending);
+entities.js:547: for (let i = state.enemies.length - 1; i >= 0; i--) {
+entities.js:576: for (let i = state.enemies.length - 1; i >= 0; i--) {
+entities.js:956: if (state.enemies.length >= maxEnemies) return;
+entities.js:1318: for (let i = state.enemies.length - 1; i >= 0; i--) {
+entities.js:1531: if (e.fire <= 0 && state.enemies.length < 14 + Math.min(6, state.nodeIndex)) {
+entities.js:2084: for (let i = state.enemies.length - 1; i >= 0; i--) {
+entities.js:2106: for (let j = state.enemies.length - 1; j >= 0; j--) {
+entities.js:2189: for (let j = state.enemies.length - 1; j >= 0; j--) {
+entities.js:2207: for (let k = state.enemies.length - 1; k >= 0 && chained < chainLimit; k--) {
+entities.js:2799: for (let j = state.enemies.length - 1; j >= 0; j--) {
+interface.js:376: const enemies = Array.isArray(state.enemies) ? state.enemies.length : 0;
+interface.js:1790: } else if (tell === 'minions') {

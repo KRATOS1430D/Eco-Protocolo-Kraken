@@ -1,0 +1,45 @@
+﻿ M docs/SESIONES.md
+ M js/bosses.js
+ M js/config.js
+ M js/director.js
+ M js/entities.js
+ M js/interface.js
+ M tools/check-all.js
+?? SPRITE_ATLAS_INTEGRATION_REPORT.md
+?? SPRITE_ATLAS_NORMALIZATION_REPORT.md
+?? TALADRO_IMPLEMENTATION_REPORT.md
+?? TALADRO_IMPLEMENTATION_SPEC.md
+?? assets/sprites/atlases/boss-organs-fx.png
+?? assets/sprites/atlases/boss-organs-fx.webp
+?? assets/sprites/atlases/bullets-fx.png
+?? assets/sprites/atlases/bullets-fx.webp
+?? assets/sprites/atlases/fx-telegraphs.png
+?? assets/sprites/atlases/fx-telegraphs.webp
+?? assets/sprites/atlases/hazards-destructible.png
+?? assets/sprites/atlases/hazards-destructible.webp
+?? assets/sprites/atlases/terrain-hazards.png
+?? assets/sprites/atlases/terrain-hazards.webp
+?? assets/sprites/source/generated-atlases/
+?? config_diff.txt
+?? docs/CARRONERO_DESIGN_AUDIT.md
+?? docs/CARRONERO_IMPLEMENTATION_REPORT.md
+?? docs/CORE_BOSSES_PATTERN_AUDIT.md
+?? docs/ESPIRAL_CORREDOR_12_5.md
+?? docs/ESPIRAL_COSTURA_IMPLEMENTATION_REPORT.md
+?? docs/ESPIRAL_DESIGN_AUDIT.md
+?? docs/ESPIRAL_IMPLEMENTATION_REPORT.md
+?? docs/ESPIRAL_PLAYTEST_REDESIGN.md
+?? docs/PROJECT_WIDE_AUDIT.md
+?? docs/REGLAS_OBSOLETAS.md
+?? docs/SPRITE_ATLAS_CELL_MANIFEST.md
+?? docs/expediente/
+?? js/bosses.js.diff_orig
+?? scratch/
+?? tools/qa-boss-economy.js
+?? tools/qa-carronero.js
+?? tools/qa-colmena.js
+?? tools/qa-espiral.js
+?? tools/qa-purge-iteration.js
+?? tools/qa-sprite-atlases.js
+?? tools/qa-taladro.js
+?? tools/qa-vigia.js

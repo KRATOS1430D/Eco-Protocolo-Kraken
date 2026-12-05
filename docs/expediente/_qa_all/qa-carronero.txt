@@ -1,0 +1,22 @@
+PASS: Capacidad por fase: 2 piezas en F1, 3 en F2 y segmentos sincronizados
+PASS: La carga y las piezas persisten entre activaciones periodicas del campo
+PASS: Absorcion exactamente una por pickup; buffs ya recogidos intactos
+PASS: Tope de capacidad: con 2/2 la mejora se descarta sin cargar ni guardar
+PASS: Al romper el anillo se regeneran pickups fisicos con tipo y cantidad exactos
+PASS: Sin duplicados, sin perdidas y una sola restauracion por ciclo
+PASS: Radio dibujado y radio de atraccion usan la misma fuente de estado
+PASS: La descarga apunta al objetivo capturado, no a la posicion actual
+PASS: Descarga de 7 proyectiles con pasillo central vacio de al menos 100 px
+PASS: Velocidad de la descarga usa bulletSpeed y escala con el Nodo
+PASS: Cuatro impactos en la ventana interrumpen, restauran y cancelan el eco
+PASS: Fase 2: segunda salva de eco 1.1 s despues con la misma geometria
+PASS: CARRONERO roto lanza exactamente un misil menos
+PASS: Scent_mark aplica dano real; no concede chatarra ni invulnerabilidad extra
+PASS: Scent_mark conserva aviso de 1.2 s y config de empuje
+PASS: Al morir o cambiar de fase no quedan referencias colgantes
+PASS: Replay de CARRONERO: misil -> homing 3 balas, proyectil -> aimed
+PASS: El ciclo de sobrecarga esta limitado explicitamente a id 5
+PASS: Las seis naves pueden cargar, descargar y entrar/salir del pasillo
+PASS: Economia, SAVE_VERSION y configuracion de otros jefes intactos
+
+RESULTADO qa-carronero: 20 verificaciones superadas.

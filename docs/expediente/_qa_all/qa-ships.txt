@@ -1,0 +1,14 @@
+NAVE      VID ESC  R    RFOCO  MOV   MOVFO  LIMPIA  DPS    ETA1   ETA5   ETA10
+VEGA       4   2   15   12.8   463    208    1.75    145    8.8   23.6   51.8
+TITAN      5   2   19   10.5   375    169    1.65    181    7.1   18.9   41.5
+ESPECTRO   3   2   13    9.1   537    242    1.13    167    7.7   20.6   45.2
+AURORA     4   2   15   12.0   440    198    1.75    160    8.0   21.5   47.1
+QUASAR     4   2   18   10.8   356    160    0.55    236    5.4   14.5   31.9
+NOVA       3   2   13    9.1   491    221    1.75    146    8.8   23.5   51.7
+TOP DPS: QUASAR (236.0) | TOP LIMPIA: QUASAR
+OK   A: las seis naves se midieron [n=6]
+OK   B: todas hacen dano al organo [minDps=145.3]
+OK   C: todas limpian la columna [peor=1.75s]
+OK   D: todas se mueven normal y en FOCO [ok]
+
+RESULTADO 4/4

@@ -1,0 +1,49 @@
+script | check-all | modo | modulos citados | readFileSync | test() | assert. | resultado
+qa-abyss.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 0 | RESULTADO ABYSS: 30/30
+qa-antibodies.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js | 1 | 0 | 0 | RESULTADO 12/12
+qa-archive.js | si | estatico | core.js,interface.js | 3 | 12 | 0 | RESULTADO ARCHIVE: 9 OK, 0 FAIL ===
+qa-audio-review.js | si | VM | rng.js,config.js,core.js | 1 | 0 | 0 | RESULTADO: PASS (9/9)
+qa-boss-economy.js | no | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 7 | AssertionError [ERR_ASSERTION]: LA SEMILLA (vega): graftsGiven=undefined excede 2
+qa-calibration.js | si | estatico | director.js | 0 | 0 | 0 | RESULTADO 4/4
+qa-campaign.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 0 | RESULTADO: PASS (103/103)
+qa-carronero.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 2 | 22 | 114 | RESULTADO qa-carronero: 20 verificaciones superadas.
+qa-centered-mode.js | si | estatico |  | 0 | 0 | 0 | RESULTADO 17/17
+qa-colmena.js | no | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 7 | 44 | AssertionError [ERR_ASSERTION]: Debe permanecer en centro durante 2.5s, x=1123.6203760196738
+qa-copy-fallback.js | si | estatico | interface.js | 2 | 0 | 0 | RESULTADO 6/6
+qa-copy-score.js | si | estatico | core.js,interface.js | 1 | 0 | 0 | RESULTADO 7/7
+qa-eco-memory.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 0 | RESULTADO ECOMEMORY: 18/18
+qa-edge.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js | 1 | 0 | 0 | RESULTADO 10/10
+qa-espiral.js | si | VM | rng.js,config.js,core.js,assets.js,entities.js,bosses.js,director.js,interface.js | 2 | 27 | 97 | TypeError: Cannot read properties of undefined (reading 'keys')
+qa-expansion.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 2 | 2 | 0 | RESULTADO: PASS (24/24)
+qa-gamepad.js | no | estatico | interface.js | 0 | 0 | 0 | RESULTADO GAMEPAD FALSO 2/6
+qa-grade-combos.js | si | estatico |  | 0 | 0 | 0 | RESULTADO 19/19
+qa-grade-debug-log.js | si | estatico | interface.js | 0 | 0 | 0 | RESULTADO 6/6
+qa-grade.js | si | estatico |  | 0 | 0 | 0 | RESULTADO 23/23
+qa-layout.js | si | VM | rng.js,config.js,core.js | 1 | 0 | 0 | RESULTADO LAYOUT 20/20
+qa-loop.js | si | estatico | interface.js | 1 | 3 | 0 | RESULTADO LOOP: 8 OK, 0 FAIL ===
+qa-pressure.js | si | VM | rng.js,config.js,core.js,entities.js | 1 | 0 | 0 | RESULTADO 53/53
+qa-purge-iteration.js | no | VM | rng.js,config.js,core.js,entities.js | 1 | 0 | 0 | RESULTADO PURGE-ITERATION: 3/3
+qa-reading.js | si | VM | rng.js,config.js,core.js | 1 | 2 | 0 | RESULTADO 14/14
+qa-record-migration.js | si | estatico | core.js | 1 | 0 | 0 | RESULTADO 6/6
+qa-records.js | si | estatico | core.js | 0 | 0 | 0 | RESULTADO 6/6
+qa-refs.js | si | estatico | rng.js,config.js,core.js,assets.js,entities.js,bosses.js,director.js,interface.js | 7 | 1 | 0 | RESULTADO REFS: 7 OK, 0 FAIL ===
+qa-relee.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 0 | RESULTADO RELEE: 5/5
+qa-replay-patterns.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js | 1 | 0 | 0 | RESULTADO 9/9
+qa-replay.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 1 | 9 | 0 | RESULTADO REPLAY: 8 OK, 0 FAIL ===
+qa-roots.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js | 1 | 0 | 0 | RESULTADO 11/11
+qa-save-transfer.js | si | VM | rng.js,config.js,core.js | 1 | 0 | 0 | RESULTADO SAVETRANSFER: 19/19
+qa-score-to-scrap.js | si | estatico | director.js | 0 | 0 | 0 | RESULTADO 7/7
+qa-scrap-per-run.js | si | estatico |  | 0 | 0 | 0 | RESULTADO 8/8
+qa-seal.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 2 | 0 | 0 | RESULTADO 9/9
+qa-sessionlog.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 2 | 0 | RESULTADO SESSIONLOG: 14/14
+qa-sfxr.js | si | VM | rng.js,config.js,core.js | 1 | 1 | 0 | RESULTADO: PASS (8/8)
+qa-ships.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 0 | 0 | RESULTADO 4/4
+qa-smoke.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 3 | 0 | 0 | RESULTADO SMOKE: 10 OK, 0 FAIL ===
+qa-sprite-atlases.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js,interface.js | 13 | 15 | 59 | TypeError: Cannot read properties of undefined (reading 'keys')
+qa-taladro.js | si | VM | rng.js,config.js,core.js,assets.js,entities.js,bosses.js,director.js,interface.js | 9 | 30 | 115 | TypeError: Cannot read properties of undefined (reading 'keys')
+qa-touch-reach.js | si | VM | rng.js,config.js,core.js,entities.js | 1 | 0 | 0 | RESULTADO TOUCH REACH 540/540
+qa-touch-screen.js | si | VM | rng.js,config.js,core.js,entities.js,interface.js | 2 | 1 | 0 | RESULTADO TOUCH PANTALLA 146/146
+qa-vigia.js | no | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 1 | 6 | 29 | AssertionError [ERR_ASSERTION]: Debe programar pendingAimed
+qa-visible-width.js | si | estatico | rng.js,config.js,core.js | 1 | 0 | 0 | RESULTADO 4/4
+qa-volley.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js | 1 | 0 | 0 | RESULTADO 19/19
+qa-waves.js | si | VM | rng.js,config.js,core.js,entities.js,bosses.js,director.js | 2 | 2 | 0 | RESULTADO 7/7

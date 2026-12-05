@@ -1,0 +1,9 @@
+=== QA SCORE TO SCRAP (T3) ===
+OK Test 1: score=10000 -> scrap=200 (cap)
+OK Test 2: score=500 (< minScore) -> scrap=0
+OK Test 3: score=0 -> scrap=0
+OK Test 4: CERO (oneLife) -> scrap=0 (excluido)
+OK Test 5: enabled=false -> scrap=0
+OK Test 6: score=3000 -> scrap=150 (sin cap)
+OK Test 7: ABISMO (maximo) -> scrap=200 (no excluido)
+RESULTADO 7/7

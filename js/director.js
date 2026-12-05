@@ -181,6 +181,8 @@
     state.bossWalls = [];
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
+    state.bossScars = [];
+    if (state.boss) state.boss.spiralSeam = null;
     state.hazard = { lanes: [], strips: [] };
     state.lastDamageSource = 'contacto';
     state.lastDamageDetail = null;
@@ -503,6 +505,8 @@
     state.bossHooks = [];
     state.bossWalls = [];
     state.bossTentacles = [];
+    state.bossScars = [];
+    if (state.boss) state.boss.spiralSeam = null;
     state.hazard = { lanes: [], strips: [] };
   }
 
@@ -1065,6 +1069,8 @@
     state.bossWalls = [];
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
+    state.bossScars = [];
+    if (state.boss) state.boss.spiralSeam = null;
     state.beams = [];
     state.shockwaves = [];
     state.bossActive = !!(state.boss || state.miniboss);

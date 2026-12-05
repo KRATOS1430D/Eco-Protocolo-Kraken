@@ -1,0 +1,11 @@
+OK    replaySpecFor raiz devuelve type roots
+OK    replaySpecFor raiz tiene tell y duration
+OK    replaySpecFor borde devuelve type edge
+OK    replaySpecFor borde tiene tell y duration
+OK    replayLethalPattern(raiz) carga tellType roots
+OK    replayLethalPattern(borde) carga tellType edge
+OK    executeAttack roots genera muro kind root
+OK    executeAttack edge genera muro kind edge
+OK    Causa dano rafaga revisada: balas con tag=rafaga
+
+RESULTADO 9/9

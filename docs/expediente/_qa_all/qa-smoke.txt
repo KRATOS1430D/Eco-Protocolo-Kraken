@@ -1,0 +1,13 @@
+OK  Modulos cargados en orden real (7/7)
+OK  NK.director existe y startRun es funcion
+OK  NK.audio existe y tiene API sintetizada
+OK  startRun(campana) lanza error esperado en headless: out.gain.setValueAtTime is not a function
+  Frame error (esperado en headless): out.gain.setValueAtTime is not a function
+OK  Simulados 10 frames (2 errores esperados en headless)
+OK  startRun lanza excepcion recuperable (headless): out.gain.setValueAtTime is not a function
+OK  NK.state inicializado correctamente
+OK  NK.save existe con API load
+OK  Bucle vivo: 51 callbacks rAF en ~1 s
+OK  Prueba negativa: copia sin reagendado deja 0 callbacks rAF
+
+=== RESULTADO SMOKE: 10 OK, 0 FAIL ===

@@ -1,0 +1,22 @@
+OK    A: zona inferior izquierda
+OK    A: anota el disparo constante
+OK    A: nombra los dos anticuerpos
+OK    A: solo ASCII
+OK    B: zona centro
+OK    B: anota el poder repetido
+OK    B: texto distinto al de A
+OK    B: solo ASCII
+OK    C: anota el borde
+OK    D: bajo el minimo no hay muestra
+OK    D: bajo el minimo no hay nota
+OK    E: en el minimo si hay nota
+OK    F: acumulado cuenta las muestras
+OK    G: finish archiva el vector de la muestra
+
+A (acampar abajo): KRAKEN ANOTO: VIVES EN EL TERCIO INFERIOR IZQUIERDO Y DISPARAS SIN PARAR. ANTICUERPOS: RAICES QUE CIERRAN ESE CARRIL, RAFAGA QUE CASTIGA LA QUIETUD.
+B (centro):        KRAKEN ANOTO: VIVES EN EL CENTRO Y USAS SIEMPRE EL MISMO PODER. ANTICUERPOS: RAICES QUE CIERRAN ESE CARRIL, PULSO QUE LO CONTRARRESTA.
+C (borde derecho): KRAKEN ANOTO: VIVES EN EL TERCIO DERECHO Y TE PEGAS A LOS BORDES. ANTICUERPOS: RAICES QUE CIERRAN ESE CARRIL, BARRIDO DE BORDE.
+D (599 fotogramas): []
+E (600 fotogramas): KRAKEN ANOTO: VIVES EN EL TERCIO INFERIOR IZQUIERDO Y DISPARAS SIN PARAR. ANTICUERPOS: RAICES QUE CIERRAN ESE CARRIL, RAFAGA QUE CASTIGA LA QUIETUD.
+
+RESULTADO 14/14

@@ -1,0 +1,10 @@
+OK  frame(now) localizada
+OK  frame() se reagenda una sola vez por frame
+OK  El reagendado ocurre antes de la salida temprana de frameFault
+OK  frame() llama a drawFrame()
+OK  NK.director.update() queda condicionado a state.mode === "playing"
+OK  Un unico arranque del bucle fuera de frame()
+OK  drawFrame() se protege si state.ctx no existe
+OK  drawBoss() no depende de state.player (seguro fuera de partida)
+
+=== RESULTADO LOOP: 8 OK, 0 FAIL ===

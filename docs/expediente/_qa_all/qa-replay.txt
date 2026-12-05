@@ -1,0 +1,14 @@
+=== QA REPLAY - Determinismo y Regresi├â┬│n ===
+
+OK  RNG determinista - misma semilla produce misma secuencia
+OK  RNG semillas diferentes -> secuencias diferentes
+OK  Simulaci├â┬│n determinista - misma semilla = mismo estado final
+  NOTA: Hash final id├â┬®ntico (jugador est├â┬ítico sin input). RNG usado en spawn/balas pero no reflejado en hash parcial.
+  En partida real con input, las semillas diferentes producen partidas distintas.
+OK  Simulaci├â┬│n - RNG afecta spawn/patrones (requiere input jugador para divergencia en hash)
+OK  Replay - infraestructura determinista (mismos inputs simulados = mismo resultado)
+OK  Escenario con jefe - determinismo mantenido
+OK  Determinismo con dt fijo (1/60)
+OK  Semilla dailyKey determinista
+
+=== RESULTADO REPLAY: 8 OK, 0 FAIL ===

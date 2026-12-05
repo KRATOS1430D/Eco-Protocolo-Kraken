@@ -1,0 +1,179 @@
+== BOSS LINE INDEX ==
+769:id: 0, name: 'LA SEMILLA', sigil: '0', shape: 'seed', size: 0.82,
+1211:id: 1, name: 'VIGIA', sigil: 'I', shape: 'eye', size: 0.95,
+1235:id: 2, name: 'COLMENA', sigil: 'II', shape: 'hive', size: 1.08,
+1262:id: 3, name: 'TALADRO', sigil: 'III', shape: 'drill', size: 1.0,
+1284:id: 4, name: 'ESPIRAL', sigil: 'IV', shape: 'spiral', size: 1.0,
+1306:id: 5, name: 'CARRONERO', sigil: 'V', shape: 'scavenger', size: 1.0,
+1331:id: 6, name: 'GEMINIS', sigil: 'VI', shape: 'twin', size: 1.0, twin: true,
+1353:id: 7, name: 'FORJA', sigil: 'VII', shape: 'forge', size: 1.1,
+1377:id: 8, name: 'CANCERBERO', sigil: 'VIII', shape: 'hound', size: 1.0,
+1403:id: 9, name: 'ORACULO', sigil: 'IX', shape: 'oracle', size: 1.0,
+1426:id: 10, name: 'KRAKEN - LEVIATAN', sigil: 'X', shape: 'leviathan', size: 1.2,
+== BOSS BLOCK BOUNDS ==
+1210:{
+1216:hp: 960, phases: 2, module: 'aim',
+1218:move: { pattern: 'sweep', reach: 0.52, speed: 0.42, vertical: 8, depth: 'fondo' },
+1219:attacks: [
+1234:{
+1240:hp: 1300, phases: 2, module: 'drone',
+1242:move: { pattern: 'hive_windows', anchors: [0.50, 0.35, 0.50, 0.65], marchSpeed: 155, marchSpeed2: 185, hold: 2.6, hold2: 2.0, vertical: 8, depth: 'avance', depthAmount: 0.12, depthAmount2: 0.14, depthSpeed: 0.22 },
+1243:attacks: [
+1261:{
+1267:hp: 1900, phases: 2, module: 'laser',
+1269:move: { pattern: 'lane', reach: 1, hold: 2.6, run: 430, vertical: 5, depth: 'fondo', anchorLeft: 0.28, anchorRight: 0.72 },
+1270:attacks: [
+1283:{
+1289:hp: 2240, phases: 2, module: 'chain',
+1293:move: { pattern: 'drift', reach: 0, speed: 0.35, vertical: 1, depth: 'fondo' },
+1294:attacks: [
+1305:{
+1311:hp: 2580, phases: 2, module: 'magnet',
+1313:move: { pattern: 'hunt', reach: 1, speed: 0.65, vertical: 8, depth: 'avance', depthAmount: 0.2, depthSpeed: 0.34 },
+1314:attacks: [
+1330:{
+1336:hp: 3000, phases: 2, module: 'mirror',
+1338:move: { pattern: 'split', reach: 1, speed: 0.55, vertical: 12, depth: 'medio' },
+1339:attacks: [
+1352:{
+1358:hp: 3450, phases: 2, module: 'overdrive', armor: 0.12,
+1360:move: { pattern: 'anchor', reach: 1, marchSpeed: 185, hold: 2.6, vertical: 6, depth: 'fondo' },
+1361:attacks: [
+1376:{
+1382:hp: 3800, phases: 2, module: 'homing',
+1384:move: { pattern: 'intercept', reach: 1, speed: 0.85, vertical: 12, depth: 'avance', depthAmount: 0.24, depthSpeed: 0.4 },
+1385:attacks: [
+1402:{
+1408:hp: 4260, phases: 2, module: 'slow',
+1410:move: { pattern: 'predict', reach: 1, speed: 0.5, vertical: 10, depth: 'fondo' },
+1411:attacks: [
+1425:{
+1431:hp: 5660, phases: 3, module: 'singularity',
+1433:move: { pattern: 'throb', reach: 1, speed: 0.72, vertical: 12, depth: 'avance', depthAmount: 0.26, depthSpeed: 0.22 },
+1434:attacks: [
+== BOSS FUNCS ==
+68:function fireBlink(spec) {
+76:function fireBlinkFan(spec) {
+91:function fireCurvaCerrada(spec) {
+98:function firePredict(spec) {
+106:function firePredictVolley(spec) {
+127:function readPlayer() {
+136:function replaySpecFor(attack, record) {
+167:function applyBait(spec) {
+181:function collectPastDeaths(boss) {
+210:function archivoPoints() {
+229:function armArchivo(boss) {
+255:function fireArchivo(spec) {
+276:function armPastDeathPattern(boss, phase) {
+292:function armDeathReplay(boss) {
+329:function mirrorSources() {
+353:function armMirrorPatterns(boss) {
+387:function lastGenomeVector() {
+426:function antibodyLimit() {
+432:function genomeAntibodiesFor(vector, nodeId, adaptation, limit, zoneScore) {
+466:function applyGenomeAntibodies(boss) {
+474:function replayLethalPattern(source, detail) {
+492:function currentDef() {
+498:function isHittable() {
+505:function startFarewell(boss, entry) {
+517:function updateFarewell(boss, dt) {
+539:function checkFarewell(boss) {
+550:function spawnBoss() {
+679:function setupPhase(boss, phase) {
+716:function advancePhase(boss) {
+764:function burstBoss(boss, count, speed) {
+770:function beginDeath() {
+795:function damage(amount, projectile) {
+868:function hitTest(bullet) {
+884:function addBullet(x, y, vx, vy, tone, r) {
+892:function bulletSpeed(base) {
+900:function twinOffsets() {
+905:function aimedTarget() {
+915:function fireAimed(spec) {
+946:function fireRing(spec) {
+972:function fireSpiral(spec) {
+989:function emitSpiral(boss, spec, angle, speedScale) {
+1002:function fireHoming(spec) {
+1042:function fireBeam(spec) {
+1063:function fireSignal(spec) {
+1084:function fireFan(spec) {
+1104:function fireLaneChoreography(boss) {
+1143:function updateSilenceLanes(boss, dt) {
+1168:function spawnMinions(spec) {
+1185:function carroneroFieldRadius(boss) {
+1190:function capacitorSegments(boss) {
+1199:function dischargeGeometryFor(boss, targetX, targetY) {
+1222:function restoreCapacitorPowerups(boss) {
+1266:function startDrain(spec) {
+1274:function fireMissiles(spec) {
+1295:function emitDischargeVolley(geo) {
+1310:function launchDischarge() {
+1328:function launchEchoDischarge() {
+1336:function executeAttack(spec) {
+1369:function startRecitalSalvo(boss) {
+1384:function recitalPressureSpec(spec) {
+1397:function beginRecitalMovement(movement) {
+1419:function updateRecitalSequence(boss, sdt) {
+1449:function fireCalibration(spec) {
+1501:function fireCysts(spec) {
+1522:function fireSlag(spec) {
+1543:function fireReverseSpiral(spec) {
+1553:function fireScentMark(spec) {
+1571:function firePlateWall(spec) {
+1599:function fireRoots(spec) {
+1650:function firePunishVolley(spec) {
+1687:function updatePendingVolley(boss, sdt) {
+1717:function fireTentacleClose(spec) {
+1731:function fireEdgeSweep(spec) {
+1762:function fireSignature(boss) {
+1819:function updateBoss(dt) {
+== ATTACK DISPATCH ==
+139:case 'haz':
+141:case 'calibracion':
+143:case 'misil':
+145:case 'proyectil':
+147:case 'esquirla':
+149:case 'muro':
+151:case 'tentaculo':
+153:case 'quiste':
+155:case 'raiz':
+157:case 'borde':
+159:case 'rafaga':
+169:if (spec.type === 'beam' && Number.isFinite(spec.atX)) {
+173:if (spec.type === 'aimed') { spec.mirror = true; return true; }
+174:if (spec.type === 'homing') { spec.mirror = true; return true; }
+243:if (boss.attacks[i].type === 'archivo') continue;
+482:if (spec && spec.type === 'volley') {
+686:boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
+1339:if (spec.type === 'archivo') fireArchivo(spec);
+1340:else if (spec.type === 'aimed') fireAimed(spec);
+1341:else if (spec.type === 'predict') firePredict(spec);
+1342:else if (spec.type === 'volley') firePunishVolley(spec);
+1343:else if (spec.type === 'lectura_windup') firePredictVolley(boss.lecturaSpec);
+1344:else if (spec.type === 'blink') fireBlink(spec);
+1345:else if (spec.type === 'blink_windup') fireBlinkFan(boss.blinkSpec);
+1346:else if (spec.type === 'curva_cerrada') fireCurvaCerrada(spec);
+1347:else if (spec.type === 'ring') fireRing(spec);
+1348:else if (spec.type === 'spiral') fireSpiral(spec);
+1349:else if (spec.type === 'homing') fireHoming(spec);
+1350:else if (spec.type === 'missiles') fireMissiles(spec);
+1351:else if (spec.type === 'fan') fireFan(spec);
+1352:else if (spec.type === 'signal') fireSignal(spec);
+1353:else if (spec.type === 'spiral') fireSpiral(spec);
+1354:else if (spec.type === 'beam') fireBeam(spec);
+1355:else if (spec.type === 'beam_calibration') fireCalibration(spec);
+1356:else if (spec.type === 'cysts') fireCysts(spec);
+1357:else if (spec.type === 'slag') fireSlag(spec);
+1358:else if (spec.type === 'reverse_spiral') fireReverseSpiral(spec);
+1359:else if (spec.type === 'scent_mark') fireScentMark(spec);
+1360:else if (spec.type === 'plate_wall') firePlateWall(spec);
+1361:else if (spec.type === 'roots') fireRoots(spec);
+1362:else if (spec.type === 'edge') fireEdgeSweep(spec);
+1363:else if (spec.type === 'tentacle_close') fireTentacleClose(spec);
+1364:else if (spec.type === 'minions') spawnMinions(spec);
+1365:else if (spec.type === 'drain') startDrain(spec);
+1366:else if (spec.type === 'signature') fireSignature(boss);
+1375:if (spec && spec.type === 'volley') {
+1658:const aimSpec = atksPhase.find(a => a && a.type === 'aimed');
+2137:if (spec.type === 'signature') boss.signatureTell = 0;
+2183:if (spec && spec.type === 'volley') {

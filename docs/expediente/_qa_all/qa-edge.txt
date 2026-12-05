@@ -1,0 +1,12 @@
+OK    A: aviso edge >= 0.6 s y >= BOSS_MIN_TELL
+OK    B: duracion cortina activa = 1.4 s
+OK    C: cortina <= 18 % visible (ancho real)
+OK    D: direccion segun columna del genoma (izq/der/abajo)
+OK    E: activacion tras periodo de aviso
+OK    F: dano al contacto en borde activo
+OK    G: sin dano fuera de la cortina de borde
+OK    H: CERCO con borde dominante dispara barrido
+OK    I: CONTENCION 0 barridos (anticuerpos inactivos)
+OK    J: matriz corredor real (18 casos unicos: 6 naves x 3 viewports)
+
+RESULTADO 10/10

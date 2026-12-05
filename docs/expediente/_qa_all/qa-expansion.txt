@@ -1,0 +1,25 @@
+OK   Nodo 0 definido fuera de los 10 Nodos
+OK   cinco fusiones temporales - cantidad=5
+OK   cinco libreas de desenlace - cantidad=5
+OK   parasito con desbloqueo en Nodo 7
+OK   espejo se apaga sin desenlaces - mirrorMode=false
+OK   prologo se sanifica como booleano
+OK   prologo queda pendiente al iniciar
+OK   La Semilla aparece con id 0 - id=0
+OK   Nodo 0 no avanza el indice - nodeIndex=0
+OK   Nodo 0 no modifica records
+OK   Nodo 0 cierra y vuelve a Amenaza
+OK   espejo activo con desenlace
+OK   fuentes de lectura disponibles - fuentes=haz,misil
+OK   jefe armado con patrones espejo - patrones=2
+OK   aura de espejo activa
+OK   patrones marcados
+OK   fusion se activa 6 s - dur=6
+OK   fusion queda registrada como usada
+OK   fusion expira y sale de la lista
+OK   fusion no se reimprime en la misma incursion
+OK   parasito rob├│ un injerto - robado=prism
+OK   al morir devuelve capsula dorada - tipo=prism
+OK   desenlace registra y desbloquea librea - librea=CASCO SIN FISURAS
+OK   handler de rueda con deteccion de scroll
+RESULTADO: PASS (24/24)

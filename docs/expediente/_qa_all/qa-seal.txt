@@ -1,0 +1,11 @@
+OK    a) inicio con sello intacto y reinicio en las 4 dificultades [contencion: intact=true reset=true, cerco: intact=true reset=true, cero: intact=true reset=true, maximo: intact=true reset=true]
+OK    b) impacto absorbido por escudo rompe sello y sincroniza runHits [shield=0 sealBroken=true runHits=1 lives=3]
+OK    c) impacto sin escudo pierde 1 vida y NO muere de golpe [lives=2 mode=playing sealBroken=true]
+OK    d) segundo impacto: showBanner no se repite [llamadas golpe1=1, llamadas golpe2=1]
+OK    e) impacto durante invulnerabilidad no rompe sello [sealBroken=false runHits=0 lives=3]
+OK    f) CERO: reapertura mantiene el sello roto [reopenedNodes=["nodo-1"] lives=1 sealBroken=true]
+OK    g) addScore otorga el mismo valor en los 4 casos (sealed x sealBroken) [puntuaciones=450, 450, 450, 450]
+OK    h) minTellFor y hazardCorridor por comportamiento no varian con sealed [tell[false=0.55, true=0.55], corridor[false=110, true=110]]
+OK    i) grep en js/ de state.sealed, SEAL_MODES, seal-mode esta limpio [limpio]
+
+RESULTADO 9/9

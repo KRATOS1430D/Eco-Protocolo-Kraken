@@ -1,0 +1,29 @@
+PASS: 1. existencia de los cinco WebP integrados
+PASS: 2. dimensiones exactas inspeccionando la cabecera WebP real
+PASS: 3. grillas correctas (multiplo exacto de 64)
+PASS: 4. existencia de las 56 referencias del manifiesto
+PASS: 5. correspondencia nombre-coordenada en manifiesto, documentacion y visualizador
+PASS: 6. integridad de transparencia (cabecera + pixeles reales via Pillow)
+node.exe : C:\dev\Kraken\tools\qa-sprite-atlases.js:207
+En línea: 1 Carácter: 156
++ ... \qa-*.js | Sort-Object Name) { $out = & node $f.FullName 2>&1 | Out-S ...
++                                           ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\dev\Kraken\t...-atlases.js:207:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  for (const key of ctx.NK.ui.universalAtlases.keys) {
+                                               ^
+
+TypeError: Cannot read properties of undefined (reading 'keys')
+    at createEngine (C:\dev\Kraken\tools\qa-sprite-atlases.js:207:48)
+    at C:\dev\Kraken\tools\qa-sprite-atlases.js:308:19
+    at test (C:\dev\Kraken\tools\qa-sprite-atlases.js:32:3)
+    at Object.<anonymous> (C:\dev\Kraken\tools\qa-sprite-atlases.js:307:1)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+
+Node.js v24.19.0

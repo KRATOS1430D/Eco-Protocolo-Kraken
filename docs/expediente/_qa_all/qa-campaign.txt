@@ -1,0 +1,104 @@
+OK   CONTENCION: arranca en Nodo 0 - nodo=0 modo=playing
+OK   CONTENCION: vidas y escudo del protocolo - vidas=4 escudo=2
+OK   CONTENCION: SELLADA al empezar - selloRoto=false
+OK   CONTENCION: Nodo 1 despierta - jefe=1
+OK   CONTENCION: Nodo 1 cae y avanza - nodoTras=1
+OK   CONTENCION: Nodo 2 despierta - jefe=2
+OK   CONTENCION: Nodo 2 cae y avanza - nodoTras=2
+OK   CONTENCION: bifurcacion antes del Nodo 3 - ruta=safe
+OK   CONTENCION: Nodo 3 despierta - jefe=3
+OK   CONTENCION: Nodo 3 cae y avanza - nodoTras=3
+OK   CONTENCION: Nodo 4 despierta - jefe=4
+OK   CONTENCION: Nodo 4 cae y avanza - nodoTras=4
+OK   CONTENCION: Nodo 5 despierta - jefe=5
+OK   CONTENCION: Nodo 5 cae y avanza - nodoTras=5
+OK   CONTENCION: bifurcacion antes del Nodo 6 - ruta=risk
+OK   CONTENCION: Nodo 6 despierta - jefe=6
+OK   CONTENCION: Nodo 6 cae y avanza - nodoTras=6
+OK   CONTENCION: Nodo 7 despierta - jefe=7
+OK   CONTENCION: Nodo 7 cae y avanza - nodoTras=7
+OK   CONTENCION: Nodo 8 despierta - jefe=8
+OK   CONTENCION: Nodo 8 cae y avanza - nodoTras=8
+OK   CONTENCION: bifurcacion antes del Nodo 9 - ruta=safe
+OK   CONTENCION: Nodo 9 despierta - jefe=9
+OK   CONTENCION: Nodo 9 cae y avanza - nodoTras=9
+OK   CONTENCION: Nodo 10 despierta - jefe=10
+OK   CONTENCION: Nodo 10 cae y avanza - nodoTras=10
+OK   CONTENCION: diez Nodos recorridos - visitados=1,2,3,4,5,6,7,8,9,10
+OK   CONTENCION: tres bifurcaciones resueltas - rutas=3
+OK   CONTENCION: victoria final - modo=win score=33750
+OK   CONTENCION: resultado en Nodo 10 - nodo=10
+OK   CONTENCION: final con nombre - LA CAMARA VUELVE A RESPIRAR
+OK   CONTENCION: record propio actualizado - record={"bestScore":33750,"bestNode":10,"bestCycle":1}
+OK   CERO: arranca en Nodo 0 - nodo=0 modo=playing
+OK   CERO: vidas y escudo del protocolo - vidas=1 escudo=1
+OK   CERO: SELLADA al empezar - selloRoto=false
+OK   CERO: Nodo 1 despierta - jefe=1
+OK   CERO: Nodo 1 cae y avanza - nodoTras=1
+OK   CERO: Nodo 2 despierta - jefe=2
+OK   CERO: Nodo 2 cae y avanza - nodoTras=2
+OK   CERO: bifurcacion antes del Nodo 3 - ruta=safe
+OK   CERO: Nodo 3 despierta - jefe=3
+OK   CERO: Nodo 3 cae y avanza - nodoTras=3
+OK   CERO: Nodo 4 despierta - jefe=4
+OK   CERO: Nodo 4 cae y avanza - nodoTras=4
+OK   CERO: Nodo 5 despierta - jefe=5
+OK   CERO: Nodo 5 cae y avanza - nodoTras=5
+OK   CERO: bifurcacion antes del Nodo 6 - ruta=risk
+OK   CERO: Nodo 6 despierta - jefe=6
+OK   CERO: Nodo 6 cae y avanza - nodoTras=6
+OK   CERO: Nodo 7 despierta - jefe=7
+OK   CERO: Nodo 7 cae y avanza - nodoTras=7
+OK   CERO: Nodo 8 despierta - jefe=8
+OK   CERO: Nodo 8 cae y avanza - nodoTras=8
+OK   CERO: bifurcacion antes del Nodo 9 - ruta=safe
+OK   CERO: Nodo 9 despierta - jefe=9
+OK   CERO: Nodo 9 cae y avanza - nodoTras=9
+OK   CERO: Nodo 10 despierta - jefe=10
+OK   CERO: Nodo 10 cae y avanza - nodoTras=10
+OK   CERO: diez Nodos recorridos - visitados=1,2,3,4,5,6,7,8,9,10
+OK   CERO: tres bifurcaciones resueltas - rutas=3
+OK   CERO: victoria final - modo=win score=114300
+OK   CERO: resultado en Nodo 10 - nodo=10
+OK   CERO: final con nombre - LA CAMARA VUELVE A RESPIRAR
+OK   CERO: record propio actualizado - record={"bestScore":114300,"bestNode":10,"bestCycle":1}
+OK   CERO: rescate denegado - modo=win
+OK   CERO: archivo de muertes con muestra testigo - muestras=0
+OK   CERO RELEE: primera muerte reabre el Nodo - modo=playing vidas=1
+OK   CERO RELEE: segunda muerte cierra la incursion - modo=over
+OK   ABISMO: Taller deshabilitado
+OK   ABISMO: arranca en Nodo 0 - nodo=0 modo=playing
+OK   ABISMO: vidas y escudo del protocolo - vidas=2 escudo=2
+OK   ABISMO: SELLADA al empezar - selloRoto=false
+OK   ABISMO: Nodo 1 despierta - jefe=1
+OK   ABISMO: Nodo 1 cae y avanza - nodoTras=1
+OK   ABISMO: Nodo 2 despierta - jefe=2
+OK   ABISMO: Nodo 2 cae y avanza - nodoTras=2
+OK   ABISMO: bifurcacion antes del Nodo 3 - ruta=safe
+OK   ABISMO: Nodo 3 despierta - jefe=3
+OK   ABISMO: Nodo 3 cae y avanza - nodoTras=3
+OK   ABISMO: Nodo 4 despierta - jefe=4
+OK   ABISMO: Nodo 4 cae y avanza - nodoTras=4
+OK   ABISMO: Nodo 5 despierta - jefe=5
+OK   ABISMO: Nodo 5 cae y avanza - nodoTras=5
+OK   ABISMO: bifurcacion antes del Nodo 6 - ruta=risk
+OK   ABISMO: Nodo 6 despierta - jefe=6
+OK   ABISMO: Nodo 6 cae y avanza - nodoTras=6
+OK   ABISMO: Nodo 7 despierta - jefe=7
+OK   ABISMO: Nodo 7 cae y avanza - nodoTras=7
+OK   ABISMO: Nodo 8 despierta - jefe=8
+OK   ABISMO: Nodo 8 cae y avanza - nodoTras=8
+OK   ABISMO: bifurcacion antes del Nodo 9 - ruta=safe
+OK   ABISMO: Nodo 9 despierta - jefe=9
+OK   ABISMO: Nodo 9 cae y avanza - nodoTras=9
+OK   ABISMO: Nodo 10 despierta - jefe=10
+OK   ABISMO: Nodo 10 cae y avanza - nodoTras=10
+OK   ABISMO: diez Nodos recorridos - visitados=1,2,3,4,5,6,7,8,9,10
+OK   ABISMO: tres bifurcaciones resueltas - rutas=3
+OK   ABISMO: victoria final - modo=win score=75000
+OK   ABISMO: resultado en Nodo 10 - nodo=10
+OK   ABISMO: final con nombre - LA CAMARA VUELVE A RESPIRAR
+OK   ABISMO: record propio actualizado - record={"bestScore":75000,"bestNode":10,"bestCycle":1}
+OK   ABISMO: sin relectura - relee=false
+OK   ABISMO: la muerte no reabre el Nodo - modo=playing
+RESULTADO: PASS (103/103)

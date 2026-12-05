@@ -1,0 +1,9 @@
+OK   A: CONTINUA sin enemigos normales en 4 s [max=0]
+OK   B: spawnWave con temporizador listo sigue sin enemigos [enemigos=0]
+OK   C: CAMPANA reparte enemigos (>= 8) [spawns=16]
+OK   D: CAMPANA mezcla tipos (>= 3) [tipos=grunt,kamikaze,shooter,weaver,cyst]
+OK   E: CAMPANA no usa la fila fija .18/.5/.82 [fueraDeCarril=16/16 xUnicas=14]
+OK   F: spawnWave usa spawnRandomEnemy [ok]
+OK   G: spawnIntentWave eliminado [ok]
+
+RESULTADO 7/7

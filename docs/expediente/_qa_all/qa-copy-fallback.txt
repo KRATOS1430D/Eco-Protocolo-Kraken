@@ -1,0 +1,10 @@
+=== QA COPY FALLBACK (referencia de codigo, NO ejecucion real) ===
+OK Test 1: Fallback textarea + execCommand existe
+OK Test 2: Segundo fallback en copyScoreResult existe
+OK Test 3: Creacion de boton #copy-score-btn existe
+OK Test 4: Control de visibilidad (paused/menu) existe
+OK Test 5: .hud tiene pointer-events:none (cubre .touch-hint)
+OK Test 6: Toast de feedback existe
+RESULTADO 6/6
+NOTA: Este test NO ejecuta fallback real (requiere navegador, DOM, clipboard).
+      Para prueba real: abrir index.html como file:// (sin clipboard), click COPIAR, verificar textarea visible.

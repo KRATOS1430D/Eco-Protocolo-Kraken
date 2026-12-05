@@ -1,0 +1,20 @@
+OK    CERCO: la incursion empieza sin patron recordado [pattern=null]
+OK    CERCO: la incursion empieza sin muertes contadas [muertes=0]
+OK    muerte por haz: el patron queda en state.deathPattern [pattern=haz]
+OK    muerte por haz: NO se escribe en el guardado [save=undefined settings=undefined]
+OK    muerte: sube el contador de cicatrices de la incursion [muertes=1]
+OK    fantasma: aparece con el patron que mato, 0.35 s antes
+OK    fantasma: no aparece demasiado pronto
+OK    fantasma: no aparece con otro patron
+OK    fantasma: apagado en ABISMO
+OK    fantasma: apagado fuera de partida
+OK    fantasma: sin patron registrado no aparece
+OK    ABISMO: la muerte se registra en memoria [pattern=proyectil]
+OK    ABISMO: el fantasma sigue apagado
+OK    CERO: la reapertura no impide recordar el patron [pattern=raiz mode=playing]
+OK    cicatrices: tope de 5 marcas [muertes=5]
+OK    cicatrices: una nueva incursion vuelve a 0 [muertes=0]
+OK    cicatrices: una nueva incursion olvida el patron [pattern=null]
+OK    mapeo de dano a patron completo [ok]
+
+RESULTADO ECOMEMORY: 18/18

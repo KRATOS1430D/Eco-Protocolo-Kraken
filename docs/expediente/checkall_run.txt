@@ -1,0 +1,70 @@
+CHECK-ALL - Verificacion completa pre-build
+============================================
+
+=== node --check (8 modulos) ===
+OK   js/rng.js
+OK   js/config.js
+OK   js/core.js
+OK   js/assets.js
+OK   js/entities.js
+OK   js/bosses.js
+OK   js/director.js
+OK   js/interface.js
+
+=== QA Scripts ===
+OK   tools/qa-layout.js (?/?)
+OK   tools/qa-touch-screen.js (?/?)
+OK   tools/qa-touch-reach.js (?/?)
+OK   tools/qa-visible-width.js (4/4)
+OK   tools/qa-volley.js (19/19)
+OK   tools/qa-pressure.js (53/53)
+OK   tools/qa-records.js (6/6)
+OK   tools/qa-grade.js (23/23)
+OK   tools/qa-copy-score.js (7/7)
+OK   tools/qa-copy-fallback.js (6/6)
+OK   tools/qa-record-migration.js (6/6)
+OK   tools/qa-grade-combos.js (19/19)
+OK   tools/qa-score-to-scrap.js (7/7)
+OK   tools/qa-scrap-per-run.js (8/8)
+OK   tools/qa-centered-mode.js (17/17)
+OK   tools/qa-calibration.js (4/4)
+OK   tools/qa-grade-debug-log.js (6/6)
+OK   tools/qa-replay.js (?/?)
+OK   tools/qa-loop.js (?/?)
+OK   tools/qa-archive.js (?/?)
+OK   tools/qa-smoke.js (?/?)
+OK   tools/qa-reading.js (14/14)
+OK   tools/qa-antibodies.js (12/12)
+OK   tools/qa-edge.js (10/10)
+OK   tools/qa-roots.js (11/11)
+OK   tools/qa-relee.js (5/5)
+OK   tools/qa-seal.js (9/9)
+OK   tools/qa-sessionlog.js (14/14)
+OK   tools/qa-eco-memory.js (18/18)
+OK   tools/qa-save-transfer.js (19/19)
+OK   tools/qa-abyss.js (30/30)
+OK   tools/qa-waves.js (7/7)
+OK   tools/qa-ships.js (4/4)
+OK   tools/qa-sfxr.js (?/?)
+OK   tools/qa-campaign.js (?/?)
+OK   tools/qa-audio-review.js (?/?)
+OK   tools/qa-expansion.js (?/?)
+OK   tools/qa-replay-patterns.js (9/9)
+OK   tools/qa-carronero.js (?/?)
+FAIL tools/qa-sprite-atlases.js: PASS: 1. existencia de los cinco WebP integrados
+FAIL tools/qa-taladro.js: C:\dev\Kraken\tools\qa-taladro.js:120
+FAIL tools/qa-espiral.js: C:\dev\Kraken\tools\qa-espiral.js:122
+
+=== git diff --check ===
+OK
+
+=== Auditoria referencias (T4) ===
+OK   qa-refs (?/?)
+
+=== RESUMEN ===
+PASS node-syntax
+FAIL qa-scripts
+PASS git-diff-check
+PASS qa-refs
+
+Total: 3/4 passed

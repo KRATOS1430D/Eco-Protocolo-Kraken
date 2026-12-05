@@ -57,7 +57,11 @@ const QA_SCRIPTS = [
   'tools/qa-campaign.js',
   'tools/qa-audio-review.js',
   'tools/qa-expansion.js',
-  'tools/qa-replay-patterns.js'
+  'tools/qa-replay-patterns.js',
+  'tools/qa-carronero.js',
+  'tools/qa-sprite-atlases.js',
+  'tools/qa-taladro.js',
+  'tools/qa-espiral.js'
 ];
 
 let allPassed = true;

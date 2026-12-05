@@ -1,0 +1,16 @@
+OK    NK.sessionLog existe con push/clear/toText
+OK    cabecera #KRAKEN-LOG v1 con build/diff/seed/vista [#KRAKEN-LOG v1 build=- diff=cero seed=2085808856 vista=0x0]
+OK    HIT absorbido por escudo registra escudo 0 y vidas 2 [0|HIT|2|2|proyectil|50|75|0|2|0|1|0|100|12|1|-|-]
+OK    x% e y% son porcentajes 0-100 del area jugable [x=50 y=75]
+OK    HIT que cuesta vida registra vidas 1 y ataque haz [0|HIT|2|2|haz|50|75|0|1|0|1|0|100|12|1|-|-]
+OK    CERO: primera muerte reabre y NO emite NODEEND/RUNEND [mode=playing tipos=HIT]
+OK    CONTENCION: muerte emite HIT, NODEEND y RUNEND [mode=over tipos=HIT,NODEEND,RUNEND]
+OK    RUNEND trae grado y chatarra convertida [0|RUNEND|2|2|proyectil|50|75|0|0|0|1|0|100|12|0|S|0]
+OK    Nodo completado emite NODEEND con nodo y tiempo de Nodo [0|NODEEND|2|-|proyectil|50|75|0|2|0|0|0|100|12|0|-|-]
+OK    todas las lineas tienen 17 campos [lineas=1 campos=17]
+OK    tope de 300 eventos descarta los mas viejos [lineas=300 primera=A5]
+OK    toText solo contiene ASCII [len=13970]
+OK    localStorage identico y sin claves nuevas [claves=1->1]
+OK    excepcion del registro no rompe dano ni muerte [threw=false lived=true died=true]
+
+RESULTADO SESSIONLOG: 14/14

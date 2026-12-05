@@ -1,0 +1,10 @@
+OK   mute se guarda al activarlo - guardado=true
+OK   master queda en 0 al silenciar - gain=0
+OK   mute sobrevive a la recarga - enMemoria=true
+OK   subir volumen quita el mute y lo guarda - muted=false guardado=false
+OK   aviso de jefe baja la musica una vez - llamadas=1
+OK   genoma dominante desplaza el tono - shift=2
+OK   el tema de jefe toma el desplazamiento - transpose=2
+OK   portada no se transpone - transpose=0
+OK   sin historial no hay desplazamiento - shift=0
+RESULTADO: PASS (9/9)

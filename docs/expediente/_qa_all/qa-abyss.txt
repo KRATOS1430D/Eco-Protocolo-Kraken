@@ -1,0 +1,32 @@
+OK    ABISMO: Taller deshabilitado
+OK    ABISMO: genoma acumulado completo
+OK    ABISMO: zona negada definida
+OK    ABISMO: SILENCIO entre 10 y 15 s [duration=12]
+OK    genoma acumulado: sin historial no inventa lectura
+OK    ABISMO sin historial: zona negada en el carril central [lane=1]
+OK    genoma acumulado: existe
+OK    genoma acumulado: zona dominante del archivo [zone=6]
+OK    genoma acumulado: promedio de borde/disparo/foco [edge=20 fire=30 focus=40]
+OK    genoma acumulado: poder maximo [powers=2]
+OK    genoma acumulado: peso de la celda dominante [zoneScore=0.5]
+OK    ABISMO: la zona negada arranca activa
+OK    ABISMO: el carril negado sale del genoma (zona 6 -> columna 0) [lane=0]
+OK    ABISMO: el carril negado se anuncia [announced=0]
+OK    Nodo 8: la zona se ensancha a dos carriles [lanes=0,1]
+OK    Nodo 8: la zona pulsa y vuelve a un carril [lanes=0]
+OK    Nodo 8: se avisa al entrar [announced=8]
+OK    Nodo 9: toma hasta 3 patrones [total=3]
+OK    Nodo 9: prioriza la muerte mas repetida [primero=haz]
+OK    Nodo 9: no repite el mismo ataque
+OK    Nodo 9: cada fase abre con un patron del registro [attacks=1 tell=1.4]
+OK    Nodo 9: el patron armado es del registro [type=roots]
+OK    Nodo 9: fuera del Nodo 9 no hay secuencia
+OK    SILENCIO: se activa con duracion de 10 a 15 s [total=12]
+OK    SILENCIO: el pulso visual avanza dentro del latido [beat=0.4444444444444445]
+OK    SILENCIO: el tiempo restante baja [remaining=11.6]
+OK    SILENCIO: cada latido cierra dos carriles [beams=2]
+OK    SILENCIO: el carril seguro rota [safe=2,0]
+OK    SILENCIO: el carril seguro queda en el jefe [lane=0]
+OK    CERCO: no activa la zona negada [denied=null]
+
+RESULTADO ABYSS: 30/30

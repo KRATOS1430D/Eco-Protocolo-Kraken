@@ -1,0 +1,186 @@
+Naves: 6 (vega, titan, specter, aurora, quasar, nova)
+TOUCH_SPEED_MULT=2.5 zona muerta=8px margen mundo=22px
+Viewports: 360x640, 390x844, 412x915 | dt: 1/60 y 1/30
+
+== vega 360x640 | speed=500 mult=2.5 V=1250.0 px/s | paso@1/60=20.83px paso@1/30=41.67px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=20.83 ratio=0.574 | 0 dt=1/30 OK paso=23.93 limite=41.67 ratio=0.574 | max dt=1/60 OK paso=11.97 limite=20.83 ratio=0.574 | max dt=1/30 OK paso=23.93 limite=41.67 ratio=0.574
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | 0 dt=1/30 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/30 OK der=0.23s izq=0.23s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== titan 360x640 | speed=405 mult=2.5 V=1012.5 px/s | paso@1/60=16.88px paso@1/30=33.75px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=16.88 ratio=0.709 | 0 dt=1/30 OK paso=23.93 limite=33.75 ratio=0.709 | max dt=1/60 OK paso=11.97 limite=16.88 ratio=0.709 | max dt=1/30 OK paso=23.93 limite=33.75 ratio=0.709
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.30s izq=0.30s tope=0.50s | 0 dt=1/30 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/60 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/30 OK der=0.30s izq=0.30s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== specter 360x640 | speed=580 mult=2.5 V=1450.0 px/s | paso@1/60=24.17px paso@1/30=48.33px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=24.17 ratio=0.495 | 0 dt=1/30 OK paso=23.93 limite=48.33 ratio=0.495 | max dt=1/60 OK paso=11.97 limite=24.17 ratio=0.495 | max dt=1/30 OK paso=23.93 limite=48.33 ratio=0.495
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.20s izq=0.20s tope=0.50s | 0 dt=1/30 OK der=0.20s izq=0.20s tope=0.50s | max dt=1/60 OK der=0.20s izq=0.20s tope=0.50s | max dt=1/30 OK der=0.20s izq=0.20s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== aurora 360x640 | speed=475 mult=2.5 V=1187.5 px/s | paso@1/60=19.79px paso@1/30=39.58px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=19.79 ratio=0.605 | 0 dt=1/30 OK paso=23.93 limite=39.58 ratio=0.605 | max dt=1/60 OK paso=11.97 limite=19.79 ratio=0.605 | max dt=1/30 OK paso=23.93 limite=39.58 ratio=0.605
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | 0 dt=1/30 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | max dt=1/30 OK der=0.27s izq=0.27s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== quasar 360x640 | speed=385 mult=2.5 V=962.5 px/s | paso@1/60=16.04px paso@1/30=32.08px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=16.04 ratio=0.746 | 0 dt=1/30 OK paso=23.93 limite=32.08 ratio=0.746 | max dt=1/60 OK paso=11.97 limite=16.04 ratio=0.746 | max dt=1/30 OK paso=23.93 limite=32.08 ratio=0.746
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.32s izq=0.32s tope=0.50s | 0 dt=1/30 OK der=0.33s izq=0.33s tope=0.50s | max dt=1/60 OK der=0.32s izq=0.32s tope=0.50s | max dt=1/30 OK der=0.33s izq=0.33s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== nova 360x640 | speed=530 mult=2.5 V=1325.0 px/s | paso@1/60=22.08px paso@1/30=44.17px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=11.97 limite=22.08 ratio=0.542 | 0 dt=1/30 OK paso=23.93 limite=44.17 ratio=0.542 | max dt=1/60 OK paso=11.97 limite=22.08 ratio=0.542 | max dt=1/30 OK paso=23.93 limite=44.17 ratio=0.542
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/60 OK drift=0.00/0.00 gaps=158.00/158.00 | max dt=1/30 OK drift=0.00/0.00 gaps=158.00/158.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | 0 dt=1/30 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/30 OK der=0.23s izq=0.23s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== vega 390x844 | speed=500 mult=2.5 V=1250.0 px/s | paso@1/60=20.83px paso@1/30=41.67px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=20.83 ratio=0.622 | 0 dt=1/30 OK paso=25.93 limite=41.67 ratio=0.622 | max dt=1/60 OK paso=12.97 limite=20.83 ratio=0.622 | max dt=1/30 OK paso=25.93 limite=41.67 ratio=0.622
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.27s izq=0.27s tope=0.50s | 0 dt=1/30 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/60 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/30 OK der=0.27s izq=0.27s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== titan 390x844 | speed=405 mult=2.5 V=1012.5 px/s | paso@1/60=16.88px paso@1/30=33.75px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=16.88 ratio=0.768 | 0 dt=1/30 OK paso=25.93 limite=33.75 ratio=0.768 | max dt=1/60 OK paso=12.97 limite=16.88 ratio=0.768 | max dt=1/30 OK paso=25.93 limite=33.75 ratio=0.768
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.32s izq=0.32s tope=0.50s | 0 dt=1/30 OK der=0.33s izq=0.33s tope=0.50s | max dt=1/60 OK der=0.32s izq=0.32s tope=0.50s | max dt=1/30 OK der=0.33s izq=0.33s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== specter 390x844 | speed=580 mult=2.5 V=1450.0 px/s | paso@1/60=24.17px paso@1/30=48.33px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=24.17 ratio=0.537 | 0 dt=1/30 OK paso=25.93 limite=48.33 ratio=0.537 | max dt=1/60 OK paso=12.97 limite=24.17 ratio=0.537 | max dt=1/30 OK paso=25.93 limite=48.33 ratio=0.537
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | 0 dt=1/30 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/60 OK der=0.23s izq=0.23s tope=0.50s | max dt=1/30 OK der=0.23s izq=0.23s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== aurora 390x844 | speed=475 mult=2.5 V=1187.5 px/s | paso@1/60=19.79px paso@1/30=39.58px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=19.79 ratio=0.655 | 0 dt=1/30 OK paso=25.93 limite=39.58 ratio=0.655 | max dt=1/60 OK paso=12.97 limite=19.79 ratio=0.655 | max dt=1/30 OK paso=25.93 limite=39.58 ratio=0.655
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.28s izq=0.28s tope=0.50s | 0 dt=1/30 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/60 OK der=0.28s izq=0.28s tope=0.50s | max dt=1/30 OK der=0.30s izq=0.30s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== quasar 390x844 | speed=385 mult=2.5 V=962.5 px/s | paso@1/60=16.04px paso@1/30=32.08px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=16.04 ratio=0.808 | 0 dt=1/30 OK paso=25.93 limite=32.08 ratio=0.808 | max dt=1/60 OK paso=12.97 limite=16.04 ratio=0.808 | max dt=1/30 OK paso=25.93 limite=32.08 ratio=0.808
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.33s izq=0.33s tope=0.50s | 0 dt=1/30 OK der=0.33s izq=0.33s tope=0.50s | max dt=1/60 OK der=0.33s izq=0.33s tope=0.50s | max dt=1/30 OK der=0.33s izq=0.33s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== nova 390x844 | speed=530 mult=2.5 V=1325.0 px/s | paso@1/60=22.08px paso@1/30=44.17px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=12.97 limite=22.08 ratio=0.587 | 0 dt=1/30 OK paso=25.93 limite=44.17 ratio=0.587 | max dt=1/60 OK paso=12.97 limite=22.08 ratio=0.587 | max dt=1/30 OK paso=25.93 limite=44.17 ratio=0.587
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/60 OK drift=0.00/0.00 gaps=173.00/173.00 | max dt=1/30 OK drift=0.00/0.00 gaps=173.00/173.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | 0 dt=1/30 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | max dt=1/30 OK der=0.27s izq=0.27s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== vega 412x915 | speed=500 mult=2.5 V=1250.0 px/s | paso@1/60=20.83px paso@1/30=41.67px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=20.83 ratio=0.658 | 0 dt=1/30 OK paso=27.40 limite=41.67 ratio=0.658 | max dt=1/60 OK paso=13.70 limite=20.83 ratio=0.658 | max dt=1/30 OK paso=27.40 limite=41.67 ratio=0.658
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.28s izq=0.28s tope=0.50s | 0 dt=1/30 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/60 OK der=0.28s izq=0.28s tope=0.50s | max dt=1/30 OK der=0.30s izq=0.30s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== titan 412x915 | speed=405 mult=2.5 V=1012.5 px/s | paso@1/60=16.88px paso@1/30=33.75px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=16.88 ratio=0.812 | 0 dt=1/30 OK paso=27.40 limite=33.75 ratio=0.812 | max dt=1/60 OK paso=13.70 limite=16.88 ratio=0.812 | max dt=1/30 OK paso=27.40 limite=33.75 ratio=0.812
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.35s izq=0.35s tope=0.50s | 0 dt=1/30 OK der=0.37s izq=0.37s tope=0.50s | max dt=1/60 OK der=0.35s izq=0.35s tope=0.50s | max dt=1/30 OK der=0.37s izq=0.37s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== specter 412x915 | speed=580 mult=2.5 V=1450.0 px/s | paso@1/60=24.17px paso@1/30=48.33px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=24.17 ratio=0.567 | 0 dt=1/30 OK paso=27.40 limite=48.33 ratio=0.567 | max dt=1/60 OK paso=13.70 limite=24.17 ratio=0.567 | max dt=1/30 OK paso=27.40 limite=48.33 ratio=0.567
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | 0 dt=1/30 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/60 OK der=0.25s izq=0.25s tope=0.50s | max dt=1/30 OK der=0.27s izq=0.27s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== aurora 412x915 | speed=475 mult=2.5 V=1187.5 px/s | paso@1/60=19.79px paso@1/30=39.58px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=19.79 ratio=0.692 | 0 dt=1/30 OK paso=27.40 limite=39.58 ratio=0.692 | max dt=1/60 OK paso=13.70 limite=19.79 ratio=0.692 | max dt=1/30 OK paso=27.40 limite=39.58 ratio=0.692
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.30s izq=0.30s tope=0.50s | 0 dt=1/30 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/60 OK der=0.30s izq=0.30s tope=0.50s | max dt=1/30 OK der=0.30s izq=0.30s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== quasar 412x915 | speed=385 mult=2.5 V=962.5 px/s | paso@1/60=16.04px paso@1/30=32.08px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=16.04 ratio=0.854 | 0 dt=1/30 OK paso=27.40 limite=32.08 ratio=0.854 | max dt=1/60 OK paso=13.70 limite=16.04 ratio=0.854 | max dt=1/30 OK paso=27.40 limite=32.08 ratio=0.854
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.37s izq=0.37s tope=0.50s | 0 dt=1/30 OK der=0.37s izq=0.37s tope=0.50s | max dt=1/60 OK der=0.37s izq=0.37s tope=0.50s | max dt=1/30 OK der=0.37s izq=0.37s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+== nova 412x915 | speed=530 mult=2.5 V=1325.0 px/s | paso@1/60=22.08px paso@1/30=44.17px zona muerta=8px RIESGO OSCILACION
+  (a) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (b) 0 dt=1/60 OK dist=0.00 pass=1 | 0 dt=1/30 OK dist=0.00 pass=1 | max dt=1/60 OK dist=0.00 pass=1 | max dt=1/30 OK dist=0.00 pass=1
+  (c) 0 dt=1/60 OK paso=13.70 limite=22.08 ratio=0.620 | 0 dt=1/30 OK paso=27.40 limite=44.17 ratio=0.620 | max dt=1/60 OK paso=13.70 limite=22.08 ratio=0.620 | max dt=1/30 OK paso=27.40 limite=44.17 ratio=0.620
+  (d) 0 dt=1/60 OK t=0.02s final=0.00 | 0 dt=1/30 OK t=0.03s final=0.00 | max dt=1/60 OK t=0.02s final=0.00 | max dt=1/30 OK t=0.03s final=0.00
+  (e) 0 dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | 0 dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/60 OK drift=0.00/0.00 gaps=184.00/184.00 | max dt=1/30 OK drift=0.00/0.00 gaps=184.00/184.00
+  (g) 0 dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | 0 dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/60 OK amp=0.00px (x=0.00 y=0.00) signos=0 | max dt=1/30 OK amp=0.00px (x=0.00 y=0.00) signos=0
+  (h) 0 dt=1/60 OK der=0.27s izq=0.27s tope=0.50s | 0 dt=1/30 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/60 OK der=0.27s izq=0.27s tope=0.50s | max dt=1/30 OK der=0.27s izq=0.27s tope=0.50s
+  (f) dt=1/60 OK | dt=1/30 OK
+
+
+RESULTADO TOUCH REACH 540/540

@@ -1,0 +1,144 @@
+PNG_COUNT=146 PNG_BYTES=115919430
+WEBP_COUNT=125 WEBP_BYTES=5447774
+PNG_WITHOUT_WEBP=56 BYTES=95018933
+--- PNG WITHOUT WEBP (sorted by bytes) ---
+assets/sprites/source/enemigos_especiales_desbloqueables_atlas.png 1792x2400 5097101
+assets/sprites/source/enemigos_resistentes_variados_atlas.png 2048x2048 4415327
+assets/sprites/source/disparos_impactos_objetos_atlas.png 2048x2048 3829828
+assets/sprites/source/enemigos_comunes_atlas.png 2048x2048 3819315
+assets/sprites/source/leviatan_atlas_v2.png 1254x1254 2581998
+assets/sprites/source/boss-semilla-max-source.png 1254x1254 2440276
+assets/sprites/source/oraculo_atlas_v2.png 1254x1254 2388932
+assets/sprites/source/geminis_atlas_v2.png 1254x1254 2270647
+assets/sprites/source/nuevo sprit de geminis.png 1254x1254 2270647
+assets/sprites/source/taladro_atlas_v2.png 1254x1254 2195126
+assets/sprites/source/forja_atlas_v2.png 1254x1254 2131941
+assets/sprites/source/nuevo sprit de la forja.png 1254x1254 2131941
+assets/sprites/source/generated-atlases/terrain-hazards.png 1536x1024 2129234
+assets/sprites/source/NUEVO SPRIT DE TALADRO.png 1254x1254 2127747
+assets/sprites/source/taladro_atlas_v3.png 1254x1254 2127747
+assets/sprites/source/nuevo enemigo camara vestigial.png 1254x1254 2036766
+assets/sprites/source/nuevo enemigo presagio la pupila anterior.png 1254x1254 1984883
+assets/sprites/source/NUEVO resistant.png 1254x1254 1956155
+assets/sprites/source/resistant_atlas_v2.png 1254x1254 1956155
+assets/sprites/source/generated-atlases/boss-organs-fx.png 1536x1024 1947957
+assets/sprites/source/cancerbero_atlas.png 1254x1254 1916388
+assets/sprites/source/guardian_vestigial_atlas.png 1983x793 1903734
+assets/sprites/source/nuevo enemigo reverso.png 1254x1254 1900739
+assets/sprites/source/nuevo enemigo sincro.png 1254x1254 1799447
+assets/sprites/source/ui_powers_2.png 1254x1254 1701427
+assets/sprites/source/nuevo  enemigo ALVEOLO.png 1254x1254 1667137
+assets/sprites/source/boss-semilla-source.png 1254x1254 1614882
+assets/sprites/source/generated-atlases/hazards-destructible.png 1254x1254 1611923
+assets/sprites/source/effects_explosions.png 1254x1254 1588280
+assets/sprites/source/ecos_atlas.png 1254x1254 1575793
+assets/sprites/source/nuevos sprits de los ecos.png 1254x1254 1575793
+assets/sprites/source/ui_frame.png 1254x1254 1561196
+assets/sprites/source/ui_icons.png 1254x1254 1540525
+assets/sprites/source/generated-atlases/fx-telegraphs.png 1536x1024 1525334
+assets/sprites/source/combat_nuevo.png 1254x1254 1505755
+assets/sprites/source/ui_powers_1.png 1254x1254 1497262
+assets/sprites/source/carronero_atlas.png 1024x1024 1496108
+assets/sprites/source/effects_energy.png 1254x1254 1482252
+assets/sprites/source/ui_buttons.png 1254x1254 1417142
+assets/sprites/source/ui_cursor.png 1254x1254 1336762
+assets/sprites/source/leviatan_atlas.png 1024x1024 1315340
+assets/sprites/source/nuevo enemigo bastion.png 1254x1254 1313779
+assets/sprites/source/colmena_atlas.png 1024x1024 1254480
+assets/sprites/source/taladro_atlas.png 1024x1024 1234412
+assets/sprites/source/enemy-parasito-source.png 1254x1254 1205128
+assets/sprites/source/espiral_atlas.png 1024x1024 1173335
+assets/sprites/source/fx-laser-hostile-source.png 1243x1265 1099612
+assets/sprites/source/fx-mirror-echo-source.png 2172x724 1043312
+assets/sprites/source/generated-atlases/bullets-fx.png 1254x1254 850997
+assets/sprites/source/vigia_atlas.png 512x512 322038
+assets/sprites/source/nave-titan.png 160x160 44249
+assets/sprites/source/nave-nova.png 160x160 28058
+assets/sprites/source/nave-vega.png 160x160 23572
+assets/sprites/source/nave-aurora.png 160x160 23561
+assets/sprites/source/nave-quasar.png 160x160 19296
+assets/sprites/source/nave-specter.png 160x160 10162
+--- ATLAS WEBP DIMS ---
+assets/sprites/atlases/achievement-icons.webp 1024x1024 5256
+assets/sprites/atlases/boss-cancerbero-max.webp 256x256 49766
+assets/sprites/atlases/boss-cancerbero.webp 640x640 185216
+assets/sprites/atlases/boss-carronero-max.webp 256x256 54486
+assets/sprites/atlases/boss-carronero.webp 640x640 126380
+assets/sprites/atlases/boss-colmena-max.webp 256x256 26398
+assets/sprites/atlases/boss-colmena.webp 640x640 133288
+assets/sprites/atlases/boss-espiral-max.webp 256x256 57234
+assets/sprites/atlases/boss-espiral.webp 640x640 147730
+assets/sprites/atlases/boss-forja-max.webp 256x256 53842
+assets/sprites/atlases/boss-forja.webp 640x640 232418
+assets/sprites/atlases/boss-geminis-max.webp 256x256 55638
+assets/sprites/atlases/boss-geminis.webp 640x640 108248
+assets/sprites/atlases/boss-leviatan-max.webp 256x256 57746
+assets/sprites/atlases/boss-leviatan.webp 640x640 268886
+assets/sprites/atlases/boss-oraculo-max.webp 256x256 53262
+assets/sprites/atlases/boss-oraculo.webp 640x640 267352
+assets/sprites/atlases/boss-organs-fx.webp 256x128 41688
+assets/sprites/atlases/boss-semilla-max.webp 512x512 193974
+assets/sprites/atlases/boss-semilla.webp 512x512 261810
+assets/sprites/atlases/boss-taladro-max.webp 256x256 51992
+assets/sprites/atlases/boss-taladro.webp 640x640 91446
+assets/sprites/atlases/boss-vigia-max.webp 256x256 54100
+assets/sprites/atlases/boss-vigia.webp 640x640 200074
+assets/sprites/atlases/bullets-fx.webp 256x256 42524
+assets/sprites/atlases/combat.webp 256x256 21552
+assets/sprites/atlases/common.webp 512x512 69046
+assets/sprites/atlases/cover-cero.webp 160x200 2022
+assets/sprites/atlases/cover-memory.webp 160x200 1818
+assets/sprites/atlases/cover-routes.webp 192x64 308
+assets/sprites/atlases/cover-scars.webp 320x128 986
+assets/sprites/atlases/echoes.webp 640x480 36370
+assets/sprites/atlases/effects-energy.webp 256x256 15342
+assets/sprites/atlases/effects-explosions.webp 256x256 21708
+assets/sprites/atlases/enemy-parasito.webp 256x256 61450
+assets/sprites/atlases/fx-emp-pulse.webp 256x64 7750
+assets/sprites/atlases/fx-fusion-aura.webp 384x96 14530
+assets/sprites/atlases/fx-graft-phase.webp 64x32 2692
+assets/sprites/atlases/fx-graze-spark.webp 48x16 622
+assets/sprites/atlases/fx-laser-column.webp 128x128 6862
+assets/sprites/atlases/fx-laser-hostile.webp 128x128 15040
+assets/sprites/atlases/fx-mirror-boss-aura.webp 512x128 15268
+assets/sprites/atlases/fx-mirror-echo.webp 384x96 24544
+assets/sprites/atlases/fx-nacre-shards.webp 192x48 6882
+assets/sprites/atlases/fx-parasito-release.webp 192x48 9216
+assets/sprites/atlases/fx-parasito-steal.webp 192x48 5780
+assets/sprites/atlases/fx-phase-shockwave.webp 256x64 8306
+assets/sprites/atlases/fx-prism-aura.webp 256x64 9330
+assets/sprites/atlases/fx-reprint-burst.webp 256x64 13008
+assets/sprites/atlases/fx-seal-break.webp 192x48 9110
+assets/sprites/atlases/fx-semilla-open.webp 256x64 8732
+assets/sprites/atlases/fx-singularity.webp 384x64 10386
+assets/sprites/atlases/fx-synergy-badges.webp 160x32 6238
+assets/sprites/atlases/fx-telegraphs.webp 256x128 33762
+assets/sprites/atlases/guardian-alveolo.webp 512x512 82268
+assets/sprites/atlases/guardian-bastion.webp 512x512 89426
+assets/sprites/atlases/guardian-presagio.webp 512x512 77060
+assets/sprites/atlases/guardian-reverso.webp 512x512 62364
+assets/sprites/atlases/guardian-sincro.webp 512x512 90734
+assets/sprites/atlases/guardian-vestigial.webp 512x512 78978
+assets/sprites/atlases/hazards-destructible.webp 256x256 81966
+assets/sprites/atlases/resistant.webp 512x512 83474
+assets/sprites/atlases/ship-skins.webp 800x160 41174
+assets/sprites/atlases/ships.webp 480x320 39920
+assets/sprites/atlases/special.webp 512x640 100714
+assets/sprites/atlases/terrain-hazards.webp 256x128 40042
+assets/sprites/atlases/ui-buttons.webp 1024x1024 79052
+assets/sprites/atlases/ui-contract-stamp.webp 96x48 6508
+assets/sprites/atlases/ui-cursor.webp 256x256 17004
+assets/sprites/atlases/ui-ending-cards.webp 960x192 79764
+assets/sprites/atlases/ui-frame-9.webp 96x96 7040
+assets/sprites/atlases/ui-frame.webp 512x512 38060
+assets/sprites/atlases/ui-fusion-icons.webp 160x32 4756
+assets/sprites/atlases/ui-genome-helix.webp 128x64 9190
+assets/sprites/atlases/ui-icons.webp 256x256 23918
+assets/sprites/atlases/ui-mirror-mode-badge.webp 128x64 9474
+assets/sprites/atlases/ui-node0-intro.webp 256x128 29022
+assets/sprites/atlases/ui-parasito-icon.webp 32x32 1492
+assets/sprites/atlases/ui-power-edge-arrow.webp 96x24 1794
+assets/sprites/atlases/ui-powers-1.webp 256x256 24680
+assets/sprites/atlases/ui-powers-2.webp 256x256 24472
+assets/sprites/atlases/ui-skin-final-badges.webp 160x32 898
+assets/sprites/atlases/ui-weakpoint-reticle.webp 64x32 1560

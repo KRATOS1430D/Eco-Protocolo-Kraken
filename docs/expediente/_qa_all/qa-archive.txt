@@ -1,0 +1,11 @@
+OK  La pagina terminal se desbloquea con maximo_anatomia
+OK  La navegacion del Archivo incluye ANATOMIA TERMINAL
+OK  La subpagina terminal tiene render y aviso de bloqueo
+OK  Anatomia terminal usa puntos debiles y atlas -max
+OK  El Atlas de cicatrices se abre tambien con maximo_anatomia
+OK  El logro anuncia la pagina del Archivo como recompensa
+OK  El logro ya no promete VARIANTES TERMINALES DEL ATLAS
+OK  El Codice vela la galeria ABISMO con maximo_anatomia
+OK  La pestana velada tiene estilo propio (boss-atlas-tab.locked)
+
+=== RESULTADO ARCHIVE: 9 OK, 0 FAIL ===

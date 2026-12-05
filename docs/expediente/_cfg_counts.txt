@@ -1,0 +1,16 @@
+CONTRACTS=none,shield,focus,powers,nodash,triple
+RUN_MODES=campana,recitados,descarga,calibration
+ENDINGS=repair,breach,echo,discharge
+ECHO_RECORDS=3 drift,volley,last-signal
+LEVIATHAN_MEMORIES=3 shelter,pressure,fracture
+FAREWELLS_KEYS=1,2,3,4,5,6,7,8,9,10
+RECITADOS=8
+CALIBRATION_CYCLES=1,6,9
+SAFE_LANE_SEQUENCES=3,4,5,6,7,8,9,10
+POWERUP_KEYS=rapid,triple,shield,life,emp,repair,prism,pierce,aim,drone,laser,chain,magnet,mirror,overdrive,homing,slow,singularity,echo,mycelium,knot,mucus,decoy,branchia,thread,nacre,sentry,brood,oracleStep,synapse
+MILESTONES=3
+SHIP_SKIN_REWARDS=5
+FINAL_SKINS=repair,breach,echo,discharge,cero
+BOSS_MODULES=aim,drone,laser,chain,magnet,mirror,overdrive,homing,slow,singularity
+MODULE_BY_NODE={"1":"aim","2":"drone","3":"laser","4":"chain","5":"magnet","6":"mirror","7":"overdrive","8":"homing","9":"slow","10":"singularity"}
+GRADE_REF_KEYS=contencion,cerco,cero,maximo

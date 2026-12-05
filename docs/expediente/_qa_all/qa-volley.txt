@@ -1,0 +1,26 @@
+J: replaySpecFor interval=4.5
+J: anticuerpos reales del genoma (limit=1): [ 'volley interval=9.2' ]
+J3: BALAS RAFAGA en 30 s = 48 | RAFAGAS COMPLETAS (secuencias de 3 salvas) = 5
+J4: RAFAGAS COMPLETAS en 30 s con montaje REAL = 5 (interval=9.2)
+J-OLD (montaje viejo interval=0.35): BALAS RAFAGA en 30 s = 135 | RAFAGAS APROX = 15
+OK    A: aviso rafaga >= 0.60 s (BOSS_MIN_TELL.volley)
+OK    B: replaySpecFor(rafaga) type=volley
+OK    C: CONTENCION antibodyLimit=0 (sin rafaga)
+OK    D: posicion congelada al inicio
+OK    E: frozenX/Y no sigue al jugador en movimiento
+OK    F: espaciado 0.35 s entre salvas
+OK    G: 3 salvas completan y pendingVolley=null
+OK    G2: balas con tag=rafaga disparadas
+OK    H: balas llevan tag=rafaga (causa de dano rafaga)
+OK    I3: GEOMETRIA - frozenX en pendingVolley conserva valor
+OK    I4: GEOMETRIA - spec frozenX/Y vuelve a null tras disparo
+OK    I: GEOMETRIA - todas las balas tag=rafaga y cantidad 3x3
+OK    I2: GEOMETRIA - angulos apuntan a punto congelado
+OK    J: CADENCIA REAL - interval real del anticuerpo volley > 4 s
+OK    J2: CADENCIA REAL - rafagas en 30 s entre 2 y 5
+OK    J-OLD: montaje viejo interval=0.35 debe fallar (>5 rafagas)
+OK    K: CADENA - replaySpecFor(rafaga) devuelve volley
+OK    K2: CADENA - damagePlayer guarda causa
+OK    L: CONTENCION - 0 rafagas en 30 s
+
+RESULTADO 19/19

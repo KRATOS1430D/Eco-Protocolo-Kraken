@@ -1,0 +1,8 @@
+=== QA RECORD MIGRATION ===
+OK Caso 1: migracion basica SOLO guarda bestScore/bestNode/bestCycle (lastDate/streak/dailyHistory son undefined)
+OK Caso 2: migracion DESCARTA lastDate/streak/dailyHistory aunque existan en guardado viejo
+OK Caso 3: recordRun() reconstruye lastDate/streak/dailyHistory (primera ejecucion)
+OK Caso 4: fusion facil/normal/dificil -> contencion/cerco (solo 3 campos basicos)
+OK Caso 5: codigo real (core.js:253-262) NO migra lastDate/streak/dailyHistory
+OK Caso 6: dailyHistory limitado a 30 entradas (FIFO), score inicial=1005
+RESULTADO 6/6
