@@ -2185,6 +2185,33 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         continue;
       }
 
+      // Rocas de escoria: armadura ablativa, un impacto vale un punto de hp
+      // (el dano de la bala no se aplica: la roca se abre a golpes).
+      let rockHit = false;
+      for (let k = state.bossRocks.length - 1; k >= 0; k--) {
+        const rock = state.bossRocks[k];
+        if (rock.destroyed || rock.expiring) continue;
+        if (b.hitTargets && b.hitTargets.has(rock.uid)) continue;
+        const rr = rock.r + (b.r || 3);
+        if (U.dist2(rock.x, rock.y, b.x, b.y) < rr * rr) {
+          if (b.hitTargets) b.hitTargets.add(rock.uid);
+          rock.hp -= 1;
+          rock.flash = 0.09;
+          addImpactSprite(b.x, b.y, 1, 6, .16);
+          burst(b.x, b.y, 4, '#d19a62', 130, 2, 0.25);
+          if (rock.hp <= 0) destroyRock(rock, 'destroy');
+          if (b.pierce > 0) {
+            b.pierce -= 1;
+            if (!b.siege) b.damage = Math.max(1, Math.floor((b.damage || 1) * .8));
+          } else {
+            state.bullets.splice(i, 1);
+            rockHit = true;
+          }
+          break;
+        }
+      }
+      if (rockHit) continue;
+
       let removed = false;
       for (let j = state.enemies.length - 1; j >= 0; j--) {
         const e = state.enemies[j];
@@ -2485,26 +2512,69 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
   }
 
+  /* TALADRO: rocas de escoria. Dano normalizado a 1 por impacto (armadura
+     ablativa); fractura natural entre 58 % y 62 % de la altura; tope global de
+     esquirlas para que ocho rocas no saturen la pantalla. */
+  const ROCK_SHARD_CAP = 24;
+
+  function shardRoom() {
+    let n = 0;
+    for (const b of state.enemyBullets) if (b.tag === 'esquirla') n += 1;
+    return Math.max(0, ROCK_SHARD_CAP - n);
+  }
+
+  function spawnRockShards(rock, kind) {
+    const count = kind === 'expire' ? rock.expireShards : rock.shards;
+    const speed = kind === 'expire' ? rock.expireSpeed : rock.shardSpeed;
+    const total = Math.min(count || 0, shardRoom());
+    for (let s = 0; s < total; s++) {
+      // Al expirar, las esquirlas caen; al romperse a proposito, salen en cruz.
+      const a = kind === 'expire'
+        ? Math.PI * (0.15 + (s + 0.5) / Math.max(total, 1) * 0.7)
+        : (s / Math.max(total, 1)) * Math.PI * 2 + 0.3;
+      state.enemyBullets.push({
+        x: rock.x, y: rock.y,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        r: 4, tone: 1, color: '#c66c68', tag: 'esquirla',
+        life: rock.shardLife,
+      });
+    }
+  }
+
+  function destroyRock(rock, kind) {
+    if (rock.destroyed) return;
+    rock.destroyed = true;
+    rock.deathKind = kind;
+    rock.hp = 0;
+    rock.shatterTimer = 0.22;
+    spawnRockShards(rock, kind);
+    NK.entities.burst(rock.x, rock.y, 8, '#c66c68', 150, 2, 0.4);
+    const index = state.bossRocks.indexOf(rock);
+    if (index >= 0) state.bossRocks.splice(index, 1);
+  }
+
   function updateBossRocks(dt) {
     if (state.mode !== 'playing') return;
     for (let i = state.bossRocks.length - 1; i >= 0; i--) {
       const r = state.bossRocks[i];
+      if (r.destroyed) continue;
+      if (r.flash > 0) r.flash = Math.max(0, r.flash - dt);
+      if (r.expiring) {
+        r.expireTimer -= dt;
+        if (r.expireTimer <= 0) destroyRock(r, 'expire');
+        continue;
+      }
       r.x += r.vx * dt;
       r.y += r.vy * dt;
-      r.splitTimer -= dt;
-      if (r.splitTimer <= 0 && !r.split) {
-        r.split = true;
-        for (let s = 0; s < 4; s++) {
-          const a = (s / 4) * Math.PI * 2 + r.vx * 0.1;
-          state.enemyBullets.push({
-            x: r.x, y: r.y,
-            vx: Math.cos(a) * 150, vy: Math.sin(a) * 150,
-            r: 4, tone: 1, color: '#c66c68', tag: 'esquirla',
-          });
-        }
-        NK.entities.burst(r.x, r.y, 6, '#c66c68', 140, 2, 0.4);
+      r.timer -= dt;
+      if (r.timer <= 0 || r.y >= r.fractureY) {
+        // Aviso critico de 0.4 s: la roca se detiene justo donde va a fragmentar.
+        r.y = r.fractureY;
+        r.vx = 0; r.vy = 0;
+        r.hp = Math.min(r.hp, 1);
+        r.expiring = true;
+        r.expireTimer = 0.4;
       }
-      if (r.y > state.H + 40) state.bossRocks.splice(i, 1);
     }
   }
 

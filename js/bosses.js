@@ -36,6 +36,9 @@
   const CAPACITOR_SAFE_GAP_PX = 132;
   const CAPACITOR_BULLET_SPACING_PX = 34;
   const CAPACITOR_DISCHARGE_SPEED = 300;
+  // Presupuesto de injertos por organo: los hitos (0.8/0.6/0.4/0.2) ya lo
+  // limitan a cuatro; el nombre se conserva para el arnes de regresion.
+  const graftBudget = 4;
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -650,6 +653,7 @@
     state.enemyBullets = [];
     state.bossBeams = [];
     state.bossScars = [];
+    state.bossRocks = [];
     setupPhase(boss, 1);
     // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
     const deathRecord = state.runMode === 'recitados' ? null : armDeathReplay(boss);
@@ -789,6 +793,7 @@
     state.enemyBullets = [];
     state.bossBeams = [];
     state.bossScars = [];
+    state.bossRocks = [];
     A.sfxBossDeath();
     if (A.duckMusic) A.duckMusic();
     // El golpe se siente aqui; la explosion grande queda para el final.
@@ -1529,21 +1534,32 @@
   }
 
   function fireSlag(spec) {
-    const boss = state.boss;
     const count = spec.count || 7;
-    const arenaW = state.W - 40;
+    const hp = spec.hp == null ? 3 : spec.hp;
+    const timer = spec.timer == null ? 6 : spec.timer;
+    const span = Math.max(state.W - 80, 1);
     for (let i = 0; i < count; i++) {
-      const fixed = spec.fixed === true;
-      const x = 40 + (i / Math.max(count - 1, 1)) * (arenaW - 80);
+      const frac = count > 1 ? i / (count - 1) : 0.5;
+      // Las rocas nacen repartidas de borde a borde con paso amplio.
+      const x = 40 + frac * span;
+      // Fractura natural entre 58 % y 62 % de la altura: nunca alcanza la nave.
+      const fractureFrac = 0.58 + ((i * 7) % 5) * 0.01;
       state.bossRocks.push({
+        uid: state.uid++,
         x,
-        y: -20,
-        vx: fixed ? (i % 2 ? 20 : -20) : (NK.rng.random() - 0.5) * 60,
-        vy: fixed ? 96 + (i % 3) * 12 : 90 + NK.rng.random() * 40,
-        r: fixed ? 11 + (i % 3) * 2 : 10 + NK.rng.random() * 6,
-        splitTimer: 1.1,
-        split: false,
-        color: '#ad7150',
+        y: -24 + (i % 3) * 8,
+        vx: (NK.rng.random() - 0.5) * 40,
+        vy: 90 + NK.rng.random() * 30,
+        r: 12 + (i % 3) * 2,
+        hp, maxHp: hp, timer,
+        fractureFrac, fractureY: state.H * fractureFrac,
+        shards: spec.shards == null ? 4 : spec.shards,
+        shardSpeed: spec.shardSpeed == null ? 170 : spec.shardSpeed,
+        expireShards: spec.expireShards == null ? 4 : spec.expireShards,
+        expireSpeed: spec.expireSpeed == null ? 140 : spec.expireSpeed,
+        shardLife: spec.shardLife == null ? 2.6 : spec.shardLife,
+        expiring: false, expireTimer: 0, destroyed: false, deathKind: null,
+        shatterTimer: 0, flash: 0, color: '#ad7150',
       });
     }
     if (NK.ui) NK.ui.showBanner('TALADRO - ESCORIA');

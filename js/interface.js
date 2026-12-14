@@ -2382,13 +2382,20 @@
       c.fill();
       c.restore();
     }
-    for (const r of st.bossRocks) {
+    for (const rock of st.bossRocks) {
+      // Rocas de escoria: atlas hazards-destructible, fila 0.
+      // col 0 intacta, col 2 critica (aviso 0.4 s), col 3 destruida.
+      const size = rock.r * 2;
+      const cell = rock.destroyed ? 3 : (rock.expiring ? 2 : 0);
+      const drawn = drawUniversalAtlasCell(c, 'hazards-destructible', cell, 0,
+        rock.x - size / 2, rock.y - size / 2, size, rock.expiring ? 1 : 0.95, 0);
+      if (drawn) continue;
       c.save();
-      c.translate(r.x, r.y);
+      c.translate(rock.x, rock.y);
       c.globalAlpha = 0.9;
-      c.fillStyle = r.split ? '#c66c68' : '#ad7150';
+      c.fillStyle = rock.expiring ? '#c66c68' : '#ad7150';
       c.beginPath();
-      c.arc(0, 0, r.r, 0, Math.PI * 2);
+      c.arc(0, 0, rock.r, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#e8e2d2';
       c.lineWidth = 1;
