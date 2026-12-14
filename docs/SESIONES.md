@@ -188,3 +188,11 @@
 - Verificacion: `npm test` en `server/` -> `F1 protocolo: crear/unir/input/snapshot/reconexion OK`; `F1 headless: dos pilotos/input independiente/snapshot/reconexion OK`; `F1 servidor WS: crear/unir/input/snapshot/reconexion OK`; `F1 alias: state.player indice 0 conserva campos nuevos y remoto OK`. `node --check` -> OK en los 7 JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`. `git diff --check` -> OK. No hay cambios en `tools/` ni `dist/`.
 - Pendiente: prueba manual con dos navegadores integrada queda NO HECHA: `cua.createBrowserTab('iab', ...)` devolvio `Local browser access is unavailable for this chat`. Instrucciones exactas quedan en el reporte de la sesion.
 - Riesgos: la simulacion F1 es minima (VIGIA, balas, hazards e items deterministas); CERO/ABISMO, records, Taller y economia siguen fuera del corte.
+
+## 2026-12-14 - O6a F1: sincronizacion de input con reloj del servidor
+
+- Paso: corregir `INPUT_TICK_OUT_OF_RANGE` en input nominal de 30 Hz; el cliente estima `clientTick` desde snapshots/pong del servidor y el servidor valida orden por `payload.sequence`, no por una ventana rigida de ticks.
+- Archivos: js/multiplayer.js, server/protocol.js, server/test/server.integration.test.js, docs/SESIONES.md.
+- Verificacion: `npm test` en `server/` -> protocolo, headless, servidor WS y alias OK; el test WS envia 24 inputs por piloto a 30 Hz con jitter y comprueba ausencia de errores, vida de jefe y balas iguales. `node --check` -> OK en los 4 JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: repetir C en navegador integrado; no se marca hecha hasta observar sala iniciada con dos pilotos y VIGIA/vida/balas iguales.
+- Riesgos: `clientTick` queda como telemetria no autoritativa; la proteccion contra replay es la secuencia monotona por jugador.

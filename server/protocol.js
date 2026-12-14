@@ -105,7 +105,10 @@ class Room {
     const player = this.players.get(playerId);
     if (!player) throw new Error('PLAYER_NOT_FOUND');
     if (!payload || !Number.isInteger(payload.sequence) || payload.sequence <= player.lastSequence) throw new Error('INPUT_SEQUENCE_REPLAY');
-    if (!Number.isInteger(clientTick) || clientTick < this.serverTick - 6 || clientTick > this.serverTick + 2) throw new Error('INPUT_TICK_OUT_OF_RANGE');
+    // clientTick es telemetria de reloj, no el guardia de orden: con input a
+    // 30 Hz, snapshots a 20 Hz y jitter de red puede llegar atrasado. La
+    // secuencia monotona es la validacion autoritativa contra replay.
+    if (!Number.isInteger(clientTick) || clientTick < 0) throw new Error('BAD_MESSAGE');
     const moveX = Number(payload.moveX);
     const moveY = Number(payload.moveY);
     if (!Number.isFinite(moveX) || !Number.isFinite(moveY) || Math.abs(moveX) > 1 || Math.abs(moveY) > 1) throw new Error('BAD_MESSAGE');

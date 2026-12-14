@@ -11,13 +11,28 @@
     playerId: null,
     resumeToken: null,
     sequence: 0,
+    inputSequence: 0,
     clientTick: 0,
     active: false,
     reconnectTimer: null,
     overlay: null,
     targets: new Map(),
     serverTick: 0,
+    serverTickAtMs: 0,
+    rttMs: 0,
+    pingTimer: null,
   };
+
+  function nowMs() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
+
+  function estimateServerTick() {
+    if (!client.serverTickAtMs) return client.serverTick;
+    const elapsedTicks = Math.max(0, nowMs() - client.serverTickAtMs) * 60 / 1000;
+    const halfRttTicks = Math.max(0, client.rttMs) * 30 / 1000;
+    return Math.max(0, Math.round(client.serverTick + elapsedTicks + halfRttTicks));
+  }
 
   function message(type, payload, room, playerId) {
     return { v: 1, type, id: 'c-' + (++client.sequence), room: room || client.room || '------', playerId: playerId || client.playerId || 'pending', clientTick: client.clientTick, payload: payload || {} };
@@ -69,6 +84,8 @@
         show('Nodo 1 sincronizado / 2 pilotos', 'ok');
       } else if (packet.type === 'snapshot') {
         applySnapshot(packet.payload);
+      } else if (packet.type === 'room.pong') {
+        applyPong(packet);
       } else if (packet.type === 'room.resumed') {
         show('Conexion recuperada', 'ok');
       } else if (packet.type === 'error') {
@@ -84,6 +101,7 @@
       }, 3000);
     });
     if (!client.inputTimer) client.inputTimer = setInterval(sendInput, 1000 / 30);
+    if (!client.pingTimer) client.pingTimer = setInterval(sendPing, 2000);
   }
 
   function connectResume() {
@@ -94,6 +112,7 @@
     socket.addEventListener('message', (event) => {
       let packet; try { packet = JSON.parse(event.data); } catch (e) { return; }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
+      if (packet.type === 'room.pong') applyPong(packet);
       if (packet.type === 'room.resumed') show('Conexion recuperada', 'ok');
     });
   }
@@ -101,8 +120,23 @@
   function sendInput() {
     if (!client.active || !client.socket || client.socket.readyState !== WebSocket.OPEN || !client.playerId) return;
     const movement = NK.input && NK.input.movement ? NK.input.movement(0) : { x: 0, y: 0 };
-    client.clientTick = Math.max(client.clientTick + 1, client.serverTick);
-    client.socket.send(JSON.stringify(message('input', { sequence: client.clientTick, moveX: movement.x, moveY: movement.y, fire: !!(NK.input && NK.input.isFiring && NK.input.isFiring()), focus: !!(NK.input && NK.input.isFocus && NK.input.isFocus()), dash: !!state.dodgeTap })));
+    client.clientTick = estimateServerTick();
+    client.inputSequence += 1;
+    client.socket.send(JSON.stringify(message('input', { sequence: client.inputSequence, moveX: movement.x, moveY: movement.y, fire: !!(NK.input && NK.input.isFiring && NK.input.isFiring()), focus: !!(NK.input && NK.input.isFocus && NK.input.isFocus()), dash: !!state.dodgeTap })));
+  }
+
+  function sendPing() {
+    if (!client.active || !client.socket || client.socket.readyState !== WebSocket.OPEN || !client.playerId) return;
+    client.socket.send(JSON.stringify(message('room.ping', { clientTimeMs: nowMs() })));
+  }
+
+  function applyPong(packet) {
+    const sentAt = Number(packet.payload && packet.payload.clientTimeMs);
+    if (Number.isFinite(sentAt)) client.rttMs = Math.max(0, Math.min(1000, nowMs() - sentAt));
+    if (Number.isInteger(packet.clientTick)) {
+      client.serverTick = packet.clientTick;
+      client.serverTickAtMs = nowMs();
+    }
   }
 
   function applySnapshot(snapshot) {
@@ -110,6 +144,7 @@
     beginPresentation();
     state.multiplayerActive = true;
     client.serverTick = snapshot.serverTick || client.serverTick;
+    client.serverTickAtMs = nowMs();
     client.snapshot = snapshot;
     for (const remote of snapshot.players) {
       let player = remote.id === client.playerId ? NK.players.local() : NK.players.list().find((candidate) => candidate && candidate.id === remote.id);
@@ -170,6 +205,7 @@
   function stop() {
     client.active = false;
     clearInterval(client.inputTimer); client.inputTimer = null;
+    clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
     if (client.socket) client.socket.close();
     if (client.overlay) client.overlay.remove();

@@ -20,6 +20,8 @@ function send(ws, type, room, playerId, tick, payload) {
   ws.send(JSON.stringify({ v: 1, type, id: 'it-' + Math.random(), room, playerId, clientTick: tick, payload: payload || {} }));
 }
 
+function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
 (async () => {
   const address = await start(0);
   const url = 'ws://127.0.0.1:' + address.port;
@@ -50,6 +52,32 @@ function send(ws, type, room, playerId, tick, payload) {
   send(resumed, 'room.resume', created.room, guestId, snapshot.payload.serverTick, { resumeToken: joined.payload.resumeToken, lastServerTick: snapshot.payload.serverTick, lastEventId: 0 });
   const resumedPacket = await once(resumed, 'room.resumed');
   assert.strictEqual(resumedPacket.payload.accepted, true);
+  const errors = [];
+  let latestA = null;
+  let latestB = null;
+  const observe = (slot) => (raw) => {
+    let packet; try { packet = JSON.parse(raw.toString()); } catch (e) { return; }
+    if (packet.type === 'error') errors.push(packet.payload && packet.payload.code);
+    if (packet.type === 'snapshot') {
+      if (slot === 'a') latestA = packet.payload;
+      else latestB = packet.payload;
+    }
+  };
+  a.on('message', observe('a'));
+  resumed.on('message', observe('b'));
+  // Cliente realista: dos sockets, input nominal a 30 Hz con jitter. El
+  // contador de 30 Hz del cliente antiguo se desfasaba del reloj de 60 Hz y
+  // provocaba INPUT_TICK_OUT_OF_RANGE antes de completar esta secuencia.
+  for (let i = 0; i < 24; i++) {
+    send(a, 'input', created.room, hostId, i + 1, { sequence: i + 2, moveX: i % 2 ? 1 : -1, moveY: 0, fire: true, focus: false, dash: false });
+    send(resumed, 'input', created.room, guestId, i + 1, { sequence: i + 2, moveX: i % 2 ? -1 : 1, moveY: 0, fire: true, focus: false, dash: false });
+    await sleep(20 + (i % 4) * 11);
+  }
+  await sleep(180);
+  assert.deepStrictEqual(errors, []);
+  assert(latestA && latestB, 'faltan snapshots despues del input con jitter');
+  assert.strictEqual(latestA.boss.hp, latestB.boss.hp);
+  assert.deepStrictEqual(latestA.enemyBullets, latestB.enemyBullets);
   a.close(); resumed.close();
   server.close();
   console.log('F1 servidor WS: crear/unir/input/snapshot/reconexion OK');
