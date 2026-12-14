@@ -29,17 +29,17 @@ wss.on('connection', (ws) => {
         if (room) throw new Error('ROOM_STARTED');
         const spec = message.payload || {};
         room = spec.authority === 'host'
-          ? createRelayRoom({ code: undefined, buildId: spec.buildId || 'source-dev' })
+          ? createRelayRoom({ code: undefined, buildId: spec.buildId || 'source-dev', difficulty: spec.difficulty })
           : createRoom({ seed: Date.now() % 2147483647 });
         rooms.set(room.code, room);
         player = room.addPlayer(spec, ws);
-        send(ws, { v: 1, type: 'room.created', id: 's-created', room: room.code, playerId: player.id, clientTick: 0, payload: { mode: 'coop', authority: room.authority || 'server', difficulty: 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, status: room.status } });
-        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
+        send(ws, { v: 1, type: 'room.created', id: 's-created', room: room.code, playerId: player.id, clientTick: 0, payload: { mode: 'coop', authority: room.authority || 'server', difficulty: room.difficulty || 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, status: room.status } });
+        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', difficulty: room.difficulty || 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
       } else if (message.type === 'room.join') {
         room = rooms.get(String(message.room || '').toUpperCase());
         if (!room) throw new Error('ROOM_NOT_FOUND');
         player = room.addPlayer(message.payload || {}, ws);
-        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
+        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', difficulty: room.difficulty || 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
         broadcast(room, { v: 1, type: 'room.players', id: 's-players', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { buildId: room.buildId, players: roster(room) } });
       } else if (message.type === 'room.resume') {
         room = rooms.get(String(message.room || '').toUpperCase());
@@ -51,7 +51,7 @@ wss.on('connection', (ws) => {
         if (!resumed) throw new Error('RESUME_EXPIRED');
         player = resumed;
         room.connections.set(player.id, ws);
-        send(ws, { v: 1, type: 'room.resumed', id: 's-resumed', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { accepted: true, replayedEvents: 0, snapshotRequired: true, buildId: room.buildId, maxPlayers: room.maxPlayers || 2, players: roster(room) } });
+        send(ws, { v: 1, type: 'room.resumed', id: 's-resumed', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { accepted: true, replayedEvents: 0, snapshotRequired: true, buildId: room.buildId, difficulty: room.difficulty || 'contencion', maxPlayers: room.maxPlayers || 2, players: roster(room) } });
         if (typeof room.snapshotFor === 'function') send(ws, room.snapshotFor(player.id));
         else if (typeof room.snapshot === 'function') send(ws, room.snapshot());
       } else if (!room || !player) {

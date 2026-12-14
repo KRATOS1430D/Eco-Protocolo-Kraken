@@ -16,6 +16,11 @@ room.setReady(guest3.id, true);
 room.setReady(guest4.id, true);
 assert.strictEqual(room.status, 'playing');
 
+const ceroRoom = createRelayRoom({ code: 'CERO01', buildId: 'build-cero', difficulty: 'cero' });
+const ceroHost = ceroRoom.addPlayer({ buildId: 'build-cero', difficulty: 'cero' });
+assert.strictEqual(ceroRoom.difficulty, 'cero');
+assert.throws(() => ceroRoom.addPlayer({ buildId: 'build-cero', difficulty: 'maximo' }), /DIFFICULTY_MISMATCH/);
+
 const payload = { serverTick: 1, node: 1, phase: 1, boss: { hp: 900, phase: 1 }, enemyBullets: [], hazards: [], players: [] };
 const snapshot = room.receiveSnapshot(host.id, payload);
 assert.strictEqual(snapshot.type, 'snapshot');

@@ -6,6 +6,8 @@
   const state = NK.state;
   const qp = new URLSearchParams(window.location.search || '');
   const remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
+  const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
+  const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
   const client = {
     socket: null,
     room: null,
@@ -30,6 +32,7 @@
     remotePlayerIds: new Set(),
     roomPlayers: [],
     maxPlayers: 4,
+    difficulty: requestedDifficulty || 'contencion',
     visibilityPaused: false,
   };
 
@@ -137,8 +140,12 @@
     client.role = kind === 'host' ? 'host' : 'guest';
     show('Conectando ' + remoteUrl + '...', 'wait');
     socket.addEventListener('open', () => {
-      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: 'contencion', runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
-      else socket.send(JSON.stringify(message('room.join', { authority: 'host', buildId: client.buildId, ship: state.shipKey || 'vega', displayName: 'P2' }, String(code || '').toUpperCase(), 'pending')));
+      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: client.difficulty, runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
+      else {
+        const joinSpec = { authority: 'host', buildId: client.buildId, ship: state.shipKey || 'vega', displayName: 'P2' };
+        if (requestedDifficulty) joinSpec.difficulty = requestedDifficulty;
+        socket.send(JSON.stringify(message('room.join', joinSpec, String(code || '').toUpperCase(), 'pending')));
+      }
     });
     socket.addEventListener('message', (event) => {
       let packet;
@@ -147,12 +154,14 @@
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken;
         client.role = 'host';
         client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
+        client.difficulty = packet.payload.difficulty || client.difficulty;
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         show('Sala ' + client.room + ' / esperando P2', 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.joined') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken || client.resumeToken;
         client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
+        client.difficulty = packet.payload.difficulty || client.difficulty;
         const selfEntry = (packet.payload.players || []).find((entry) => entry.id === client.playerId);
         client.role = (selfEntry && selfEntry.role) || client.role || 'guest';
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
@@ -182,6 +191,7 @@
       } else if (packet.type === 'room.resumed') {
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         client.maxPlayers = packet.payload && packet.payload.maxPlayers || client.maxPlayers;
+        client.difficulty = packet.payload && packet.payload.difficulty || client.difficulty;
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
         setPaused(false);
         show('Sala sincronizada', 'ok');
@@ -216,6 +226,7 @@
       if (packet.type === 'room.resumed') {
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
+        client.difficulty = packet.payload && packet.payload.difficulty || client.difficulty;
         show('Conexion recuperada', 'ok');
       }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
@@ -285,6 +296,12 @@
     state.multiplayerActive = true;
     client.serverTick = snapshot.serverTick || client.serverTick;
     client.serverTickAtMs = nowMs();
+    if (snapshot.difficulty && NK.DIFFICULTIES && NK.DIFFICULTIES[snapshot.difficulty]) {
+      client.difficulty = snapshot.difficulty;
+      state.difficulty = snapshot.difficulty;
+      state.diff = NK.DIFFICULTIES[snapshot.difficulty];
+    }
+    if (snapshot.mode) state.mode = snapshot.mode;
     client.snapshot = snapshot;
     for (const remote of snapshot.players) {
       let player = remote.id === client.playerId ? NK.players.local() : NK.players.list().find((candidate) => candidate && candidate.id === remote.id);
@@ -370,10 +387,10 @@
     state.multiplayerRole = client.role || 'guest';
     state.multiplayerPaused = false;
     state.mode = 'playing';
-    state.difficulty = 'contencion';
-    state.diff = NK.DIFFICULTIES && NK.DIFFICULTIES.contencion ? NK.DIFFICULTIES.contencion : state.diff;
+    state.difficulty = client.difficulty || 'contencion';
+    state.diff = NK.DIFFICULTIES && NK.DIFFICULTIES[state.difficulty] ? NK.DIFFICULTIES[state.difficulty] : state.diff;
     state.nodeIndex = 0;
-    if (client.role === 'host' && NK.director && NK.director.startRun) NK.director.startRun({ confirmed: true, runMode: 'campana', multiplayerHost: true });
+    if (client.role === 'host' && NK.director && NK.director.startRun) NK.director.startRun({ confirmed: true, runMode: 'campana', multiplayerHost: true, multiplayerDifficulty: client.difficulty });
     else if (NK.entities && NK.entities.startPlayer) NK.entities.startPlayer();
     ensurePlayers(client.roomPlayers);
     const local = NK.players && NK.players.local ? NK.players.local() : null;
@@ -432,6 +449,9 @@
       wavesTotal: state.waveTotal || 0,
       sealBroken: !!state.sealBroken,
       rescueUsed: !!state.rescueUsed,
+      difficulty: state.difficulty,
+      mode: state.mode,
+      coopNodeDeaths: state.coopNodeDeaths || {},
       scoreShared: Math.floor(state.score || 0),
       players: playerSnapshot,
       boss,
@@ -479,6 +499,34 @@
     }
   }
 
+  const COOP_RECORD_KEY = 'eco-kraken.coop.records.v1';
+  function readCoopRecords() {
+    try {
+      const raw = localStorage.getItem(COOP_RECORD_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.coop && typeof parsed.coop === 'object' ? parsed : { version: 1, coop: {} };
+    } catch (e) { return { version: 1, coop: {} }; }
+  }
+
+  function recordResult(run) {
+    if (client.role !== 'host' || !state.multiplayerActive || !run) return null;
+    const activePlayers = client.roomPlayers.filter((entry) => entry && entry.id).length || (Array.isArray(state.player) ? state.player.length : 2);
+    const groupSize = Math.min(4, Math.max(2, activePlayers));
+    const difficulty = client.difficulty || state.difficulty || 'contencion';
+    const records = readCoopRecords();
+    if (!records.coop[difficulty]) records.coop[difficulty] = {};
+    const current = records.coop[difficulty][String(groupSize)] || { bestScore: 0, bestNode: 0, bestCycle: 1, victories: 0 };
+    current.bestScore = Math.max(Number(current.bestScore) || 0, Math.floor(Number(run.score) || 0));
+    current.bestNode = Math.max(Number(current.bestNode) || 0, Math.floor(Number(run.node) || 0));
+    current.bestCycle = Math.max(Number(current.bestCycle) || 1, Math.floor(Number(run.cycle) || 1));
+    if (run.victory) current.victories = Math.max(0, Number(current.victories) || 0) + 1;
+    records.coop[difficulty][String(groupSize)] = current;
+    try { localStorage.setItem(COOP_RECORD_KEY, JSON.stringify(records)); } catch (e) { /* sin persistencia disponible */ }
+    return current;
+  }
+
+  function coopRecords() { return readCoopRecords().coop; }
+
   function startHost() { connect('host'); }
   function join(code) { if (code) connect('join', code); }
   function stop() {
@@ -494,7 +542,7 @@
     state.multiplayerRole = null;
   }
 
-  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, client };
+  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, recordResult, coopRecords, client };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

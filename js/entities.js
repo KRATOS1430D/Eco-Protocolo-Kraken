@@ -859,6 +859,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     logHit();
 
     if (state.lives <= 0) {
+      player.alive = false;
       // Eco recuerda: contar muertes de la incursion (hasta 5, solo visual/cosmetico)
       if (NK.director && NK.state) {
         NK.state.incursionDeaths = Math.min(5, (Number(NK.state.incursionDeaths) || 0) + 1);

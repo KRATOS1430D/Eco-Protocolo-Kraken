@@ -46,7 +46,7 @@ class RelayRoom {
     this.mode = 'coop';
     this.authority = 'host';
     this.maxPlayers = MAX_PLAYERS;
-    this.difficulty = 'contencion';
+    this.difficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(options.difficulty) ? options.difficulty : 'contencion';
     this.status = 'waiting';
     this.buildId = String(options.buildId || 'source-dev');
     this.players = new Map();
@@ -68,6 +68,7 @@ class RelayRoom {
     if (this.players.size >= MAX_PLAYERS) throw new Error('ROOM_FULL');
     const buildId = String(spec.buildId || 'source-dev');
     if (this.players.size > 0 && buildId !== this.buildId) throw new Error('VERSION_MISMATCH');
+    if (this.players.size > 0 && spec.difficulty && String(spec.difficulty) !== this.difficulty) throw new Error('DIFFICULTY_MISMATCH');
     const playerId = id('p');
     const player = {
       id: playerId,

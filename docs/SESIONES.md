@@ -221,6 +221,15 @@
 - Pendiente: prueba manual de reconexion y host-left en navegador.
 - SOSPECHAS: el cierre del socket del host envia `room.ended` antes de cerrar invitados; WS lo entrega en las pruebas, pero una red muy degradada podria perderlo. El invitado reintenta cada 3 s hasta que expire el token (30 s).
 
+## 2026-12-14 - O6a M2 F2.3: CERO y ABISMO co-op
+
+- Paso: activar dificultad declarada por sala; CERO usa contador compartido por Nodo y un RELEE que devuelve a todos los pilotos en la primera muerte, mientras la segunda cierra; ABISMO conserva `deniedZone`, SILENCIO y `reopenAfterDeath: false`; rescate y record co-op quedan compartidos por grupo.
+- Archivos: js/director.js, js/entities.js, js/multiplayer.js, server/relay.js, server/index.js, server/package.json, server/test/relay.test.js, server/test/coop-records.test.js, docs/SESIONES.md. Sin cambios en js/core.js, SAVE_VERSION, tools/ ni dist/.
+- Verificacion: `npm test` ejecutado dos veces -> CERO/ABISMO por dificultad de sala, records co-op separados, guardado v13 intacto, F1/F2/M1/M3 OK; `node tools/check-all.js` -> `Total: 4/4 passed`; `node --check` -> OK en director/entities/multiplayer/relay/index/tests.
+- Guardado: no se modifica el objeto principal ni `SAVE_VERSION`; los records viven en `localStorage` bajo `eco-kraken.coop.records.v1` con forma `coop[dificultad][tamano]`. El test usa un guardado v13 sintetico y confirma que permanece intacto.
+- Pendiente: prueba manual con `?difficulty=cero` y `?difficulty=maximo` en dos o cuatro pestañas; verificar visualmente RELEE, zona negada/SILENCIO y rescate compartido.
+- SOSPECHAS: el motor real de co-op sigue resolviendo colisiones de dano desde el jugador local del host; la regla compartida se activa en ese camino y devuelve todos los pilotos, pero el dano independiente de cada piloto remoto requiere una prueba manual adicional. ABISMO se permite al host aunque su guardado individual no tenga desbloqueo, decision de producto tomada para no bloquear la sala co-op.
+
 ## 2026-12-14 - O6a F2.2: host autoritativo con simulacion real
 
 - Paso: implementar el corte C aprobado: el host ejecuta la campana real de CONTENCION con dos pilotos; el invitado solo envia input y aplica snapshots; el servidor retransmite, valida frecuencia, pausa por pestaña oculta y verifica `NK.BUILD`.

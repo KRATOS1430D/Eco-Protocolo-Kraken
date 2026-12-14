@@ -52,9 +52,9 @@
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
-    const requestedDifficulty = multiplayerHost ? 'contencion' : save.data.settings.difficulty;
+    const requestedDifficulty = multiplayerHost ? (opts.multiplayerDifficulty || 'contencion') : save.data.settings.difficulty;
     const diffKey = NK.DIFFICULTIES[requestedDifficulty]
-      && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked)
+      && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked || multiplayerHost)
       ? requestedDifficulty
       : (requestedDifficulty === 'maximo' ? 'cerco' : 'contencion');
     if (!multiplayerHost && requestedDifficulty !== diffKey) { save.data.settings.difficulty = diffKey; save.persist(); }
@@ -110,6 +110,7 @@
     state.contractDashUsed = false;
     state.archivoSeen = false;
     state.incursionDeaths = 0;
+    state.coopNodeDeaths = {};
     state.deathPattern = null;
     state.deathDetail = null;
     // Paso 7: ABISMO abre con tu celda dominante hostil. La zona se calcula
@@ -575,6 +576,58 @@
     return 'nodo-' + (state.nodeIndex + 1);
   }
 
+  function tryCoopReleeAfterDeath(source, detail) {
+    const key = currentNodeKey();
+    if (!state.coopNodeDeaths || typeof state.coopNodeDeaths !== 'object') state.coopNodeDeaths = {};
+    const deaths = Number(state.coopNodeDeaths[key]) || 0;
+    if (deaths >= 1) return false;
+    state.coopNodeDeaths[key] = deaths + 1;
+    state.reopenedNodes = state.reopenedNodes || [];
+    if (!state.reopenedNodes.includes(key)) state.reopenedNodes.push(key);
+    state.mode = 'playing';
+    state.lives = 1;
+    state.invuln = 2.2;
+    state.flash = 0.6;
+    state.shake = 12;
+    for (const player of NK.players ? NK.players.list() : []) {
+      player.alive = true;
+      player.lives = 1;
+      player.shield = 0;
+      player.x = U.clamp(Number(player.x) || state.W / 2, 22, state.W - 22);
+      player.y = U.clamp(Number(player.y) || state.H - 150, 68, state.H - 26);
+    }
+    state.enemyBullets = [];
+    state.bullets = [];
+    state.bossBeams = [];
+    state.calibrationLines = [];
+    state.bossCysts = [];
+    if (Array.isArray(state.bossRocks)) state.bossRocks.length = 0;
+    state.bossHooks = [];
+    state.bossWalls = [];
+    state.bossTentacles = [];
+    state.bossReverseSpiral = null;
+    if (Array.isArray(state.bossScars)) state.bossScars.length = 0;
+    if (NK.entities && NK.entities.burst && state.player) NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
+    A.sfxKrakenRelee();
+    if (NK.ui) {
+      NK.ui.showBanner('KRAKEN RELEE - EL GRUPO REGRESA');
+      NK.ui.showToast('PATRON REPETIDO - TODOS LOS PILOTOS VUELVEN', 'memory');
+      NK.ui.updateHUD();
+    }
+    state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
+    if (state.krakenNote && NK.ui && NK.ui.showKrakenNote) NK.ui.showKrakenNote(state.krakenNote);
+    if (!state.multiplayerSession) {
+      state.witness = {
+        cause: source || 'contacto', node: state.nodeIndex, cycle: state.cycle,
+        habit: state.dodgeHabit || 0, habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
+        frames: state.witnessBuffer.slice(), x: state.player ? Math.round(state.player.x) : 0, y: state.player ? Math.round(state.player.y) : 0,
+      };
+      NK.save.registerWitnessLog(state.witness);
+    }
+    NK.bosses.replayLethalPattern(source, detail);
+    return true;
+  }
+
   /* Protocolo Cero: la primera muerte en cada organo no cierra la incursion.
      KRAKEN repite el patron lethal y devuelve al piloto con margen.
      ABISMO no recibe esta reapertura: sus dos vidas son todo el margen. */
@@ -582,6 +635,7 @@
     if (!state.diff || !state.diff.relee) return false;
     if (state.diff.abyss && state.diff.abyss.reopenAfterDeath === false) return false;
     if (state.mode !== 'playing') return false;
+    if (state.multiplayerSession) return tryCoopReleeAfterDeath(source, detail);
     const key = currentNodeKey();
     if (!state.boss && !state.miniboss) return false;
     if (state.reopenedNodes && state.reopenedNodes.includes(key)) return false;
@@ -616,7 +670,7 @@
       x: state.player ? Math.round(state.player.x) : 0,
       y: state.player ? Math.round(state.player.y) : 0,
     };
-    NK.save.registerWitnessLog(state.witness);
+    if (!state.multiplayerSession) NK.save.registerWitnessLog(state.witness);
     NK.bosses.replayLethalPattern(source, detail);
     return true;
   }
@@ -920,10 +974,10 @@
       : NK.save.data.loreLogs.includes('quiet') && NK.save.data.leviathanMemories.length >= NK.LEVIATHAN_MEMORIES.length
         ? 'echo' : risky >= 2 ? 'breach' : 'repair';
     const ending = NK.ENDINGS[endingKey];
-    const firstEnding = !(NK.save.data.endings || []).length;
-    const newEnding = NK.save.registerEnding(endingKey);
-    if (state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
-    const unlockedSkin = NK.save.lastFinalSkinUnlock;
+    const firstEnding = !state.multiplayerSession && !(NK.save.data.endings || []).length;
+    const newEnding = state.multiplayerSession ? false : NK.save.registerEnding(endingKey);
+    if (!state.multiplayerSession && state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
+    const unlockedSkin = state.multiplayerSession ? null : NK.save.lastFinalSkinUnlock;
     state.mode = 'win';
     saveEchoTrace();
     state.echoEvent = null;
@@ -949,6 +1003,7 @@
     state.lastRecordBeat = state.multiplayerSession ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
     state.lastRun.newAchievements = state.multiplayerSession ? [] : evaluateVictoryAchievements();
     state.lastRun.maxProtocolUnlocked = !state.multiplayerSession && !wasMaxProtocolUnlocked && !!NK.save.data.maxProtocolUnlocked;
+    if (state.multiplayerSession && NK.multiplayer && NK.multiplayer.recordResult) NK.multiplayer.recordResult(state.lastRun);
     if (!state.multiplayerSession) {
       announceScorePaints();
       NK.save.data.stats.victories += 1;
@@ -986,6 +1041,9 @@
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
+    if (state.multiplayerSession) {
+      for (const player of NK.players ? NK.players.list() : []) player.alive = false;
+    }
     for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
     state.anatomy = null;
     saveEchoTrace();
@@ -1037,6 +1095,7 @@
       x: state.player ? Math.round(state.player.x) : 0,
       y: state.player ? Math.round(state.player.y) : 0,
     };
+    if (state.multiplayerSession && NK.multiplayer && NK.multiplayer.recordResult) NK.multiplayer.recordResult(state.lastRun);
     if (!state.multiplayerSession) {
       NK.save.registerWitnessLog(state.witness);
       state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
@@ -1063,6 +1122,11 @@
     state.lives = 1;
     state.lifeSlots = Math.max(1, state.lifeSlots);
     state.player.shield = Math.min(state.maxShield, Math.max(1, state.player.shield));
+    for (const player of NK.players ? NK.players.list() : []) {
+      player.alive = true;
+      player.lives = 1;
+      player.shield = Math.min(state.maxShield, Math.max(1, player.shield || 0));
+    }
     state.player.x = U.clamp(state.player.x, 28, state.W - 28);
     state.player.y = U.clamp(state.player.y, state.H * .55, state.H - 40);
     state.invuln = 3.2;
