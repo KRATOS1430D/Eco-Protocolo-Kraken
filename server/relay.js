@@ -97,13 +97,19 @@ class RelayRoom {
     this.connections.delete(playerId);
     const player = this.players.get(playerId);
     if (player && !player.disconnectedAt) player.disconnectedAt = Date.now();
+    return player || null;
   }
 
-  resume(playerId, token) {
+  resume(playerId, token, buildId) {
     const player = this.players.get(playerId);
-    if (!player || player.resumeToken !== token || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;
+    if (!player || player.resumeToken !== token || String(buildId || '') !== this.buildId || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;
     player.disconnectedAt = 0;
     return player;
+  }
+
+  snapshotFor(playerId) {
+    if (!this.lastSnapshotPayload) return null;
+    return packet('snapshot', this.code, this.hostId || playerId, this.lastSnapshotTick, { mode: 'full', serverTick: this.lastSnapshotTick, snapshot: this.lastSnapshotPayload });
   }
 
   forwardInput(playerId, message) {

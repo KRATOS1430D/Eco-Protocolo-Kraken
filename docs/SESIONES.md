@@ -213,6 +213,14 @@
 - Pendiente: reconexion/abandono formal de M3; prueba visual con cuatro pestañas sigue siendo responsabilidad del usuario.
 - Riesgos: el delta es por campos de snapshot (las listas de balas que cambian se reemplazan completas); la sala puede arrancar con 2, 3 o 4 jugadores listos, conservando compatibilidad F1.
 
+## 2026-12-14 - O6a M3 F2.4: reconexion y abandono
+
+- Paso: reanudar invitados por token y version, enviar un snapshot full al volver, retirar de inmediato el piloto ausente y sus proyectiles locales, terminar la sala si se va el host y conservar la pausa si el host solo oculta la pestaña.
+- Archivos: server/relay.js, server/index.js, server/package.json, server/test/relay-reconnect.integration.test.js, js/multiplayer.js, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
+- Verificacion: `npm test` -> `F2.4 relay WS: token de invitado, snapshot full, abandono inmediato y host-left OK`; `node --check` -> OK en relay/index/test/multiplayer; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: prueba manual de reconexion y host-left en navegador.
+- SOSPECHAS: el cierre del socket del host envia `room.ended` antes de cerrar invitados; WS lo entrega en las pruebas, pero una red muy degradada podria perderlo. El invitado reintenta cada 3 s hasta que expire el token (30 s).
+
 ## 2026-12-14 - O6a F2.2: host autoritativo con simulacion real
 
 - Paso: implementar el corte C aprobado: el host ejecuta la campana real de CONTENCION con dos pilotos; el invitado solo envia input y aplica snapshots; el servidor retransmite, valida frecuencia, pausa por pestaña oculta y verifica `NK.BUILD`.

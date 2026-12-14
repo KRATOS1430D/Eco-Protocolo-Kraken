@@ -15,7 +15,7 @@ const wss = new WebSocket.Server({ server });
 function send(ws, message) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
 function fail(ws, room, playerId, code, related) { send(ws, errorMessage(room || '------', playerId || 'pending', code, related)); }
 function broadcast(room, message) { for (const socket of room.connections.values()) send(socket, message); }
-function roster(room) { return [...room.players.values()].map((p) => ({ id: p.id, displayName: p.displayName, ship: p.ship, role: p.role, ready: p.ready })); }
+function roster(room) { return [...room.players.values()].filter((p) => !p.disconnectedAt).map((p) => ({ id: p.id, displayName: p.displayName, ship: p.ship, role: p.role, ready: p.ready })); }
 
 wss.on('connection', (ws) => {
   let room = null;
@@ -44,12 +44,16 @@ wss.on('connection', (ws) => {
       } else if (message.type === 'room.resume') {
         room = rooms.get(String(message.room || '').toUpperCase());
         if (!room) throw new Error('ROOM_NOT_FOUND');
-        const resumed = room.resume(message.playerId, message.payload && message.payload.resumeToken, message.payload && message.payload.lastServerTick);
+        const resumePayload = message.payload || {};
+        const resumed = room.authority === 'host'
+          ? room.resume(message.playerId, resumePayload.resumeToken, resumePayload.buildId)
+          : room.resume(message.playerId, resumePayload.resumeToken, resumePayload.lastServerTick);
         if (!resumed) throw new Error('RESUME_EXPIRED');
         player = resumed;
         room.connections.set(player.id, ws);
-        send(ws, { v: 1, type: 'room.resumed', id: 's-resumed', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { accepted: true, replayedEvents: 0, snapshotRequired: true } });
-        if (typeof room.snapshot === 'function') send(ws, room.snapshot());
+        send(ws, { v: 1, type: 'room.resumed', id: 's-resumed', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { accepted: true, replayedEvents: 0, snapshotRequired: true, buildId: room.buildId, maxPlayers: room.maxPlayers || 2, players: roster(room) } });
+        if (typeof room.snapshotFor === 'function') send(ws, room.snapshotFor(player.id));
+        else if (typeof room.snapshot === 'function') send(ws, room.snapshot());
       } else if (!room || !player) {
         throw new Error('ROOM_NOT_FOUND');
       } else if (message.type === 'room.ready') {
@@ -76,7 +80,20 @@ wss.on('connection', (ws) => {
       }
     } catch (e) { fail(ws, room ? room.code : (message.room || '------'), player ? player.id : 'pending', e.message || 'BAD_MESSAGE', message.id); }
   });
-  ws.on('close', () => { if (room && player) room.removeConnection(player.id); });
+  ws.on('close', () => {
+    if (!room || !player) return;
+    const leaving = room.removeConnection(player.id);
+    if (room.authority !== 'host' || !leaving) return;
+    if (leaving.role === 'host') {
+      room.status = 'ended';
+      broadcast(room, { v: 1, type: 'room.ended', id: 's-ended', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { reason: 'host-left' } });
+      for (const socket of room.connections.values()) socket.close(1000, 'host-left');
+      rooms.delete(room.code);
+      return;
+    }
+    broadcast(room, { v: 1, type: 'room.player-left', id: 's-left', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { playerId: player.id, reason: 'disconnect', players: roster(room) } });
+    broadcast(room, { v: 1, type: 'room.players', id: 's-players', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { buildId: room.buildId, players: roster(room) } });
+  });
 });
 
 setInterval(() => {

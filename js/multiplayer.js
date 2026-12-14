@@ -78,6 +78,26 @@
     if (NK.players && NK.players.attachLegacyAliases) NK.players.attachLegacyAliases(state.player);
   }
 
+  function removeRemotePlayer(playerId) {
+    if (!playerId || playerId === client.playerId || !Array.isArray(state.player)) return;
+    const index = state.player.findIndex((player) => player && player.id === playerId);
+    if (index >= 0) {
+      state.player.splice(index, 1);
+      if (Array.isArray(state.playerInputs)) state.playerInputs.splice(index, 1);
+      if (NK.players && NK.players.attachLegacyAliases) NK.players.attachLegacyAliases(state.player);
+    }
+    state.bullets = (state.bullets || []).filter((bullet) => bullet.remoteOwner !== playerId);
+    client.targets.delete(playerId);
+    client.remotePlayerIds.delete(playerId);
+  }
+
+  function syncPlayers(entries) {
+    const list = entries || [];
+    const ids = new Set(list.map((entry) => entry && entry.id).filter(Boolean));
+    for (const id of Array.from(client.remotePlayerIds)) if (!ids.has(id)) removeRemotePlayer(id);
+    ensurePlayers(list);
+  }
+
   function applyRemoteInput(packet) {
     if (!packet || client.role !== 'host') return;
     ensurePlayers(client.roomPlayers);
@@ -141,7 +161,10 @@
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.players') {
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
-        ensurePlayers((packet.payload && packet.payload.players) || []);
+        syncPlayers((packet.payload && packet.payload.players) || []);
+      } else if (packet.type === 'room.player-left') {
+        removeRemotePlayer(packet.payload && packet.payload.playerId || packet.playerId);
+        if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
       } else if (packet.type === 'room.starting') {
         beginPresentation();
         show('Nodo 1 sincronizado / 2 pilotos', 'ok');
@@ -157,10 +180,15 @@
         setPaused(true, 'reanudando');
         show('Reanudando en 1.5 s', 'wait');
       } else if (packet.type === 'room.resumed') {
+        if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        client.maxPlayers = packet.payload && packet.payload.maxPlayers || client.maxPlayers;
+        if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
         setPaused(false);
         show('Sala sincronizada', 'ok');
       } else if (packet.type === 'room.heartbeat') {
         client.serverTick = packet.payload && packet.payload.serverTick || client.serverTick;
+      } else if (packet.type === 'room.ended') {
+        stopWithError((packet.payload && packet.payload.reason) || 'ROOM_ENDED');
       } else if (packet.type === 'error') {
         show('Error: ' + packet.payload.code, 'error');
       }
@@ -181,12 +209,25 @@
     if (!client.room || !client.playerId || !client.resumeToken) return;
     const socket = new WebSocket(remoteUrl);
     client.socket = socket;
-    socket.addEventListener('open', () => socket.send(JSON.stringify(message('room.resume', { resumeToken: client.resumeToken, lastServerTick: client.clientTick, lastEventId: 0 }))));
+    client.active = true;
+    socket.addEventListener('open', () => socket.send(JSON.stringify(message('room.resume', { resumeToken: client.resumeToken, buildId: client.buildId, lastServerTick: client.clientTick, lastEventId: 0 }))));
     socket.addEventListener('message', (event) => {
       let packet; try { packet = JSON.parse(event.data); } catch (e) { return; }
+      if (packet.type === 'room.resumed') {
+        if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
+        show('Conexion recuperada', 'ok');
+      }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
       if (packet.type === 'room.pong') applyPong(packet);
-      if (packet.type === 'room.resumed') show('Conexion recuperada', 'ok');
+      if (packet.type === 'room.player-left') removeRemotePlayer(packet.payload && packet.payload.playerId || packet.playerId);
+      if (packet.type === 'room.ended') stopWithError((packet.payload && packet.payload.reason) || 'ROOM_ENDED');
+      if (packet.type === 'error') stopWithError(packet.payload && packet.payload.code || 'RESUME_FAILED');
+    });
+    socket.addEventListener('close', () => {
+      if (!client.active) return;
+      clearTimeout(client.reconnectTimer);
+      client.reconnectTimer = setTimeout(connectResume, 3000);
     });
   }
 
