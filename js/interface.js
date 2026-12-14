@@ -102,6 +102,11 @@
     'cover-routes': 'assets/sprites/atlases/cover-routes.webp',
     'cover-memory': 'assets/sprites/atlases/cover-memory.webp',
     'cover-cero': 'assets/sprites/atlases/cover-cero.webp',
+    'hazards-destructible': 'assets/sprites/atlases/hazards-destructible.webp',
+    'terrain-hazards': 'assets/sprites/atlases/terrain-hazards.webp',
+    'bullets-fx': 'assets/sprites/atlases/bullets-fx.webp',
+    'boss-organs-fx': 'assets/sprites/atlases/boss-organs-fx.webp',
+    'fx-telegraphs': 'assets/sprites/atlases/fx-telegraphs.webp',
   };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
     'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
@@ -111,6 +116,19 @@
     'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
     'fx-semilla-open': 4, 'fx-parasito-steal': 4, 'fx-parasito-release': 4,
     'ui-skin-final-badges': 5, 'ui-fusion-icons': 5, 'ui-ending-cards': 5 };
+
+  /* Biblioteca global de sprites (FASE 10.2): cinco atlas universales de 4x2
+     o 4x4 celdas de 64 px, cargados bajo demanda y dibujados con
+     drawUniversalAtlasCell. No sustituyen a SPRITE_ATLASES ni a drawAtlasCell. */
+  const UNIVERSAL_ATLAS_GRIDS = {
+    'hazards-destructible': [4, 4],
+    'terrain-hazards': [4, 2],
+    'bullets-fx': [4, 4],
+    'boss-organs-fx': [4, 2],
+    'fx-telegraphs': [4, 2],
+  };
+  const UNIVERSAL_ATLAS_KEYS = Object.keys(UNIVERSAL_ATLAS_GRIDS);
+  const UNIVERSAL_ATLAS_CELL = 64;
 
   /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
      y explosiones. Sin shadowBlur y sin archivos nuevos. */
@@ -214,9 +232,11 @@
     image.__krakenReadyCallbacks.push(callback);
   }
   const LAZY_SPRITE_ATLASES = new Set(Object.keys(SPRITE_FILES).filter((key) => key === 'ship-skins' || key.endsWith('-max') || key.includes('boss-') && !key.includes('hud') && !key.includes('ui') && !key.includes('cover') && !key.includes('effects') && !key.includes('achievement') && !key.includes('grade') && !key.includes('buff') && !key.includes('echo') && !key.includes('ui-powers') && !key.includes('ui-icons') && !key.includes('ui-cursor')));
+  UNIVERSAL_ATLAS_KEYS.forEach((key) => LAZY_SPRITE_ATLASES.add(key));
 // Boss atlases se cargan bajo demanda para reducir memoria inicial (Paso 5)
 // Solo se decodifican cuando se necesita un jefe, no al iniciar el juego.
   function ensureSpriteAtlas(key) {
+    LAZY_SPRITE_ATLASES.delete(key);
     if (SPRITE_ATLASES[key]) return SPRITE_ATLASES[key];
     const path = SPRITE_FILES[key];
     if (!path) return null;
@@ -233,6 +253,40 @@
     trackSpriteImage(image, path);
     SPRITE_ATLASES[key] = image;
   });
+
+  /* Lectura de un atlas universal por clave (cache SPRITE_ATLASES). */
+  function spriteAtlasImage(key) {
+    return ensureSpriteAtlas(key);
+  }
+
+  /* Dibuja una celda de 64 px de un atlas universal. Valida la clave y el
+     indice; si algo no cuadra devuelve false y no toca el canvas. */
+  function drawUniversalAtlasCell(c, key, col, row, x, y, size, alpha, rotation) {
+    if (!c) return false;
+    const grid = UNIVERSAL_ATLAS_GRIDS[key];
+    if (!grid) return false;
+    if (!Number.isInteger(col) || !Number.isInteger(row)) return false;
+    if (col < 0 || row < 0 || col >= grid[0] || row >= grid[1]) return false;
+    const atlas = ensureSpriteAtlas(key);
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
+    const cell = UNIVERSAL_ATLAS_CELL;
+    const drawSize = size == null ? cell : size;
+    const drawAlpha = alpha == null ? 1 : alpha;
+    const angle = rotation || 0;
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = drawAlpha;
+    if (angle) {
+      c.translate(x + drawSize / 2, y + drawSize / 2);
+      c.rotate(angle);
+      c.drawImage(atlas, col * cell, row * cell, cell, cell,
+        -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    } else {
+      c.drawImage(atlas, col * cell, row * cell, cell, cell, x, y, drawSize, drawSize);
+    }
+    c.restore();
+    return true;
+  }
   const ENEMY_ATLAS_ROWS = {
     grunt: ['common', 0], shooter: ['common', 1], weaver: ['common', 2], kamikaze: ['common', 3],
     tank: ['resistant', 0], cyst: ['resistant', 1], needle: ['resistant', 2], mantle: ['resistant', 3],
@@ -3463,6 +3517,9 @@
   ui.clearRenderFault = clearRenderFault;
   ui.drawEcosystemState = drawEcosystemState;
   ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
+  ui.universalAtlases = { keys: UNIVERSAL_ATLAS_KEYS, grids: UNIVERSAL_ATLAS_GRIDS };
+  ui.spriteAtlasImage = spriteAtlasImage;
+  ui.drawUniversalAtlasCell = drawUniversalAtlasCell;
   NK.ui = ui;
 
   // Boton dinamico para copiar resultado de la partida (idea 5, tanda 3)
