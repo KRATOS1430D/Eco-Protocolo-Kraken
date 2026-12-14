@@ -2097,23 +2097,52 @@
     const g = NK.bosses && NK.bosses.seamGeometry ? NK.bosses.seamGeometry('real') : null;
     if (!g) return;
     const seam = boss.spiralSeam.real;
-    const warning = seam && (seam.reverseWarn > 0 || seam.narrowWarn > 0);
-    const steps = 28;
+    const warning = g.warn;
+    const reach = Math.max(st.W, st.H) * 1.15;
+    const rr = Math.min(st.W, st.H) * 0.30;
     c.save();
     c.lineWidth = 2;
     c.globalAlpha = 0.82;
     c.strokeStyle = warning ? '#d19a62' : '#78d8c2';
     for (const side of [-1, 1]) {
+      const a = g.edgeAngle(side);
       c.beginPath();
-      c.moveTo(g.centerAt(0) + side * g.hwAt(0), g.y0);
-      for (let i = 1; i <= steps; i++) {
-        const d = g.dBottom * (i / steps);
-        c.lineTo(g.centerAt(d) + side * g.hwAt(d), g.y0 + d);
-      }
+      c.moveTo(boss.x + Math.sin(a) * 10, boss.y + Math.cos(a) * 10);
+      c.lineTo(boss.x + Math.sin(a) * reach, boss.y + Math.cos(a) * reach);
+      c.stroke();
+    }
+    // Arco del sector: el hueco se lee como abanico, no como dos lineas.
+    c.globalAlpha = 0.22;
+    c.beginPath();
+    c.arc(boss.x, boss.y, rr, Math.PI / 2 - (g.theta + g.delta), Math.PI / 2 - (g.theta - g.delta));
+    c.stroke();
+    // Chevrones: sentido real de giro en el arco.
+    c.globalAlpha = 0.6;
+    c.lineWidth = 2;
+    for (const frac of [0.25, 0.5, 0.75]) {
+      const a = g.theta - g.delta + 2 * g.delta * frac;
+      const px = boss.x + Math.sin(a) * rr;
+      const py = boss.y + Math.cos(a) * rr;
+      const tx = seam.dir * Math.cos(a);
+      const ty = -seam.dir * Math.sin(a);
+      const nx = -ty, ny = tx;
+      c.beginPath();
+      c.moveTo(px - tx * 8 + nx * 5, py - ty * 8 + ny * 5);
+      c.lineTo(px, py);
+      c.lineTo(px - tx * 8 - nx * 5, py - ty * 8 - ny * 5);
+      c.stroke();
+    }
+    // Latido del cerco: el borde se cierra sobre ti.
+    if (g.closing || g.lock > 0) {
+      c.globalAlpha = g.closing ? 0.55 + 0.35 * Math.sin(st.time * 18) : 0.35;
+      c.strokeStyle = '#d19a62';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(boss.x, boss.y, rr * (1 - 0.25 * (g.closing ? 1 : g.lock)), Math.PI / 2 - (g.theta + g.delta), Math.PI / 2 - (g.theta - g.delta));
       c.stroke();
     }
     c.restore();
-    // El nucleo brilla solo cuando la costura esta alineada y abierta.
+    // El nucleo brilla solo cuando la costura esta en el eje y el piloto dentro.
     if (g.weakOpen) {
       drawUniversalAtlasCell(c, 'fx-telegraphs', 0, 0, boss.x - 32, boss.y - 32, 64, 0.9, 0);
     }

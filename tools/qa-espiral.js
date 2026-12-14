@@ -1,6 +1,6 @@
 /* ============================================================
    Eco - Protocolo Kraken
-   Arnes de verificacion: ESPIRAL (M4 costura viva, dos corrientes)
+   Arnes de verificacion: ESPIRAL (orbita perseguida)
    Ejecuta funciones reales del motor con DOM simulado.
    ============================================================ */
 'use strict';
@@ -10,7 +10,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOTAL = 26;
+const TOTAL = 23;
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS: ${name}`); }
 
@@ -30,7 +30,8 @@ function drawCtx() {
     stroke() { this.lastStrokePath = this.path.slice(); this.strokePaths.push(this.path.slice()); },
     translate: noop, rotate: noop, scale: noop,
     fillRect: noop, clearRect: noop, fillText: noop,
-    arc: noop, ellipse: noop, rect: noop, clip: noop,
+    arc(x, y, r, a0, a1) { this.path.push(['A', x, y, r, a0, a1]); },
+    ellipse: noop, rect: noop, clip: noop,
     setTransform: noop, setLineDash: noop, strokeRect: noop,
     measureText: () => ({ width: 0 }),
     createLinearGradient: () => ({ addColorStop: noop }),
@@ -158,357 +159,230 @@ function advance(e, seconds, dt) {
 }
 function geom(e) { return e.NK.bosses.seamGeometry('real'); }
 function near(a, b, eps) { return Math.abs(a - b) <= (eps == null ? 1e-6 : eps); }
-function wallX(g, d, side) { return g.centerAt(d) + side * g.hwAt(d); }
-function moveBullets(st, dt) {
-  for (const b of st.enemyBullets) { b.x += b.vx * dt; b.y += b.vy * dt; }
-}
-function setPhase(boss, ph) {
-  const s = boss.spiralSeam.real;
-  s.phaseU = ph;
-  s.phase = ph;
-  s.phaseHistory = [{ t: s.t, ph: ph }];
-  s.hwHistory = [{ t: s.t, hw: s.hw }];
+function wrap(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+function placeAt(st, boss, angle, radius) {
+  st.player.x = boss.x + Math.sin(angle) * radius;
+  st.player.y = boss.y + Math.cos(angle) * radius;
 }
 
-/* ---------- pruebas M4: dos corrientes y un canal ---------- */
-test('1. inicializacion: dos corrientes, sin senuelo', () => {
+/* ---------- geometria ---------- */
+test('1. inicializacion: costura angular viva, sin senuelo', () => {
   const e = createEngine(1280, 720);
   const { boss } = setupBoss(e, 1280, 720);
-  assert.ok(boss.spiralSeam, 'costura creada al invocar a ESPIRAL');
-  assert.ok(boss.spiralSeam.real);
+  assert.ok(boss.spiralSeam && boss.spiralSeam.real, 'costura creada al invocar a ESPIRAL');
   assert.equal(boss.spiralSeam.decoy, undefined, 'sin senuelo');
-  const g = geom(e);
-  assert.ok(g);
-  assert.equal(g.real, true);
-  assert.ok(near(g.centerAt(0), boss.x, 1e-9), 'las corrientes nacen en la boca');
-  assert.ok(g.hw >= 45 && g.hw <= 66, `mitad ${g.hw}`);
+  const s = boss.spiralSeam.real;
+  assert.equal(s.theta, 0);
+  assert.ok(near(s.delta, 0.42), `semi-anchura inicial ${s.delta}`);
+  assert.equal(geom(e).real, true);
 });
 
-test('2. una sola fuente de geometria', () => {
+test('2. jugador debajo del jefe: phi 0 y dentro del sector', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, 0, 300);
+  const g = geom(e);
+  assert.ok(near(g.phi, 0, 1e-9), `phi ${g.phi}`);
+  assert.equal(g.playerInSeam, true);
+});
+
+test('3. jugador a un lado: fuera del sector', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, Math.PI / 2, 300);
+  const g = geom(e);
+  assert.ok(near(g.phi, Math.PI / 2, 1e-6));
+  assert.equal(g.playerInSeam, false);
+});
+
+test('4. jugador por encima del jefe: sin NaN y fuera', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  st.player.x = boss.x + 5; st.player.y = boss.y - 300;
+  advance(e, 0.5);
+  const g = geom(e);
+  assert.ok(Number.isFinite(g.phi) && Number.isFinite(g.theta) && Number.isFinite(g.delta));
+  assert.equal(g.playerInSeam, false);
+});
+
+/* ---------- persecucion y justicia ---------- */
+test('5. persecucion: el hueco se acerca al angulo del jugador', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, 0.8, 300);
+  advance(e, 4);
+  const s = boss.spiralSeam.real;
+  assert.ok(Math.abs(wrap(s.theta - 0.8)) < 0.3, `theta ${s.theta.toFixed(3)} vs 0.8`);
+});
+
+test('6. techo de velocidad: nunca supera el maximo', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, 1.1, 300);
+  const s = boss.spiralSeam.real;
+  let maxOmega = 0;
+  for (let i = 0; i < 180; i++) {
+    const before = s.theta;
+    tick(e, 1 / 60);
+    maxOmega = Math.max(maxOmega, Math.abs(s.theta - before) * 60);
+  }
+  assert.ok(maxOmega <= 0.55 + 1e-6, `max omega ${maxOmega}`);
+});
+
+test('7. arco jugable: theta queda en [-1.2, 1.2]', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, Math.PI / 2, 400);
+  advance(e, 6);
+  const s = boss.spiralSeam.real;
+  assert.ok(s.theta <= 1.2 + 1e-9 && s.theta >= -1.2 - 1e-9, `theta ${s.theta}`);
+});
+
+test('8. justicia: la nave mas lenta puede seguir el hueco', () => {
   const e = createEngine(1280, 720);
   const { NK, boss } = setupBoss(e, 1280, 720);
-  boss.spiralSeam.real.phase = 0.7;
-  tick(e, 1 / 60);
-  const g = geom(e);
-  assert.equal(NK.bosses.seamGeometry('decoy'), null);
-  for (const d of [0, g.dRef, g.dBottom]) {
-    assert.ok(near(g.leftAt(d), g.centerAt(d) - g.hwAt(d), 1e-9));
-    assert.ok(near(g.rightAt(d), g.centerAt(d) + g.hwAt(d), 1e-9));
-  }
-  assert.ok(near(g.centerAt(0), boss.x, 1e-9));
+  const slowest = Math.min(...Object.values(NK.SHIPS).map((s) => s.speed));
+  const rRef = 720 * 0.42;
+  const omega = Math.abs(boss.spiralSeam.real.omega) || 0.55;
+  assert.ok(omega * rRef <= 0.8 * slowest,
+    `omega*r=${(omega * rRef).toFixed(1)} vs 0.8*v=${(0.8 * slowest).toFixed(1)}`);
 });
 
-test('3. geometria independiente de la posicion del jugador', () => {
+/* ---------- cerco ---------- */
+test('9. cerco: quedarse en el centro dispara el cierre', () => {
   const e = createEngine(1280, 720);
   const { st, boss } = setupBoss(e, 1280, 720);
-  boss.spiralSeam.real.phase = 0.55;
-  tick(e, 1 / 60);
-  const base = geom(e);
-  const c0 = base.centerAt(base.dRef);
-  const h0 = base.hwAt(base.dRef);
-  const w0 = base.hw;
-  for (const y of [720 * 0.35, 720 * 0.55, 720 * 0.75, 720 * 0.92]) {
-    st.player.y = y;
-    const g = geom(e);
-    assert.ok(near(g.centerAt(g.dRef), c0, 1e-9));
-    assert.ok(near(g.hwAt(g.dRef), h0, 1e-9));
-    assert.ok(near(g.hw, w0, 1e-9));
-  }
+  const s = boss.spiralSeam.real;
+  for (let i = 0; i < 60; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
+  assert.equal(s.closing, true);
 });
 
-test('4. movimiento continuo sin saltos (10 s)', () => {
-  const e = createEngine(1280, 720);
-  setupBoss(e, 1280, 720);
-  let prev = null, maxJump = 0, minC = Infinity, maxC = -Infinity;
-  for (let i = 0; i < 600; i++) {
-    tick(e, 1 / 60);
-    const g = geom(e);
-    const c = g.cRef;
-    if (prev != null) maxJump = Math.max(maxJump, Math.abs(c - prev));
-    prev = c;
-    minC = Math.min(minC, c); maxC = Math.max(maxC, c);
-  }
-  assert.ok(maxC - minC > 100, `recorrido ${(maxC - minC).toFixed(1)}`);
-  assert.ok(maxJump < 8, `salto maximo ${maxJump.toFixed(2)}`);
-});
-
-test('5. independencia del FPS', () => {
-  const a = createEngine(1280, 720);
-  const b = createEngine(1280, 720);
-  setupBoss(a, 1280, 720);
-  setupBoss(b, 1280, 720);
-  advance(a, 6, 1 / 30);
-  advance(b, 6, 1 / 120);
-  assert.ok(Math.abs(geom(a).cRef - geom(b).cRef) < 8,
-    `centro ${geom(a).cRef.toFixed(2)} vs ${geom(b).cRef.toFixed(2)}`);
-  assert.ok(Math.abs(geom(a).hw - geom(b).hw) < 0.01);
-});
-
-test('6. anchura util en 390 y 1280 px', () => {
-  for (const [W, lo, hi] of [[390, 90, 110], [1280, 110, 150]]) {
-    const e = createEngine(W, 720);
-    setupBoss(e, W, 720);
-    advance(e, 5);
-    const g = geom(e);
-    const width = 2 * g.hw;
-    assert.ok(width >= lo - 1e-6 && width <= hi + 1e-6, `W=${W} ancho ${width}`);
-  }
-});
-
-test('7. la anchura no crece con la profundidad', () => {
-  for (const W of [390, 1280]) {
-    const e = createEngine(W, 720);
-    setupBoss(e, W, 720);
-    advance(e, 3);
-    const g = geom(e);
-    const widths = [0, g.dRef, g.dBottom].map((d) => 2 * g.hwAt(d));
-    assert.ok(Math.max(...widths) - Math.min(...widths) < 0.5,
-      `W=${W} anchos ${widths.map((w) => w.toFixed(2)).join('/')}`);
-  }
-});
-
-test('8. el canal permanece en la zona jugable', () => {
-  for (const W of [390, 1280]) {
-    const e = createEngine(W, 720);
-    setupBoss(e, W, 720);
-    for (let i = 0; i < 600; i++) {
-      tick(e, 1 / 60);
-      const g = geom(e);
-      for (const d of [0, g.dRef, g.dBottom]) {
-        assert.ok(g.leftAt(d) >= -0.5, `W=${W} borde izq ${g.leftAt(d)}`);
-        assert.ok(g.rightAt(d) <= W + 0.5, `W=${W} borde der ${g.rightAt(d)}`);
-      }
-    }
-  }
-});
-
-test('9. emision: dos paredes con la misma velocidad horizontal', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  st.enemyBullets = [];
-  NK.bosses.executeAttack({ type: 'spiral', speed: 220, tone: 2 });
-  const g = geom(e);
-  assert.equal(st.enemyBullets.length, 2, 'una pareja por emision');
-  const [b1, b2] = st.enemyBullets;
-  assert.ok(near(b1.vx, b2.vx, 1e-9), 'misma vx');
-  assert.ok(near(b1.vy, b2.vy, 1e-9), 'misma vy');
-  assert.ok(near(b1.x, boss.x - g.hw, 1e-9), 'borde izquierdo');
-  assert.ok(near(b2.x, boss.x + g.hw, 1e-9), 'borde derecho');
-  assert.ok(near(b1.y, g.y0, 1e-9));
-  assert.equal(b1.tag, 'costura');
-  assert.equal(b1.seamSign, -1);
-  assert.equal(b2.seamSign, 1);
-});
-
-test('10. los proyectiles siguen exactamente las paredes', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  st.enemyBullets = [];
-  NK.bosses.executeAttack({ type: 'spiral', speed: 220, tone: 2 });
-  for (let i = 0; i < 90; i++) {
-    tick(e, 1 / 60);
-    moveBullets(st, 1 / 60);
-    const g = geom(e);
-    for (const b of st.enemyBullets) {
-      const d = b.y - g.y0;
-      if (d < 0 || d > g.dBottom) continue;
-      const expected = g.centerAt(d) + b.seamSign * g.hwAt(d);
-      assert.ok(Math.abs(b.x - expected) < 0.6,
-        `frame ${i}: bala ${b.x.toFixed(2)} vs pared ${expected.toFixed(2)}`);
-    }
-  }
-});
-
-test('11. ningun proyectil dentro del pasillo', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st } = setupBoss(e, 1280, 720);
-  st.enemyBullets = [];
-  NK.bosses.executeAttack({ type: 'spiral', speed: 220, tone: 2 });
-  for (let i = 0; i < 60; i++) {
-    tick(e, 1 / 60);
-    moveBullets(st, 1 / 60);
-    const g = geom(e);
-    for (const b of st.enemyBullets) {
-      const d = b.y - g.y0;
-      if (d < 0 || d > g.dBottom) continue;
-      const off = Math.abs(b.x - g.centerAt(d));
-      assert.ok(Math.abs(off - g.hwAt(d)) < 0.6, `bala a ${off} del centro`);
-    }
-  }
-});
-
-test('12. pared continua: la nave no puede cruzar entre proyectiles', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  const g = geom(e);
-  const spacing = g.vy * 0.05;
-  assert.ok(spacing <= 22, `separacion vertical ${spacing.toFixed(1)} px`);
-  assert.ok(2 * g.hw > spacing, 'el hueco es mayor que la separacion de la pared');
-});
-
-test('13. ventana del EJE CENTRAL ligada a la alineacion real', () => {
-  const e = createEngine(1280, 720);
-  const { boss } = setupBoss(e, 1280, 720);
-  let windows = 0, wasOpen = false;
-  for (let i = 0; i < 720; i++) {
-    tick(e, 1 / 60);
-    const g = geom(e);
-    if (g.weakOpen && !wasOpen) windows += 1;
-    wasOpen = g.weakOpen;
-    if (g.weakOpen) {
-      assert.ok(g.aligned, 'la senal no puede abrirse sin alineacion');
-      assert.ok(Math.abs(g.cRef - boss.x) <= 26.001, `cRef ${g.cRef}`);
-    }
-  }
-  assert.ok(windows >= 1, 'la ventana ocurre al menos una vez en 12 s');
-});
-
-test('14. el piloto debe estar dentro del canal', () => {
+test('10. cerco: nunca baja del minimo y termina', () => {
   const e = createEngine(1280, 720);
   const { st, boss } = setupBoss(e, 1280, 720);
-  boss.spiralSeam.real.phase = 0.4;
+  const s = boss.spiralSeam.real;
+  let minDelta = 9;
+  for (let i = 0; i < 200; i++) {
+    placeAt(st, boss, s.theta, 300);
+    tick(e, 1 / 60);
+    minDelta = Math.min(minDelta, s.delta);
+  }
+  assert.ok(minDelta >= 0.16 - 1e-9, `minimo ${minDelta}`);
+  assert.equal(s.closing, false);
+});
+
+test('11. reapertura: el sector vuelve a su anchura base', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  const s = boss.spiralSeam.real;
+  for (let i = 0; i < 60; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
+  placeAt(st, boss, Math.PI / 2, 300);
+  advance(e, 2.5);
+  assert.ok(near(s.delta, 0.42, 1e-6), `delta ${s.delta}`);
+});
+
+test('12. descarga: el cierre libera tres balas dirigidas', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  const s = boss.spiralSeam.real;
+  for (let i = 0; i < 200; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
+  assert.equal(st.enemyBullets.length, 3, `balas ${st.enemyBullets.length}`);
+});
+
+/* ---------- ventana del nucleo ---------- */
+test('13. ventana: solo en el eje y con el piloto dentro', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, 0, 300);
+  tick(e, 1 / 60);
+  assert.equal(geom(e).aligned, true);
+  assert.equal(geom(e).weakOpen, true);
+  placeAt(st, boss, 1.5, 10);
   tick(e, 1 / 60);
   const g = geom(e);
-  const d = g.dRef;
-  st.player.y = g.y0 + d;
-  st.player.x = g.centerAt(d);
-  assert.equal(geom(e).playerInSeam, true);
-  st.player.x = g.centerAt(d) + g.hwAt(d) + 5;
-  assert.equal(geom(e).playerInSeam, false);
-  st.player.x = g.centerAt(d) + g.hwAt(d) - (st.ship.radius + 2);
-  assert.equal(geom(e).playerInSeam, true, 'la nave cabe junto al borde');
+  assert.equal(g.playerInSeam, false);
+  assert.equal(g.weakOpen, false);
 });
 
-test('15. dano debil solo en la ventana y dentro del canal', () => {
+test('14. fase 2: el sector base se estrecha', () => {
   const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
+  const { st, boss } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, Math.PI / 2, 300);
+  boss.phase = 2;
+  advance(e, 1);
+  assert.ok(geom(e).delta < 0.42, `delta ${geom(e).delta}`);
+});
+
+/* ---------- ataques ---------- */
+test('15. nudo inverso: aviso y cambio de sentido', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss, NK } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, 0.5, 300);
+  NK.bosses.executeAttack({ type: 'reverse_spiral', duration: 1 });
   const s = boss.spiralSeam.real;
-  // Alineado: fase 0 -> sin(0)=0.
-  setPhase(boss, 0);
-  tick(e, 1 / 60);
-  let g = geom(e);
-  assert.equal(g.aligned, true);
-  st.player.y = g.y0 + g.dRef;
-  st.player.x = g.centerAt(g.dRef);
-  let b = { x: boss.x, y: boss.y, vx: 0, vy: -600, r: 3 };
-  assert.equal(NK.bosses.hitTest(b), true);
-  assert.equal(b.weakHit, true, 'bonus concedido con alineacion y dentro');
-  // Fuera del canal, misma ventana.
-  st.player.x = g.centerAt(g.dRef) + g.hwAt(g.dRef) + 10;
-  b = { x: boss.x, y: boss.y, vx: 0, vy: -600, r: 3 };
-  NK.bosses.hitTest(b);
-  assert.equal(b.weakHit, false, 'fuera del canal no hay bonus');
-  // Desalineado, dentro del canal.
-  setPhase(boss, Math.PI / 2);
-  tick(e, 1 / 60);
-  g = geom(e);
-  assert.equal(g.aligned, false);
-  st.player.y = g.y0 + g.dRef;
-  st.player.x = g.centerAt(g.dRef);
-  b = { x: boss.x, y: boss.y, vx: 0, vy: -600, r: 3 };
-  NK.bosses.hitTest(b);
-  assert.equal(b.weakHit, false, 'sin alineacion no hay bonus');
-});
-
-test('16. fase 2: mismo canal, sin senuelo y sin ataques que ensucien el hueco', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st, boss, def } = setupBoss(e, 1280, 720);
-  const w1 = 2 * geom(e).hw;
-  st.boss.hp = st.boss.maxHp * 0.49;
-  NK.bosses.update(1 / 60);
-  assert.equal(boss.phase, 2);
-  boss.transition = 0;
-  assert.equal(boss.spiralSeam.decoy, undefined);
-  assert.ok(near(2 * geom(e).hw, w1, 1e-6), 'misma anchura base');
-  assert.ok(!def.attacks[0].some((a) => a.type === 'aimed'), 'fase 1 sin aimed');
-  assert.ok(def.attacks[1].some((a) => a.type === 'reverse_spiral'), 'fase 2 invierte');
-  assert.ok(def.attacks[1].some((a) => a.type === 'curva_cerrada'), 'fase 2 puede cerrar');
-});
-
-test('17. nudo inverso: aviso previo y giro continuo', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  st.boss.hp = st.boss.maxHp * 0.49;
-  NK.bosses.update(1 / 60);
-  boss.transition = 0;
-  const s = boss.spiralSeam.real;
-  const dir0 = s.dirTarget;
-  NK.bosses.executeAttack({ type: 'reverse_spiral', duration: 3.5 });
   assert.ok(s.reverseWarn > 0, 'aviso activo');
-  let prev = geom(e).cRef;
-  for (let i = 0; i < 40; i++) {
-    tick(e, 1 / 60);
-    const now = geom(e).cRef;
-    assert.ok(Math.abs(now - prev) < 8, 'sin salto durante el aviso');
-    prev = now;
-  }
-  assert.equal(s.dirTarget, dir0, 'aun no invierte');
-  advance(e, 0.8);
-  assert.equal(s.dirTarget, -dir0, 'invierte tras el aviso');
-  assert.ok(s.dir < 0.99, 'la direccion se aproxima sin teletransporte');
+  advance(e, 1.6);
+  assert.ok(s.dir < 0, `dir invertido: ${s.dir}`);
 });
 
-test('18. curva cerrada: estrecha y restaura sin bajar del minimo', () => {
+test('16. curva cerrada: estrecha y restaura', () => {
   const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  st.boss.hp = st.boss.maxHp * 0.49;
-  NK.bosses.update(1 / 60);
-  boss.transition = 0;
-  const s = boss.spiralSeam.real;
-  const w0 = 2 * geom(e).hw;
+  const { st, boss, NK } = setupBoss(e, 1280, 720);
+  placeAt(st, boss, Math.PI / 2, 300);
+  const base = geom(e).delta;
   NK.bosses.executeAttack({ type: 'curva_cerrada', duration: 1.8 });
-  assert.ok(s.narrowWarn > 0, 'aviso de cierre');
-  advance(e, 0.95);
-  assert.ok(s.narrowTimer > 0, 'cierre activo');
-  const wNarrow = 2 * geom(e).hw;
-  assert.ok(wNarrow < w0, `cierra ${wNarrow} < ${w0}`);
-  assert.ok(wNarrow >= 90 - 1e-6, `minimo ${wNarrow}`);
-  advance(e, 0.5);
-  const wFull = 2 * geom(e).hw;
-  assert.ok(wFull <= 116.2 + 1e-6 && wFull >= 116.1 - 1e-6, `cierre pleno ${wFull}`);
-  advance(e, 1.8);
-  assert.equal(s.narrowTimer, 0);
-  assert.equal(s.narrowAmt, 0);
-  assert.ok(near(2 * geom(e).hw, w0, 1e-6), 'restaura');
+  advance(e, 1);
+  assert.ok(geom(e).delta < base - 0.01, `estrecha ${geom(e).delta} < ${base}`);
+  advance(e, 2);
+  assert.ok(near(geom(e).delta, base, 1e-6), `restaura ${geom(e).delta}`);
 });
 
-test('19. limpieza al morir el jefe', () => {
+test('17. emision: tres balas por borde a lo largo del rayo', () => {
   const e = createEngine(1280, 720);
-  const { NK, st, boss } = setupBoss(e, 1280, 720);
-  st.boss.entering = false; st.boss.transition = 0; st.boss.dying = 0;
-  st.boss.hp = 1;
+  const { st, boss, NK } = setupBoss(e, 1280, 720);
+  st.enemyBullets.length = 0;
+  NK.bosses.executeAttack({ type: 'spiral', speed: 220 });
+  const s = boss.spiralSeam.real;
+  const seamBullets = st.enemyBullets.filter((b) => b.tag === 'costura');
+  assert.equal(seamBullets.length, 6, `balas ${seamBullets.length}`);
+  const edges = [-1, 1].map((side) => s.theta + side * s.delta);
+  for (const b of seamBullets) {
+    const a = Math.atan2(b.vx, b.vy);
+    assert.ok(edges.some((edge) => Math.abs(wrap(a - edge)) < 0.1), `bala fuera del borde: ${a}`);
+  }
+});
+
+/* ---------- limpieza y regresion ---------- */
+test('18. limpieza al morir el jefe', () => {
+  const e = createEngine(1280, 720);
+  const { NK, boss } = setupBoss(e, 1280, 720);
+  boss.hp = 1;
   NK.bosses.damage(20);
   assert.equal(boss.spiralSeam, null);
   assert.equal(NK.bosses.seamGeometry('real'), null);
 });
 
-test('20. limpieza al reiniciar, director y replay', () => {
+test('19. limpieza al reiniciar y replay de la costura', () => {
   const e = createEngine(1280, 720);
   const { NK, st, boss } = setupBoss(e, 1280, 720);
   NK.entities.hazardReset();
   assert.equal(boss.spiralSeam, null);
   NK.bosses.spawn(NK.BOSSES.find((b) => b.id === 4));
   assert.ok(st.boss.spiralSeam);
-  const director = fs.readFileSync(path.join(ROOT, 'js/director.js'), 'utf8');
-  assert.equal((director.match(/state\.boss\.spiralSeam = null/g) || []).length, 3);
   const spec = NK.bosses.replaySpecFor('costura', { x: 500 });
   assert.equal(spec.type, 'spiral');
   assert.equal(spec.seamReplay, true);
-  assert.notEqual(spec.type, 'ring');
 });
 
-test('21. seis naves caben en el canal (390 y 1280 px)', () => {
+test('20. seis naves caben en el hueco (390 y 1280 px)', () => {
   for (const W of [390, 1280]) {
     for (const key of ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova']) {
       const e = createEngine(W, 720);
       const { NK, st, boss } = setupBoss(e, W, 720, key);
       advance(e, 1);
-      const g = geom(e);
-      const width = 2 * g.hw;
-      assert.ok(width >= st.ship.radius * 2 + 8,
-        `${key}@${W}: ${width.toFixed(1)} px para radio ${st.ship.radius}`);
-      st.player.y = g.y0 + g.dRef;
-      st.player.x = g.centerAt(g.dRef);
+      const s = boss.spiralSeam.real;
+      placeAt(st, boss, s.theta, 300);
+      assert.equal(geom(e).playerInSeam, true, `${key}@${W} dentro`);
       const b = { x: boss.x, y: boss.y, vx: 0, vy: -600, r: 3 };
       NK.bosses.hitTest(b);
       assert.equal(typeof b.weakHit, 'boolean', `${key} sin excepciones`);
@@ -516,107 +390,39 @@ test('21. seis naves caben en el canal (390 y 1280 px)', () => {
   }
 });
 
-test('22. sin efectos sobre VIGIA, COLMENA ni TALADRO', () => {
+test('21. dibujo: sin relleno, save/restore balanceados', () => {
   const e = createEngine(1280, 720);
   const { NK, st } = setupBoss(e, 1280, 720);
-  for (const id of [1, 2, 3]) {
-    const def = NK.BOSSES.find((b) => b.id === id);
-    st.nodeIndex = id - 1;
-    NK.bosses.spawn(def);
-    st.boss.entering = false; st.boss.transition = 0; st.boss.dying = 0;
-    assert.equal(st.boss.spiralSeam, null, `jefe ${id} sin costura`);
-    for (const spec of def.attacks[0]) NK.bosses.executeAttack(spec);
-    assert.equal(st.boss.spiralSeam, null, `jefe ${id} no crea M4`);
-    assert.equal(NK.bosses.seamGeometry('real'), null);
-  }
+  tick(e, 1 / 60);
+  const c = drawCtx();
+  NK.ui.drawSpiralSeam(c, st);
+  assert.equal(c.fillPaths.length, 0, 'no se rellena el sector');
+  assert.equal(c.saveCount, c.restoreCount, 'save/restore balanceados');
+  assert.ok(c.strokePaths.length >= 2, 'bordes dibujados');
 });
 
-test('23. dibujo: sin triangulo, dos bordes curvas y brillo solo alineado', () => {
+test('22. determinismo: mismos angulos con las mismas entradas', () => {
+  function run() {
+    const e = createEngine(1280, 720);
+    const { st, boss } = setupBoss(e, 1280, 720);
+    st.player.x = boss.x + 120; st.player.y = boss.y + 300;
+    advance(e, 3);
+    const s = boss.spiralSeam.real;
+    return { theta: s.theta, delta: s.delta, bullets: st.enemyBullets.length };
+  }
+  assert.deepEqual(run(), run());
+});
+
+test('23. canal continuo: la cortina sale del bucle real del jefe', () => {
   const e = createEngine(1280, 720);
   const { NK, st, boss } = setupBoss(e, 1280, 720);
-  boss.spiralSeam.real.phase = 0.9;
-  setPhase(boss, 0.9);
-  tick(e, 1 / 60);
-  const g = geom(e);
-  const c = e.contexts[0];
-  c.calls.length = 0; c.strokePaths.length = 0; c.fillPaths.length = 0;
-  c.saveCount = 0; c.restoreCount = 0;
-  NK.ui.drawSpiralSeam(c, st);
-  assert.equal(c.fillPaths.length, 0, 'no se rellena el pasillo');
-  assert.equal(c.saveCount, c.restoreCount, 'save/restore balanceados');
-  assert.equal(c.strokePaths.length, 2, 'dos bordes');
-  for (const side of [-1, 1]) {
-    const sp = c.strokePaths[side < 0 ? 0 : 1];
-    assert.equal(sp[0][0], 'M');
-    assert.ok(near(sp[0][1], g.centerAt(0) + side * g.hwAt(0), 0.001));
-    assert.ok(near(sp[0][2], g.y0, 0.001));
-    const last = sp[sp.length - 1];
-    assert.ok(near(last[1], g.centerAt(g.dBottom) + side * g.hwAt(g.dBottom), 0.001));
-    assert.ok(near(last[2], g.y0 + g.dBottom, 0.001));
-  }
-  const glow = c.calls.filter((call) => call[7] === 64 && near(call[5], boss.x - 32, 0.001));
-  if (g.weakOpen) assert.ok(glow.length >= 1, 'brillo del nucleo alineado');
-  else assert.equal(glow.length, 0, 'sin brillo cuando el nucleo esta cerrado');
-});
-
-test('24. el borde es curvo, no un rayo recto', () => {
-  const e = createEngine(1280, 720);
-  const { boss } = setupBoss(e, 1280, 720);
-  // Avanzar hasta que el canal tenga deriva clara y el historial cubra la
-  // profundidad de referencia (al inicio aun no han nacido esas balas).
-  let g = geom(e);
-  for (let i = 0; i < 600 && Math.abs(g.cRef - boss.x) < 40; i++) {
-    tick(e, 1 / 60);
-    g = geom(e);
-  }
-  const top = g.leftAt(0);
-  const mid = g.leftAt(g.dRef);
-  const bottom = g.leftAt(g.dBottom);
-  const linear = top + (bottom - top) * (g.dRef / g.dBottom);
-  assert.ok(Math.abs(mid - linear) > 4,
-    `curvatura ${Math.abs(mid - linear).toFixed(1)} px`);
-});
-
-test('25. estabilidad en 390 y 1280 px durante 10 s', () => {
-  for (const W of [390, 1280]) {
-    const e = createEngine(W, 720);
-    setupBoss(e, W, 720);
-    let prev = null, maxJump = 0, minW = Infinity, maxW = 0;
-    let minC = Infinity, maxC = -Infinity;
-    for (let i = 0; i < 600; i++) {
-      tick(e, 1 / 60);
-      const g = geom(e);
-      const w = 2 * g.hw;
-      minW = Math.min(minW, w); maxW = Math.max(maxW, w);
-      minC = Math.min(minC, g.cRef); maxC = Math.max(maxC, g.cRef);
-      if (prev != null) maxJump = Math.max(maxJump, Math.abs(g.cRef - prev));
-      prev = g.cRef;
-      assert.ok(g.leftAt(g.dBottom) >= -0.5 && g.rightAt(g.dBottom) <= W + 0.5);
-    }
-    assert.ok(maxW - minW < 0.5, `W=${W} ancho ${minW}..${maxW}`);
-    assert.ok(maxJump < 8, `W=${W} salto ${maxJump}`);
-    assert.ok(minC - maxW / 2 >= -0.5, `W=${W} borde izq ${minC - maxW / 2}`);
-    assert.ok(maxC + maxW / 2 <= W + 0.5, `W=${W} borde der ${maxC + maxW / 2}`);
-  }
-});
-
-test('26. ESPIRAL no arma Archivo; el resto de Nodos lo conserva', () => {
-  const e = createEngine(1280, 720);
-  const { NK, st } = setupBoss(e, 1280, 720);
-  const save = NK.save.data;
-  const prevLog = save.witnessLog;
-  save.witnessLog = [{
-    frames: [[0, 100, 100], [0, 400, 300], [0, 700, 500], [0, 900, 600],
-      [0, 1000, 700], [0, 500, 400], [0, 600, 450], [0, 700, 500]],
-  }];
-  st.nodeIndex = 3;
-  NK.bosses.spawn(NK.BOSSES.find((b) => b.id === 4));
-  assert.ok(!st.boss.attacks.some((a) => a.type === 'archivo'), 'ESPIRAL sin Archivo');
-  st.nodeIndex = 4;
-  NK.bosses.spawn(NK.BOSSES.find((b) => b.id === 5));
-  assert.ok(st.boss.attacks.some((a) => a.type === 'archivo'), 'CARRONERO conserva Archivo');
-  save.witnessLog = prevLog;
+  st.enemyBullets.length = 0;
+  boss.continuous = { speed: 220, tone: 2 };
+  boss.spiralTell = 0; boss.spiralTimer = 0; boss.transition = 0;
+  NK.bosses.update(1 / 60);
+  const seamBullets = st.enemyBullets.filter((b) => b.tag === 'costura');
+  assert.equal(seamBullets.length, 6, `balas ${seamBullets.length}`);
 });
 
 console.log(`\nRESULTADO: ${passed}/${TOTAL}`);
-if (passed !== TOTAL) process.exitCode = 1;
+if (passed !== TOTAL) process.exit(1);

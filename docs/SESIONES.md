@@ -124,3 +124,31 @@
 - Archivos: docs/AUDITORIA_JEFES_LIBRE.md, docs/SESIONES.md. Sin cambios en js/, css/, index.html, tools/ ni dist/.
 - Verificacion: citas revisadas en `js/bosses.js:366-398`, `839-850`, `920-953`, `1343-1358` y `js/config.js:1383`; no se ejecuto QA porque esta sesion solo modifica documentacion.
 - Pendiente: esperar aprobacion ID por ID en orden A-05, A-06, A-01/A-02. NO HECHO: implementacion.
+
+## 2026-12-14 - O6a: arquitectura multijugador online
+
+- Paso: diseñar co-op PvE online con opciones, autoridad, sincronizacion, stack, reglas compartidas, bloqueos actuales, fases, riesgos y preguntas; sin implementar.
+- Archivos: docs/MULTIJUGADOR_ARQUITECTURA.md (nuevo), docs/SESIONES.md. Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Verificacion: lectura de `js/config.js`, `js/bosses.js`, `js/entities.js`, `js/director.js`, `js/core.js`, `js/interface.js` y `js/rng.js`; evidencia citada por archivo y linea; costes y licencia contrastados con paginas oficiales de Render y ws.
+- Pendiente: aprobacion del modo, reglas CERO/rescate, transporte y despliegue antes de crear el contrato o tocar codigo. NO HECHO: implementacion.
+
+## 2026-12-14 - ESPIRAL: diseno de la "orbita perseguida" (opcion C)
+
+- Paso: documentar el rediseno elegido por el usuario (C: la orbita que te caza) antes de implementar. Sin cambios de codigo.
+- Archivos: docs/ESPIRAL_ORBITA_DISENO.md (nuevo).
+- Verificacion: documento escrito; no hay codigo que ejecutar. Pendiente de aprobacion del usuario.
+- Pendiente: aprobacion del diseno; luego writing-plans, implementacion y reescritura de tools/qa-espiral.js.
+
+## 2026-12-14 - O6a F0: contrato de protocolo multijugador
+
+- Paso: convertir la arquitectura co-op aprobada en el contrato `eco-kraken-mp/1`, con mensajes exactos, reloj 60/20 Hz, interpolacion, limites, validacion, reconexion, caida offline y dependencias.
+- Archivos: docs/MULTIJUGADOR_PROTOCOLO.md, docs/SESIONES.md. Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Verificacion: `git diff --check -- docs/MULTIJUGADOR_PROTOCOLO.md docs/SESIONES.md` -> sin salida (OK); no hubo cambios en `js/`, `css/`, `index.html`, `tools/` ni `dist/` durante F0. NO HECHO: F1/implementacion.
+- Pendiente: aprobacion del contrato antes de tocar codigo.
+
+## 2026-12-14 - ESPIRAL: orbita perseguida implementada (23/23)
+
+- Paso: implementar el diseno aprobado (docs/ESPIRAL_ORBITA_DISENO.md): sector angular que gira y persigue, cerco al acampar, ventana del EJE CENTRAL y fase 2 mas estrecha.
+- Archivos: js/bosses.js (constantes de costura; seamWrap/seamBaseDelta/seamPlayerAngle; makeSeam; seamGeometry; updateSeam con persecucion, rebote de arco, nudo inverso, curva cerrada, cerco, reapertura, ventana y descarga; emitSeamCurtains angular; beginSeamReverse); js/interface.js (drawSpiralSeam: dos rayos, arco del sector, chevrones, latido del cerco y reticula); tools/qa-espiral.js (reescrito, 23 pruebas); docs/superpowers/plans/2026-12-14-espiral-orbita-perseguida.md (nuevo).
+- Verificacion: node --check OK en bosses.js, interface.js y qa-espiral.js; node tools/qa-espiral.js -> RESULTADO 23/23; node tools/check-all.js -> Total 4/4 passed (ejecutado antes de anadir la prueba 23; el pre-commit lo repite).
+- Pendiente: prueba manual del usuario de la nueva ESPIRAL; calibrar constantes con esa prueba; campana completa CERO/ABISMO; dist/ sin regenerar.
