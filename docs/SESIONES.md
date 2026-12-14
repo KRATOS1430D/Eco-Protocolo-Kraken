@@ -146,6 +146,13 @@
 - Verificacion: `git diff --check -- docs/MULTIJUGADOR_PROTOCOLO.md docs/SESIONES.md` -> sin salida (OK); no hubo cambios en `js/`, `css/`, `index.html`, `tools/` ni `dist/` durante F0. NO HECHO: F1/implementacion.
 - Pendiente: aprobacion del contrato antes de tocar codigo.
 
+## 2026-12-14 - O6a F1: corte vertical local de dos pilotos
+
+- Paso: implementar servidor local `server/` con `ws`, sala de codigo para dos pilotos, snapshots/reconexion y refactor minimo de `state.player` a lista compatible con indice 0 local; agregar cliente opt-in `?mp=host` / `?mp=join` y dibujo del segundo piloto.
+- Archivos: server/package.json, server/package-lock.json, server/index.js, server/protocol.js, server/test/*.js, js/core.js, js/entities.js, js/multiplayer.js, index.html, docs/superpowers/specs/2026-12-14-multiplayer-f1-design.md, docs/superpowers/plans/2026-12-14-multiplayer-f1.md, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
+- Verificacion: `npm test` en `server/` -> protocolo, headless e integracion WS OK; `node --check` en JS tocados -> OK; `node tools/check-all.js` -> Total 4/4 passed.
+- Pendiente: prueba manual con dos navegadores; el navegador integrado no pudo acceder al servidor local (`ERR_CONNECTION_TIMED_OUT`), por lo que queda NO HECHA en este entorno.
+
 ## 2026-12-14 - ESPIRAL: orbita perseguida implementada (23/23)
 
 - Paso: implementar el diseno aprobado (docs/ESPIRAL_ORBITA_DISENO.md): sector angular que gira y persigue, cerco al acampar, ventana del EJE CENTRAL y fase 2 mas estrecha.
@@ -159,3 +166,10 @@
 - Archivos: js/bosses.js (constantes de costura y descarga del cerco), js/interface.js (drawSpiralSeam con brazos curvos), tools/qa-espiral.js (umbrales calibrados; la prueba 5 mide el barrido), docs/ESPIRAL_ORBITA_DISENO.md (tabla 13).
 - Verificacion: node --check OK en bosses.js e interface.js; node tools/qa-espiral.js -> RESULTADO 23/23; check-all queda a cargo del pre-commit.
 - Pendiente: segunda prueba manual; si sigue corta, toca estructura (jefe movil, variedad de patrones, dos sectores en fase 2). dist/ sin regenerar.
+
+## 2026-12-14 - ESPIRAL: fase 2 "caza invertida" (24/24)
+
+- Paso: la fase 2 se sentia igual que la 1; el usuario eligio la opcion A. En fase 2 el hueco vuelve a perseguir con fuerza, el cerco llega antes y el borde cambia de color.
+- Archivos: js/bosses.js (SEAM_STEER_P2, SEAM_GAIN_P2, SEAM_LOCK_P2; persecucion y cerco por fase; lockTimer normalizado 0..1); js/interface.js (color rojo de fase 2 en drawSpiralSeam); tools/qa-espiral.js (prueba 24: fase 1 no cierra a 0.5 s, fase 2 si); docs/ESPIRAL_ORBITA_DISENO.md (seccion 7 y tabla 13).
+- Verificacion: node --check OK en bosses.js e interface.js; node tools/qa-espiral.js -> RESULTADO 24/24; check-all a cargo del pre-commit.
+- Pendiente: prueba manual de la fase 2; siguen fuera jefe movil y variedad de patrones. dist/ sin regenerar.

@@ -10,7 +10,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOTAL = 23;
+const TOTAL = 24;
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS: ${name}`); }
 
@@ -423,6 +423,18 @@ test('23. canal continuo: la cortina sale del bucle real del jefe', () => {
   NK.bosses.update(1 / 60);
   const seamBullets = st.enemyBullets.filter((b) => b.tag === 'costura');
   assert.equal(seamBullets.length, 6, `balas ${seamBullets.length}`);
+});
+
+test('24. fase 2: caza invertida, el cerco llega antes', () => {
+  const e1 = createEngine(1280, 720);
+  const a = setupBoss(e1, 1280, 720);
+  for (let i = 0; i < 30; i++) { placeAt(a.st, a.boss, a.boss.spiralSeam.real.theta, 300); tick(e1, 1 / 60); }
+  assert.equal(a.boss.spiralSeam.real.closing, false, 'fase 1 no cierra a 0.5 s');
+  const e2 = createEngine(1280, 720);
+  const b = setupBoss(e2, 1280, 720);
+  b.boss.phase = 2;
+  for (let i = 0; i < 30; i++) { placeAt(b.st, b.boss, b.boss.spiralSeam.real.theta, 300); tick(e2, 1 / 60); }
+  assert.equal(b.boss.spiralSeam.real.closing, true, 'fase 2 cierra a 0.5 s');
 });
 
 console.log(`\nRESULTADO: ${passed}/${TOTAL}`);

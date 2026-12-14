@@ -87,9 +87,10 @@ Resultado: no es "aguantar dentro", es "llegar al eje, pegar, cortar".
 
 - Fase 1 (100-50 %): un sector, giro lento, persecucion suave, cerco lento,
   ventana del nucleo generosa.
-- Fase 2 (50-0 %): el nudo inverso invierte `dir` cada cierto tiempo (con aviso),
-  la persecucion sube, el cerco es mas rapido y `delta` base baja. Se mantiene el
-  senuelo solo si la prueba manual confirma que se lee; si no, se descarta.
+- Fase 2 (50-0 %) - CAZA INVERTIDA: el hueco vuelve a perseguirte con fuerza
+  (persecucion 0.55, ganancia 1.8), el cerco llega en 0.45 s y `delta` base baja a
+  0.24. El nudo inverso invierte `dir` con aviso. El borde cambia a rojo. El
+  senuelo queda descartado (no se implemento).
 
 ## 8. Dificultades
 
@@ -150,6 +151,9 @@ sector y se acorto el cerco.
 | `delta` minimo del cerco | 0.12 rad | nunca impasable |
 | `omega0` | 0.55 rad/s | giro base alto |
 | `maxSteer` | 0.12 rad/s | persecucion debil |
+| `maxSteer` fase 2 | 0.55 rad/s | caza invertida |
+| `k` fase 2 | 1.8 1/s | persecucion fuerte |
+| `T_LOCK` fase 2 | 0.45 s | cerco acelerado |
 | `maxOmega` | 0.70 rad/s | techo de justicia |
 | `k` (ganancia) | 1.2 1/s | suavidad |
 | `T_LOCK` | 0.7 s | aviso antes del cierre |

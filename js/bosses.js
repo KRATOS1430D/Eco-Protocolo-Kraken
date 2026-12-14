@@ -45,7 +45,10 @@
   const SEAM_ARC_MAX = 1.2;      // arco jugable a cada lado del eje (rad)
   const SEAM_OMEGA = 0.55;       // giro base: el hueco se aleja de ti (rad/s)
   const SEAM_STEER = 0.12;       // persecucion debil: solo se insinua (rad/s)
+  const SEAM_STEER_P2 = 0.55;    // fase 2: el hueco te caza (rad/s)
   const SEAM_GAIN = 1.2;         // ganancia de persecucion (1/s)
+  const SEAM_GAIN_P2 = 1.8;      // ganancia en fase 2 (1/s)
+  const SEAM_LOCK_P2 = 0.45;     // cerco rapido en fase 2 (s)
   const SEAM_OMEGA_MAX = 0.70;   // techo de justicia (rad/s)
   const SEAM_DELTA = 0.30;       // semi-anchura fase 1 (rad)
   const SEAM_DELTA_P2 = 0.24;    // semi-anchura fase 2 (rad)
@@ -150,7 +153,7 @@
       playerInSeam: inSeam,
       aligned: aligned,
       weakOpen: aligned && inSeam && seam.weakWindow > 0,
-      lock: Math.min(1, seam.lockTimer / SEAM_LOCK_TIME),
+      lock: Math.min(1, seam.lockTimer),
       closing: seam.closing,
       warn: seam.reverseWarn > 0 || seam.narrowWarn > 0 || seam.closing,
       edgeAngle: (side) => seam.theta + side * seam.delta,
@@ -179,9 +182,13 @@
       if (seam.dir < seam.dirTarget) seam.dir = Math.min(seam.dirTarget, seam.dir + step);
       else seam.dir = Math.max(seam.dirTarget, seam.dir - step);
     }
-    // Persecucion con techo de velocidad.
+    // Persecucion con techo de velocidad. Fase 2: caza invertida.
+    const phase2 = !!(boss && boss.phase >= 2);
+    const steerMax = phase2 ? SEAM_STEER_P2 : SEAM_STEER;
+    const gain = phase2 ? SEAM_GAIN_P2 : SEAM_GAIN;
+    const lockTime = phase2 ? SEAM_LOCK_P2 : SEAM_LOCK_TIME;
     const target = phi === null ? null : U.clamp(phi, -SEAM_ARC_MAX, SEAM_ARC_MAX);
-    const steer = target === null ? 0 : U.clamp(SEAM_GAIN * seamWrap(target - seam.theta), -SEAM_STEER, SEAM_STEER);
+    const steer = target === null ? 0 : U.clamp(gain * seamWrap(target - seam.theta), -steerMax, steerMax);
     seam.omega = U.clamp(seam.dir * SEAM_OMEGA + steer, -SEAM_OMEGA_MAX, SEAM_OMEGA_MAX);
     seam.theta += seam.omega * dt;
     if (seam.theta > SEAM_ARC_MAX) { seam.theta = SEAM_ARC_MAX; seam.dir = -1; seam.dirTarget = -1; }
@@ -205,9 +212,9 @@
     seam.effBase = seamBaseDelta(boss) * (1 - 0.28 * seam.narrowAmt);
     // Cerco: quedarse en el centro del hueco lo cierra.
     const centered = phi !== null && Math.abs(seamWrap(phi - seam.theta)) < seam.delta * SEAM_LOCK_BAND;
-    if (!seam.closing && seam.reopenTimer <= 0 && centered) seam.lockTimer = Math.min(SEAM_LOCK_TIME, seam.lockTimer + dt);
-    else if (!seam.closing) seam.lockTimer = Math.max(0, seam.lockTimer - dt * 2);
-    if (!seam.closing && seam.lockTimer >= SEAM_LOCK_TIME) {
+    if (!seam.closing && seam.reopenTimer <= 0 && centered) seam.lockTimer = Math.min(1, seam.lockTimer + dt / lockTime);
+    else if (!seam.closing) seam.lockTimer = Math.max(0, seam.lockTimer - (dt * 2) / lockTime);
+    if (!seam.closing && seam.lockTimer >= 1) {
       seam.closing = true;
       seam.closeTimer = SEAM_CLOSE_TIME;
       seam.lockTimer = 0;

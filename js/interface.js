@@ -2098,12 +2098,13 @@
     if (!g) return;
     const seam = boss.spiralSeam.real;
     const warning = g.warn;
+    const phase2 = boss.phase >= 2;
     const reach = Math.max(st.W, st.H) * 1.15;
     const rr = Math.min(st.W, st.H) * 0.30;
     c.save();
     c.lineWidth = 2;
     c.globalAlpha = 0.82;
-    c.strokeStyle = warning ? '#d19a62' : '#78d8c2';
+    c.strokeStyle = warning ? '#d19a62' : (phase2 ? '#c66c68' : '#78d8c2');
     for (const side of [-1, 1]) {
       const a = g.edgeAngle(side);
       const tipX = boss.x + Math.sin(a) * reach;
