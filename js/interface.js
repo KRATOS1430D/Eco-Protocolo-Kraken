@@ -2089,6 +2089,36 @@
 
   /* Los muros son la capa mas baja del peligro: se pintan antes de los haces
      y de las lineas de calibracion para que nunca oculten un aviso rojo. */
+  /* COSTURA VIVA (ESPIRAL): dos guias discontinuas sobre los bordes reales.
+     Sin triangulo y sin relleno: el pasillo es el hueco entre las corrientes. */
+  function drawSpiralSeam(c, st) {
+    const boss = st.boss;
+    if (!boss || !boss.def || boss.def.id !== 4 || !boss.spiralSeam) return;
+    const g = NK.bosses && NK.bosses.seamGeometry ? NK.bosses.seamGeometry('real') : null;
+    if (!g) return;
+    const seam = boss.spiralSeam.real;
+    const warning = seam && (seam.reverseWarn > 0 || seam.narrowWarn > 0);
+    const steps = 28;
+    c.save();
+    c.lineWidth = 2;
+    c.globalAlpha = 0.82;
+    c.strokeStyle = warning ? '#d19a62' : '#78d8c2';
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(g.centerAt(0) + side * g.hwAt(0), g.y0);
+      for (let i = 1; i <= steps; i++) {
+        const d = g.dBottom * (i / steps);
+        c.lineTo(g.centerAt(d) + side * g.hwAt(d), g.y0 + d);
+      }
+      c.stroke();
+    }
+    c.restore();
+    // El nucleo brilla solo cuando la costura esta alineada y abierta.
+    if (g.weakOpen) {
+      drawUniversalAtlasCell(c, 'fx-telegraphs', 0, 0, boss.x - 32, boss.y - 32, 64, 0.9, 0);
+    }
+  }
+
   function drawBossWalls(c, st) {
     for (const w of st.bossWalls) {
       if (w.kind === 'edge') {
@@ -2260,6 +2290,7 @@
       c.fillRect(beam.x - beam.width / 2, 0, beam.width, st.H); c.restore();
     }
     drawBossWalls(c, st);
+    drawSpiralSeam(c, st);
     for (const beam of st.bossBeams) {
       const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       const left = beam.x - beam.width / 2;
@@ -3523,6 +3554,7 @@
   };
   ui.clearRenderFault = clearRenderFault;
   ui.drawEcosystemState = drawEcosystemState;
+  ui.drawSpiralSeam = drawSpiralSeam;
   ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
   ui.universalAtlases = { keys: UNIVERSAL_ATLAS_KEYS, grids: UNIVERSAL_ATLAS_GRIDS };
   ui.spriteAtlasImage = spriteAtlasImage;

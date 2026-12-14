@@ -2706,6 +2706,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     state.hazard = { lanes: [], strips: [] };
     state.bossScars = [];
     state.bossRocks = [];
+    if (state.boss) state.boss.spiralSeam = null;
   }
 
   function hazardPrune() {

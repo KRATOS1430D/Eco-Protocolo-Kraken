@@ -39,6 +39,15 @@
   // Presupuesto de injertos por organo: los hitos (0.8/0.6/0.4/0.2) ya lo
   // limitan a cuatro; el nombre se conserva para el arnes de regresion.
   const graftBudget = 4;
+  // COSTURA VIVA (ESPIRAL): dos corrientes con un canal real entre ellas.
+  // La geometria es la unica fuente para emision, dibujo, colision y ventana.
+  const SEAM_OMEGA = 0.85;       // deriva angular del eje (rad/s)
+  const SEAM_RATE = 0.05;        // cadencia de la cortina: el muro no tiene huecos
+  const SEAM_ALIGN_PX = 26;      // alineacion maxima con el eje del organo
+  const SEAM_WEAK_TIME = 0.7;    // ventana del EJE CENTRAL tras alinearse
+  const SEAM_NARROW_WARN = 0.35; // aviso de curva cerrada
+  const SEAM_NARROW_TIME = 1.8;  // duracion del cierre (spec duration)
+  const SEAM_NARROW_RAMP = 0.35; // rampa de entrada y salida del cierre
   const BOSS_WEAKPOINTS = {
     1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
     2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
@@ -65,6 +74,223 @@
     10: { name: 'CIERRE ABISAL', color: '#a84e58' },
   };
   NK.BOSS_WEAKPOINTS = BOSS_WEAKPOINTS;
+
+  /* ---------------- COSTURA VIVA (ESPIRAL) ---------------- */
+  /* El canal no es un rectangulo: son dos corrientes de balas que bajan con la
+     misma vy. El muro es la envolvente de las balas, de modo que dibujo,
+     colision y ventana del nucleo comparten la misma geometria. */
+  function seamHalfWidth() {
+    return U.clamp(state.W * 0.052, 45, 66);
+  }
+
+  function seamAmplitude(hw) {
+    // Amplitud del eje: suficiente para que la curva se lea sin sacar el canal
+    // de la zona jugable en 390 px.
+    return Math.max(12, Math.min(state.W * 0.06, state.W / 2 - hw - 14));
+  }
+
+  function makeSeam(boss) {
+    const hw = seamHalfWidth();
+    const dRef = Math.max(1, state.H * 0.42);
+    const real = {
+      t: 0,
+      y0: boss.y + 8 * boss.scale,
+      baseHw: hw,
+      hw,
+      // Cierre pleno de la curva: 88 % del ancho base, nunca por debajo de 90 px.
+      narrowHw: Math.max(45, hw * 0.88),
+      amp: seamAmplitude(hw),
+      dRef,
+      vy: bulletSpeed(220),
+      phase: 0,
+      phaseU: 0,
+      dir: 1,
+      dirTarget: 1,
+      phaseHistory: [{ t: 0, ph: 0 }],
+      hwHistory: [{ t: 0, hw: hw }],
+      weakWindow: 0,
+      reverseWarn: 0,
+      narrowWarn: 0,
+      narrowTimer: 0,
+      narrowAmt: 0,
+      narrowDuration: SEAM_NARROW_TIME,
+    };
+    return { real: real };
+  }
+
+  function seamHistoryAt(history, t, key, fallback) {
+    if (!history || !history.length) return fallback;
+    const first = history[0];
+    const last = history[history.length - 1];
+    if (t <= first.t) return first[key];
+    if (t >= last.t) return last[key];
+    for (let i = 1; i < history.length; i++) {
+      const b = history[i];
+      if (t > b.t) continue;
+      const a = history[i - 1];
+      const span = Math.max(1e-6, b.t - a.t);
+      const k = (t - a.t) / span;
+      return a[key] + (b[key] - a[key]) * k;
+    }
+    return last[key];
+  }
+
+  function seamPhaseAt(seam, t) {
+    return seamHistoryAt(seam.phaseHistory, t, 'ph', seam.phase);
+  }
+
+  function seamCenterAt(seam, boss, d) {
+    // En la boca el canal nace exactamente en el eje del organo.
+    if (!(d > 0)) return boss.x;
+    const ph = seamPhaseAt(seam, seam.t - d / seam.vy);
+    return boss.x + (seam.amp / seam.dRef) * d * Math.sin(ph);
+  }
+
+  function seamHalfAt(seam, d) {
+    if (!(d > 0)) return seam.hw;
+    return seamHistoryAt(seam.hwHistory, seam.t - d / seam.vy, 'hw', seam.hw);
+  }
+
+  function seamGeometry(which) {
+    if (which !== 'real') return null;
+    const boss = state.boss;
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return null;
+    const seam = boss.spiralSeam.real;
+    const y0 = seam.y0;
+    const dBottom = Math.max(1, state.H - y0 + 40);
+    const dRef = Math.min(dBottom - 1, seam.dRef);
+    const centerAt = (d) => seamCenterAt(seam, boss, d);
+    const hwAt = (d) => seamHalfAt(seam, d);
+    const cRef = centerAt(dRef);
+    const aligned = Math.abs(cRef - boss.x) <= SEAM_ALIGN_PX;
+    let playerInSeam = false;
+    const player = state.player;
+    if (player) {
+      const pd = player.y - y0;
+      if (pd >= 0 && pd <= dBottom) {
+        playerInSeam = Math.abs(player.x - centerAt(pd)) <= hwAt(pd);
+      }
+    }
+    return {
+      real: true,
+      y0: y0,
+      dBottom: dBottom,
+      dRef: dRef,
+      hw: seam.hw,
+      vy: seam.vy,
+      centerAt: centerAt,
+      hwAt: hwAt,
+      leftAt: (d) => centerAt(d) - hwAt(d),
+      rightAt: (d) => centerAt(d) + hwAt(d),
+      cRef: cRef,
+      aligned: aligned,
+      weakOpen: aligned && seam.weakWindow > 0,
+      playerInSeam: playerInSeam,
+    };
+  }
+
+  function updateSeamNarrow(seam, dt) {
+    if (seam.narrowWarn > 0) {
+      seam.narrowWarn = Math.max(0, seam.narrowWarn - dt);
+      if (seam.narrowWarn === 0) {
+        seam.narrowTimer = seam.narrowDuration;
+        seam.narrowAmt = 0;
+      }
+      seam.hw = seam.baseHw;
+      return;
+    }
+    if (seam.narrowTimer <= 0) {
+      seam.narrowAmt = 0;
+      seam.hw = seam.baseHw;
+      return;
+    }
+    seam.narrowTimer = Math.max(0, seam.narrowTimer - dt);
+    const total = Math.max(0.01, seam.narrowDuration);
+    const elapsed = total - seam.narrowTimer;
+    let amt = 1;
+    if (elapsed < SEAM_NARROW_RAMP) amt = elapsed / SEAM_NARROW_RAMP;
+    else if (elapsed > total - SEAM_NARROW_RAMP) amt = Math.max(0, (total - elapsed) / SEAM_NARROW_RAMP);
+    if (seam.narrowTimer <= 0) {
+      seam.narrowAmt = 0;
+      seam.hw = seam.baseHw;
+    } else {
+      seam.narrowAmt = U.clamp(amt, 0, 1);
+      seam.hw = seam.baseHw - (seam.baseHw - seam.narrowHw) * seam.narrowAmt;
+    }
+  }
+
+  function updateSeam(dt) {
+    const boss = state.boss;
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    if (!(dt > 0)) return;
+    seam.t += dt;
+    seam.y0 = boss.y + 8 * boss.scale;
+    // Nudo inverso: aviso, despues el giro se aproxima a la direccion opuesta.
+    if (seam.reverseWarn > 0) {
+      seam.reverseWarn = Math.max(0, seam.reverseWarn - dt);
+      if (seam.reverseWarn === 0) seam.dirTarget = -seam.dirTarget;
+    }
+    if (seam.dir !== seam.dirTarget) {
+      const step = 2.2 * dt;
+      if (seam.dir < seam.dirTarget) seam.dir = Math.min(seam.dirTarget, seam.dir + step);
+      else seam.dir = Math.max(seam.dirTarget, seam.dir - step);
+    }
+    updateSeamNarrow(seam, dt);
+    seam.phaseU += SEAM_OMEGA * seam.dir * dt;
+    seam.phase = seam.phaseU;
+    seam.phaseHistory.push({ t: seam.t, ph: seam.phase });
+    seam.hwHistory.push({ t: seam.t, hw: seam.hw });
+    if (seam.phaseHistory.length > 1200) seam.phaseHistory.splice(0, seam.phaseHistory.length - 1200);
+    if (seam.hwHistory.length > 1200) seam.hwHistory.splice(0, seam.hwHistory.length - 1200);
+    const cRef = seamCenterAt(seam, boss, seam.dRef);
+    if (Math.abs(cRef - boss.x) <= SEAM_ALIGN_PX) seam.weakWindow = SEAM_WEAK_TIME;
+    else seam.weakWindow = Math.max(0, seam.weakWindow - dt);
+  }
+
+  function emitSeamCurtains(boss, spec) {
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    const speed = bulletSpeed(spec.speed || 220);
+    seam.vy = speed;
+    seam.y0 = boss.y + 8 * boss.scale;
+    const hw = seam.hw;
+    // La vx compartida mantiene las dos paredes en la misma vertical movil.
+    const vx = (seam.amp / seam.dRef) * speed * Math.sin(seam.phase);
+    for (const side of [-1, 1]) {
+      state.enemyBullets.push({
+        x: boss.x + side * hw,
+        y: seam.y0,
+        vx: vx,
+        vy: speed,
+        r: 5,
+        tone: spec.tone || 2,
+        color: boss.def.palette.accent,
+        tag: 'costura',
+        seamSign: side,
+      });
+    }
+    if (Math.random() < 0.2) {
+      NK.entities.burst(boss.x, boss.y + 8, 1, boss.def.palette.accent, 60, 1.3, 0.2);
+    }
+  }
+
+  function beginSeamReverse(boss, spec) {
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    seam.reverseWarn = Math.max(0.9, spec.duration ? Math.min(1.1, spec.duration * 0.3) : 0.9);
+  }
+
+  function beginSeamNarrow(boss, spec) {
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    seam.narrowWarn = SEAM_NARROW_WARN;
+    seam.narrowTimer = 0;
+    seam.narrowAmt = 0;
+    seam.hw = seam.baseHw;
+    seam.narrowDuration = Math.max(0.8, spec.duration || SEAM_NARROW_TIME);
+  }
+
 
   /* PARPADEO (VIGIA): el ojo cierra la pupila y la abre con un abanico denso.
      El aviso usa la pose de aviso del sprite, asi que el cierre se lee. */
@@ -94,6 +320,7 @@
   function fireCurvaCerrada(spec) {
     const boss = state.boss;
     boss.curveClosed = spec.duration || 1.8;
+    beginSeamNarrow(boss, spec);
     if (NK.ui) NK.ui.showBanner('ESPIRAL - CURVA CERRADA');
   }
 
@@ -143,6 +370,8 @@
         return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null };
       case 'cicatriz':
         return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null, scarDuration: 2.4 };
+      case 'costura':
+        return { type: 'spiral', delay: 1.4, interval: 5.0, speed: 220, tone: 2, seamReplay: true, atX: atX, atPlayer: atX === null };
       case 'calibracion':
         return { type: 'beam_calibration', delay: 1.4, interval: 6.0, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 };
       case 'misil':
@@ -233,6 +462,9 @@
 
   function armArchivo(boss) {
     if (!boss || state.runMode === 'recitados') return;
+    // ESPIRAL no arma el Archivo: sus puntos fijos pueden caer dentro del canal.
+    // El sistema sigue intacto en el resto de Nodos.
+    if (boss.def && boss.def.id === 4) return;
     let blind = !!boss.blind;
     // RUIDO DE ECO ciega al Archivo tambien en los protocolos que no releen
     // muerte: el preparativo se gasta aqui si la relectura no lo consumo antes.
@@ -625,12 +857,14 @@
       genomeZone: genome.zoneScore,
       genomeAntibodies: [],
       relecturaSecondDone: false,
+      spiralSeam: null,
       pressure: state.diff && state.diff.abyss && Number.isFinite(state.diff.abyss.bossPressure)
         ? state.diff.abyss.bossPressure : 1,
       adaptation: state.diff && state.diff.abyss ? state.diff.abyss.adaptation : null,
     };
 
     state.boss = boss;
+    if (def.id === 4) boss.spiralSeam = makeSeam(boss);
     const offensive = ['rapid', 'triple', 'prism', 'pierce', 'drone', 'laser', 'chain', 'mirror',
       'overdrive', 'homing', 'echo', 'mycelium', 'thread', 'sentry', 'brood', 'synapse'];
     const hasOffensive = offensive.some((k) => (state.buffs[k] || 0) > 0);
@@ -781,6 +1015,7 @@
     boss.dying = NK.BOSS_DEFEAT_DELAY;
     boss.deathTick = 0;
     boss.transition = 0;
+    boss.spiralSeam = null;
     // CARRONERO: al morir no queda capacitor pendiente ni referencia colgante.
     if (boss.def && boss.def.id === 5) {
       boss.exposed = false;
@@ -889,6 +1124,12 @@
       const wr = boss.weakPoint.radius * boss.r + bullet.r;
       bullet.weakHit = U.dist2(bullet.x, bullet.y, wx, wy) < wr * wr;
     }
+    // ESPIRAL: el EJE CENTRAL solo se abre con la costura alineada y con el
+    // piloto dentro del canal. Fuera de ahi no hay bonus aunque se acierte.
+    if (boss.def && boss.def.id === 4 && boss.spiralSeam) {
+      const seam = seamGeometry('real');
+      bullet.weakHit = !!(seam && seam.weakOpen && seam.playerInSeam);
+    }
     return true;
   }
 
@@ -982,6 +1223,11 @@
 
   function fireSpiral(spec) {
     const boss = state.boss;
+    // ESPIRAL (M4): la espiral es la costura viva, no un abanico radial.
+    if (boss.def && boss.def.id === 4 && boss.spiralSeam) {
+      emitSeamCurtains(boss, spec);
+      return;
+    }
     let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
     if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
     const speed = bulletSpeed(spec.speed || 175);
@@ -1572,6 +1818,7 @@
     boss.reverseWindow = spec.duration || 3.5;
     boss.reverseTimer = 0;
     boss.reverseAngle = boss.spiralAngle;
+    beginSeamReverse(boss, spec);
     if (NK.ui) NK.ui.showBanner('ESPIRAL - NUDO INVERSO');
   }
 
@@ -1846,6 +2093,7 @@
     if (!boss || state.mode !== 'playing') return;
     const sdt = dt * state.slowFactor;
     boss.t += sdt;
+    if (boss.def && boss.def.id === 4) updateSeam(sdt);
     if (boss.flash > 0) boss.flash = Math.max(0, boss.flash - dt);
     if (boss.spriteAttackTimer > 0) boss.spriteAttackTimer = Math.max(0, boss.spriteAttackTimer - sdt);
     if (boss.weakFlash > 0) boss.weakFlash = Math.max(0, boss.weakFlash - dt);
@@ -2122,6 +2370,14 @@
     if (boss.continuous && boss.transition <= 0) {
       if (boss.spiralTell > 0) {
         boss.spiralTell -= sdt;
+      } else if (boss.spiralSeam) {
+        // ESPIRAL: la cortina se emite a cadencia fija para que el muro no
+        // tenga huecos por los que cruzar entre proyectiles.
+        boss.spiralTimer -= sdt;
+        if (boss.spiralTimer <= 0) {
+          boss.spiralTimer = SEAM_RATE;
+          emitSeamCurtains(boss, boss.continuous);
+        }
       } else {
         boss.spiralTimer -= sdt;
         if (boss.spiralTimer <= 0) {
@@ -2305,6 +2561,8 @@
     replaySpecFor: function (attack, record) { return replaySpecFor(attack, record); },
     mirrorSources,
     armMirrorPatterns,
+    seamGeometry,
+    updateSeam,
     // Ganchos de verificacion (Paso 7). No cambian el comportamiento del juego.
     pastDeathsFor: function (bossId) { return collectPastDeaths({ def: { id: bossId } }); },
     armPastDeathFor: function (boss, phase) { armPastDeathPattern(boss, phase); return boss; },
