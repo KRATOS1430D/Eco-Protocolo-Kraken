@@ -1305,11 +1305,14 @@
       attacks: [
         [
           { type: 'spiral', delay: 1.4, interval: 0.24, speed: 220, tone: 2 },
+          { type: 'seam_sweep', delay: 6.0, interval: 11.0, duration: 2.4 },
         ],
         [
           { type: 'spiral', delay: 1.0, interval: 0.18, speed: 230, tone: 2 },
           { type: 'reverse_spiral', delay: 3.5, interval: 8.0, duration: 3.5 },
           { type: 'curva_cerrada', delay: 7.0, interval: 12.0, duration: 1.8 },
+          { type: 'split_ring', delay: 4.8, interval: 7.5, count: 26, speed: 195, tone: 1 },
+          { type: 'seam_sweep', delay: 9.5, interval: 13.0, duration: 2.8 },
         ],
       ],
     },

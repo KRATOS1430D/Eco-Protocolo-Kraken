@@ -10,7 +10,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const TOTAL = 24;
+const TOTAL = 26;
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log(`PASS: ${name}`); }
 
@@ -435,6 +435,34 @@ test('24. fase 2: caza invertida, el cerco llega antes', () => {
   b.boss.phase = 2;
   for (let i = 0; i < 30; i++) { placeAt(b.st, b.boss, b.boss.spiralSeam.real.theta, 300); tick(e2, 1 / 60); }
   assert.equal(b.boss.spiralSeam.real.closing, true, 'fase 2 cierra a 0.5 s');
+});
+
+test('25. barrido: el hueco corre el arco al maximo', () => {
+  const e = createEngine(1280, 720);
+  const { boss, NK } = setupBoss(e, 1280, 720);
+  NK.bosses.executeAttack({ type: 'seam_sweep', duration: 1.5 });
+  const s = boss.spiralSeam.real;
+  const dir0 = s.sweepDir;
+  const before = s.theta;
+  advance(e, 0.5);
+  assert.ok((s.theta - before) * dir0 > 0.2, `avance ${(s.theta - before) * dir0}`);
+  assert.ok(Math.abs(s.omega) <= 0.70 + 1e-9);
+});
+
+test('26. anillo partido: el hueco de la costura es la salida', () => {
+  const e = createEngine(1280, 720);
+  const { st, boss, NK } = setupBoss(e, 1280, 720);
+  const s = boss.spiralSeam.real;
+  s.theta = 0.4;
+  st.enemyBullets.length = 0;
+  NK.bosses.executeAttack({ type: 'split_ring', count: 24, speed: 190 });
+  const bullets = st.enemyBullets.slice();
+  assert.ok(bullets.length > 0 && bullets.length < 24, `balas ${bullets.length}`);
+  const gapCenter = Math.PI / 2 - 0.4;
+  for (const b of bullets) {
+    const a = Math.atan2(b.vy, b.vx);
+    assert.ok(Math.abs(wrap(a - gapCenter)) >= s.delta * 1.15 - 1e-9, `bala dentro del hueco ${a}`);
+  }
 });
 
 console.log(`\nRESULTADO: ${passed}/${TOTAL}`);

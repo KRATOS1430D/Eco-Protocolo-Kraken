@@ -2128,8 +2128,9 @@
       const a = g.theta - g.delta + 2 * g.delta * frac;
       const px = boss.x + Math.sin(a) * rr;
       const py = boss.y + Math.cos(a) * rr;
-      const tx = seam.dir * Math.cos(a);
-      const ty = -seam.dir * Math.sin(a);
+      const spin = Math.sign(seam.omega) || seam.dir;
+      const tx = spin * Math.cos(a);
+      const ty = -spin * Math.sin(a);
       const nx = -ty, ny = tx;
       c.beginPath();
       c.moveTo(px - tx * 8 + nx * 5, py - ty * 8 + ny * 5);

@@ -173,3 +173,10 @@
 - Archivos: js/bosses.js (SEAM_STEER_P2, SEAM_GAIN_P2, SEAM_LOCK_P2; persecucion y cerco por fase; lockTimer normalizado 0..1); js/interface.js (color rojo de fase 2 en drawSpiralSeam); tools/qa-espiral.js (prueba 24: fase 1 no cierra a 0.5 s, fase 2 si); docs/ESPIRAL_ORBITA_DISENO.md (seccion 7 y tabla 13).
 - Verificacion: node --check OK en bosses.js e interface.js; node tools/qa-espiral.js -> RESULTADO 24/24; check-all a cargo del pre-commit.
 - Pendiente: prueba manual de la fase 2; siguen fuera jefe movil y variedad de patrones. dist/ sin regenerar.
+
+## 2026-12-14 - ESPIRAL: variedad de patrones (barrido y anillo partido) 26/26
+
+- Paso: tras la fase 2, el usuario pidio seguir con la variedad. Dos ataques nuevos: BARRIDO (el hueco corre el arco al maximo sin perseguir) y ANILLO PARTIDO (anillo con hueco alineado a la costura, que pasa de refugio a obligatoria). Configurados en fase 1 (barrido) y fase 2 (anillo + barrido).
+- Archivos: js/bosses.js (sweepTimer/sweepDir en makeSeam; barrido en updateSeam; fireSeamSweep y fireSplitRing; dispatch en executeAttack); js/config.js (ataques de ESPIRAL); js/interface.js (chevrones siguen omega real); tools/qa-espiral.js (pruebas 25 y 26); docs/ESPIRAL_ORBITA_DISENO.md (patrones propios).
+- Verificacion: node --check OK en bosses.js, config.js e interface.js; node tools/qa-espiral.js -> RESULTADO 26/26; node tools/check-all.js -> Total 4/4 passed.
+- Pendiente: prueba manual; jefe movil sigue pendiente; dist/ sin regenerar.

@@ -92,6 +92,11 @@ Resultado: no es "aguantar dentro", es "llegar al eje, pegar, cortar".
   0.24. El nudo inverso invierte `dir` con aviso. El borde cambia a rojo. El
   senuelo queda descartado (no se implemento).
 
+### Patrones propios (2026-12-14)
+
+- **BARRIDO** (`seam_sweep`): el hueco corre el arco al maximo sin escuchar al piloto; hay que seguirlo. En fase 1 y 2.
+- **ANILLO PARTIDO** (`split_ring`): anillo de balas con un hueco alineado a la costura; fuera del hueco no hay salida, asi que la costura pasa de refugio a obligatoria. En fase 2.
+
 ## 8. Dificultades
 
 Los parametros escalan con la dificultad existente (`state.diff`), sin reglas

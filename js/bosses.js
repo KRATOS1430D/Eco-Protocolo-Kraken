@@ -133,6 +133,8 @@
       weakWindow: 0,
       omega: 0,
       phi: null,
+      sweepTimer: 0,
+      sweepDir: 1,
     };
     return { real: real };
   }
@@ -187,12 +189,23 @@
     const steerMax = phase2 ? SEAM_STEER_P2 : SEAM_STEER;
     const gain = phase2 ? SEAM_GAIN_P2 : SEAM_GAIN;
     const lockTime = phase2 ? SEAM_LOCK_P2 : SEAM_LOCK_TIME;
-    const target = phi === null ? null : U.clamp(phi, -SEAM_ARC_MAX, SEAM_ARC_MAX);
-    const steer = target === null ? 0 : U.clamp(gain * seamWrap(target - seam.theta), -steerMax, steerMax);
-    seam.omega = U.clamp(seam.dir * SEAM_OMEGA + steer, -SEAM_OMEGA_MAX, SEAM_OMEGA_MAX);
+    if (seam.sweepTimer > 0) {
+      // Barrido: el hueco corre el arco sin escucharte. Hay que seguirlo.
+      seam.sweepTimer = Math.max(0, seam.sweepTimer - dt);
+      seam.omega = seam.sweepDir * SEAM_OMEGA_MAX;
+    } else {
+      const target = phi === null ? null : U.clamp(phi, -SEAM_ARC_MAX, SEAM_ARC_MAX);
+      const steer = target === null ? 0 : U.clamp(gain * seamWrap(target - seam.theta), -steerMax, steerMax);
+      seam.omega = U.clamp(seam.dir * SEAM_OMEGA + steer, -SEAM_OMEGA_MAX, SEAM_OMEGA_MAX);
+    }
     seam.theta += seam.omega * dt;
-    if (seam.theta > SEAM_ARC_MAX) { seam.theta = SEAM_ARC_MAX; seam.dir = -1; seam.dirTarget = -1; }
-    else if (seam.theta < -SEAM_ARC_MAX) { seam.theta = -SEAM_ARC_MAX; seam.dir = 1; seam.dirTarget = 1; }
+    if (seam.theta > SEAM_ARC_MAX) {
+      seam.theta = SEAM_ARC_MAX; seam.dir = -1; seam.dirTarget = -1;
+      if (seam.sweepTimer > 0) seam.sweepDir = -1;
+    } else if (seam.theta < -SEAM_ARC_MAX) {
+      seam.theta = -SEAM_ARC_MAX; seam.dir = 1; seam.dirTarget = 1;
+      if (seam.sweepTimer > 0) seam.sweepDir = 1;
+    }
     // Curva cerrada: estrecha el sector mientras dura.
     if (seam.narrowWarn > 0) {
       seam.narrowWarn = Math.max(0, seam.narrowWarn - dt);
@@ -321,6 +334,36 @@
     boss.curveClosed = spec.duration || 1.8;
     beginSeamNarrow(boss, spec);
     if (NK.ui) NK.ui.showBanner('ESPIRAL - CURVA CERRADA');
+  }
+
+  /* BARRIDO (ESPIRAL): el hueco corre el arco sin perseguirte. Tienes que
+     seguirlo o te quedas fuera de la unica zona segura. */
+  function fireSeamSweep(spec) {
+    const boss = state.boss;
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    seam.sweepTimer = Math.max(0.4, spec.duration || 2.6);
+    seam.sweepDir = seam.theta >= 0 ? -1 : 1;
+    if (NK.ui) NK.ui.showBanner('ESPIRAL - BARRIDO');
+  }
+
+  /* ANILLO PARTIDO (ESPIRAL): un anillo con un hueco que coincide con la
+     costura. Fuera del hueco no hay salida: el hueco pasa de refugio a
+     obligatorio. */
+  function fireSplitRing(spec) {
+    const boss = state.boss;
+    if (!boss || !boss.spiralSeam || !boss.spiralSeam.real) return;
+    const seam = boss.spiralSeam.real;
+    const count = Math.max(12, spec.count || 24);
+    const speed = bulletSpeed(spec.speed || 190);
+    const gapCenter = Math.PI / 2 - seam.theta; // angulo canvas del hueco
+    const gapHalf = seam.delta * 1.15;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      if (Math.abs(seamWrap(a - gapCenter)) < gapHalf) continue;
+      addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5.5);
+    }
+    if (NK.ui) NK.ui.showBanner('ESPIRAL - ANILLO PARTIDO');
   }
 
   /* LECTURA (ORACULO): el iris se cierra antes de cada salva predictiva. */
@@ -1606,6 +1649,8 @@
     else if (spec.type === 'blink') fireBlink(spec);
     else if (spec.type === 'blink_windup') fireBlinkFan(boss.blinkSpec);
     else if (spec.type === 'curva_cerrada') fireCurvaCerrada(spec);
+    else if (spec.type === 'seam_sweep') fireSeamSweep(spec);
+    else if (spec.type === 'split_ring') fireSplitRing(spec);
     else if (spec.type === 'ring') fireRing(spec);
     else if (spec.type === 'spiral') fireSpiral(spec);
     else if (spec.type === 'homing') fireHoming(spec);
