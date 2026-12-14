@@ -16,7 +16,7 @@ ARCHIVOS ACTUALES
 - Referencia antigua sin cambios: legacy/navecitas_v2_monolito.html.
 
 OPERACIÓN
-- Sin backend y sin dependencias remotas.
+- Politica tecnica (2026-12-14): backend, red y dependencias externas permitidos si el paso los declara; el HTML autonomo offline sigue disponible.
 - Guardado local: `navecitas.protocolo_kraken.save.v1`.
 - Esquema y migración: docs/TRANSICION_OTRO_AGENTE.txt.
 - Para actualizar el HTML único tras modificar fuentes: ejecutar `tools/build-standalone.ps1` desde PowerShell.

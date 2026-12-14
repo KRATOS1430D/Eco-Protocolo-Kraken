@@ -89,3 +89,38 @@
 - Archivos: js/bosses.js (bloque M4: seamHalfWidth/makeSeam/historial de fase y anchura/seamGeometry/updateSeam/emitSeamCurtains/beginSeamReverse/beginSeamNarrow; boss.spiralSeam en spawn; hitTest con ventana real; fireSpiral emite la costura; reverse_spiral y curva_cerrada mueven la costura; armArchivo no arma ESPIRAL; replaySpecFor('costura'); limpieza en beginDeath; updateSeam y cadencia SEAM_RATE en updateBoss; exports seamGeometry/updateSeam); js/entities.js (hazardReset limpia spiralSeam); js/interface.js (drawSpiralSeam sin relleno, dos bordes y brillo solo alineado; llamada en drawWorld; export).
 - Verificacion: node --check exit 0 en bosses.js, entities.js e interface.js; node tools/qa-espiral.js -> RESULTADO: 26/26, exit 0; node tools/check-all.js -> Total 4/4 passed (qa-espiral, qa-taladro, qa-carronero, qa-sprite-atlases, qa-replay-patterns, qa-expansion y qa-refs OK).
 - Pendiente: prueba manual del usuario de ESPIRAL; campana completa CERO/ABISMO; dist/ sin regenerar. NO HECHO: prueba jugada.
+
+## 2026-12-14 - Prompt de auditoria libre de jefes (para otro agente)
+
+- Paso: redactar un prompt sin contexto para que otro agente audite el codigo y los patrones de los jefes con libertad creativa, con una sola puerta: no implementar sin aprobacion del usuario.
+- Archivos: docs/PROMPT_AUDITORIA_LIBRE_JEFES.md (nuevo). Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Verificacion: node tools/check-all.js 4/4; qa-vigia falla en qa-vigia.js:134 (pendingAimed); qa-colmena falla en qa-colmena.js:122 (x=1123.62); qa-boss-economy falla con graftsGiven=undefined; qa-gamepad 2/6 con exit 0. Datos de jefes leidos de config.js:1220-1465 y bosses.js:1596-1627,2034-2089 (LEVIATAN sin rediseno propio en fases 1-2).
+- Pendiente: el otro agente ejecute la auditoria y presente propuestas; aprobacion del usuario antes de tocar codigo. NO HECHO: implementacion de redisenos.
+
+## 2026-12-14 - Politica tecnica: se levanta la restriccion de backend/red/dependencias
+
+- Paso: el usuario aprobo quitar "sin backend, sin red, sin dependencias, sin frameworks" del canon y pidio inventariar el resto de restricciones. Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Archivos: AGENTS.md (canon: politica tecnica; regla 4 sin refactors -> refactor estructural declarado; regla 12 alcance de edicion; ESTADO); docs/ESTADO_ACTUAL.md (canon y stack); docs/REFERENCIAS.txt (operacion).
+- Verificacion: git diff --stat -> AGENTS.md 8 +/-, docs/ESTADO_ACTUAL.md 4 +/-, docs/REFERENCIAS.txt 2 +/-, docs/SESIONES.md 14 +. Busqueda de "Sin backend": solo queda en docs/PLAN_RUTA.md:16 y docs/PRONT_COMPLETO.txt:29 (documentos historicos, sin tocar). Ningun cambio en js/, css/, index.html, tools/ ni dist/.
+- Pendiente: decidir el orden de trabajo con el limite tecnico ya levantado; docs/PLAN_RUTA.md y docs/PRONT_COMPLETO.txt conservan el texto historico.
+
+## 2026-12-14 - Auditoria libre general de jefes
+
+- Paso: auditar el juego completo antes de continuar con R-9; cerrar R-10 como base de implementacion con `memoryCloseSkip` restringido a F3, consumo solo desde `fireLaneChoreography(boss, 'lane')`, y arnes futuro en `scratch/`.
+- Archivos: docs/AUDITORIA_JEFES_LIBRE.md (nuevo). Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Verificacion: `node tools/check-all.js` -> Total 4/4 passed; `qa-vigia` exit 1 en `pendingAimed`; `qa-colmena` exit 1 en posicion central; `qa-boss-economy` exit 1 con `graftsGiven=undefined`; `qa-gamepad` exit 0 pero `RESULTADO GAMEPAD FALSO 2/6`.
+- Pendiente: aprobacion por ID antes de implementar hallazgos; campaña manual completa de CERO/ABISMO; no continuar con R-9 todavia.
+
+## 2026-12-14 - Memoria del agente en la carpeta del proyecto y tres restricciones revisadas
+
+- Paso: apuntar el MCP memory a este proyecto (no a la copia de OneDrive) y quitar las tres restricciones aprobadas por el usuario: contenido congelado, meta-progresion "ligera" y ASCII sin tildes.
+- Archivos: opencode.json (MEMORY_FILE_PATH -> C:\dev\Kraken\.opencode\memory.jsonl); .gitignore (.opencode/memory.jsonl); AGENTS.md (canon de meta-progresion y de texto, regla 9); docs/ESTADO_ACTUAL.md (canon).
+- Verificacion: node JSON.parse de opencode.json OK con MEMORY_FILE_PATH = C:\dev\Kraken\.opencode\memory.jsonl; MCP memory: create_entities de prueba visible en read_graph, delete_entities y read_graph vacio; el archivo se creo en .opencode/memory.jsonl (1 byte tras borrar la prueba); git diff --stat con 6 archivos modificados.
+- Pendiente: commit; probar tildes reales en el build antes de usarlas en textos del juego; decidir el siguiente paso.
+
+## 2026-12-14 - Auditoria libre: ampliacion de hallazgos
+
+- Paso: ampliar A-05 con todos los estados de fase pendientes y registrar replay sin `scent_mark`, abanico estatico y kinds `shooter`/`tank` sin QA dedicado.
+- Archivos: docs/AUDITORIA_JEFES_LIBRE.md, docs/SESIONES.md. Sin cambios en js/, css/, index.html, tools/ ni dist/.
+- Verificacion: citas revisadas en `js/bosses.js:366-398`, `839-850`, `920-953`, `1343-1358` y `js/config.js:1383`; no se ejecuto QA porque esta sesion solo modifica documentacion.
+- Pendiente: esperar aprobacion ID por ID en orden A-05, A-06, A-01/A-02. NO HECHO: implementacion.

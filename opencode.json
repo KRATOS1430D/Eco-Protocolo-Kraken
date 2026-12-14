@@ -22,7 +22,7 @@
           "@modelcontextprotocol/server-memory"
         ],
         "environment": {
-          "MEMORY_FILE_PATH": "C:\\Users\\ANDRES ESTEBAN\\OneDrive\\Escritorio\\PRUEBAS HERMES\\navecita\\Navecitas_Protocolo_Kraken - copia\\.opencode\\memory.jsonl"
+          "MEMORY_FILE_PATH": "C:\\dev\\Kraken\\.opencode\\memory.jsonl"
         }
       },
       "fetch": {

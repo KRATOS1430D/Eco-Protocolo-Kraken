@@ -35,6 +35,9 @@ scratch/
 *.diff_orig
 config_diff.txt
 
+# MCP memory (estado local del agente)
+.opencode/memory.jsonl
+
 # Source art assets (heavy, not needed in repo)
 nuevos sprits por lotes/
 

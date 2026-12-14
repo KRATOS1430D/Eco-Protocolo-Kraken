@@ -7,13 +7,13 @@ Fecha: 2026-11-24. Commit de codigo de referencia: 1d3e180.
 
 Bullet hell vertical, autonomo y offline. El jugador es un invasor en el Sector 5, la quinta camara de terraformacion de KRAKEN, una IA organica defensiva abandonada. ECO es una reimpresion incompleta del piloto, no una asistente. KRAKEN lee al jugador, lo recuerda y evoluciona.
 
-Canon invariable: diez Nodos con fases; Nodo 10 = LEVIATAN (defensa terminal); Amenaza separada del score; PROTOCOLO CERO (1 vida, escudo 1, sin rescate ni Taller, x3.00, KRAKEN RELEE solo ahi, records.cero); PROTOCOLO ABISMO (2 vidas, escudo 2, rescate 160, records.maximo, puerta maxProtocolUnlocked); rescate normal 160; SELLO roto por el primer impacto aunque lo absorba el escudo. Texto en espanol ASCII sin tildes. Sin backend, red, dependencias ni frameworks.
+Canon invariable: diez Nodos con fases; Nodo 10 = LEVIATAN (defensa terminal); Amenaza separada del score; PROTOCOLO CERO (1 vida, escudo 1, sin rescate ni Taller, x3.00, KRAKEN RELEE solo ahi, records.cero); PROTOCOLO ABISMO (2 vidas, escudo 2, rescate 160, records.maximo, puerta maxProtocolUnlocked); rescate normal 160; SELLO roto por el primer impacto aunque lo absorba el escudo. Texto en espanol sin mojibake (tildes permitidas si el build es UTF-8). Politica tecnica (2026-12-14): backend, red, dependencias y frameworks permitidos; el build offline autonomo se conserva.
 
 El 2026-11-24 el usuario autorizo explicitamente ampliar el contenido congelado: Nodo 0, parasito y libreas de desenlace. Esa autorizacion es la excepcion registrada a la regla 9 de AGENTS.md.
 
 ## 2. Stack y distribucion
 
-- Canvas 2D puro, JS (IIFEs), sin motor, bundler ni npm; 0 dependencias.
+- Canvas 2D puro, JS (IIFEs), sin motor, bundler ni npm; 0 dependencias hoy (desde 2026-12-14 se pueden añadir si el paso las declara).
 - Desarrollo: servidor estatico local (python -m http.server 8000).
 - Distribucion: un HTML autonomo generado por tools/build-standalone.ps1 o build-standalone.js. Nombre estable: dist/Eco_Protocolo_Kraken_v3.0.0.html (8,71 MB con los 114 sprites; se regenera tras cada cambio).
 - El nombre NO lleva hash: version, fecha, hash y flag PRUEBA/LIMPIO quedan dentro del HTML en NK.BUILD y se imprimen al construir.
