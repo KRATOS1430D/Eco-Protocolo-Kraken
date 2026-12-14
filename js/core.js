@@ -1971,7 +1971,10 @@
     lifeSlots: 3,
     maxShield: 2,
 
+    // F1 co-op: indice 0 es siempre el piloto local. Los accesos legacy
+    // state.player.x siguen apuntando a ese indice para no alterar el modo solo.
     player: null,
+    playerInputs: [],
     enemies: [],
     bullets: [],
     enemyBullets: [],
@@ -2096,6 +2099,51 @@
     krakenNote: '',
     echoEvent: null,
     echoActor: null,
+  };
+
+  NK.players = {
+    local() {
+      const list = NK.state.player;
+      return Array.isArray(list) ? (list[0] || null) : list;
+    },
+    list() {
+      const list = NK.state.player;
+      return Array.isArray(list) ? list : (list ? [list] : []);
+    },
+    alive() {
+      return this.list().filter((player) => player && player.alive !== false && player.hp !== 0);
+    },
+    target(x, y) {
+      const alive = this.alive();
+      if (!alive.length) return this.local();
+      let best = alive[0];
+      let bestDist = Infinity;
+      for (const player of alive) {
+        const d = (Number.isFinite(x) && Number.isFinite(y)) ? NK.utils.dist2(x, y, player.x, player.y) : 0;
+        if (d < bestDist) { bestDist = d; best = player; }
+      }
+      return best;
+    },
+    attachLegacyAliases(list) {
+      const players = list || [];
+      const fields = ['x', 'y', 'vx', 'vy', 'r', 'shield', 'thruster', 'dodgeTime', 'dodgeX', 'dodgeY', 'hp', 'maxHp', 'alive'];
+      for (const field of fields) {
+        if (Object.prototype.hasOwnProperty.call(players, field)) continue;
+        Object.defineProperty(players, field, {
+          configurable: true,
+          enumerable: false,
+          get() { return players[0] ? players[0][field] : undefined; },
+          set(value) { if (players[0]) players[0][field] = value; },
+        });
+      }
+      return players;
+    },
+    setInput(index, input) {
+      const i = Math.max(0, Number(index) || 0);
+      NK.state.playerInputs[i] = Object.assign({ moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, input || {});
+      const player = this.list()[i];
+      if (player) player.input = NK.state.playerInputs[i];
+    },
   };
 
   /* Memoria de ECO (RUTA 2, Paso 4). El fantasma solo puede aparecer:
@@ -2451,17 +2499,26 @@
   });
 
   NK.input = {
+    forPlayer(index) {
+      const i = Math.max(0, Number(index) || 0);
+      return NK.state.playerInputs[i] || { moveX: 0, moveY: 0, fire: false, focus: false, dash: false };
+    },
+    setPlayer(index, input) {
+      if (NK.players && NK.players.setInput) NK.players.setInput(index, input);
+    },
     isFiring() {
       if (NK.state.mode !== 'playing') return false;
       if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire) return true;
-      return !!(NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
+      const local = this.forPlayer(0);
+      return !!(local.fire || NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
     },
     /* FOCO: la concentracion del piloto. Shift en teclado, boton en tactil. */
     isFocus() {
       if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
         return !!(NK.state.focusToggleLatch || NK.state.focusTouch);
       }
-      return !!(NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
+      const local = this.forPlayer(0);
+      return !!(local.focus || NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
     },
     touchBegin(screenX, screenY) {
       const st = NK.state;

@@ -1171,6 +1171,10 @@
 
   function update(dt) {
     if (state.mode !== 'playing') return;
+    if (state.multiplayerActive) {
+      state.elapsed += dt;
+      return;
+    }
     if (NK.audio && typeof NK.audio.updateSilence === 'function') NK.audio.updateSilence(dt);
 
     state.elapsed += dt;

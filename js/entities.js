@@ -33,7 +33,7 @@
     const targets = [];
     if (state.decoy && state.decoy.life > 0) targets.push(state.decoy);
     if (state.decoyTwin && state.decoyTwin.life > 0) targets.push(state.decoyTwin);
-    if (!targets.length) return state.player;
+    if (!targets.length) return NK.players && NK.players.target ? NK.players.target() : state.player;
     const target = targets[state.decoyAimStep % targets.length];
     state.decoyAimStep += 1;
     return target;
@@ -144,7 +144,8 @@
     state.lives = startLives;
     state.lifeSlots = startLives;
     state.maxShield = diff.maxShield;
-    state.player = {
+    const localPlayer = {
+      id: 'local',
       x: state.W / 2,
       y: state.H - U.clamp(state.H * 0.18, 120, 180),
       vx: 0,
@@ -155,7 +156,13 @@
       dodgeTime: 0,
       dodgeX: 0,
       dodgeY: -1,
+      alive: true,
+      input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false },
     };
+    state.playerInputs = [];
+    state.player = NK.players && NK.players.attachLegacyAliases
+      ? NK.players.attachLegacyAliases([localPlayer]) : [localPlayer];
+    if (NK.players && NK.players.setInput) NK.players.setInput(0, localPlayer.input);
     state.fireTimer = 0;
     state.missileTimer = 0;
     state.droneFire = 0;

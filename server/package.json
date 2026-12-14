@@ -1,0 +1,15 @@
+{
+  "name": "eco-kraken-mp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor local F1 de ECO - Protocolo Kraken",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/protocol.test.js && node test/headless-two-pilots.test.js && node test/server.integration.test.js && node test/alias.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

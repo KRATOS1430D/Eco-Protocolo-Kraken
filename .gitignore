@@ -38,6 +38,9 @@ config_diff.txt
 # MCP memory (estado local del agente)
 .opencode/memory.jsonl
 
+# Dependencias locales del servidor F1
+server/node_modules/
+
 # Source art assets (heavy, not needed in repo)
 nuevos sprits por lotes/
 

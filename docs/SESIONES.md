@@ -180,3 +180,11 @@
 - Archivos: js/bosses.js (sweepTimer/sweepDir en makeSeam; barrido en updateSeam; fireSeamSweep y fireSplitRing; dispatch en executeAttack); js/config.js (ataques de ESPIRAL); js/interface.js (chevrones siguen omega real); tools/qa-espiral.js (pruebas 25 y 26); docs/ESPIRAL_ORBITA_DISENO.md (patrones propios).
 - Verificacion: node --check OK en bosses.js, config.js e interface.js; node tools/qa-espiral.js -> RESULTADO 26/26; node tools/check-all.js -> Total 4/4 passed.
 - Pendiente: prueba manual; jefe movil sigue pendiente; dist/ sin regenerar.
+
+## 2026-12-14 - O6a F1 A/C: autoridad del servidor y corte vertical
+
+- Paso: separar la simulacion autoritativa del servidor para CONTENCION / Nodo 1 VIGIA / maximo 2 pilotos; snapshots a 20 Hz desde un reloj de 60 Hz; interpolacion visual de naves; prueba manual C intentada en navegador integrado.
+- Archivos: docs/superpowers/plans/2026-12-14-multiplayer-authority-f1.md, server/protocol.js, server/index.js, server/test/protocol.test.js, server/test/headless-two-pilots.test.js, server/test/alias.test.js, js/multiplayer.js, js/director.js, js/interface.js, js/core.js, js/entities.js, index.html, .gitignore.
+- Verificacion: `npm test` en `server/` -> `F1 protocolo: crear/unir/input/snapshot/reconexion OK`; `F1 headless: dos pilotos/input independiente/snapshot/reconexion OK`; `F1 servidor WS: crear/unir/input/snapshot/reconexion OK`; `F1 alias: state.player indice 0 conserva campos nuevos y remoto OK`. `node --check` -> OK en los 7 JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`. `git diff --check` -> OK. No hay cambios en `tools/` ni `dist/`.
+- Pendiente: prueba manual con dos navegadores integrada queda NO HECHA: `cua.createBrowserTab('iab', ...)` devolvio `Local browser access is unavailable for this chat`. Instrucciones exactas quedan en el reporte de la sesion.
+- Riesgos: la simulacion F1 es minima (VIGIA, balas, hazards e items deterministas); CERO/ABISMO, records, Taller y economia siguen fuera del corte.

@@ -2239,6 +2239,38 @@
     }
   }
 
+  function drawMultiplayerAuthority(c, st) {
+    if (!st.multiplayerActive) return;
+    const boss = st.mpBoss;
+    if (boss) {
+      const radius = 76;
+      c.save();
+      c.translate(boss.x, boss.y);
+      c.globalAlpha = .9;
+      c.fillStyle = boss.phase >= 3 ? '#c66c68' : '#78d8c2';
+      c.shadowColor = c.fillStyle; c.shadowBlur = 20;
+      c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0; c.fillStyle = '#111728';
+      c.beginPath(); c.arc(0, 0, radius * .62, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#e8e2d2'; c.lineWidth = 3;
+      c.beginPath(); c.arc(0, 0, radius * .44, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      const ratio = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
+      c.fillStyle = 'rgba(17,23,40,.85)'; c.fillRect(boss.x - 120, boss.y - 108, 240, 8);
+      c.fillStyle = boss.phase >= 3 ? '#c66c68' : '#78d8c2'; c.fillRect(boss.x - 120, boss.y - 108, 240 * ratio, 8);
+      c.fillStyle = '#e8e2d2'; c.font = '11px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center';
+      c.fillText('VIGIA / FASE ' + boss.phase, boss.x, boss.y - 118);
+    }
+    for (const hazard of st.mpHazards || []) {
+      if (hazard.kind !== 'lane') continue;
+      const laneW = st.W / 3;
+      const x = Math.max(0, Math.min(2, hazard.lane || 0)) * laneW;
+      c.save(); c.globalAlpha = hazard.state === 'active' ? .28 : .12;
+      c.fillStyle = '#c66c68'; c.fillRect(x, 0, laneW, st.H);
+      c.strokeStyle = '#e8e2d2'; c.setLineDash([8, 8]); c.strokeRect(x + 2, 2, laneW - 4, st.H - 4); c.setLineDash([]); c.restore();
+    }
+  }
+
   function drawWorld() {
     const st = state;
     const c = ctx;
@@ -2653,6 +2685,7 @@
     drawMiniBoss(st.miniboss);
     drawEchoProjection(st.echoActor);
     drawBoss(st.boss);
+    drawMultiplayerAuthority(c, st);
     if (st.boss && st.boss.weakPoint && !st.boss.partBroken) {
       const part = st.boss.weakPoint;
       const wx = st.boss.x + part.x * st.boss.r;
@@ -5402,6 +5435,7 @@
       if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);
       updateGamepad();
       if (state.mode === 'playing') {
+        if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.update) NK.multiplayer.update(dt);
         NK.director.update(dt);
         ui.updateDodge();
       }
