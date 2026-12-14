@@ -137,21 +137,26 @@ supervivencia.
 - `tools/qa-espiral.js`: reescritura del arnes.
 - `js/config.js`: solo si hace falta un dato de dificultad; preferible no tocarlo.
 
-## 13. Constantes iniciales (a calibrar en prueba)
+## 13. Constantes iniciales (calibradas el 2026-12-14 tras la primera prueba)
 
-| Constante | Valor inicial | Nota |
+La primera version se sintio "lenta y pasiva" (10 % de mejora). Se subio el giro,
+se bajo la persecucion (ahora el hueco se aleja y lo persigues tu), se estrecho el
+sector y se acorto el cerco.
+
+| Constante | Valor | Nota |
 |---|---|---|
-| `delta` base fase 1 | 0.42 rad (~24 grados) | amplio para aprender |
-| `delta` base fase 2 | 0.34 rad | mas exigente |
-| `delta` minimo del cerco | 0.16 rad | nunca impasable |
-| `omega0` | 0.30 rad/s | giro base |
-| `maxSteer` | 0.35 rad/s | persecucion |
-| `maxOmega` | 0.55 rad/s | techo de justicia |
-| `k` (ganancia) | 1.2 1/s | suavidad de la persecucion |
-| `T_LOCK` | 0.9 s | aviso antes del cierre |
-| `T_CLOSE` | 1.2 s | cierre |
-| `T_REOPEN` | 0.8 s | recuperacion |
-| `deltaCore` | 0.12 rad | ventana de dano |
+| `delta` base fase 1 | 0.30 rad (~17 grados) | exigente pero legible |
+| `delta` base fase 2 | 0.24 rad | mas estrecho |
+| `delta` minimo del cerco | 0.12 rad | nunca impasable |
+| `omega0` | 0.55 rad/s | giro base alto |
+| `maxSteer` | 0.12 rad/s | persecucion debil |
+| `maxOmega` | 0.70 rad/s | techo de justicia |
+| `k` (ganancia) | 1.2 1/s | suavidad |
+| `T_LOCK` | 0.7 s | aviso antes del cierre |
+| `T_CLOSE` | 0.9 s | cierre |
+| `T_REOPEN` | 0.7 s | recuperacion |
+| `deltaCore` | 0.14 rad | ventana de dano |
+| descarga del cerco | 5 balas en abanico | dirigida al piloto |
 | `dir` inverso (fase 2) | cada 6-8 s con aviso | nudo inverso |
 
 ## 14. Plan de pruebas (qa-espiral nuevo)

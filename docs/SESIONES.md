@@ -152,3 +152,10 @@
 - Archivos: js/bosses.js (constantes de costura; seamWrap/seamBaseDelta/seamPlayerAngle; makeSeam; seamGeometry; updateSeam con persecucion, rebote de arco, nudo inverso, curva cerrada, cerco, reapertura, ventana y descarga; emitSeamCurtains angular; beginSeamReverse); js/interface.js (drawSpiralSeam: dos rayos, arco del sector, chevrones, latido del cerco y reticula); tools/qa-espiral.js (reescrito, 23 pruebas); docs/superpowers/plans/2026-12-14-espiral-orbita-perseguida.md (nuevo).
 - Verificacion: node --check OK en bosses.js, interface.js y qa-espiral.js; node tools/qa-espiral.js -> RESULTADO 23/23; node tools/check-all.js -> Total 4/4 passed (ejecutado antes de anadir la prueba 23; el pre-commit lo repite).
 - Pendiente: prueba manual del usuario de la nueva ESPIRAL; calibrar constantes con esa prueba; campana completa CERO/ABISMO; dist/ sin regenerar.
+
+## 2026-12-14 - ESPIRAL: calibracion agresiva tras la primera prueba
+
+- Paso: el usuario probo la orbita perseguida y la sintio "lenta y pasiva" (10 % de mejora). Se calibro sin redisenar: giro base 0.55, persecucion 0.12 (el hueco se aleja y lo persigues tu), techo 0.70, sector 0.30/0.24, minimo 0.12, cerco 0.7/0.9/0.7, descarga de 5 balas y brazos curvos.
+- Archivos: js/bosses.js (constantes de costura y descarga del cerco), js/interface.js (drawSpiralSeam con brazos curvos), tools/qa-espiral.js (umbrales calibrados; la prueba 5 mide el barrido), docs/ESPIRAL_ORBITA_DISENO.md (tabla 13).
+- Verificacion: node --check OK en bosses.js e interface.js; node tools/qa-espiral.js -> RESULTADO 23/23; check-all queda a cargo del pre-commit.
+- Pendiente: segunda prueba manual; si sigue corta, toca estructura (jefe movil, variedad de patrones, dos sectores en fase 2). dist/ sin regenerar.

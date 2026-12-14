@@ -173,7 +173,7 @@ test('1. inicializacion: costura angular viva, sin senuelo', () => {
   assert.equal(boss.spiralSeam.decoy, undefined, 'sin senuelo');
   const s = boss.spiralSeam.real;
   assert.equal(s.theta, 0);
-  assert.ok(near(s.delta, 0.42), `semi-anchura inicial ${s.delta}`);
+  assert.ok(near(s.delta, 0.30), `semi-anchura inicial ${s.delta}`);
   assert.equal(geom(e).real, true);
 });
 
@@ -206,13 +206,14 @@ test('4. jugador por encima del jefe: sin NaN y fuera', () => {
 });
 
 /* ---------- persecucion y justicia ---------- */
-test('5. persecucion: el hueco se acerca al angulo del jugador', () => {
+test('5. giro: el hueco pasa por el angulo del jugador', () => {
   const e = createEngine(1280, 720);
   const { st, boss } = setupBoss(e, 1280, 720);
   placeAt(st, boss, 0.8, 300);
-  advance(e, 4);
   const s = boss.spiralSeam.real;
-  assert.ok(Math.abs(wrap(s.theta - 0.8)) < 0.3, `theta ${s.theta.toFixed(3)} vs 0.8`);
+  let minD = 9;
+  for (let i = 0; i < 360; i++) { tick(e, 1 / 60); minD = Math.min(minD, Math.abs(wrap(s.theta - 0.8))); }
+  assert.ok(minD < 0.15, `distancia minima ${minD}`);
 });
 
 test('6. techo de velocidad: nunca supera el maximo', () => {
@@ -226,7 +227,7 @@ test('6. techo de velocidad: nunca supera el maximo', () => {
     tick(e, 1 / 60);
     maxOmega = Math.max(maxOmega, Math.abs(s.theta - before) * 60);
   }
-  assert.ok(maxOmega <= 0.55 + 1e-6, `max omega ${maxOmega}`);
+  assert.ok(maxOmega <= 0.70 + 1e-6, `max omega ${maxOmega}`);
 });
 
 test('7. arco jugable: theta queda en [-1.2, 1.2]', () => {
@@ -243,7 +244,7 @@ test('8. justicia: la nave mas lenta puede seguir el hueco', () => {
   const { NK, boss } = setupBoss(e, 1280, 720);
   const slowest = Math.min(...Object.values(NK.SHIPS).map((s) => s.speed));
   const rRef = 720 * 0.42;
-  const omega = Math.abs(boss.spiralSeam.real.omega) || 0.55;
+  const omega = Math.abs(boss.spiralSeam.real.omega) || 0.70;
   assert.ok(omega * rRef <= 0.8 * slowest,
     `omega*r=${(omega * rRef).toFixed(1)} vs 0.8*v=${(0.8 * slowest).toFixed(1)}`);
 });
@@ -262,12 +263,12 @@ test('10. cerco: nunca baja del minimo y termina', () => {
   const { st, boss } = setupBoss(e, 1280, 720);
   const s = boss.spiralSeam.real;
   let minDelta = 9;
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 160; i++) {
     placeAt(st, boss, s.theta, 300);
     tick(e, 1 / 60);
     minDelta = Math.min(minDelta, s.delta);
   }
-  assert.ok(minDelta >= 0.16 - 1e-9, `minimo ${minDelta}`);
+  assert.ok(minDelta >= 0.12 - 1e-9, `minimo ${minDelta}`);
   assert.equal(s.closing, false);
 });
 
@@ -278,15 +279,15 @@ test('11. reapertura: el sector vuelve a su anchura base', () => {
   for (let i = 0; i < 60; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
   placeAt(st, boss, Math.PI / 2, 300);
   advance(e, 2.5);
-  assert.ok(near(s.delta, 0.42, 1e-6), `delta ${s.delta}`);
+  assert.ok(near(s.delta, 0.30, 1e-6), `delta ${s.delta}`);
 });
 
-test('12. descarga: el cierre libera tres balas dirigidas', () => {
+test('12. descarga: el cierre libera cinco balas dirigidas', () => {
   const e = createEngine(1280, 720);
   const { st, boss } = setupBoss(e, 1280, 720);
   const s = boss.spiralSeam.real;
-  for (let i = 0; i < 200; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
-  assert.equal(st.enemyBullets.length, 3, `balas ${st.enemyBullets.length}`);
+  for (let i = 0; i < 160; i++) { placeAt(st, boss, s.theta, 300); tick(e, 1 / 60); }
+  assert.equal(st.enemyBullets.length, 5, `balas ${st.enemyBullets.length}`);
 });
 
 /* ---------- ventana del nucleo ---------- */
@@ -310,7 +311,7 @@ test('14. fase 2: el sector base se estrecha', () => {
   placeAt(st, boss, Math.PI / 2, 300);
   boss.phase = 2;
   advance(e, 1);
-  assert.ok(geom(e).delta < 0.42, `delta ${geom(e).delta}`);
+  assert.ok(geom(e).delta < 0.30, `delta ${geom(e).delta}`);
 });
 
 /* ---------- ataques ---------- */

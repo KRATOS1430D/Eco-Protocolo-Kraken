@@ -43,18 +43,18 @@
   // La geometria es la unica fuente para emision, dibujo, colision y ventana.
   const SEAM_RATE = 0.05;        // cadencia de la cortina: el muro no tiene huecos
   const SEAM_ARC_MAX = 1.2;      // arco jugable a cada lado del eje (rad)
-  const SEAM_OMEGA = 0.30;       // giro base (rad/s)
-  const SEAM_STEER = 0.35;       // persecucion maxima (rad/s)
+  const SEAM_OMEGA = 0.55;       // giro base: el hueco se aleja de ti (rad/s)
+  const SEAM_STEER = 0.12;       // persecucion debil: solo se insinua (rad/s)
   const SEAM_GAIN = 1.2;         // ganancia de persecucion (1/s)
-  const SEAM_OMEGA_MAX = 0.55;   // techo de justicia (rad/s)
-  const SEAM_DELTA = 0.42;       // semi-anchura fase 1 (rad)
-  const SEAM_DELTA_P2 = 0.34;    // semi-anchura fase 2 (rad)
-  const SEAM_DELTA_MIN = 0.16;   // minimo del cerco (rad)
-  const SEAM_CORE = 0.12;        // ventana del EJE CENTRAL (rad)
-  const SEAM_LOCK_TIME = 0.9;    // tiempo en el centro antes del cierre (s)
+  const SEAM_OMEGA_MAX = 0.70;   // techo de justicia (rad/s)
+  const SEAM_DELTA = 0.30;       // semi-anchura fase 1 (rad)
+  const SEAM_DELTA_P2 = 0.24;    // semi-anchura fase 2 (rad)
+  const SEAM_DELTA_MIN = 0.12;   // minimo del cerco (rad)
+  const SEAM_CORE = 0.14;        // ventana del EJE CENTRAL (rad)
+  const SEAM_LOCK_TIME = 0.7;    // tiempo en el centro antes del cierre (s)
   const SEAM_LOCK_BAND = 0.35;   // fraccion de la anchura que cuenta como centro
-  const SEAM_CLOSE_TIME = 1.2;   // cierre (s)
-  const SEAM_REOPEN_TIME = 0.8;  // recuperacion (s)
+  const SEAM_CLOSE_TIME = 0.9;   // cierre (s)
+  const SEAM_REOPEN_TIME = 0.7;  // recuperacion (s)
   const SEAM_NARROW_WARN = 0.35; // aviso de curva cerrada
   const SEAM_NARROW_TIME = 1.8;  // duracion del cierre de curva
   const SEAM_REVERSE_WARN = 0.9; // aviso del nudo inverso
@@ -223,7 +223,7 @@
         const p = state.player;
         if (p) {
           const a = Math.atan2(p.y - boss.y, p.x - boss.x);
-          for (const off of [-0.16, 0, 0.16]) {
+          for (const off of [-0.24, -0.12, 0, 0.12, 0.24]) {
             addBullet(boss.x, boss.y + 8 * boss.scale, Math.cos(a + off) * 210, Math.sin(a + off) * 210, 2, 6);
           }
         }
@@ -297,7 +297,8 @@
     const boss = state.boss;
     const speed = bulletSpeed(spec.speed || 235);
     const count = spec.count || 7;
-    const base = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    const target = aimedTarget();
+    const base = Math.atan2(target.y - boss.y, target.x - boss.x);
     for (let i = 0; i < count; i++) {
       const a = base + (i - (count - 1) / 2) * (spec.spread || 0.34);
       addBullet(boss.x, boss.y + 12 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5.5);
@@ -1149,7 +1150,7 @@
     const targets = [];
     if (state.decoy && state.decoy.life > 0) targets.push(state.decoy);
     if (state.decoyTwin && state.decoyTwin.life > 0) targets.push(state.decoyTwin);
-    if (!targets.length) return state.player;
+    if (!targets.length) return NK.players && NK.players.target ? NK.players.target() : state.player;
     const target = targets[state.decoyAimStep % targets.length];
     state.decoyAimStep += 1;
     return target;
@@ -1193,7 +1194,8 @@
     const count = Math.ceil(baseCount * (1 + Math.min(9, state.nodeIndex) * 0.035));
     const speed = bulletSpeed(spec.speed || 180);
     const offset = boss.t * 0.7;
-    const gapAngle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+    const target = aimedTarget();
+    const gapAngle = Math.atan2(target.y - boss.y, target.x - boss.x);
     // El anillo nace con radio: si todas las balas salen del mismo punto forman
     // una pared de una celda. Abiertas, el patron se lee desde el primer frame.
     const ringRadius = (NK.DANMAKU && NK.DANMAKU.ringRadius ? NK.DANMAKU.ringRadius : 42) * boss.scale;
@@ -1288,7 +1290,8 @@
     // El haz puede clavarse en un punto concreto: es lo que hace KRAKEN cuando
     // repite la muerte, disparando justo donde cayo el piloto.
     const atX = spec.mirror && Number.isFinite(spec.atX) ? state.W - spec.atX : spec.atX;
-    const x = Number.isFinite(atX) ? atX : (spec.atPlayer ? state.player.x : state.boss.x);
+    const target = aimedTarget();
+    const x = Number.isFinite(atX) ? atX : (spec.atPlayer ? target.x : state.boss.x);
     // Techo de cobertura: la franja deja siempre el corredor minimo.
     const width = Math.min(spec.width || 52, NK.entities.hazardMaxStripWidth());
     // TALADRO no acumula mas de dos cicatrices vivas: la tercera se descarta.
@@ -1343,7 +1346,8 @@
       if (slot < gap || slot >= count - gap) continue;
       const t = slot / (count - 1);
       const x = 20 + t * (state.W - 40);
-      const a = Math.atan2(state.player.y - boss.y, state.player.x - x) * (NK.DANMAKU && NK.DANMAKU.fanAim != null ? NK.DANMAKU.fanAim : .35) + Math.PI / 2;
+      const target = aimedTarget();
+      const a = Math.atan2(target.y - boss.y, target.x - x) * (NK.DANMAKU && NK.DANMAKU.fanAim != null ? NK.DANMAKU.fanAim : .35) + Math.PI / 2;
       addBullet(x, boss.y + 10 * boss.scale, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 5);
     }
     boss.fanStep = (boss.fanStep || 0) + shift;

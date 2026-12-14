@@ -2106,9 +2106,13 @@
     c.strokeStyle = warning ? '#d19a62' : '#78d8c2';
     for (const side of [-1, 1]) {
       const a = g.edgeAngle(side);
+      const tipX = boss.x + Math.sin(a) * reach;
+      const tipY = boss.y + Math.cos(a) * reach;
+      // El brazo se curva en el sentido del giro: se lee como espiral, no como rayo.
+      const ctrlA = a + seam.dir * 0.15;
       c.beginPath();
       c.moveTo(boss.x + Math.sin(a) * 10, boss.y + Math.cos(a) * 10);
-      c.lineTo(boss.x + Math.sin(a) * reach, boss.y + Math.cos(a) * reach);
+      c.quadraticCurveTo(boss.x + Math.sin(ctrlA) * reach * 0.55, boss.y + Math.cos(ctrlA) * reach * 0.55, tipX, tipY);
       c.stroke();
     }
     // Arco del sector: el hueco se lee como abanico, no como dos lineas.
@@ -2703,6 +2707,17 @@
         c.fillStyle = text.color || '#e8e2d2'; c.font = '11px Cascadia Mono, Consolas, monospace'; c.fillText(text.text, text.x, text.y);
       }
       c.restore();
+    }
+    if (st.player && Array.isArray(st.player) && st.player.length > 1 && (st.mode === 'playing' || st.mode === 'paused')) {
+      for (const remote of st.player.slice(1)) {
+        if (!remote || remote.alive === false) continue;
+        const remoteShip = NK.SHIPS[remote.shipKey] || NK.SHIPS.vega;
+        drawShip(remote.x, remote.y, remote.r || 14, remoteShip.color || '#78d8c2', remoteShip.color2 || '#d19a62', 0, remoteShip.scale || .86, remoteShip.key);
+        if (remote.shield > 0) {
+          c.save(); c.strokeStyle = '#78d8c2'; c.globalAlpha = .55; c.lineWidth = 1.5;
+          c.beginPath(); c.arc(remote.x, remote.y, (remote.r || 14) + 8, 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+      }
     }
     if (st.player && (st.mode === 'playing' || st.mode === 'paused')) {
       c.save();
