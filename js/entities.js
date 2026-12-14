@@ -340,6 +340,43 @@
     }
   }
 
+  function fireRemotePlayer(player, ship) {
+    const damage = Math.max(1, Number(ship.damage) || 8);
+    state.bullets.push({
+      x: player.x,
+      y: player.y - 8,
+      vx: 0,
+      vy: -420,
+      r: ship.key === 'quasar' ? 4 : 3.2,
+      damage,
+      color: ship.color || '#78d8c2',
+      wide: ship.key === 'titan' || ship.key === 'quasar',
+      pierce: ship.key === 'quasar' ? 40 : 0,
+      siege: ship.key === 'quasar',
+      remoteOwner: player.id,
+    });
+  }
+
+  function updateRemotePlayers(dt) {
+    if (!state.multiplayerActive || state.multiplayerRole !== 'host' || !Array.isArray(state.player)) return;
+    for (const player of state.player.slice(1)) {
+      if (!player || player.alive === false) continue;
+      const input = player.input || { moveX: 0, moveY: 0, fire: false, focus: false, dash: false };
+      const ship = NK.SHIPS[player.shipKey] || NK.SHIPS.vega;
+      const smooth = Math.min(1, Math.max(0, dt * 11));
+      const focusSpeed = input.focus ? .45 : 1;
+      player.vx += (Number(input.moveX) * ship.speed * focusSpeed - player.vx) * smooth;
+      player.vy += (Number(input.moveY) * ship.speed * focusSpeed - player.vy) * smooth;
+      player.x = U.clamp(player.x + player.vx * dt, 22, state.W - 22);
+      player.y = U.clamp(player.y + player.vy * dt, 68, state.H - 26);
+      player.fireTimer = Math.max(0, (player.fireTimer || 0) - dt);
+      if (input.fire && player.fireTimer <= 0) {
+        player.fireTimer = ship.fire || .16;
+        fireRemotePlayer(player, ship);
+      }
+    }
+  }
+
   /* EL RADIO DE IMPACTO.
      En FOCO la nave se encoge: es la mecanica clasica del bullet hell y cada
      nave lo hace a su manera (una fortaleza se encoge mas que una sombra). */
@@ -3029,6 +3066,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     startPlayer,
     hitRadius,
     updatePlayer,
+    updateRemotePlayers,
     fire,
     damagePlayer,
     spawnEnemy,

@@ -34,35 +34,37 @@
 
   function startRun(options) {
     const opts = options || {};
+    state.multiplayerSession = !!opts.multiplayerHost;
+    const multiplayerHost = state.multiplayerSession;
     const save = NK.save;
     try {
       const params = new URLSearchParams(location.search || '');
       const urlSeed = params.get('seed');
       if (urlSeed) NK.rng.setSeed(urlSeed);
-      if (params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
+      if (!multiplayerHost && params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
       const requestedDiff = params.get('difficulty');
-      if (requestedDiff && NK.DIFFICULTIES[requestedDiff]
+      if (!multiplayerHost && requestedDiff && NK.DIFFICULTIES[requestedDiff]
         && (requestedDiff !== 'maximo' || save.data.maxProtocolUnlocked)) {
         save.data.settings.difficulty = requestedDiff;
       }
-      if (params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
+      if (!multiplayerHost && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
     } catch (e) { /* sin location */ }
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
-    const requestedDifficulty = save.data.settings.difficulty;
+    const requestedDifficulty = multiplayerHost ? 'contencion' : save.data.settings.difficulty;
     const diffKey = NK.DIFFICULTIES[requestedDifficulty]
       && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked)
       ? requestedDifficulty
       : (requestedDifficulty === 'maximo' ? 'cerco' : 'contencion');
-    if (requestedDifficulty !== diffKey) { save.data.settings.difficulty = diffKey; save.persist(); }
+    if (!multiplayerHost && requestedDifficulty !== diffKey) { save.data.settings.difficulty = diffKey; save.persist(); }
     const paint = NK.SCRAP_PAINTS[save.data.settings.paint] || NK.SCRAP_PAINTS.standard;
 
     state.shipKey = shipKey;
     state.ship = Object.assign({}, NK.SHIPS[shipKey], { color: paint.color, color2: paint.color2 });
     state.difficulty = diffKey;
     state.diff = NK.DIFFICULTIES[diffKey];
-    state.countermeasures = NK.save.consumeCountermeasures(diffKey);
+    state.countermeasures = multiplayerHost ? {} : NK.save.consumeCountermeasures(diffKey);
     if (state.countermeasures && (state.countermeasures.bait || state.countermeasures.blindNode)) {
       if (NK.ui) NK.ui.showToast('ECO PREPARO SENUELO / RUIDO', 'memory');
     }
@@ -127,7 +129,7 @@
         announcedNode: 0,
       };
     }
-    state.metaUpgrades = state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades);
+    state.metaUpgrades = multiplayerHost ? { cadence: 0, navigation: 0, salvage: 0 } : (state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades));
     state.runStart = U.now();
     try { if (NK.sessionLog) NK.sessionLog.clear(); } catch (e) { /* el registro nunca rompe la incursion */ }
     state.boss = null;
@@ -212,7 +214,7 @@
     state.lastRun = null;
     state.lastRecordBeat = false;
     state.rescueUsed = false;
-    const oldTrace = save.data.echoTrace;
+    const oldTrace = multiplayerHost ? null : save.data.echoTrace;
     state.echoSource = oldTrace && Array.isArray(oldTrace.frames) && oldTrace.frames.length >= 4
       ? Object.assign({}, oldTrace, { frames: oldTrace.frames.map((frame) => frame.slice()) }) : null;
     state.echoCapture = [];
@@ -225,14 +227,16 @@
     state.echoActor = null;
     state.uid = 1;
 
-    const kit = save.consumeRunKit(state.diff.oneLife);
+    const kit = multiplayerHost ? null : save.consumeRunKit(state.diff.oneLife);
     if (kit) {
       state.buffs[kit.buff] = kit.duration;
       if (NK.ui) NK.ui.showToast('ECO IMPRIME - ' + kit.name, 'loot');
     }
 
-    save.data.stats.runs += 1;
-    save.persist();
+    if (!multiplayerHost) {
+      save.data.stats.runs += 1;
+      save.persist();
+    }
 
     A.ensure();
     if (NK.ui) {
@@ -351,8 +355,8 @@
       return;
     }
     if (!state.minibossesDone.includes(def.key)) state.minibossesDone.push(def.key);
-    const first = !NK.save.data.minibosses.includes(def.key);
-    NK.save.registerMiniboss(def.key);
+    const first = !state.multiplayerSession && !NK.save.data.minibosses.includes(def.key);
+    if (!state.multiplayerSession) NK.save.registerMiniboss(def.key);
     addScore(700 + state.nodeIndex * 90, state.W / 2, state.H * .27);
     addScrapRun(55);
     NK.entities.applyPowerup('rapid');
@@ -373,6 +377,7 @@
     const frames = state.echoCapture.slice(-ECHO_FRAME_LIMIT).map((frame, index, all) => [
       Math.round((frame[0] - all[0][0]) * 10) / 10, frame[1], frame[2], frame[3],
     ]);
+    if (state.multiplayerSession) return;
     NK.save.data.echoTrace = {
       frames,
       duration: frames[frames.length - 1][0],
@@ -380,7 +385,7 @@
       cycle: state.cycle,
       survived: state.mode === 'win',
     };
-    NK.save.persist();
+    if (!state.multiplayerSession) NK.save.persist();
   }
 
   function captureEcho(dt) {
@@ -701,12 +706,12 @@
     addScore(1000 + def.id * 500, state.W / 2, state.H * 0.32);
     addScrapRun(NK.BOSS_SCRAP[def.id] || 80);
 
-    const meta = NK.save.registerBoss(def.id);
-    const milestone = NK.save.registerMilestone(def.id);
+    const meta = state.multiplayerSession ? { first: false, module: null, ship: null } : NK.save.registerBoss(def.id);
+    const milestone = state.multiplayerSession ? null : NK.save.registerMilestone(def.id);
     // Muestra testigo: al vencer un Nodo en Cero se abre su registro forense.
     if (state.diff && state.diff.readsPlayer) {
-      const record = NK.save.deathRecord('nodo-' + def.id);
-      NK.save.registerWitness('nodo-' + def.id, {
+      const record = state.multiplayerSession ? null : NK.save.deathRecord('nodo-' + def.id);
+      if (!state.multiplayerSession) NK.save.registerWitness('nodo-' + def.id, {
         attack: (record && record.attack) || 'contacto',
         x: record ? record.x : state.W / 2,
         y: record ? record.y : state.H / 2,
@@ -714,13 +719,11 @@
       });
       if (NK.ui) NK.ui.showToast('MUESTRA TESTIGO ABIERTA - NODO ' + def.id, 'memory');
     }
-    if (def.id === 10 && state.leviathanMemory) NK.save.registerLeviathanMemory(state.leviathanMemory.key);
-    NK.save.updateRecord(state.difficulty, {
-      score: state.score,
-      node: def.id,
-      cycle: state.cycle,
-    });
-    announceScorePaints();
+    if (!state.multiplayerSession && def.id === 10 && state.leviathanMemory) NK.save.registerLeviathanMemory(state.leviathanMemory.key);
+    if (!state.multiplayerSession) {
+      NK.save.updateRecord(state.difficulty, { score: state.score, node: def.id, cycle: state.cycle });
+      announceScorePaints();
+    }
 
     if (NK.ui) {
       NK.ui.showBanner('NODO ' + U.pad2(def.id) + ' DESTRUIDO');
@@ -846,7 +849,7 @@
       bulletMultiplier: risky ? 1.06 : 0.94,
     };
     state.routeHistory.push({ gate: gate.nodeId, route: pick.key });
-    if (NK.save && typeof NK.save.recordCoverRoute === 'function') NK.save.recordCoverRoute(pick.key);
+    if (!state.multiplayerSession && NK.save && typeof NK.save.recordCoverRoute === 'function') NK.save.recordCoverRoute(pick.key);
     addScrapRun(risky ? 120 : 60);
     if (risky) NK.entities.applyPowerup('emp');
     else if (state.player.shield < state.maxShield) NK.entities.applyPowerup('shield');
@@ -942,14 +945,16 @@
       difficulty: state.diff.label,
     };
     try { if (NK.sessionLog) NK.sessionLog.push('RUNEND', { nodo: NK.BOSSES.length }); } catch (e) { /* el registro nunca rompe la incursion */ }
-    const wasMaxProtocolUnlocked = !!NK.save.data.maxProtocolUnlocked;
-    state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
-    state.lastRun.newAchievements = evaluateVictoryAchievements();
-    state.lastRun.maxProtocolUnlocked = !wasMaxProtocolUnlocked && !!NK.save.data.maxProtocolUnlocked;
-    announceScorePaints();
-    NK.save.data.stats.victories += 1;
-    NK.save.persist();
-     if (NK.save && NK.save.updateDailyRecord) NK.save.updateDailyRecord(state.lastRun);
+    const wasMaxProtocolUnlocked = state.multiplayerSession ? false : !!NK.save.data.maxProtocolUnlocked;
+    state.lastRecordBeat = state.multiplayerSession ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
+    state.lastRun.newAchievements = state.multiplayerSession ? [] : evaluateVictoryAchievements();
+    state.lastRun.maxProtocolUnlocked = !state.multiplayerSession && !wasMaxProtocolUnlocked && !!NK.save.data.maxProtocolUnlocked;
+    if (!state.multiplayerSession) {
+      announceScorePaints();
+      NK.save.data.stats.victories += 1;
+      NK.save.persist();
+      if (NK.save && NK.save.updateDailyRecord) NK.save.updateDailyRecord(state.lastRun);
+    }
 
 
     if (NK.ui) {
@@ -990,7 +995,7 @@
     // La camara archiva como termino la incursion: que patron mato al piloto.
     const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardian-' + state.miniboss.def.key : null);
     // El prologo no ensucia el archivo de muertes de los diez Nodos.
-    if (deathKey && deathKey !== 'nodo-0') {
+    if (!state.multiplayerSession && deathKey && deathKey !== 'nodo-0') {
       NK.save.registerDeath(deathKey, {
         attack: state.lastDamageSource || 'contacto',
         x: state.player ? state.player.x : state.W / 2,
@@ -1032,10 +1037,12 @@
       x: state.player ? Math.round(state.player.x) : 0,
       y: state.player ? Math.round(state.player.y) : 0,
     };
-    NK.save.registerWitnessLog(state.witness);
-    state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
-    announceScorePaints();
-    NK.save.persist();
+    if (!state.multiplayerSession) {
+      NK.save.registerWitnessLog(state.witness);
+      state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
+      announceScorePaints();
+      NK.save.persist();
+    }
 
     if (NK.ui) {
       NK.ui.showHUD(false);
@@ -1050,7 +1057,7 @@
 
   function rescueRun() {
     if (state.mode !== 'over' || state.diff.oneLife || state.rescueUsed) return false;
-    if (!NK.save.spendScrap(NK.RESCUE_COST)) return false;
+    if (!state.multiplayerSession && !NK.save.spendScrap(NK.RESCUE_COST)) return false;
     state.rescueUsed = true;
     state.mode = 'playing';
     state.lives = 1;
@@ -1171,10 +1178,11 @@
 
   function update(dt) {
     if (state.mode !== 'playing') return;
-    if (state.multiplayerActive) {
+    if (state.multiplayerActive && state.multiplayerRole !== 'host') {
       state.elapsed += dt;
       return;
     }
+    if (state.multiplayerPaused) return;
     if (NK.audio && typeof NK.audio.updateSilence === 'function') NK.audio.updateSilence(dt);
 
     state.elapsed += dt;
@@ -1188,6 +1196,7 @@
 
     NK.entities.updateBuffs(dt);
     NK.entities.updatePlayer(dt);
+    if (state.multiplayerActive && state.multiplayerRole === 'host' && NK.entities.updateRemotePlayers) NK.entities.updateRemotePlayers(dt);
      if (state.player && NK.audio && NK.audio.musicShipLow) { const ratio = state.player.maxHp ? state.player.hp / state.player.maxHp : 1; NK.audio.musicShipLow(ratio < 0.35); }
     NK.entities.updatePowerups(dt);
     NK.entities.updateEnemies(dt);

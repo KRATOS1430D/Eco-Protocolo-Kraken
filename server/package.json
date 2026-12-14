@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "node index.js",
-    "test": "node test/protocol.test.js && node test/headless-two-pilots.test.js && node test/campaign-two-pilots.test.js && node test/server.integration.test.js && node test/alias.test.js"
+    "test": "node test/protocol.test.js && node test/headless-two-pilots.test.js && node test/campaign-two-pilots.test.js && node test/relay.test.js && node test/relay.integration.test.js && node test/server.integration.test.js && node test/alias.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

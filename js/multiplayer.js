@@ -2,6 +2,7 @@
 (function (NK) {
   'use strict';
 
+  if (!NK.BUILD) NK.BUILD = { id: 'source-dev', hash: 'source-dev', dirty: true };
   const state = NK.state;
   const qp = new URLSearchParams(window.location.search || '');
   const remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
@@ -10,6 +11,8 @@
     room: null,
     playerId: null,
     resumeToken: null,
+    role: null,
+    buildId: (NK.BUILD && NK.BUILD.id) || 'source-dev',
     sequence: 0,
     inputSequence: 0,
     clientTick: 0,
@@ -21,10 +24,20 @@
     serverTickAtMs: 0,
     rttMs: 0,
     pingTimer: null,
+    hostTick: 0,
+    hostAccumulator: 0,
+    lastSnapshotSentAt: 0,
+    remotePlayerIds: new Set(),
+    roomPlayers: [],
+    visibilityPaused: false,
   };
 
   function nowMs() {
     return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
+
+  function currentBuildId() {
+    return (NK.BUILD && (NK.BUILD.id || NK.BUILD.hash)) || 'source-dev';
   }
 
   function estimateServerTick() {
@@ -42,6 +55,40 @@
     if (!client.overlay) return;
     const status = client.overlay.querySelector('[data-mp-status]');
     if (status) { status.textContent = text; status.dataset.tone = tone || ''; }
+  }
+
+  function stopWithError(code) {
+    client.active = false;
+    clearInterval(client.inputTimer); client.inputTimer = null;
+    clearInterval(client.pingTimer); client.pingTimer = null;
+    show('Error: ' + code, 'error');
+    if (client.socket) client.socket.close();
+  }
+
+  function ensurePlayers(entries) {
+    client.roomPlayers = entries || client.roomPlayers || [];
+    if (!Array.isArray(state.player)) return;
+    for (const entry of client.roomPlayers) {
+      if (!entry || entry.id === client.playerId || state.player.some((player) => player && player.id === entry.id)) continue;
+      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: 3, alive: true, shipKey: entry.ship || 'vega', input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
+      state.player.push(remote);
+      client.remotePlayerIds.add(remote.id);
+    }
+    if (NK.players && NK.players.attachLegacyAliases) NK.players.attachLegacyAliases(state.player);
+  }
+
+  function applyRemoteInput(packet) {
+    if (!packet || client.role !== 'host') return;
+    ensurePlayers(client.roomPlayers);
+    const index = Array.isArray(state.player) ? state.player.findIndex((player) => player && player.id === packet.playerId) : -1;
+    if (index < 0) return;
+    if (NK.players && NK.players.setInput) NK.players.setInput(index, packet.payload || {});
+  }
+
+  function setPaused(paused, reason) {
+    state.multiplayerPaused = !!paused;
+    state.multiplayerPauseReason = reason || '';
+    if (paused) show('Sala pausada' + (reason ? ' / ' + reason : ''), 'wait');
   }
 
   function ensureOverlay() {
@@ -62,34 +109,55 @@
   function connect(kind, code) {
     ensureOverlay();
     if (client.socket) client.socket.close();
+    client.buildId = currentBuildId();
     const socket = new WebSocket(remoteUrl);
     client.socket = socket;
     client.active = true;
+    client.role = kind === 'host' ? 'host' : 'guest';
     show('Conectando ' + remoteUrl + '...', 'wait');
     socket.addEventListener('open', () => {
-      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { mode: 'coop', difficulty: 'contencion', runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
-      else socket.send(JSON.stringify(message('room.join', { ship: state.shipKey || 'vega', displayName: 'P2' }, String(code || '').toUpperCase(), 'pending')));
+      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: 'contencion', runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
+      else socket.send(JSON.stringify(message('room.join', { authority: 'host', buildId: client.buildId, ship: state.shipKey || 'vega', displayName: 'P2' }, String(code || '').toUpperCase(), 'pending')));
     });
     socket.addEventListener('message', (event) => {
       let packet;
       try { packet = JSON.parse(event.data); } catch (e) { return; }
       if (packet.type === 'room.created') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken;
+        client.role = 'host';
+        if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         show('Sala ' + client.room + ' / esperando P2', 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.joined') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken || client.resumeToken;
+        const selfEntry = (packet.payload.players || []).find((entry) => entry.id === client.playerId);
+        client.role = (selfEntry && selfEntry.role) || client.role || 'guest';
+        if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        ensurePlayers(packet.payload.players || []);
         show('Sala ' + client.room + ' / ' + packet.payload.players.length + '/2', 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
+      } else if (packet.type === 'room.players') {
+        if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        ensurePlayers((packet.payload && packet.payload.players) || []);
       } else if (packet.type === 'room.starting') {
         beginPresentation();
         show('Nodo 1 sincronizado / 2 pilotos', 'ok');
+      } else if (packet.type === 'host.input' && client.role === 'host') {
+        applyRemoteInput(packet);
       } else if (packet.type === 'snapshot') {
-        applySnapshot(packet.payload);
+        if (client.role !== 'host') applySnapshot(packet.payload);
       } else if (packet.type === 'room.pong') {
         applyPong(packet);
+      } else if (packet.type === 'room.paused') {
+        setPaused(true, packet.payload && packet.payload.reason);
+      } else if (packet.type === 'room.resuming') {
+        setPaused(true, 'reanudando');
+        show('Reanudando en 1.5 s', 'wait');
       } else if (packet.type === 'room.resumed') {
-        show('Conexion recuperada', 'ok');
+        setPaused(false);
+        show('Sala sincronizada', 'ok');
+      } else if (packet.type === 'room.heartbeat') {
+        client.serverTick = packet.payload && packet.payload.serverTick || client.serverTick;
       } else if (packet.type === 'error') {
         show('Error: ' + packet.payload.code, 'error');
       }
@@ -102,7 +170,7 @@
         if (client.room && client.playerId && client.resumeToken) connectResume();
       }, 3000);
     });
-    if (!client.inputTimer) client.inputTimer = setInterval(sendInput, 1000 / 30);
+    if (client.role === 'guest' && !client.inputTimer) client.inputTimer = setInterval(sendInput, 1000 / 30);
     if (!client.pingTimer) client.pingTimer = setInterval(sendPing, 2000);
   }
 
@@ -150,13 +218,14 @@
     if (!client.overlay) return;
     const campaign = client.overlay.querySelector('[data-mp-campaign]');
     if (campaign) {
-      const phase = snapshot.phase === 'waves' ? 'OLEADA ' + snapshot.wave + '/' + snapshot.wavesTotal : String(snapshot.phase || '').toUpperCase();
+      const phaseKey = snapshot.campaignPhase || snapshot.phase;
+      const phase = phaseKey === 'waves' ? 'OLEADA ' + snapshot.wave + '/' + snapshot.wavesTotal : String(phaseKey || '').toUpperCase();
       campaign.textContent = 'NODO ' + snapshot.node + ' ' + (snapshot.nodeName || '') + ' / ' + phase + ' / SCORE ' + (snapshot.scoreShared || 0) + (snapshot.sealBroken ? ' / SELLO ROTO' : ' / SELLADA');
     }
     const group = client.overlay.querySelector('[data-mp-group]');
     if (group) group.textContent = (snapshot.players || []).map((player, index) => 'P' + (index + 1) + ' ' + (player.alive ? 'VIVO' : 'FUERA') + ' / V' + player.lives + ' E' + player.shield).join(' · ');
     const route = client.overlay.querySelector('[data-mp-route]');
-    if (route) route.style.display = snapshot.phase === 'route' ? 'block' : 'none';
+    if (route) route.style.display = snapshot.campaignPhase === 'route' || snapshot.phase === 'route' ? 'block' : 'none';
   }
 
   function applySnapshot(snapshot) {
@@ -190,35 +259,80 @@
     state.powerups = (snapshot.items || snapshot.powerups || []).map((item) => Object.assign({ t: state.elapsed }, item));
     state.bullets = [];
     state.enemies = snapshot.enemies || [];
-    state.boss = null;
-    state.mpBoss = snapshot.boss || null;
+    state.bossBeams = snapshot.bossBeams || [];
+    state.calibrationLines = snapshot.calibrationLines || [];
+    state.bossCysts = snapshot.bossCysts || [];
+    state.signalMarks = snapshot.signalMarks || [];
+    state.bossRocks = snapshot.bossRocks || [];
+    state.bossHooks = snapshot.bossHooks || [];
+    state.bossWalls = snapshot.bossWalls || [];
+    state.bossTentacles = snapshot.bossTentacles || [];
+    state.bossReverseSpiral = snapshot.bossReverseSpiral || null;
+    state.bossScars = snapshot.bossScars || [];
+    state.boss = hydrateBoss(snapshot.boss);
+    state.bossActive = !!(state.boss || snapshot.guardian);
+    state.mpBoss = state.boss;
     state.mpGuardian = snapshot.guardian || null;
     state.mpHazards = snapshot.hazards || [];
+    state.hazard = { lanes: snapshot.hazards || [], strips: [] };
     state.score = snapshot.scoreShared || 0;
     state.nodeIndex = Math.max(0, Number(snapshot.node || 1) - 1);
     state.sealBroken = !!snapshot.sealBroken;
     state.rescueUsed = !!snapshot.rescueUsed;
     state.mpCampaign = snapshot;
     renderCampaign(snapshot);
+    if (NK.ui) {
+      if (state.boss && NK.ui.showBossBar) NK.ui.showBossBar(state.boss);
+      else if (!state.boss && NK.ui.hideBossBar) NK.ui.hideBossBar();
+    }
     if (state.player && state.player[0]) {
       state.lives = state.player[0].lives;
       state.player[0].shield = state.player[0].shield;
     }
   }
 
+  function hydrateBoss(serialized) {
+    if (!serialized) return null;
+    const idMatch = serialized.id ? String(serialized.id).match(/^n(\d+)/) : null;
+    const defId = Number(serialized.defId || (idMatch && idMatch[1]) || 1);
+    const def = (NK.BOSSES || []).find((entry) => entry.id === defId) || (NK.BOSSES || [])[0];
+    if (!def) return null;
+    return Object.assign({
+      def,
+      r: 70,
+      scale: 1,
+      t: 0,
+      dying: 0,
+      flash: 0,
+      entering: false,
+      aura: false,
+      mirrorAura: false,
+      partBroken: false,
+      weakPoint: null,
+      spiralSeam: null,
+    }, serialized, { def });
+  }
+
   function beginPresentation() {
     if (state.multiplayerActive && Array.isArray(state.player)) return;
     state.multiplayerActive = true;
+    state.multiplayerRole = client.role || 'guest';
+    state.multiplayerPaused = false;
     state.mode = 'playing';
     state.difficulty = 'contencion';
     state.diff = NK.DIFFICULTIES && NK.DIFFICULTIES.contencion ? NK.DIFFICULTIES.contencion : state.diff;
     state.nodeIndex = 0;
-    if (NK.entities && NK.entities.startPlayer) NK.entities.startPlayer();
+    if (client.role === 'host' && NK.director && NK.director.startRun) NK.director.startRun({ confirmed: true, runMode: 'campana', multiplayerHost: true });
+    else if (NK.entities && NK.entities.startPlayer) NK.entities.startPlayer();
+    ensurePlayers(client.roomPlayers);
+    const local = NK.players && NK.players.local ? NK.players.local() : null;
+    if (local) local.id = client.playerId || local.id;
     if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
   }
 
   function update(dt) {
     if (!state.multiplayerActive || !Array.isArray(state.player)) return;
+    if (client.role === 'host') return;
     const blend = Math.min(1, Math.max(.08, (Number(dt) || 0) * 12));
     for (const player of state.player) {
       if (!player || !player.id) continue;
@@ -228,6 +342,89 @@
       player.y += (target.y - player.y) * blend;
       player.vx = target.vx; player.vy = target.vy;
       player.shield = target.shield; player.lives = target.lives; player.alive = target.alive;
+    }
+  }
+
+  function serializeHostSnapshot() {
+    const playerSnapshot = (state.player || []).map((player, index) => ({
+      id: player.id,
+      displayName: (client.roomPlayers[index] && client.roomPlayers[index].displayName) || ('P' + (index + 1)),
+      x: player.x, y: player.y, vx: player.vx || 0, vy: player.vy || 0,
+      shield: player.shield || 0, lives: index === 0 ? state.lives : (player.lives == null ? 3 : player.lives),
+      alive: player.alive !== false, ship: player.shipKey || (index === 0 ? state.shipKey : 'vega'),
+    }));
+    const plain = (value) => {
+      try { return JSON.parse(JSON.stringify(value, (key, entry) => entry instanceof Set ? Array.from(entry) : entry)); } catch (e) { return null; }
+    };
+    const boss = state.boss ? {
+      defId: state.boss.def && state.boss.def.id,
+      id: state.boss.def && state.boss.def.id,
+      name: state.boss.def && state.boss.def.name,
+      hp: state.boss.hp, maxHp: state.boss.maxHp, phase: state.boss.phase,
+      phases: state.boss.phases, x: state.boss.x, y: state.boss.y, r: state.boss.r,
+      scale: state.boss.scale, t: state.boss.t, dying: state.boss.dying, flash: state.boss.flash,
+      aura: !!state.boss.aura, mirrorAura: !!state.boss.mirrorAura,
+      partBroken: !!state.boss.partBroken, weakPoint: state.boss.weakPoint,
+      spiralSeam: plain(state.boss.spiralSeam),
+    } : null;
+    const items = (state.powerups || []).map((item) => ({ id: item.id || item.uid, x: item.x, y: item.y, type: item.type || item.key || 'repair', t: item.t, life: item.life }));
+    const node = state.nodeIndex + 1;
+    const nodeDef = NK.BOSSES && NK.BOSSES[state.nodeIndex];
+    return {
+      serverTick: client.hostTick,
+      buildId: client.buildId,
+      node,
+      nodeName: nodeDef ? nodeDef.name : 'VIGIA',
+      phase: boss ? boss.phase : 0,
+      campaignPhase: boss ? 'boss' : (state.miniboss ? 'guardian' : 'waves'),
+      wave: state.waveIndex || 0,
+      wavesTotal: state.waveTotal || 0,
+      sealBroken: !!state.sealBroken,
+      rescueUsed: !!state.rescueUsed,
+      scoreShared: Math.floor(state.score || 0),
+      players: playerSnapshot,
+      boss,
+      guardian: state.miniboss ? { id: state.miniboss.def && state.miniboss.def.key, name: state.miniboss.def && state.miniboss.def.name, hp: state.miniboss.hp, maxHp: state.miniboss.maxHp, phase: state.miniboss.phase || 1, x: state.miniboss.x, y: state.miniboss.y, r: state.miniboss.r } : null,
+      enemies: (state.enemies || []).map((enemy) => ({ id: enemy.uid, kind: enemy.kind, x: enemy.x, y: enemy.y, r: enemy.r, hp: enemy.hp, maxHp: enemy.maxHp })),
+      enemyBullets: (state.enemyBullets || []).map((bullet) => plain(bullet)).filter(Boolean),
+      hazards: state.hazard && Array.isArray(state.hazard.lanes) ? plain(state.hazard.lanes) : [],
+      items,
+      powerups: items,
+      bossBeams: plain(state.bossBeams || []),
+      calibrationLines: plain(state.calibrationLines || []),
+      bossCysts: plain(state.bossCysts || []),
+      signalMarks: plain(state.signalMarks || []),
+      bossRocks: plain(state.bossRocks || []),
+      bossHooks: plain(state.bossHooks || []),
+      bossWalls: plain(state.bossWalls || []),
+      bossTentacles: plain(state.bossTentacles || []),
+      bossReverseSpiral: plain(state.bossReverseSpiral),
+      bossScars: plain(state.bossScars || []),
+    };
+  }
+
+  function afterSimulation(dt) {
+    if (client.role !== 'host' || !state.multiplayerActive) return;
+    client.hostAccumulator += Math.max(0, Number(dt) || 0) * 60;
+    client.hostTick += Math.max(1, Math.floor(client.hostAccumulator));
+    client.hostAccumulator -= Math.floor(client.hostAccumulator);
+    if (state.multiplayerPaused || !client.socket || client.socket.readyState !== WebSocket.OPEN) return;
+    const now = nowMs();
+    if (now - client.lastSnapshotSentAt < 50) return;
+    client.lastSnapshotSentAt = now;
+    client.clientTick = client.hostTick;
+    client.socket.send(JSON.stringify(message('host.snapshot', serializeHostSnapshot())));
+  }
+
+  function setVisibility(hidden) {
+    if (client.role !== 'host' || !client.socket || client.socket.readyState !== WebSocket.OPEN) return;
+    if (hidden && !client.visibilityPaused) {
+      client.visibilityPaused = true;
+      setPaused(true, 'host-hidden');
+      client.socket.send(JSON.stringify(message('room.pause', { paused: true, reason: 'host-hidden' })));
+    } else if (!hidden && client.visibilityPaused) {
+      client.visibilityPaused = false;
+      client.socket.send(JSON.stringify(message('room.pause', { paused: false, reason: 'host-visible' })));
     }
   }
 
@@ -242,9 +439,11 @@
     if (client.overlay) client.overlay.remove();
     client.overlay = null;
     state.multiplayerActive = false;
+    state.multiplayerPaused = false;
+    state.multiplayerRole = null;
   }
 
-  NK.multiplayer = { startHost, join, stop, applySnapshot, update, client };
+  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, client };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

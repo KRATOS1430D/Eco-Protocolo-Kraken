@@ -1,0 +1,155 @@
+'use strict';
+
+const crypto = require('crypto');
+
+const VERSION = 1;
+const MAX_PLAYERS = 2;
+const MAX_SNAPSHOT_BYTES = 128 * 1024;
+const MAX_INPUTS_PER_SECOND = 40;
+const SNAPSHOT_MIN_INTERVAL_MS = 35;
+const RESUME_MS = 30000;
+const PAUSE_COUNTDOWN_TICKS = 90;
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function id(prefix) { return prefix + '-' + crypto.randomBytes(3).toString('hex'); }
+function makeCode() {
+  let code = '';
+  for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return code;
+}
+function packet(type, room, playerId, clientTick, payload) {
+  return { v: VERSION, type, id: id('s'), room, playerId, clientTick: Number(clientTick) || 0, payload: payload || {} };
+}
+
+class RelayRoom {
+  constructor(code, options = {}) {
+    this.code = code;
+    this.mode = 'coop';
+    this.authority = 'host';
+    this.difficulty = 'contencion';
+    this.status = 'waiting';
+    this.buildId = String(options.buildId || 'source-dev');
+    this.players = new Map();
+    this.connections = new Map();
+    this.hostId = null;
+    this.serverTick = 0;
+    this.paused = false;
+    this.pauseReason = null;
+    this.resumeCountdown = 0;
+    this.lastSnapshotAt = 0;
+    this.lastSnapshotTick = -1;
+    this.inputWindowStart = 0;
+    this.inputCount = 0;
+    this.createdAt = Date.now();
+  }
+
+  addPlayer(spec = {}, connection) {
+    if (this.players.size >= MAX_PLAYERS) throw new Error('ROOM_FULL');
+    const buildId = String(spec.buildId || 'source-dev');
+    if (this.players.size > 0 && buildId !== this.buildId) throw new Error('VERSION_MISMATCH');
+    const playerId = id('p');
+    const player = {
+      id: playerId,
+      displayName: String(spec.displayName || ('P' + (this.players.size + 1))).slice(0, 20),
+      ship: String(spec.ship || 'vega'),
+      role: this.players.size === 0 ? 'host' : 'guest',
+      ready: false,
+      buildId,
+      resumeToken: id('rt'),
+      disconnectedAt: 0,
+    };
+    this.players.set(playerId, player);
+    if (!this.hostId) this.hostId = playerId;
+    if (connection) this.connections.set(playerId, connection);
+    return player;
+  }
+
+  setReady(playerId, ready) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    player.ready = !!ready;
+    if (this.players.size === MAX_PLAYERS && [...this.players.values()].every((entry) => entry.ready)) this.status = 'playing';
+    return this.status;
+  }
+
+  removeConnection(playerId) {
+    this.connections.delete(playerId);
+    const player = this.players.get(playerId);
+    if (player && !player.disconnectedAt) player.disconnectedAt = Date.now();
+  }
+
+  resume(playerId, token) {
+    const player = this.players.get(playerId);
+    if (!player || player.resumeToken !== token || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;
+    player.disconnectedAt = 0;
+    return player;
+  }
+
+  forwardInput(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    if (player.role !== 'guest') throw new Error('HOST_INPUT_LOCAL_ONLY');
+    const now = Date.now();
+    if (now - this.inputWindowStart >= 1000) { this.inputWindowStart = now; this.inputCount = 0; }
+    this.inputCount += 1;
+    if (this.inputCount > MAX_INPUTS_PER_SECOND) throw new Error('INPUT_RATE_LIMIT');
+    return packet('host.input', this.code, playerId, message.clientTick, {
+      sequence: message.payload && message.payload.sequence,
+      moveX: message.payload && message.payload.moveX,
+      moveY: message.payload && message.payload.moveY,
+      fire: message.payload && message.payload.fire,
+      focus: message.payload && message.payload.focus,
+      dash: message.payload && message.payload.dash,
+    });
+  }
+
+  receiveSnapshot(playerId, payload) {
+    const player = this.players.get(playerId);
+    if (!player || player.role !== 'host') throw new Error('HOST_REQUIRED');
+    if (this.paused) return null;
+    const now = Date.now();
+    if (now - this.lastSnapshotAt < SNAPSHOT_MIN_INTERVAL_MS) throw new Error('SNAPSHOT_RATE_LIMIT');
+    const size = Buffer.byteLength(JSON.stringify(payload || {}), 'utf8');
+    if (size > MAX_SNAPSHOT_BYTES) throw new Error('SNAPSHOT_TOO_LARGE');
+    const serverTick = Number(payload && payload.serverTick);
+    if (!Number.isInteger(serverTick) || serverTick <= this.lastSnapshotTick) throw new Error('SNAPSHOT_SEQUENCE_REPLAY');
+    this.lastSnapshotAt = now;
+    this.lastSnapshotTick = serverTick;
+    return packet('snapshot', this.code, playerId, serverTick, payload);
+  }
+
+  setPaused(playerId, paused, reason) {
+    const player = this.players.get(playerId);
+    if (!player || player.role !== 'host') throw new Error('HOST_REQUIRED');
+    if (paused) {
+      this.paused = true;
+      this.pauseReason = String(reason || 'host-hidden');
+      this.resumeCountdown = 0;
+      return packet('room.paused', this.code, playerId, this.serverTick, { paused: true, reason: this.pauseReason });
+    }
+    if (!this.paused) return null;
+    this.resumeCountdown = PAUSE_COUNTDOWN_TICKS;
+    return packet('room.resuming', this.code, playerId, this.serverTick, { countdownMs: 1500, countdownTicks: PAUSE_COUNTDOWN_TICKS });
+  }
+
+  tick() {
+    this.serverTick += 1;
+    const events = [];
+    if (this.resumeCountdown > 0) {
+      this.resumeCountdown -= 1;
+      if (this.resumeCountdown === 0) {
+        this.paused = false;
+        this.pauseReason = null;
+        events.push(packet('room.resumed', this.code, this.hostId, this.serverTick, { paused: false }));
+      }
+    }
+    if (this.serverTick % 120 === 0) events.push(packet('room.heartbeat', this.code, this.hostId, this.serverTick, { serverTick: this.serverTick, paused: this.paused }));
+    return events;
+  }
+}
+
+function createRelayRoom(options = {}) {
+  return new RelayRoom(String(options.code || makeCode()).toUpperCase(), options);
+}
+
+module.exports = { RelayRoom, createRelayRoom, MAX_PLAYERS, MAX_SNAPSHOT_BYTES, SNAPSHOT_MIN_INTERVAL_MS, PAUSE_COUNTDOWN_TICKS };

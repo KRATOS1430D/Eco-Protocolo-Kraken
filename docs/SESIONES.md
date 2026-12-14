@@ -204,3 +204,11 @@
 - Verificacion: `npm test` -> F2 campana 10 nodos/oleadas/guardianes/rutas/jefe/sello/rescate/score OK; autoridad vida de jefe y balas identicas OK; abandono de un piloto OK; latencia simulada 50/100/200 ms registrada. `node --check` -> OK en todos los JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: revision del usuario antes de F2.2 (4 pilotos y snapshots delta). No se tocaron records, SAVE_VERSION ni economia individual.
 - Riesgos: la simulacion de patrones de jefe es una capa autoritativa compacta para el corte co-op; CERO/ABISMO y reconexion/abandono formal quedan en incrementos posteriores.
+
+## 2026-12-14 - O6a F2.2: host autoritativo con simulacion real
+
+- Paso: implementar el corte C aprobado: el host ejecuta la campana real de CONTENCION con dos pilotos; el invitado solo envia input y aplica snapshots; el servidor retransmite, valida frecuencia, pausa por pestaña oculta y verifica `NK.BUILD`.
+- Archivos: docs/superpowers/plans/2026-12-14-multiplayer-host-authority.md, server/relay.js, server/index.js, server/package.json, server/test/relay.test.js, server/test/relay.integration.test.js, js/multiplayer.js, js/director.js, js/entities.js, js/interface.js, docs/SESIONES.md. Sin cambios en tools/, dist/, SAVE_VERSION, records ni economia individual.
+- Verificacion: `npm test` en `server/` -> protocolo, headless, campana F2, relay, handshake WS, snapshot, pausa/reanudacion, rate limit y roster/input host OK; `node --check` en los 8 JS tocados -> OK; `node tools/check-all.js` -> `Total: 4/4 passed`; `git diff --check` -> OK.
+- Pendiente: prueba real con dos pestañas NO HECHA: el navegador integrado informa `Local browser access is unavailable for this chat`; por ello no se afirma manualmente la igualdad visual de VIGIA, la pausa de ambas pantallas ni el rechazo observado en UI.
+- Riesgos: el host es autoridad de confianza (sin anti-cheat); si su pestaña o equipo se bloquea, la partida se detiene; el targeting y daño del combate siguen siendo los del motor real y requieren la prueba manual para validar la experiencia de dos pilotos.

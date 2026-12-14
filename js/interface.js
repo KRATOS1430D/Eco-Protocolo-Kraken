@@ -2241,7 +2241,7 @@
 
   function drawMultiplayerAuthority(c, st) {
     if (!st.multiplayerActive) return;
-    const boss = st.mpBoss || st.mpGuardian;
+    const boss = st.boss ? null : (st.mpBoss || st.mpGuardian);
     if (boss) {
       const radius = 76;
       c.save();
@@ -5437,6 +5437,7 @@
       if (state.mode === 'playing') {
         if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.update) NK.multiplayer.update(dt);
         NK.director.update(dt);
+        if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.afterSimulation) NK.multiplayer.afterSimulation(dt);
         ui.updateDodge();
       }
       ui.updateHUD();
@@ -5488,6 +5489,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) NK.audio.suspendForBackground();
     else NK.audio.resumeFromBackground();
+    if (NK.multiplayer && NK.multiplayer.setVisibility) NK.multiplayer.setVisibility(document.hidden);
   });
   window.addEventListener('blur', () => NK.audio.suspendForBackground());
   window.addEventListener('focus', () => NK.audio.resumeFromBackground());
