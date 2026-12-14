@@ -33,13 +33,13 @@ wss.on('connection', (ws) => {
           : createRoom({ seed: Date.now() % 2147483647 });
         rooms.set(room.code, room);
         player = room.addPlayer(spec, ws);
-        send(ws, { v: 1, type: 'room.created', id: 's-created', room: room.code, playerId: player.id, clientTick: 0, payload: { mode: 'coop', authority: room.authority || 'server', difficulty: 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: 2, status: room.status } });
-        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, players: roster(room), status: room.status } });
+        send(ws, { v: 1, type: 'room.created', id: 's-created', room: room.code, playerId: player.id, clientTick: 0, payload: { mode: 'coop', authority: room.authority || 'server', difficulty: 'contencion', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, status: room.status } });
+        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
       } else if (message.type === 'room.join') {
         room = rooms.get(String(message.room || '').toUpperCase());
         if (!room) throw new Error('ROOM_NOT_FOUND');
         player = room.addPlayer(message.payload || {}, ws);
-        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, players: roster(room), status: room.status } });
+        send(ws, { v: 1, type: 'room.joined', id: 's-joined', room: room.code, playerId: player.id, clientTick: 0, payload: { authority: room.authority || 'server', buildId: room.buildId, resumeToken: player.resumeToken, maxPlayers: room.maxPlayers || 2, players: roster(room), status: room.status } });
         broadcast(room, { v: 1, type: 'room.players', id: 's-players', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { buildId: room.buildId, players: roster(room) } });
       } else if (message.type === 'room.resume') {
         room = rooms.get(String(message.room || '').toUpperCase());

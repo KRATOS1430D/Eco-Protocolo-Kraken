@@ -3,13 +3,32 @@
 const crypto = require('crypto');
 
 const VERSION = 1;
-const MAX_PLAYERS = 2;
+const MAX_PLAYERS = 4;
+const MIN_PLAYERS = 2;
 const MAX_SNAPSHOT_BYTES = 128 * 1024;
 const MAX_INPUTS_PER_SECOND = 40;
 const SNAPSHOT_MIN_INTERVAL_MS = 35;
 const RESUME_MS = 30000;
 const PAUSE_COUNTDOWN_TICKS = 90;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function quantizeSnapshot(value, key) {
+  if (typeof value === 'number' && Number.isFinite(value) && /^(x|y|vx|vy)$/.test(key || '')) return Math.round(value);
+  if (Array.isArray(value)) return value.map((entry) => quantizeSnapshot(entry, key));
+  if (!value || typeof value !== 'object') return value;
+  const output = {};
+  for (const [entryKey, entry] of Object.entries(value)) output[entryKey] = quantizeSnapshot(entry, entryKey);
+  return output;
+}
+
+function deltaSnapshot(previous, current) {
+  if (!previous) return { mode: 'full', snapshot: current };
+  const changes = {};
+  for (const [key, value] of Object.entries(current)) {
+    if (JSON.stringify(previous[key]) !== JSON.stringify(value)) changes[key] = value;
+  }
+  return { mode: 'delta', baseTick: previous.serverTick, changes };
+}
 
 function id(prefix) { return prefix + '-' + crypto.randomBytes(3).toString('hex'); }
 function makeCode() {
@@ -26,6 +45,7 @@ class RelayRoom {
     this.code = code;
     this.mode = 'coop';
     this.authority = 'host';
+    this.maxPlayers = MAX_PLAYERS;
     this.difficulty = 'contencion';
     this.status = 'waiting';
     this.buildId = String(options.buildId || 'source-dev');
@@ -38,6 +58,7 @@ class RelayRoom {
     this.resumeCountdown = 0;
     this.lastSnapshotAt = 0;
     this.lastSnapshotTick = -1;
+    this.lastSnapshotPayload = null;
     this.inputWindowStart = 0;
     this.inputCount = 0;
     this.createdAt = Date.now();
@@ -68,7 +89,7 @@ class RelayRoom {
     const player = this.players.get(playerId);
     if (!player) throw new Error('PLAYER_NOT_FOUND');
     player.ready = !!ready;
-    if (this.players.size === MAX_PLAYERS && [...this.players.values()].every((entry) => entry.ready)) this.status = 'playing';
+    if (this.players.size >= MIN_PLAYERS && [...this.players.values()].every((entry) => entry.ready)) this.status = 'playing';
     return this.status;
   }
 
@@ -115,7 +136,10 @@ class RelayRoom {
     if (!Number.isInteger(serverTick) || serverTick <= this.lastSnapshotTick) throw new Error('SNAPSHOT_SEQUENCE_REPLAY');
     this.lastSnapshotAt = now;
     this.lastSnapshotTick = serverTick;
-    return packet('snapshot', this.code, playerId, serverTick, payload);
+    const quantized = quantizeSnapshot(Object.assign({}, payload, { serverTick }), '');
+    const encoded = deltaSnapshot(this.lastSnapshotPayload, quantized);
+    this.lastSnapshotPayload = quantized;
+    return packet('snapshot', this.code, playerId, serverTick, Object.assign(encoded, { serverTick }));
   }
 
   setPaused(playerId, paused, reason) {
@@ -152,4 +176,4 @@ function createRelayRoom(options = {}) {
   return new RelayRoom(String(options.code || makeCode()).toUpperCase(), options);
 }
 
-module.exports = { RelayRoom, createRelayRoom, MAX_PLAYERS, MAX_SNAPSHOT_BYTES, SNAPSHOT_MIN_INTERVAL_MS, PAUSE_COUNTDOWN_TICKS };
+module.exports = { RelayRoom, createRelayRoom, MAX_PLAYERS, MIN_PLAYERS, MAX_SNAPSHOT_BYTES, SNAPSHOT_MIN_INTERVAL_MS, PAUSE_COUNTDOWN_TICKS, quantizeSnapshot, deltaSnapshot };

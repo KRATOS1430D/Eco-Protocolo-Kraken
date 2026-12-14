@@ -56,7 +56,9 @@ function send(ws, type, room, playerId, payload) {
   const snapshot = { serverTick: 1, node: 1, phase: 1, boss: { defId: 1, hp: 900, maxHp: 960, phase: 1, x: 480, y: 132 }, enemyBullets: [{ id: 'b1', x: 1, y: 2 }], hazards: [] };
   const received = once(guest, 'snapshot');
   send(host, 'host.snapshot', created.room, created.playerId, snapshot);
-  assert.deepStrictEqual((await received).payload.boss, snapshot.boss);
+  const receivedSnapshot = await received;
+  assert.strictEqual(receivedSnapshot.payload.mode, 'full');
+  assert.deepStrictEqual(receivedSnapshot.payload.snapshot.boss, snapshot.boss);
 
   const paused = once(guest, 'room.paused');
   send(host, 'room.pause', created.room, created.playerId, { paused: true, reason: 'host-hidden' });

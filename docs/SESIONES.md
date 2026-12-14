@@ -205,6 +205,14 @@
 - Pendiente: revision del usuario antes de F2.2 (4 pilotos y snapshots delta). No se tocaron records, SAVE_VERSION ni economia individual.
 - Riesgos: la simulacion de patrones de jefe es una capa autoritativa compacta para el corte co-op; CERO/ABISMO y reconexion/abandono formal quedan en incrementos posteriores.
 
+## 2026-12-14 - O6a M1 F2.2: cuatro pilotos y snapshots delta
+
+- Paso: ampliar solo el relay host-autoritativo a cuatro pilotos; cuantizar posiciones/velocidades, enviar snapshots full/delta y medir el coste a 20 Hz.
+- Archivos: server/relay.js, server/index.js, server/package.json, server/test/relay.test.js, server/test/relay.integration.test.js, server/test/relay-four.integration.test.js, server/test/relay-bandwidth.test.js, js/multiplayer.js, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
+- Verificacion: `npm test` -> F1/F2 y relay 4P con jefe/balas identicos, delta, cuantizacion y abandono OK; medicion real: 390 px `fullBytes=2991`, `deltaAverageBytes=2919`, `58451 B/s`, `467.61 kbps`; 1280 px `fullBytes=3022`, `deltaAverageBytes=2936`, `58811 B/s`, `470.49 kbps`. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: reconexion/abandono formal de M3; prueba visual con cuatro pestañas sigue siendo responsabilidad del usuario.
+- Riesgos: el delta es por campos de snapshot (las listas de balas que cambian se reemplazan completas); la sala puede arrancar con 2, 3 o 4 jugadores listos, conservando compatibilidad F1.
+
 ## 2026-12-14 - O6a F2.2: host autoritativo con simulacion real
 
 - Paso: implementar el corte C aprobado: el host ejecuta la campana real de CONTENCION con dos pilotos; el invitado solo envia input y aplica snapshots; el servidor retransmite, valida frecuencia, pausa por pestaña oculta y verifica `NK.BUILD`.

@@ -29,6 +29,7 @@
     lastSnapshotSentAt: 0,
     remotePlayerIds: new Set(),
     roomPlayers: [],
+    maxPlayers: 4,
     visibilityPaused: false,
   };
 
@@ -125,16 +126,18 @@
       if (packet.type === 'room.created') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken;
         client.role = 'host';
+        client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         show('Sala ' + client.room + ' / esperando P2', 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.joined') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken || client.resumeToken;
+        client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
         const selfEntry = (packet.payload.players || []).find((entry) => entry.id === client.playerId);
         client.role = (selfEntry && selfEntry.role) || client.role || 'guest';
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         ensurePlayers(packet.payload.players || []);
-        show('Sala ' + client.room + ' / ' + packet.payload.players.length + '/2', 'ok');
+        show('Sala ' + client.room + ' / ' + packet.payload.players.length + '/' + client.maxPlayers, 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.players') {
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
@@ -228,7 +231,14 @@
     if (route) route.style.display = snapshot.campaignPhase === 'route' || snapshot.phase === 'route' ? 'block' : 'none';
   }
 
-  function applySnapshot(snapshot) {
+  function expandSnapshot(packet) {
+    if (!packet || packet.mode === 'full') return packet.snapshot || packet;
+    if (packet.mode !== 'delta' || !client.snapshot) return null;
+    return Object.assign({}, client.snapshot, packet.changes || {}, { serverTick: packet.serverTick || client.snapshot.serverTick });
+  }
+
+  function applySnapshot(packet) {
+    const snapshot = expandSnapshot(packet);
     if (!snapshot || !Array.isArray(snapshot.players) || !NK.players) return;
     beginPresentation();
     state.multiplayerActive = true;

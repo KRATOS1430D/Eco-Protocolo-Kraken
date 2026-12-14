@@ -1,22 +1,33 @@
 'use strict';
 
 const assert = require('assert');
-const { createRelayRoom } = require('../relay');
+const { createRelayRoom, quantizeSnapshot, deltaSnapshot, MAX_PLAYERS } = require('../relay');
 
 const room = createRelayRoom({ code: 'RELAY1', buildId: 'build-a' });
 const host = room.addPlayer({ buildId: 'build-a', displayName: 'Host' });
 assert.throws(() => room.addPlayer({ buildId: 'build-b', displayName: 'Wrong' }), /VERSION_MISMATCH/);
 const guest = room.addPlayer({ buildId: 'build-a', displayName: 'Guest' });
+const guest3 = room.addPlayer({ buildId: 'build-a', displayName: 'Guest 3' });
+const guest4 = room.addPlayer({ buildId: 'build-a', displayName: 'Guest 4' });
+assert.strictEqual(MAX_PLAYERS, 4);
 room.setReady(host.id, true);
 room.setReady(guest.id, true);
+room.setReady(guest3.id, true);
+room.setReady(guest4.id, true);
 assert.strictEqual(room.status, 'playing');
 
 const payload = { serverTick: 1, node: 1, phase: 1, boss: { hp: 900, phase: 1 }, enemyBullets: [], hazards: [], players: [] };
 const snapshot = room.receiveSnapshot(host.id, payload);
 assert.strictEqual(snapshot.type, 'snapshot');
-assert.deepStrictEqual(snapshot.payload.boss, payload.boss);
+assert.strictEqual(snapshot.payload.mode, 'full');
+assert.deepStrictEqual(snapshot.payload.snapshot.boss, payload.boss);
 assert.strictEqual(JSON.parse(JSON.stringify(snapshot)).payload.serverTick, 1);
 assert.throws(() => room.receiveSnapshot(host.id, Object.assign({}, payload, { serverTick: 2 })), /SNAPSHOT_RATE_LIMIT/);
+
+const quantized = quantizeSnapshot({ players: [{ x: 12.7, y: 4.2, vx: -2.8, vy: 0.1 }] });
+assert.deepStrictEqual(quantized.players[0], { x: 13, y: 4, vx: -3, vy: 0 });
+const delta = deltaSnapshot({ serverTick: 1, players: [{ x: 12, y: 4 }] }, { serverTick: 2, players: [{ x: 13, y: 4 }] });
+assert.deepStrictEqual(delta.changes.players[0], { x: 13, y: 4 });
 
 const pause = room.setPaused(host.id, true, 'host-hidden');
 assert.strictEqual(pause.type, 'room.paused');
