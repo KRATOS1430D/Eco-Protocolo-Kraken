@@ -138,6 +138,8 @@
     switch (attack) {
       case 'haz':
         return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null };
+      case 'cicatriz':
+        return { type: 'beam', delay: 1.4, interval: 5.0, charge: 0.9, active: 0.42, width: 46, atX: atX, atPlayer: atX === null, scarDuration: 2.4 };
       case 'calibracion':
         return { type: 'beam_calibration', delay: 1.4, interval: 6.0, lines: 5, shots: 2, width: 24, charge: 0.95, active: 0.40, spread: 0.75 };
       case 'misil':
@@ -647,6 +649,7 @@
     state.bossActive = true;
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.bossScars = [];
     setupPhase(boss, 1);
     // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
     const deathRecord = state.runMode === 'recitados' ? null : armDeathReplay(boss);
@@ -736,6 +739,7 @@
     state.calibrationLines = [];
     state.bossCysts = [];
     state.bossRocks = [];
+    state.bossScars = [];
     state.bossHooks = [];
     state.bossWalls = [];
     state.bossTentacles = [];
@@ -784,6 +788,7 @@
     }
     state.enemyBullets = [];
     state.bossBeams = [];
+    state.bossScars = [];
     A.sfxBossDeath();
     if (A.duckMusic) A.duckMusic();
     // El golpe se siente aqui; la explosion grande queda para el final.
@@ -1042,18 +1047,23 @@
     // repite la muerte, disparando justo donde cayo el piloto.
     const atX = spec.mirror && Number.isFinite(spec.atX) ? state.W - spec.atX : spec.atX;
     const x = Number.isFinite(atX) ? atX : (spec.atPlayer ? state.player.x : state.boss.x);
-    const width = spec.width || 52;
-    // Techo de cobertura: un haz vertical no puede tapar el ultimo corredor.
+    // Techo de cobertura: la franja deja siempre el corredor minimo.
+    const width = Math.min(spec.width || 52, NK.entities.hazardMaxStripWidth());
+    // TALADRO no acumula mas de dos cicatrices vivas: la tercera se descarta.
+    if (state.hazard.strips.length >= 2) return;
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
     const charge = Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
     const active = spec.active || 0.42;
     const sweep = spec.sweep || 0;
-    NK.entities.spawnBossBeam(x, width, charge, active, sweep);
+    const scarDuration = spec.scarDuration == null ? 2.4 : spec.scarDuration;
+    NK.entities.spawnBossBeam(x, width, charge, active, sweep, scarDuration);
     // El haz que barre ocupa todo su recorrido: nadie se mete debajo.
     const end = x + sweep * active;
     const center = (x + end) / 2;
     const half = Math.max(width / 2, Math.abs(end - x) / 2);
-    NK.entities.hazardClaimStrip(center, half, charge + active);
+    const stripRef = NK.entities.hazardClaimStrip(center, half, charge + active);
+    const beam = state.bossBeams[state.bossBeams.length - 1];
+    if (beam) beam.stripRef = stripRef;
   }
 
   /* SENAL: el organo marca varias opciones en el suelo y solo una es real.

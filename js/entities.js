@@ -2329,7 +2329,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   /* ---------------- laseres y efectos ---------------- */
-  function spawnBossBeam(x, width, charge, active, sweep) {
+  function spawnBossBeam(x, width, charge, active, sweep, scarDuration) {
     state.bossBeams.push({
       x,
       width,
@@ -2341,6 +2341,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       time: 0,
       life: charge + active + 0.05,
       hit: false,
+      // TALADRO: al apagarse el haz deja una cicatriz termica que sigue
+      // quemando un rato. La franja reservada se reescribe al nacer la cicatriz.
+      scarDuration: scarDuration == null ? 2.4 : scarDuration,
+      scarSpawned: false,
+      stripRef: null,
     });
     A.sfxBeam();
   }
@@ -2382,7 +2387,44 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           damagePlayer('haz', { x: beam.x, y: state.player.y });
         }
       }
+      if (!beam.scarSpawned && beam.time >= beam.charge + beam.active) spawnScar(beam);
       if (beam.time >= beam.life) state.bossBeams.splice(i, 1);
+    }
+  }
+
+  /* TALADRO: la cicatriz nace una sola vez, cuando el haz termina de descargar.
+     Reutiliza la franja ya reservada para que dibujo y dano no se desincronicen. */
+  function spawnScar(beam) {
+    beam.scarSpawned = true;
+    const born = state.time;
+    const scar = {
+      x: beam.x,
+      halfWidth: beam.width / 2,
+      born,
+      until: born + beam.scarDuration,
+      hit: false,
+      stripRef: beam.stripRef || null,
+    };
+    if (scar.stripRef) {
+      scar.stripRef.center = scar.x;
+      scar.stripRef.halfWidth = scar.halfWidth;
+      scar.stripRef.until = scar.until;
+    }
+    state.bossScars.push(scar);
+  }
+
+  function updateBossScars() {
+    for (let i = state.bossScars.length - 1; i >= 0; i--) {
+      const scar = state.bossScars[i];
+      if (state.time > scar.until) { state.bossScars.splice(i, 1); continue; }
+      if (scar.hit) continue;
+      if (state.mode !== 'playing' || state.invuln > 0) continue;
+      const player = state.player;
+      if (!player) continue;
+      if (Math.abs(player.x - scar.x) < scar.halfWidth + hitRadius() * 0.6) {
+        scar.hit = true;
+        damagePlayer('cicatriz', { x: scar.x, y: player.y });
+      }
     }
   }
 
@@ -2592,6 +2634,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   function hazardReset() {
     state.hazard = { lanes: [], strips: [] };
+    state.bossScars = [];
+    state.bossRocks = [];
   }
 
   function hazardPrune() {
@@ -2607,7 +2651,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   // Registra una franja vertical [center, halfWidth] bloqueada.
   function hazardClaimStrip(center, halfWidth, duration) {
-    state.hazard.strips.push({ center, halfWidth, until: state.time + duration });
+    const strip = { center, halfWidth, until: state.time + duration };
+    state.hazard.strips.push(strip);
+    return strip;
+  }
+
+  // Ancho maximo de una franja para que al menos quede el corredor minimo.
+  // 48 px es el margen de casco reservado a cada lado del corredor.
+  function hazardMaxStripWidth() {
+    return Math.max(24, (state.W - hazardCorridor() - 48) / 2);
   }
 
   // Ancho del mayor corredor vertical libre considerando lo ya ocupado.
@@ -2680,6 +2732,13 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     return best >= hazardCorridor();
   }
 
+  // Variante con posicion del jugador: una franja que lo encierra no vale,
+  // aunque deje corredor en otra parte de la pantalla.
+  function hazardAllowsStripAt(center, halfWidth, playerX) {
+    if (Number.isFinite(playerX) && Math.abs(playerX - center) <= halfWidth) return false;
+    return hazardAllowsStrip(center, halfWidth);
+  }
+
   /* ---------------- senal de organo ---------------- */
   /* El organo presenta varias opciones y solo una es real. El jugador tiene que
      leer, no solo esquivar. La real se marca un instante antes de dispararse. */
@@ -2748,6 +2807,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (beam.life <= 0) state.beams.splice(i, 1);
     }
     updateBossBeams(dt);
+    updateBossScars();
     updateCalibrationLines(dt);
     updateBossCysts(dt);
     updateBossRocks(dt);
@@ -2924,6 +2984,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     hazardFreeCorridor,
     hazardAllowsLane,
     hazardAllowsStrip,
+    hazardAllowsStripAt,
+    hazardMaxStripWidth,
     spawnShockwave,
     spawnSingularity,
     spawnSpriteEffect,

@@ -1986,6 +1986,7 @@
     bossCysts: [],
     signalMarks: [],
     bossRocks: [],
+    bossScars: [],
     bossHooks: [],
     bossWalls: [],
     bossTentacles: [],
