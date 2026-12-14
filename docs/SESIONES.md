@@ -196,3 +196,11 @@
 - Verificacion: `npm test` en `server/` -> protocolo, headless, servidor WS y alias OK; el test WS envia 24 inputs por piloto a 30 Hz con jitter y comprueba ausencia de errores, vida de jefe y balas iguales. `node --check` -> OK en los 4 JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: repetir C en navegador integrado; no se marca hecha hasta observar sala iniciada con dos pilotos y VIGIA/vida/balas iguales.
 - Riesgos: `clientTick` queda como telemetria no autoritativa; la proteccion contra replay es la secuencia monotona por jugador.
+
+## 2026-12-14 - O6a F2.1: campana CONTENCION de dos pilotos
+
+- Paso: incremento 1 de F2; campaña autoritativa completa de 10 Nodos para dos pilotos: oleadas, guardianes, jefes, hazards, rutas, sello, rescate compartido y puntuacion compartida con HUD de grupo.
+- Archivos: server/protocol.js, server/index.js, server/package.json, server/test/campaign-two-pilots.test.js, server/test/headless-two-pilots.test.js, server/test/server.integration.test.js, js/multiplayer.js, js/interface.js, docs/SESIONES.md.
+- Verificacion: `npm test` -> F2 campana 10 nodos/oleadas/guardianes/rutas/jefe/sello/rescate/score OK; autoridad vida de jefe y balas identicas OK; abandono de un piloto OK; latencia simulada 50/100/200 ms registrada. `node --check` -> OK en todos los JS tocados. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: revision del usuario antes de F2.2 (4 pilotos y snapshots delta). No se tocaron records, SAVE_VERSION ni economia individual.
+- Riesgos: la simulacion de patrones de jefe es una capa autoritativa compacta para el corte co-op; CERO/ABISMO y reconexion/abandono formal quedan en incrementos posteriores.

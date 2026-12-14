@@ -2241,7 +2241,7 @@
 
   function drawMultiplayerAuthority(c, st) {
     if (!st.multiplayerActive) return;
-    const boss = st.mpBoss;
+    const boss = st.mpBoss || st.mpGuardian;
     if (boss) {
       const radius = 76;
       c.save();
@@ -2259,7 +2259,7 @@
       c.fillStyle = 'rgba(17,23,40,.85)'; c.fillRect(boss.x - 120, boss.y - 108, 240, 8);
       c.fillStyle = boss.phase >= 3 ? '#c66c68' : '#78d8c2'; c.fillRect(boss.x - 120, boss.y - 108, 240 * ratio, 8);
       c.fillStyle = '#e8e2d2'; c.font = '11px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center';
-      c.fillText('VIGIA / FASE ' + boss.phase, boss.x, boss.y - 118);
+      c.fillText((boss.name || (st.mpBoss ? 'JEFE' : 'GUARDIAN')) + ' / FASE ' + boss.phase, boss.x, boss.y - 118);
     }
     for (const hazard of st.mpHazards || []) {
       if (hazard.kind !== 'lane') continue;

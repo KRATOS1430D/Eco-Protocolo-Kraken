@@ -76,7 +76,8 @@ function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
   await sleep(180);
   assert.deepStrictEqual(errors, []);
   assert(latestA && latestB, 'faltan snapshots despues del input con jitter');
-  assert.strictEqual(latestA.boss.hp, latestB.boss.hp);
+  assert.deepStrictEqual(latestA.boss, latestB.boss);
+  assert.deepStrictEqual(latestA.guardian, latestB.guardian);
   assert.deepStrictEqual(latestA.enemyBullets, latestB.enemyBullets);
   a.close(); resumed.close();
   server.close();

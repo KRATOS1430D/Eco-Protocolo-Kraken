@@ -49,10 +49,12 @@
     const root = document.createElement('div');
     root.id = 'mp-f1-panel';
     root.style.cssText = 'position:fixed;z-index:10000;top:14px;left:14px;min-width:240px;padding:12px;background:rgba(17,23,40,.94);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
-    root.innerHTML = '<div style="color:#78d8c2;margin-bottom:8px">CO-OP F1 / NODO 1</div><div data-mp-status>Desconectado</div><div style="display:flex;gap:6px;margin-top:8px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:90px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div>';
+    root.innerHTML = '<div style="color:#78d8c2;margin-bottom:8px">CO-OP / CAMPANA CONTENCION</div><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:6px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:6px"></div><div data-mp-route style="display:none;margin-top:8px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:8px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:90px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div>';
     document.body.appendChild(root);
     root.querySelector('[data-mp-join]').addEventListener('click', () => join(root.querySelector('[data-mp-code]').value));
     root.querySelector('[data-mp-stop]').addEventListener('click', stop);
+    root.querySelector('[data-mp-route-safe]').addEventListener('click', () => sendRouteChoice('safe'));
+    root.querySelector('[data-mp-route-risk]').addEventListener('click', () => sendRouteChoice('risk'));
     client.overlay = root;
     return root;
   }
@@ -139,6 +141,24 @@
     }
   }
 
+  function sendRouteChoice(choice) {
+    if (!client.socket || client.socket.readyState !== WebSocket.OPEN) return;
+    client.socket.send(JSON.stringify(message('route.choose', { choice })));
+  }
+
+  function renderCampaign(snapshot) {
+    if (!client.overlay) return;
+    const campaign = client.overlay.querySelector('[data-mp-campaign]');
+    if (campaign) {
+      const phase = snapshot.phase === 'waves' ? 'OLEADA ' + snapshot.wave + '/' + snapshot.wavesTotal : String(snapshot.phase || '').toUpperCase();
+      campaign.textContent = 'NODO ' + snapshot.node + ' ' + (snapshot.nodeName || '') + ' / ' + phase + ' / SCORE ' + (snapshot.scoreShared || 0) + (snapshot.sealBroken ? ' / SELLO ROTO' : ' / SELLADA');
+    }
+    const group = client.overlay.querySelector('[data-mp-group]');
+    if (group) group.textContent = (snapshot.players || []).map((player, index) => 'P' + (index + 1) + ' ' + (player.alive ? 'VIVO' : 'FUERA') + ' / V' + player.lives + ' E' + player.shield).join(' · ');
+    const route = client.overlay.querySelector('[data-mp-route]');
+    if (route) route.style.display = snapshot.phase === 'route' ? 'block' : 'none';
+  }
+
   function applySnapshot(snapshot) {
     if (!snapshot || !Array.isArray(snapshot.players) || !NK.players) return;
     beginPresentation();
@@ -151,7 +171,12 @@
       if (!player) {
         player = { id: remote.id, x: remote.x, y: remote.y, vx: remote.vx, vy: remote.vy, r: 14, shield: remote.shield, lives: remote.lives, alive: remote.alive, shipKey: remote.ship, input: {} };
         state.player.push(player);
+      } else {
+        player.x += (remote.x - player.x) * .35;
+        player.y += (remote.y - player.y) * .35;
       }
+      player.authoritativeX = remote.x;
+      player.authoritativeY = remote.y;
       client.targets.set(remote.id, { x: remote.x, y: remote.y, vx: remote.vx, vy: remote.vy, shield: remote.shield, lives: remote.lives, alive: remote.alive });
       player.shield = remote.shield; player.lives = remote.lives; player.alive = remote.alive;
       player.shipKey = remote.ship || player.shipKey || 'vega';
@@ -164,11 +189,17 @@
     state.enemyBullets = snapshot.enemyBullets || [];
     state.powerups = (snapshot.items || snapshot.powerups || []).map((item) => Object.assign({ t: state.elapsed }, item));
     state.bullets = [];
-    state.enemies = [];
+    state.enemies = snapshot.enemies || [];
     state.boss = null;
     state.mpBoss = snapshot.boss || null;
+    state.mpGuardian = snapshot.guardian || null;
     state.mpHazards = snapshot.hazards || [];
     state.score = snapshot.scoreShared || 0;
+    state.nodeIndex = Math.max(0, Number(snapshot.node || 1) - 1);
+    state.sealBroken = !!snapshot.sealBroken;
+    state.rescueUsed = !!snapshot.rescueUsed;
+    state.mpCampaign = snapshot;
+    renderCampaign(snapshot);
     if (state.player && state.player[0]) {
       state.lives = state.player[0].lives;
       state.player[0].shield = state.player[0].shield;

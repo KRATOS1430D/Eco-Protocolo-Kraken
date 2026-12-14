@@ -52,6 +52,8 @@ wss.on('connection', (ws) => {
         }
       } else if (message.type === 'input') {
         room.applyInput(player.id, message.payload, message.clientTick);
+      } else if (message.type === 'route.choose') {
+        room.chooseRoute(message.payload && message.payload.choice);
       } else if (message.type === 'room.ping') {
         send(ws, { v: 1, type: 'room.pong', id: 's-pong', room: room.code, playerId: player.id, clientTick: room.serverTick, payload: { clientTimeMs: message.payload && message.payload.clientTimeMs, serverTimeMs: Date.now(), serverTick: room.serverTick } });
       }
