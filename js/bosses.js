@@ -2585,10 +2585,12 @@
       }
     }
 
-    if (state.invuln <= 0) {
-      const rr = boss.r + (NK.entities.hitRadius ? NK.entities.hitRadius() : state.player.r) - 8;
-      if (U.dist2(boss.x, boss.y, state.player.x, state.player.y) < rr * rr) {
-        NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
+    const pilots = NK.entities.livePilots ? NK.entities.livePilots() : (state.player ? [state.player] : []);
+    for (const player of pilots) {
+      const rr = boss.r + (NK.entities.hitRadiusFor ? NK.entities.hitRadiusFor(player) : player.r) - 8;
+      if ((!NK.entities.pilotInvuln || NK.entities.pilotInvuln(player) <= 0) && U.dist2(boss.x, boss.y, player.x, player.y) < rr * rr) {
+        if (NK.entities.damagePilot) NK.entities.damagePilot(player, 'contacto', { x: boss.x, y: boss.y });
+        else NK.entities.damagePlayer('contacto', { x: boss.x, y: boss.y });
       }
     }
 

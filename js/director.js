@@ -593,6 +593,7 @@
       player.alive = true;
       player.lives = 1;
       player.shield = 0;
+      player.invuln = 2.2;
       player.x = U.clamp(Number(player.x) || state.W / 2, 22, state.W - 22);
       player.y = U.clamp(Number(player.y) || state.H - 150, 68, state.H - 26);
     }
@@ -643,6 +644,10 @@
     state.reopenedNodes.push(key);
     state.lives = 1;
     state.invuln = 2.2;
+    if (NK.players && NK.players.local) {
+      const local = NK.players.local();
+      if (local) { local.lives = 1; local.invuln = 2.2; local.alive = true; }
+    }
     state.flash = 0.6;
     state.shake = 12;
     state.enemyBullets = [];
@@ -1126,6 +1131,7 @@
       player.alive = true;
       player.lives = 1;
       player.shield = Math.min(state.maxShield, Math.max(1, player.shield || 0));
+      player.invuln = 3.2;
     }
     state.player.x = U.clamp(state.player.x, 28, state.W - 28);
     state.player.y = U.clamp(state.player.y, state.H * .55, state.H - 40);

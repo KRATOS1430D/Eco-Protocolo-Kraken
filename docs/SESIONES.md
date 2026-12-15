@@ -244,3 +244,10 @@
 - Verificacion: `npm test` en `server/` -> protocolo, headless, campana F2, relay, handshake WS, snapshot, pausa/reanudacion, rate limit y roster/input host OK; `node --check` en los 8 JS tocados -> OK; `node tools/check-all.js` -> `Total: 4/4 passed`; `git diff --check` -> OK.
 - Pendiente: prueba real con dos pestañas NO HECHA: el navegador integrado informa `Local browser access is unavailable for this chat`; por ello no se afirma manualmente la igualdad visual de VIGIA, la pausa de ambas pantallas ni el rechazo observado en UI.
 - Riesgos: el host es autoridad de confianza (sin anti-cheat); si su pestaña o equipo se bloquea, la partida se detiene; el targeting y daño del combate siguen siendo los del motor real y requieren la prueba manual para validar la experiencia de dos pilotos.
+
+## 2026-12-14 - O6a cierre de SOSPECHAS: delta y dano por piloto
+
+- Paso: M1 cierra el delta bajo con IDs estables y cambios por entidad; el siguiente arreglo separa vidas, escudo e invulnerabilidad por piloto y resuelve proyectiles, haz, cicatriz, calibracion, marca, raiz, borde, muro, tentaculo y contactos contra todos los pilotos vivos del host.
+- Archivos: js/entities.js, js/bosses.js, js/multiplayer.js, server/test/coop-damage.test.js, server/package.json, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
+- Verificacion: `node test/coop-damage.test.js` -> remoto muere, local sigue y rescate devuelve a ambos; `node tools/qa-carronero.js` -> 20/20; `node tools/qa-taladro.js` -> 29/29; `node tools/qa-campaign.js` -> 103/103; `node --check` en entities/bosses/multiplayer -> OK. Suite completa y check-all se repiten dos veces antes del commit.
+- SOSPECHAS: el HUD y ciertos buffs siguen mostrando el alias local (`state.lives`/`state.shield`) por compatibilidad; el snapshot ya incluye `invuln`, pero no se ha hecho la prueba manual con dos pestañas. Los efectos de purga y nacar siguen siendo recursos compartidos de la incursion, no por piloto.

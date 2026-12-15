@@ -157,6 +157,8 @@
       dodgeX: 0,
       dodgeY: -1,
       alive: true,
+      lives: startLives,
+      invuln: 0.85,
       input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false },
     };
     state.playerInputs = [];
@@ -169,7 +171,7 @@
     state.laserTimer = 0;
     state.prismTimer = 0;
     state.novaTimer = 3.5;
-    state.invuln = 0.85;
+    state.invuln = localPlayer.invuln;
     state.dodgeCooldown = 0;
     state.dodgeTap = false;
     state.echoFireCounter = 0;
@@ -190,6 +192,8 @@
   function updatePlayer(dt) {
     const player = state.player;
     if (!player) return;
+    if (player.invuln == null) player.invuln = Number(state.invuln) || 0;
+    state.invuln = player.invuln;
     const ship = state.ship;
 
     const move = NK.input.movement(dt);
@@ -227,7 +231,8 @@
         player.dodgeTime = .24;
         state.contractDashUsed = true;
         state.dodgeCooldown = 1.9;
-        state.invuln = Math.max(state.invuln, .52);
+        player.invuln = Math.max(player.invuln, .52);
+        state.invuln = player.invuln;
         // Estela de la evasiva, orientada hacia donde se lanza la nave.
         spawnSpriteEffect('effect-dash', 0, player.x, player.y, 76, 0.28, Math.atan2(player.dodgeY, player.dodgeX), 'back');
         // KRAKEN RELEE: la camara memoriza hacia donde te mueves al esquivar.
@@ -258,7 +263,7 @@
     } else {
       const swimBoost = (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1)
         * (fusionActive('marea-muco') ? 1.25 : 1);
-      const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (state.lives === 1 ? .75 : 1);
+      const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (player.lives === 1 ? .75 : 1);
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
       const focusSpeed = state.focus ? .45 : 1;
       const touchMul = (state.touch && state.touch.active) ? (NK.TOUCH_SPEED_MULT || 1) : 1;
@@ -361,6 +366,7 @@
     if (!state.multiplayerActive || state.multiplayerRole !== 'host' || !Array.isArray(state.player)) return;
     for (const player of state.player.slice(1)) {
       if (!player || player.alive === false) continue;
+      player.invuln = Math.max(0, (Number(player.invuln) || 0) - dt);
       const input = player.input || { moveX: 0, moveY: 0, fire: false, focus: false, dash: false };
       const ship = NK.SHIPS[player.shipKey] || NK.SHIPS.vega;
       const smooth = Math.min(1, Math.max(0, dt * 11));
@@ -381,11 +387,7 @@
      En FOCO la nave se encoge: es la mecanica clasica del bullet hell y cada
      nave lo hace a su manera (una fortaleza se encoge mas que una sombra). */
   function hitRadius() {
-    const p = state.player;
-    if (!p) return 0;
-    if (!state.focus) return p.r;
-    const shrink = state.ship && state.ship.focusShrink ? state.ship.focusShrink : 0.75;
-    return p.r * shrink;
+    return hitRadiusFor(localPilot());
   }
 
   function fire() {
@@ -779,13 +781,38 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   /* ---------------- dano / muerte del jugador ---------------- */
   /* Cada dano lleva su origen etiquetado. KRAKEN RELEE necesita saber que
      patron mato al piloto para poder repetirlo en la siguiente incursion. */
-  function damagePlayer(source, detail) {
-    if (state.mode !== 'playing' || state.invuln > 0) return;
+  function localPilot() {
+    return NK.players && NK.players.local ? NK.players.local() : state.player;
+  }
+
+  function livePilots() {
+    return NK.players && NK.players.alive ? NK.players.alive() : (localPilot() ? [localPilot()] : []);
+  }
+
+  function syncLocalPilot(player) {
+    if (player !== localPilot()) return;
+    state.lives = Math.max(0, Number(player.lives) || 0);
+    state.invuln = Math.max(0, Number(player.invuln) || 0);
+  }
+
+  function pilotInvuln(player) {
+    if (player === localPilot() && !state.multiplayerSession && Number.isFinite(Number(state.invuln))) {
+      player.invuln = Math.max(0, Number(state.invuln));
+    }
+    return Math.max(0, Number(player && player.invuln) || 0);
+  }
+
+  function hitRadiusFor(player) {
+    if (!player) return 0;
+    const focused = player === localPilot() ? state.focus : !!(player.input && player.input.focus);
+    const shrink = state.ship && state.ship.focusShrink ? state.ship.focusShrink : 0.75;
+    return player.r * (focused ? shrink : 1);
+  }
+
+  function damagePilot(player, source, detail) {
+    if (state.mode !== 'playing' || !player || player.alive === false || pilotInvuln(player) > 0) return false;
     if (state.runMode === 'recitados' && state.recital) state.recital.clean = false;
-    // El casco solo se reforja si el piloto lleva un rato sin recibir dano.
     state.safeTime = 0;
-    const player = state.player;
-    if (!player) return;
     state.runHits = (state.runHits || 0) + 1;
     const logHit = () => {
       try { if (NK.sessionLog) NK.sessionLog.push('HIT'); } catch (e) { /* el registro nunca rompe el dano */ }
@@ -794,7 +821,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       state.sealBroken = true;
       if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL SELLO SE ROMPE');
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
-      spawnSpriteEffect('fx-seal-break', 0, state.player.x, state.player.y, 84, 0.5, 0, 'front');
+      spawnSpriteEffect('fx-seal-break', 0, player.x, player.y, 84, 0.5, 0, 'front');
     }
     if (state.boss && state.boss.def) {
       const bossId = Number(state.boss.def.id) || 0;
@@ -803,12 +830,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         state.runBossHits[bossId] = (Number(state.runBossHits[bossId]) || 0) + 1;
       }
     }
-    // TITAN: el casco castiga el impacto. Una onda despeja los proyectiles que
-    // estaban a punto de rematarte.
-    if (state.ship && state.ship.key === 'titan' && state.titanWave <= 0) {
-      state.titanWave = 5;
-      // TITAN: en FOCO el yunque golpea el doble de lejos.
-      const waveRadius = 155 * (state.focus ? 2 : 1);
+    const ship = player === localPilot() ? state.ship : (NK.SHIPS[player.shipKey] || NK.SHIPS.vega);
+    if (ship && ship.key === 'titan' && player.titanWave <= 0) {
+      player.titanWave = 5;
+      const waveRadius = 155 * ((player === localPilot() && state.focus) || (player.input && player.input.focus) ? 2 : 1);
       for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const b = state.enemyBullets[i];
         if (U.dist2(b.x, b.y, player.x, player.y) < waveRadius * waveRadius) state.enemyBullets.splice(i, 1);
@@ -820,62 +845,63 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (NK.director && NK.director.breakScoreChain) NK.director.breakScoreChain();
     state.lastDamageSource = source || 'contacto';
     state.lastDamageDetail = detail || null;
-    // Vibracion al recibir dano (mando / movil)
     try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(100); } catch (e) { /* ignore */ }
     if (state.runMode === 'descarga') state.chainHits = (state.chainHits || 0) + 1;
 
-    if (state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
+    if (player === localPilot() && state.buffs.mucus > 0 && state.mucusCooldown <= 0) {
       state.mucusCooldown = state.buffRanks.mucus >= 2 ? .58 : 1.05;
-      state.invuln = Math.max(state.invuln, .18);
+      player.invuln = Math.max(player.invuln || 0, .18);
+      syncLocalPilot(player);
       burst(player.x, player.y, 12, '#83b9a5', 180, 2, .34);
       A.sfxShield();
       logHit();
-      return;
+      return true;
     }
 
     if (player.shield > 0) {
       player.shield -= 1;
       state.contractShieldUsed = true;
-      state.invuln = 1.2;
+      player.invuln = 1.2;
       state.flash = 0.65;
       state.shake = 13;
       burst(player.x, player.y, 24, '#78d8c2', 300, 3, 0.6);
       burst(player.x, player.y, 8, '#ffffff', 160, 2, 0.35);
       spawnSpriteEffect('effects-energy', 0, player.x, player.y, 96, 0.32, 0, 'back');
       A.sfxShield();
+      syncLocalPilot(player);
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       logHit();
-      return;
+      return true;
     }
 
-    state.lives -= 1;
-    state.invuln = 2.2;
+    player.lives = Math.max(0, (Number(player.lives) || 0) - 1);
+    player.invuln = 2.2;
     state.flash = 1;
     state.shake = 20;
+    syncLocalPilot(player);
     burst(player.x, player.y, 30, '#c66c68', 350, 3.2, 0.8);
     burst(player.x, player.y, 10, '#ffffff', 190, 2, 0.5);
     A.sfxShieldBreak();
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     logHit();
 
-    if (state.lives <= 0) {
+    if (player.lives <= 0) {
       player.alive = false;
-      // Eco recuerda: contar muertes de la incursion (hasta 5, solo visual/cosmetico)
-      if (NK.director && NK.state) {
-        NK.state.incursionDeaths = Math.min(5, (Number(NK.state.incursionDeaths) || 0) + 1);
-      }
-      // El patron letal se registra aqui, antes de una posible reapertura de CERO.
+      if (NK.director && NK.state) NK.state.incursionDeaths = Math.min(5, (Number(NK.state.incursionDeaths) || 0) + 1);
       state.deathPattern = String(state.lastDamageSource || 'contacto');
       state.deathDetail = state.lastDamageDetail || null;
-      // Protocolo Cero: la primera muerte de cada Nodo no cierra la incursion.
-      // KRAKEN repite el patron y devuelve al piloto con margen para aprenderlo.
-      if (NK.director && NK.director.tryReopenAfterDeath) {
-        if (NK.director.tryReopenAfterDeath(state.lastDamageSource, state.lastDamageDetail)) return;
-      }
-      burst(player.x, player.y, 50, state.ship.color, 430, 3.6, 1);
+      if (NK.director && NK.director.tryReopenAfterDeath && NK.director.tryReopenAfterDeath(state.lastDamageSource, state.lastDamageDetail)) return true;
+      burst(player.x, player.y, 50, ship && ship.color ? ship.color : state.ship.color, 430, 3.6, 1);
       spawnSpriteEffect('effects-explosions', 1, player.x, player.y, 180, 0.62, 0, 'front');
-      if (NK.director && NK.director.playerDied) NK.director.playerDied();
+      const alive = livePilots();
+      const sharedCeroClose = !!(state.multiplayerSession && state.diff && state.diff.relee && state.coopNodeDeaths && Object.values(state.coopNodeDeaths).some((count) => Number(count) >= 1));
+      if (NK.director && NK.director.playerDied && (!state.multiplayerSession || sharedCeroClose || alive.length === 0)) NK.director.playerDied();
     }
+    return true;
+  }
+
+  function damagePlayer(source, detail) {
+    return damagePilot(localPilot(), source, detail);
   }
 
   /* ---------------- enemigos ---------------- */
@@ -1266,9 +1292,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         for (let b = before; b < state.enemyBullets.length; b++) state.enemyBullets[b].aux = true;
       }
     }
-    if (state.invuln <= 0) {
-      const rr = mini.r * .58 + hitRadius() - 1;
-      if (U.dist2(mini.x, mini.y, state.player.x, state.player.y) < rr * rr) damagePlayer('contacto', { x: mini.x, y: mini.y });
+    for (const player of livePilots()) {
+      const rr = mini.r * .58 + hitRadiusFor(player) - 1;
+      if (pilotInvuln(player) <= 0 && U.dist2(mini.x, mini.y, player.x, player.y) < rr * rr) {
+        damagePilot(player, 'contacto', { x: mini.x, y: mini.y });
+      }
     }
     if (NK.ui) NK.ui.updateMiniBossBar(mini);
   }
@@ -1649,17 +1677,24 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         continue;
       }
 
-      if (state.invuln <= 0 && state.mode === 'playing' && !e.noContact) {
-        const rr = e.r + hitRadius() - 1;
-        if (U.dist2(e.x, e.y, state.player.x, state.player.y) < rr * rr) {
-          if (e.type === 'parasite' && !e.stolen && stealPowerFromPlayer(e)) {
-            // El robo no quita vida: el parasito se lleva el injierto y se aparta.
-            state.invuln = Math.max(state.invuln, .85);
-            e.y -= 48;
-            continue;
+      if (state.mode === 'playing' && !e.noContact) {
+        let removedByContact = false;
+        for (const player of livePilots()) {
+          if (removedByContact || pilotInvuln(player) > 0) continue;
+          const rr = e.r + hitRadiusFor(player) - 1;
+          if (U.dist2(e.x, e.y, player.x, player.y) < rr * rr) {
+            if (e.type === 'parasite' && !e.stolen && player === localPilot() && stealPowerFromPlayer(e)) {
+              // El robo no quita vida: el parasito se lleva el injierto y se aparta.
+              player.invuln = Math.max(player.invuln || 0, .85);
+              syncLocalPilot(player);
+              e.y -= 48;
+              removedByContact = true;
+              break;
+            }
+            killEnemy(i, false);
+            damagePilot(player, 'contacto', { x: e.x, y: e.y });
+            removedByContact = true;
           }
-          killEnemy(i, false);
-          damagePlayer('contacto', { x: e.x, y: e.y });
         }
       }
     }
@@ -1857,12 +1892,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
         break;
       case 'life':
-        if (state.diff.oneLife || state.lives >= NK.MAX_LIVES) {
+        if (state.diff.oneLife || player.lives >= NK.MAX_LIVES) {
           NK.director.addScore(600, player.x, player.y - 20);
           message = 'VIDA > PUNTOS';
         } else {
-          state.lives += 1;
-          state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+          player.lives += 1;
+          if (player === localPilot()) {
+            state.lives = player.lives;
+            state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+          }
           message = 'VIDA +1';
         }
         if (message !== 'VIDA > PUNTOS') spawnSpriteEffect('fx-reprint-burst', 0, player.x, player.y, 96, 0.55, 0, 'front');
@@ -1872,9 +1910,12 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         message = 'PULSO EMP';
         break;
       case 'repair':
-        if (!state.diff.oneLife && state.lives < NK.MAX_LIVES) {
-          state.lives += 1;
-          state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+        if (!state.diff.oneLife && player.lives < NK.MAX_LIVES) {
+          player.lives += 1;
+          if (player === localPilot()) {
+            state.lives = player.lives;
+            state.lifeSlots = Math.max(state.lifeSlots, state.lives);
+          }
           message = 'VIDA REPARADA';
         } else if (player.shield < state.maxShield) {
           player.shield += 1;
@@ -2000,7 +2041,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           if (score < bestScore) { bestScore = score; bestX = x; }
         }
         player.x = bestX;
-        state.invuln = Math.max(state.invuln, .52);
+        player.invuln = Math.max(player.invuln || 0, .52);
+        syncLocalPilot(player);
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
           const b = state.enemyBullets[i];
           if (U.dist2(bestX, player.y, b.x, b.y) < 110 * 110) state.enemyBullets.splice(i, 1);
@@ -2382,20 +2424,26 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
       }
 
-      if (state.invuln <= 0 && state.mode === 'playing') {
-        if (state.buffs.nacre > 0 && state.nacreCharges > 0 && U.dist2(b.x, b.y, state.player.x, state.player.y) < (state.player.r + 28 + b.r) ** 2) {
-          state.enemyBullets.splice(i, 1);
-          state.nacreCharges -= 1;
-          const angle = -Math.PI / 2 + U.rand(-.12, .12);
-          state.bullets.push({ x: state.player.x, y: state.player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 10, color: '#d4d1c4', homing: true, homingLife: 1.3 });
-          burst(state.player.x, state.player.y, 4, '#d4d1c4', 90, 1.5, .22);
-          continue;
+      if (state.mode === 'playing') {
+        let hit = false;
+        for (const player of livePilots()) {
+          if (pilotInvuln(player) > 0) continue;
+          const rr = b.r + hitRadiusFor(player) - 2;
+          if (U.dist2(b.x, b.y, player.x, player.y) >= rr * rr) continue;
+          if (player === localPilot() && state.buffs.nacre > 0 && state.nacreCharges > 0) {
+            state.enemyBullets.splice(i, 1);
+            state.nacreCharges -= 1;
+            const angle = -Math.PI / 2 + U.rand(-.12, .12);
+            state.bullets.push({ x: player.x, y: player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 10, color: '#d4d1c4', homing: true, homingLife: 1.3 });
+            burst(player.x, player.y, 4, '#d4d1c4', 90, 1.5, .22);
+          } else {
+            state.enemyBullets.splice(i, 1);
+            damagePilot(player, b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
+          }
+          hit = true;
+          break;
         }
-        const rr = b.r + hitRadius() - 2;
-        if (U.dist2(b.x, b.y, state.player.x, state.player.y) < rr * rr) {
-          state.enemyBullets.splice(i, 1);
-          damagePlayer(b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
-        }
+        if (hit) continue;
       }
     }
   }
@@ -2454,9 +2502,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       beam.time += dt;
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
       if (firing && beam.sweep) beam.x += beam.sweep * dt;
-      if (firing && state.mode === 'playing' && state.invuln <= 0) {
-        if (Math.abs(state.player.x - beam.x) < beam.width / 2 + hitRadius() * 0.6) {
-          damagePlayer('haz', { x: beam.x, y: state.player.y });
+      if (firing && state.mode === 'playing') {
+        for (const player of livePilots()) {
+          if (pilotInvuln(player) <= 0 && Math.abs(player.x - beam.x) < beam.width / 2 + hitRadiusFor(player) * 0.6) {
+            damagePilot(player, 'haz', { x: beam.x, y: player.y });
+          }
         }
       }
       if (!beam.scarSpawned && beam.time >= beam.charge + beam.active) spawnScar(beam);
@@ -2475,6 +2525,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       born,
       until: born + beam.scarDuration,
       hit: false,
+      hitPlayers: new Set(),
       stripRef: beam.stripRef || null,
     };
     if (scar.stripRef) {
@@ -2489,13 +2540,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     for (let i = state.bossScars.length - 1; i >= 0; i--) {
       const scar = state.bossScars[i];
       if (state.time > scar.until) { state.bossScars.splice(i, 1); continue; }
-      if (scar.hit) continue;
-      if (state.mode !== 'playing' || state.invuln > 0) continue;
-      const player = state.player;
-      if (!player) continue;
-      if (Math.abs(player.x - scar.x) < scar.halfWidth + hitRadius() * 0.6) {
-        scar.hit = true;
-        damagePlayer('cicatriz', { x: scar.x, y: player.y });
+      if (state.mode !== 'playing') continue;
+      if (!scar.hitPlayers) scar.hitPlayers = new Set();
+      for (const player of livePilots()) {
+        if (scar.hitPlayers.has(player.id) || pilotInvuln(player) > 0) continue;
+        if (Math.abs(player.x - scar.x) < scar.halfWidth + hitRadiusFor(player) * 0.6) {
+          scar.hitPlayers.add(player.id);
+          scar.hit = true;
+          damagePilot(player, 'cicatriz', { x: scar.x, y: player.y });
+        }
       }
     }
   }
@@ -2514,17 +2567,17 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       }
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
 
-      if (firing && state.mode === 'playing' && state.invuln <= 0 && !line.volley.hit) {
-        const d = pointSegmentDistance(
-          state.player.x, state.player.y,
-          line.x, line.y, line.endX, line.endY
-        );
-        if (d < line.width / 2 + hitRadius() * 0.6) {
-          damagePlayer('calibracion', { x: line.x, y: line.y });
-          line.fired = true;
-          // Una descarga completa no puede encadenar impactos: el aviso y el
-          // dano se leen como una sola amenaza.
-          line.volley.hit = true;
+      if (firing && state.mode === 'playing') {
+        if (!line.volley.hitPlayers) line.volley.hitPlayers = new Set();
+        for (const player of livePilots()) {
+          if (line.volley.hitPlayers.has(player.id) || pilotInvuln(player) > 0) continue;
+          const d = pointSegmentDistance(player.x, player.y, line.x, line.y, line.endX, line.endY);
+          if (d < line.width / 2 + hitRadiusFor(player) * 0.6) {
+            damagePilot(player, 'calibracion', { x: line.x, y: line.y });
+            line.fired = true;
+            line.volley.hitPlayers.add(player.id);
+            line.volley.hit = true;
+          }
         }
       }
 
@@ -2641,17 +2694,20 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       } else {
         h.x += h.vx * dt;
         h.y += h.vy * dt;
-        const pr = state.player.r;
-        if (!h.hit && state.invuln <= 0
-          && U.dist2(h.x, h.y, state.player.x, state.player.y) < (h.r + pr) * (h.r + pr)) {
-          h.hit = true;
-          // Golpe real: el dano pasa por el sistema habitual (escudo/vida/invuln).
-          // Ya no regala invulnerabilidad ni chatarra; el empuje se conserva.
-          NK.entities.damagePlayer('scent_mark', { x: h.x, y: h.y });
-          state.player.vx = h.vx * 0.5;
-          state.player.vy = h.vy * 0.5;
-          state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
-          NK.entities.burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
+        if (!h.hitPlayers) h.hitPlayers = new Set();
+        for (const player of livePilots()) {
+          const pr = player.r;
+          if (h.hitPlayers.has(player.id) || pilotInvuln(player) > 0) continue;
+          if (U.dist2(h.x, h.y, player.x, player.y) < (h.r + pr) * (h.r + pr)) {
+            h.hitPlayers.add(player.id);
+            h.hit = true;
+            // Golpe real: el dano pasa por el sistema habitual (escudo/vida/invuln).
+            damagePilot(player, 'scent_mark', { x: h.x, y: h.y });
+            player.vx = h.vx * 0.5;
+            player.vy = h.vy * 0.5;
+            if (player === localPilot()) state.dodgeCooldown = Math.max(state.dodgeCooldown, 1.5);
+            burst(h.x, h.y, 10, '#d19a62', 160, 2, 0.4);
+          }
         }
       }
       if (h.life <= 0) state.bossHooks.splice(i, 1);
@@ -2672,9 +2728,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
         w.life -= dt;
         if (w.life > 0) {
-          const player = state.player;
-          if (player && Math.abs(player.x - w.x) < w.width / 2) {
-            damagePlayer('raiz', { x: player.x, y: player.y });
+          for (const player of livePilots()) {
+            if (pilotInvuln(player) <= 0 && Math.abs(player.x - w.x) < w.width / 2) {
+              damagePilot(player, 'raiz', { x: player.x, y: player.y });
+            }
           }
         } else {
           w.fade = (Number.isFinite(w.fade) ? w.fade : 0.4) - dt;
@@ -2692,12 +2749,13 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
         w.life -= dt;
         if (w.life > 0) {
-          const player = state.player;
-          const inEdge = (w.side === 'left' && player && player.x < w.width)
-            || (w.side === 'right' && player && player.x > state.W - w.width)
-            || (w.side === 'bottom' && player && player.y > state.H - w.width);
-          if (inEdge) {
-            damagePlayer('borde', { x: player.x, y: player.y });
+          for (const player of livePilots()) {
+            const inEdge = (w.side === 'left' && player.x < w.width)
+              || (w.side === 'right' && player.x > state.W - w.width)
+              || (w.side === 'bottom' && player.y > state.H - w.width);
+            if (inEdge && pilotInvuln(player) <= 0) {
+              damagePilot(player, 'borde', { x: player.x, y: player.y });
+            }
           }
         } else {
           w.fade = (Number.isFinite(w.fade) ? w.fade : 0.4) - dt;
@@ -2711,10 +2769,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       } else {
         w.life -= dt;
         // Columna de contacto: hiere fuera de la escotilla y deja pasar los disparos.
-        const player = state.player;
-        if (player && Math.abs(player.x - w.x) < w.width / 2) {
+        for (const player of livePilots()) {
+          if (pilotInvuln(player) > 0 || Math.abs(player.x - w.x) >= w.width / 2) continue;
           const inGap = Math.abs(player.x - w.gapX) < w.width / 4;
-          if (!inGap) damagePlayer('muro', { x: player.x, y: player.y });
+          if (!inGap) damagePilot(player, 'muro', { x: player.x, y: player.y });
         }
         if (w.life <= 0) state.bossWalls.splice(i, 1);
       }
@@ -2735,8 +2793,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       const radius = 120 * (1 - progress * 0.5);
       const y = boss.y + Math.sin(progress * Math.PI) * 60;
       // Dano si el jugador esta dentro del tentaculo
-      if (state.invuln <= 0 && U.dist2(state.player.x, state.player.y, x, y) < radius * radius * 0.45) {
-        damagePlayer('tentaculo', { x, y });
+      for (const player of livePilots()) {
+        if (pilotInvuln(player) <= 0 && U.dist2(player.x, player.y, x, y) < radius * radius * 0.45) {
+          damagePilot(player, 'tentaculo', { x, y });
+        }
       }
       if (t.life <= 0) state.bossTentacles.splice(i, 1);
     }
@@ -3007,7 +3067,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function updateEffects(dt) {
-    state.invuln = Math.max(0, state.invuln - dt);
+    for (const player of (Array.isArray(state.player) ? state.player : [state.player])) {
+      if (!player) continue;
+      if (player === localPilot() && !state.multiplayerSession && Number.isFinite(Number(state.invuln))) {
+        player.invuln = Math.max(0, Number(state.invuln));
+      }
+      player.invuln = Math.max(0, (Number(player.invuln) || 0) - dt);
+    }
+    const local = localPilot();
+    if (local) syncLocalPilot(local);
     ensureParticlePool();
     for (let i = 0; i < particlePool.length; i++) {
       const p = particlePool[i];
@@ -3066,10 +3134,14 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     popText,
     startPlayer,
     hitRadius,
+    hitRadiusFor,
+    pilotInvuln,
+    livePilots,
     updatePlayer,
     updateRemotePlayers,
     fire,
     damagePlayer,
+    damagePilot,
     spawnEnemy,
     spawnRandomEnemy,
     spawnMiniBoss,

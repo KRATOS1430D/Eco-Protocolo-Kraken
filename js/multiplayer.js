@@ -76,7 +76,7 @@
     if (!Array.isArray(state.player)) return;
     for (const entry of client.roomPlayers) {
       if (!entry || entry.id === client.playerId || state.player.some((player) => player && player.id === entry.id)) continue;
-      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: 3, alive: true, shipKey: entry.ship || 'vega', input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
+      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: 3, invuln: 0.85, alive: true, shipKey: entry.ship || 'vega', input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
       state.player.push(remote);
       client.remotePlayerIds.add(remote.id);
     }
@@ -329,8 +329,8 @@
       }
       player.authoritativeX = remote.x;
       player.authoritativeY = remote.y;
-      client.targets.set(remote.id, { x: remote.x, y: remote.y, vx: remote.vx, vy: remote.vy, shield: remote.shield, lives: remote.lives, alive: remote.alive });
-      player.shield = remote.shield; player.lives = remote.lives; player.alive = remote.alive;
+      client.targets.set(remote.id, { x: remote.x, y: remote.y, vx: remote.vx, vy: remote.vy, shield: remote.shield, lives: remote.lives, invuln: remote.invuln, alive: remote.alive });
+      player.shield = remote.shield; player.lives = remote.lives; player.invuln = remote.invuln || 0; player.alive = remote.alive;
       player.shipKey = remote.ship || player.shipKey || 'vega';
       if (remote.id === client.playerId) {
         player.id = client.playerId;
@@ -424,7 +424,7 @@
       player.x += (target.x - player.x) * blend;
       player.y += (target.y - player.y) * blend;
       player.vx = target.vx; player.vy = target.vy;
-      player.shield = target.shield; player.lives = target.lives; player.alive = target.alive;
+      player.shield = target.shield; player.lives = target.lives; player.invuln = target.invuln || 0; player.alive = target.alive;
     }
   }
 
@@ -433,7 +433,7 @@
       id: player.id,
       displayName: (client.roomPlayers[index] && client.roomPlayers[index].displayName) || ('P' + (index + 1)),
       x: player.x, y: player.y, vx: player.vx || 0, vy: player.vy || 0,
-      shield: player.shield || 0, lives: index === 0 ? state.lives : (player.lives == null ? 3 : player.lives),
+      shield: player.shield || 0, lives: index === 0 ? state.lives : (player.lives == null ? 3 : player.lives), invuln: player.invuln || 0,
       alive: player.alive !== false, ship: player.shipKey || (index === 0 ? state.shipKey : 'vega'),
     }));
     const plain = (value) => {
