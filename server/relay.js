@@ -24,8 +24,27 @@ function quantizeSnapshot(value, key) {
 function deltaSnapshot(previous, current) {
   if (!previous) return { mode: 'full', snapshot: current };
   const changes = {};
+  const entityArrays = new Set(['players', 'enemies', 'enemyBullets', 'playerBullets', 'items', 'powerups', 'hazards', 'bossBeams', 'calibrationLines', 'bossCysts', 'signalMarks', 'bossRocks', 'bossHooks', 'bossWalls', 'bossTentacles', 'bossScars']);
+  const entityDelta = (before, after) => {
+    const beforeMap = new Map((Array.isArray(before) ? before : []).map((entry, index) => [String(entry && (entry.id != null ? entry.id : index)), entry]));
+    const afterMap = new Map((Array.isArray(after) ? after : []).map((entry, index) => [String(entry && (entry.id != null ? entry.id : index)), entry]));
+    const upsert = [];
+    const patch = [];
+    for (const [id, entry] of afterMap) {
+      const previousEntry = beforeMap.get(id);
+      if (!previousEntry) { upsert.push(entry); continue; }
+      const fields = {};
+      for (const [key, value] of Object.entries(entry || {})) if (key !== 'id' && JSON.stringify(previousEntry[key]) !== JSON.stringify(value)) fields[key] = value;
+      if (Object.keys(fields).length) patch.push({ id, fields });
+    }
+    const removed = [...beforeMap.keys()].filter((id) => !afterMap.has(id));
+    return { entities: true, upsert, patch, removed };
+  };
   for (const [key, value] of Object.entries(current)) {
-    if (JSON.stringify(previous[key]) !== JSON.stringify(value)) changes[key] = value;
+    if (entityArrays.has(key) && Array.isArray(value)) {
+      const entityChange = entityDelta(previous[key], value);
+      if (entityChange.upsert.length || entityChange.patch.length || entityChange.removed.length) changes[key] = entityChange;
+    } else if (JSON.stringify(previous[key]) !== JSON.stringify(value)) changes[key] = value;
   }
   return { mode: 'delta', baseTick: previous.serverTick, changes };
 }

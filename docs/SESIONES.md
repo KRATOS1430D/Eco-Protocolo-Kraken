@@ -213,6 +213,13 @@
 - Pendiente: reconexion/abandono formal de M3; prueba visual con cuatro pestañas sigue siendo responsabilidad del usuario.
 - Riesgos: el delta es por campos de snapshot (las listas de balas que cambian se reemplazan completas); la sala puede arrancar con 2, 3 o 4 jugadores listos, conservando compatibilidad F1.
 
+## 2026-12-14 - O6a M1: delta por entidad y IDs estables
+
+- Paso: cerrar la sospecha de ahorro bajo. Las balas y entidades del snapshot reciben IDs estables desde `js/multiplayer.js`; el relay envía altas, bajas y parches de campos por entidad en `server/relay.js`.
+- Archivos: server/relay.js, server/test/relay.test.js, server/test/relay-bandwidth.test.js, js/multiplayer.js, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
+- Verificacion: `npm test` dos veces -> OK; `node tools/check-all.js` -> `Total: 4/4 passed`. Medicion 20 Hz: 390 px full 2991 B, delta medio 2373 B, ahorro 20.66%, 48 072 B/s (384.58 kbps); 1280 px full 3022 B, delta medio 2389 B, ahorro 20.95%, 48 422 B/s (387.38 kbps).
+- SOSPECHAS: si un cliente pierde un delta, el `baseTick` se rechaza y queda esperando un full; la reconexion ya solicita full, pero no hay aun un mensaje explicito de resync durante una perdida intermedia.
+
 ## 2026-12-14 - O6a M3 F2.4: reconexion y abandono
 
 - Paso: reanudar invitados por token y version, enviar un snapshot full al volver, retirar de inmediato el piloto ausente y sus proyectiles locales, terminar la sala si se va el host y conservar la pausa si el host solo oculta la pestaña.

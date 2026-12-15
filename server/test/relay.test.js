@@ -32,7 +32,8 @@ assert.throws(() => room.receiveSnapshot(host.id, Object.assign({}, payload, { s
 const quantized = quantizeSnapshot({ players: [{ x: 12.7, y: 4.2, vx: -2.8, vy: 0.1 }] });
 assert.deepStrictEqual(quantized.players[0], { x: 13, y: 4, vx: -3, vy: 0 });
 const delta = deltaSnapshot({ serverTick: 1, players: [{ x: 12, y: 4 }] }, { serverTick: 2, players: [{ x: 13, y: 4 }] });
-assert.deepStrictEqual(delta.changes.players[0], { x: 13, y: 4 });
+assert.strictEqual(delta.changes.players.entities, true);
+assert.deepStrictEqual(delta.changes.players.patch[0], { id: '0', fields: { x: 13 } });
 
 const pause = room.setPaused(host.id, true, 'host-hidden');
 assert.strictEqual(pause.type, 'room.paused');

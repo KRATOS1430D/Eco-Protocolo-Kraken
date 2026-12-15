@@ -26,9 +26,11 @@ for (const width of [1280, 390]) {
     else deltaCount += 1;
     previous = current;
   }
-  const result = { width, fullBytes: full, deltaAverageBytes: Math.round((total - full) / deltaCount), bytesPerSecond20Hz: total, kbps: Number((total * 8 / 1000).toFixed(2)) };
+  const deltaAverageBytes = Math.round((total - full) / deltaCount);
+  const result = { width, fullBytes: full, deltaAverageBytes, savingsPct: Number(((1 - deltaAverageBytes / full) * 100).toFixed(2)), bytesPerSecond20Hz: total, kbps: Number((total * 8 / 1000).toFixed(2)) };
   results[width] = result;
   assert.strictEqual(deltaCount, 19);
   assert.ok(result.deltaAverageBytes < result.fullBytes);
+  assert.ok(result.savingsPct > 15);
 }
 console.log('F2.2 bandwidth 4P:', JSON.stringify(results));

@@ -35,6 +35,8 @@
     difficulty: requestedDifficulty || 'contencion',
     visibilityPaused: false,
   };
+  const entityIds = new WeakMap();
+  let nextEntityId = 1;
 
   function nowMs() {
     return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -286,7 +288,20 @@
   function expandSnapshot(packet) {
     if (!packet || packet.mode === 'full') return packet.snapshot || packet;
     if (packet.mode !== 'delta' || !client.snapshot) return null;
-    return Object.assign({}, client.snapshot, packet.changes || {}, { serverTick: packet.serverTick || client.snapshot.serverTick });
+    if (packet.baseTick != null && Number(packet.baseTick) !== Number(client.snapshot.serverTick)) return null;
+    const merged = Object.assign({}, client.snapshot, { serverTick: packet.serverTick || client.snapshot.serverTick });
+    for (const [key, change] of Object.entries(packet.changes || {})) {
+      if (!change || change.entities !== true) { merged[key] = change; continue; }
+      const current = new Map((Array.isArray(merged[key]) ? merged[key] : []).map((entry, index) => [String(entry && (entry.id != null ? entry.id : index)), entry]));
+      for (const id of change.removed || []) current.delete(String(id));
+      for (const entry of change.upsert || []) current.set(String(entry.id), entry);
+      for (const item of change.patch || []) {
+        const previous = current.get(String(item.id)) || { id: item.id };
+        current.set(String(item.id), Object.assign({}, previous, item.fields || {}));
+      }
+      merged[key] = Array.from(current.values());
+    }
+    return merged;
   }
 
   function applySnapshot(packet) {
@@ -325,7 +340,7 @@
     }
     state.enemyBullets = snapshot.enemyBullets || [];
     state.powerups = (snapshot.items || snapshot.powerups || []).map((item) => Object.assign({ t: state.elapsed }, item));
-    state.bullets = [];
+    state.bullets = snapshot.playerBullets || [];
     state.enemies = snapshot.enemies || [];
     state.bossBeams = snapshot.bossBeams || [];
     state.calibrationLines = snapshot.calibrationLines || [];
@@ -424,6 +439,19 @@
     const plain = (value) => {
       try { return JSON.parse(JSON.stringify(value, (key, entry) => entry instanceof Set ? Array.from(entry) : entry)); } catch (e) { return null; }
     };
+    const stableEntityId = (entity, prefix, index) => {
+      if (entity && entity.id != null) return String(entity.id);
+      if (entity && entity.uid != null) return String(entity.uid);
+      if (!entity || typeof entity !== 'object') return prefix + ':' + index;
+      if (!entityIds.has(entity)) entityIds.set(entity, prefix + ':' + (nextEntityId++));
+      return entityIds.get(entity);
+    };
+    const entityList = (list, prefix, mapper) => (list || []).map((entity, index) => {
+      const value = mapper ? mapper(entity, index) : plain(entity);
+      if (!value) return null;
+      value.id = stableEntityId(entity, prefix, index);
+      return value;
+    }).filter(Boolean);
     const boss = state.boss ? {
       defId: state.boss.def && state.boss.def.id,
       id: state.boss.def && state.boss.def.id,
@@ -435,7 +463,7 @@
       partBroken: !!state.boss.partBroken, weakPoint: state.boss.weakPoint,
       spiralSeam: plain(state.boss.spiralSeam),
     } : null;
-    const items = (state.powerups || []).map((item) => ({ id: item.id || item.uid, x: item.x, y: item.y, type: item.type || item.key || 'repair', t: item.t, life: item.life }));
+    const items = entityList(state.powerups, 'item', (item) => ({ x: item.x, y: item.y, type: item.type || item.key || 'repair', t: item.t, life: item.life }));
     const node = state.nodeIndex + 1;
     const nodeDef = NK.BOSSES && NK.BOSSES[state.nodeIndex];
     return {
@@ -456,21 +484,22 @@
       players: playerSnapshot,
       boss,
       guardian: state.miniboss ? { id: state.miniboss.def && state.miniboss.def.key, name: state.miniboss.def && state.miniboss.def.name, hp: state.miniboss.hp, maxHp: state.miniboss.maxHp, phase: state.miniboss.phase || 1, x: state.miniboss.x, y: state.miniboss.y, r: state.miniboss.r } : null,
-      enemies: (state.enemies || []).map((enemy) => ({ id: enemy.uid, kind: enemy.kind, x: enemy.x, y: enemy.y, r: enemy.r, hp: enemy.hp, maxHp: enemy.maxHp })),
-      enemyBullets: (state.enemyBullets || []).map((bullet) => plain(bullet)).filter(Boolean),
-      hazards: state.hazard && Array.isArray(state.hazard.lanes) ? plain(state.hazard.lanes) : [],
+      enemies: entityList(state.enemies, 'enemy', (enemy) => ({ kind: enemy.kind, x: enemy.x, y: enemy.y, r: enemy.r, hp: enemy.hp, maxHp: enemy.maxHp })),
+      enemyBullets: entityList(state.enemyBullets, 'enemy-bullet'),
+      playerBullets: entityList(state.bullets, 'player-bullet'),
+      hazards: state.hazard && Array.isArray(state.hazard.lanes) ? entityList(state.hazard.lanes, 'hazard') : [],
       items,
       powerups: items,
-      bossBeams: plain(state.bossBeams || []),
-      calibrationLines: plain(state.calibrationLines || []),
-      bossCysts: plain(state.bossCysts || []),
-      signalMarks: plain(state.signalMarks || []),
-      bossRocks: plain(state.bossRocks || []),
-      bossHooks: plain(state.bossHooks || []),
-      bossWalls: plain(state.bossWalls || []),
-      bossTentacles: plain(state.bossTentacles || []),
+      bossBeams: entityList(state.bossBeams, 'boss-beam'),
+      calibrationLines: entityList(state.calibrationLines, 'calibration'),
+      bossCysts: entityList(state.bossCysts, 'cyst'),
+      signalMarks: entityList(state.signalMarks, 'signal'),
+      bossRocks: entityList(state.bossRocks, 'rock'),
+      bossHooks: entityList(state.bossHooks, 'hook'),
+      bossWalls: entityList(state.bossWalls, 'wall'),
+      bossTentacles: entityList(state.bossTentacles, 'tentacle'),
       bossReverseSpiral: plain(state.bossReverseSpiral),
-      bossScars: plain(state.bossScars || []),
+      bossScars: entityList(state.bossScars, 'scar'),
     };
   }
 
