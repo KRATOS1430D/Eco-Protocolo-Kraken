@@ -320,3 +320,10 @@
 - Archivos: `server/test/soak-f3.test.js`, `server/package.json`, `assets/portada-fondo.webp`, `assets/ships/{coop-beacon-fallen,eco-scar-reprint,eco-scar-relee,coop-squad-ring}.{png,webp}`, `js/assets.js`, `js/interface.js`, `docs/SESIONES.md`.
 - Verificacion: `node server/test/soak-f3.test.js --seconds=120` -> `F3 soak: {"ok":true,"durationSeconds":120.08,"targetSeconds":120,"cycles":125,"restarts":1,"totalSnapshotsSent":1246,"totalSnapshotsReceived":2439,"totalInputsDropped":262,"totalFalseRecords":0,"maxTickMs":0.01}`; `cd server; npm test` -> 15 archivos OK; `node --check` y `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 4 (rescate co-op 160 chatarra), Tarea 5 (reaparicion segura 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 4: Rescate co-op cobra 160 de chatarra y deshabilita boton sin fondos
+
+- Paso: cobrar `NK.RESCUE_COST` (160 de chatarra) al anfitrion en `rescueRun` (`js/director.js`) tambien en `multiplayerSession`, impedir que el invitado ejecute rescate y deshabilitar el boton `[data-action="rescue"]` en `coopResultMarkup` (`js/interface.js`) con el faltante de chatarra cuando `NK.save.data.scrap < 160`.
+- Archivos: `js/director.js` (`rescueRun`), `js/interface.js` (`coopResultMarkup`), `server/test/coop-lifecycle.test.js`, `server/test/coop-damage.test.js`, `docs/SESIONES.md`.
+- Verificacion: `cd server; npm test` -> 15 archivos OK (incluye rechazo con 100 de chatarra y cobro de 160 sobre 200 -> 40 restantes); `node --check` y `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: Tarea 5 (reaparicion segura a 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).

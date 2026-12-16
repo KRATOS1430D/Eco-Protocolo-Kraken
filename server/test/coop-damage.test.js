@@ -62,7 +62,9 @@ assert.strictEqual(NK.state.mode, 'playing', 'la partida no termina mientras que
 
 NK.state.mode = 'over';
 NK.state.rescueUsed = false;
+NK.save.data.scrap = 200;
 assert.strictEqual(NK.director.rescueRun(), true, 'el rescate compartido debe activarse');
+assert.strictEqual(NK.save.data.scrap, 40, 'el rescate co-op cobra 160 de chatarra');
 assert.strictEqual(local.alive, true, 'el rescate devuelve al piloto local');
 assert.strictEqual(remote.alive, true, 'el rescate devuelve al piloto remoto');
 assert.strictEqual(local.lives, 1, 'el rescate fija una vida local');

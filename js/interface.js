@@ -4641,7 +4641,10 @@
     if (!victory) {
       if (oneLife) rescueCard = '<div class="control-note">PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.</div>';
       else if (!rescueAvailable) rescueCard = '<div class="control-note">El rescate de esta incursion ya fue utilizado.</div>';
-      else if (isHost) rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue">Reimprimir al grupo</button></article>';
+      else if (isHost) {
+        const cantAfford = NK.save.data.scrap < NK.RESCUE_COST;
+        rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (cantAfford ? 'disabled' : '') + '>Reimprimir al grupo - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (cantAfford ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>';
+      }
       else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
     }
     return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>Resultado compartido de la incursion co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button></div>';

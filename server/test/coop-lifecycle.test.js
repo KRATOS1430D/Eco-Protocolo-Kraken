@@ -117,8 +117,13 @@ function startCoop(difficulty) {
   for (let i = 0; i < 10; i++) NK.entities.updateRemotePlayers(1 / 20);
   assert.strictEqual(remote.x, deadX, 'un piloto remoto caido no vuelve a moverse');
 
-  /* 4. El rescate compartido devuelve a todo el grupo. */
-  NK.director.rescueRun();
+  /* 4. El rescate compartido cobra 160 de chatarra y devuelve a todo el grupo. */
+  NK.save.data.scrap = 100;
+  assert.strictEqual(NK.director.rescueRun(), false, 'sin 160 de chatarra no permite rescate');
+  assert.strictEqual(NK.state.mode, 'over', 'sigue en over si no alcanza la chatarra');
+  NK.save.data.scrap = 200;
+  assert.strictEqual(NK.director.rescueRun(), true, 'con 200 de chatarra permite rescate');
+  assert.strictEqual(NK.save.data.scrap, 40, 'cobra exactamente 160 de chatarra al anfitrion');
   assert.strictEqual(NK.state.mode, 'playing', 'el rescate reanuda la incursion');
   assert.strictEqual(local.alive, true, 'el rescate revive al anfitrion');
   assert.strictEqual(remote.alive, true, 'el rescate revive al invitado');

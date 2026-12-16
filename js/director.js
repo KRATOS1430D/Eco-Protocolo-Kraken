@@ -1128,7 +1128,8 @@
 
   function rescueRun() {
     if (state.mode !== 'over' || state.diff.oneLife || state.rescueUsed) return false;
-    if (!state.multiplayerSession && !NK.save.spendScrap(NK.RESCUE_COST)) return false;
+    if (state.multiplayerSession && state.multiplayerRole === 'guest') return false;
+    if (!NK.save.spendScrap(NK.RESCUE_COST)) return false;
     state.rescueUsed = true;
     state.mode = 'playing';
     state.lives = 1;
