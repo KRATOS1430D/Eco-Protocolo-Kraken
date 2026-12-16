@@ -282,3 +282,11 @@
 - Archivos: `assets/ships/{vega,titan,specter,aurora,quasar,nova}.{png,webp}`, `assets/sprites/effects/{seal-break,silence-pulse,coop-rescue}.{png,webp}`, `assets/sprites/ui/{seal-intact,seal-broken,kraken-relee,coop-route,proto-contencion,proto-cerco,proto-cero,proto-abismo,coop-host,coop-guest,coop-reconnect,coop-fallen}.{png,webp}`, `assets/portada-fondo-abismo.webp`, `docs/SESIONES.md`.
 - Verificacion: scripts en `scratch/` ejecutados con salida `64x64` (naves), `384x64` (efectos), `32x32` (UI/protocolos) y `1672x941` (`portada-fondo-abismo.webp`), e inspeccion visual de los PNG finales. No se modifico codigo JS.
 - Pendiente: rediseñar desde cero `portada-fondo-v2` (camara de terraformacion del Sector 5 + estelas de ECO, sin monstruo en cueva) y generar `block1-coop-scars` (baliza caida y cicatrices de ECO), bloqueados por `HTTP 429 RESOURCE_EXHAUSTED` en el generador de imagenes; ademas conectar los sprites aprobados en `js/assets.js`.
+
+## 2026-12-16 - F3 (parte 1): endurecimiento del servidor online
+
+- Paso: avanzar F3 "Online estable" en lo que no depende de una cuenta externa: heartbeat de sockets, limites de carga y salas, logs de sala, metricas de tick, cierre ordenado y soporte TLS/wss opcional.
+- Archivos: server/index.js (heartbeat con ping/pong y terminate, `maxPayload` 256 KB, tope `MP_MAX_ROOMS`, contadores `/healthz` y `/metrics`, logs JSON de ciclo de sala, `shutdown()` en SIGINT/SIGTERM, servidor HTTPS si existen `TLS_CERT`/`TLS_KEY`), server/test/server-hardening.test.js (nuevo), server/package.json, docs/SESIONES.md.
+- Verificacion: `cd server; npm test` -> 14 archivos OK (incluye "F3 hardening: healthz/metrics, heartbeat y cierre ordenado OK"); TLS comprobado con certificado autofirmado temporal: `TLS OK: https /healthz = {"ok":true,...} | wss handshake OK`; `node --check server/index.js server/test/server-hardening.test.js` -> OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: soak test de horas con jitter y perdida simulada (arnes por escribir), despliegue reproducible (Render/VPS + dominio + certificado), prueba en dos regiones y reinicio de proceso en vivo.
+- Riesgos: TLS solo se probo con un certificado autofirmado local, no con un dominio real; los logs de sala se activan solo en el proceso principal (`MP_LOG=0` los apaga) para no ensuciar los tests.
