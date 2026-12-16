@@ -149,12 +149,22 @@
     if (paused) show('Sala pausada' + (reason ? ' / ' + reason : ''), 'wait');
   }
 
+  function overlayTitle() {
+    const diff = NK.DIFFICULTIES && NK.DIFFICULTIES[client.difficulty];
+    return 'CO-OP / CAMPANA ' + ((diff && diff.label) || String(client.difficulty || 'CONTENCION').toUpperCase());
+  }
+
+  function refreshOverlayTitle() {
+    const title = client.overlay && client.overlay.querySelector('[data-mp-title]');
+    if (title) title.textContent = overlayTitle();
+  }
+
   function ensureOverlay() {
     if (client.overlay) return client.overlay;
     const root = document.createElement('div');
     root.id = 'mp-f1-panel';
     root.style.cssText = 'position:fixed;z-index:10000;top:14px;left:14px;min-width:240px;padding:12px;background:rgba(17,23,40,.94);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
-    root.innerHTML = '<div style="color:#78d8c2;margin-bottom:8px">CO-OP / CAMPANA CONTENCION</div><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:6px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:6px"></div><div data-mp-route style="display:none;margin-top:8px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:8px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:90px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div>';
+    root.innerHTML = '<div data-mp-title style="color:#78d8c2;margin-bottom:8px">' + overlayTitle() + '</div><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:6px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:6px"></div><div data-mp-route style="display:none;margin-top:8px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:8px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:90px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div>';
     document.body.appendChild(root);
     root.querySelector('[data-mp-join]').addEventListener('click', () => join(root.querySelector('[data-mp-code]').value));
     root.querySelector('[data-mp-stop]').addEventListener('click', stop);
@@ -193,6 +203,7 @@
         client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
         client.difficulty = packet.payload.difficulty || client.difficulty;
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        refreshOverlayTitle();
         show('Sala ' + client.room + ' / esperando P2', 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.joined') {
@@ -202,6 +213,7 @@
         const selfEntry = (packet.payload.players || []).find((entry) => entry.id === client.playerId);
         client.role = (selfEntry && selfEntry.role) || client.role || 'guest';
         if (packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
+        refreshOverlayTitle();
         ensurePlayers(packet.payload.players || []);
         show('Sala ' + client.room + ' / ' + packet.payload.players.length + '/' + client.maxPlayers, 'ok');
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
@@ -231,6 +243,7 @@
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         client.maxPlayers = packet.payload && packet.payload.maxPlayers || client.maxPlayers;
         client.difficulty = packet.payload && packet.payload.difficulty || client.difficulty;
+        refreshOverlayTitle();
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
         setPaused(false);
         show('Sala sincronizada', 'ok');
@@ -266,6 +279,7 @@
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
         client.difficulty = packet.payload && packet.payload.difficulty || client.difficulty;
+        refreshOverlayTitle();
         show('Conexion recuperada', 'ok');
       }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
@@ -496,6 +510,9 @@
     if (campaignLine && client.role === 'host') campaignLine.textContent = 'ANFITRION - CAMPANA EN CURSO';
     const local = NK.players && NK.players.local ? NK.players.local() : null;
     if (local) local.id = client.playerId || local.id;
+    // El invitado no pasa por startRun: hay que quitar el Hangar o el menu
+    // tapa la partida aunque el HUD este visible.
+    if (NK.ui && NK.ui.setOverlay) NK.ui.setOverlay(null);
     if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
   }
 

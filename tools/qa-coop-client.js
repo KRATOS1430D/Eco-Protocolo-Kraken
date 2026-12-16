@@ -281,6 +281,19 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
   c.role = 'guest';
 }
 
+/* 9. Entrar al co-op quita el Hangar: el overlay se oculta al presentar la partida. */
+{
+  const calls = [];
+  NK.ui = {
+    setOverlay: (v) => calls.push(['overlay', v]),
+    showHUD: (v) => calls.push(['hud', v]),
+  };
+  runSnapshot({ role: 'guest', selfId: 'p2', difficulty: 'contencion', roomPlayers: [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }] });
+  check('co-op: al entrar se oculta el overlay del Hangar',
+    calls.some((entry) => entry[0] === 'overlay' && entry[1] === null) && calls.some((entry) => entry[0] === 'hud' && entry[1] === true),
+    JSON.stringify(calls));
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));
