@@ -275,3 +275,10 @@
 - Verificacion: `node test/relay.test.js` -> OK; `node tools/qa-coop-client.js` -> 19/19; `cd server; npm test` -> 13 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`; `node --check js/multiplayer.js server/relay.js tools/qa-coop-client.js` -> OK. Navegador real: invitado recargado a mitad de partida sincroniza (`snapTick` 1607, 2 objetivos), ve `over` con la pantalla co-op, reconecta tras cerrar el socket ("Conexion recuperada", tick 3400 -> 3629) y la sala CERO rotula "CO-OP / CAMPANA PROTOCOLO CERO".
 - Pendiente: rescate co-op sin coste de 160 de chatarra; reaparicion segura a 2,5 s; campana completa ABISMO/CERO; despliegue F3 (TLS/hosting/metricas/soak).
 - Riesgos: el snapshot completo extra viaja a toda la sala cuando alguien entra; es un paquete puntual, no cambia el ritmo normal de 20 Hz.
+
+## 2026-12-16 - WIP: Generacion de sprites bloques 1-4 (corte por cuota 429)
+
+- Paso: generacion y recorte de sprites nuevos (sin conectar aun a `js/assets.js` ni `js/interface.js`).
+- Archivos: `assets/ships/{vega,titan,specter,aurora,quasar,nova}.{png,webp}`, `assets/sprites/effects/{seal-break,silence-pulse,coop-rescue}.{png,webp}`, `assets/sprites/ui/{seal-intact,seal-broken,kraken-relee,coop-route,proto-contencion,proto-cerco,proto-cero,proto-abismo,coop-host,coop-guest,coop-reconnect,coop-fallen}.{png,webp}`, `assets/portada-fondo-abismo.webp`, `docs/SESIONES.md`.
+- Verificacion: scripts en `scratch/` ejecutados con salida `64x64` (naves), `384x64` (efectos), `32x32` (UI/protocolos) y `1672x941` (`portada-fondo-abismo.webp`), e inspeccion visual de los PNG finales. No se modifico codigo JS.
+- Pendiente: rediseñar desde cero `portada-fondo-v2` (camara de terraformacion del Sector 5 + estelas de ECO, sin monstruo en cueva) y generar `block1-coop-scars` (baliza caida y cicatrices de ECO), bloqueados por `HTTP 429 RESOURCE_EXHAUSTED` en el generador de imagenes; ademas conectar los sprites aprobados en `js/assets.js`.
