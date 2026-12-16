@@ -395,6 +395,7 @@
       client.presentedRoute = null;
       state.pendingRoute = null;
       if (NK.ui) {
+        if (NK.ui.setLanding) NK.ui.setLanding(false);
         if (NK.ui.setOverlay) NK.ui.setOverlay(null);
         if (NK.ui.showHUD) NK.ui.showHUD(true);
       }
@@ -510,8 +511,9 @@
     if (campaignLine && client.role === 'host') campaignLine.textContent = 'ANFITRION - CAMPANA EN CURSO';
     const local = NK.players && NK.players.local ? NK.players.local() : null;
     if (local) local.id = client.playerId || local.id;
-    // El invitado no pasa por startRun: hay que quitar el Hangar o el menu
-    // tapa la partida aunque el HUD este visible.
+    // El invitado no pasa por startRun: hay que quitar la portada y el Hangar
+    // o tapan la partida aunque el HUD este visible.
+    if (NK.ui && NK.ui.setLanding) NK.ui.setLanding(false);
     if (NK.ui && NK.ui.setOverlay) NK.ui.setOverlay(null);
     if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
   }

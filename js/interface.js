@@ -3049,6 +3049,9 @@
       activeTab = 'jugar';
       renderScreen(view);
     },
+    setLanding(show) {
+      landing.hidden = !show;
+    },
     showHUD(show) {
       byId('hud').hidden = !show;
       byId('pause-button').hidden = !show;
@@ -5122,7 +5125,7 @@
       if (event.repeat) return;
       // Escape cancela la confirmacion; nunca reanuda la partida por accidente.
       if (confirmReturn) { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); return; }
-      if (state.mode === 'playing') pauseRun();
+      if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
       else if (state.mode === 'paused' && settingsOpen) renderScreen('pause');
       else if (state.mode === 'paused') resumeRun();
       return;
@@ -5146,7 +5149,7 @@
     state.keys = Object.create(null);
     state.dodgeTap = false;
     lastSpaceTap = -Infinity;
-    if (state.mode === 'playing') pauseRun();
+    if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
   });
   canvas.addEventListener('pointerdown', (event) => {
     if (state.mode !== 'playing') return;
@@ -5297,7 +5300,7 @@
       state._gpBPrev = bBtn;
       state._gpFocusPrev = mapped.focus;
       if (startBtn && !state._gpStartPrev) {
-        if (state.mode === 'playing') pauseRun();
+        if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
         else if (state.mode === 'paused') resumeRun();
       }
       state._gpStartPrev = startBtn;
@@ -5495,7 +5498,7 @@
       frameFault = true;
       faultRetry = 2;
       console.error('La senal de renderizado se interrumpio:', error);
-      if (state.mode === 'playing') pauseRun();
+      if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
       ui.showToast('La senal se interrumpio; la partida quedo pausada. Vuelve a descender para continuar.', 'memory');
     }
   }
