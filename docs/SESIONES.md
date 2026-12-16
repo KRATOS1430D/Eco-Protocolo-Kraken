@@ -341,3 +341,10 @@
 - Archivos: `server/index.js`, `render.yaml`, `server/Dockerfile`, `server/.dockerignore`, `docs/DESPLIEGUE_F3.md`, `docs/SESIONES.md`.
 - Verificacion: `node --check server/index.js` -> OK; `cd server; npm test` -> 15 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 7 (campana completa ABISMO/CERO en co-op con 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 7: Campana completa ABISMO y CERO en co-op (2 y 4 pilotos)
+
+- Paso: crear `server/test/coop-campaign-abismo-cero.test.js` e integrarlo en `server/package.json` (`npm test`) para verificar los 10 Nodos completos, bifurcaciones de ruta, fase `SILENCIO` en Nodo 10 (ABISMO) y `KRAKEN RELEE` + 1 vida (CERO) con 2 y 4 pilotos hasta `state.mode === 'win'`.
+- Archivos: `server/test/coop-campaign-abismo-cero.test.js`, `server/package.json`, `docs/SESIONES.md`.
+- Verificacion: `node server/test/coop-campaign-abismo-cero.test.js` -> `OK coop campaigns ABISMO/CERO 2P & 4P` (`maximo` 2P/4P score `75000`, `cero` 2P/4P score `112500`, 3 rutas, `win`); `cd server; npm test` -> 16 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: revision visual final en ventana visible por el usuario y decision de hosting/coste antes de desplegar `render.yaml` o `server/Dockerfile`.
