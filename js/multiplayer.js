@@ -163,9 +163,16 @@
     if (client.overlay) return client.overlay;
     const root = document.createElement('div');
     root.id = 'mp-f1-panel';
-    root.style.cssText = 'position:fixed;z-index:10000;top:14px;left:14px;min-width:240px;padding:12px;background:rgba(17,23,40,.94);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
-    root.innerHTML = '<div data-mp-title style="color:#78d8c2;margin-bottom:8px">' + overlayTitle() + '</div><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:6px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:6px"></div><div data-mp-route style="display:none;margin-top:8px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:8px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:90px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div>';
+    root.style.cssText = 'position:fixed;z-index:10000;bottom:14px;left:14px;min-width:220px;max-width:290px;padding:8px 10px;background:rgba(17,23,40,.92);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
+    root.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div data-mp-title style="color:#78d8c2;font-weight:600">' + overlayTitle() + '</div><button type="button" data-mp-toggle title="Contraer/expandir panel CO-OP" style="background:#182238;color:#78d8c2;border:1px solid #496075;border-radius:4px;padding:0 6px;cursor:pointer;line-height:1.3">-</button></div><div data-mp-body style="margin-top:6px"><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:4px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:4px"></div><div data-mp-route style="display:none;margin-top:6px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:6px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:86px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:3px 4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div></div>';
     document.body.appendChild(root);
+    const body = root.querySelector('[data-mp-body]');
+    const toggleBtn = root.querySelector('[data-mp-toggle]');
+    toggleBtn.addEventListener('click', () => {
+      const collapsed = body.style.display === 'none';
+      body.style.display = collapsed ? 'block' : 'none';
+      toggleBtn.textContent = collapsed ? '-' : '+';
+    });
     root.querySelector('[data-mp-join]').addEventListener('click', () => join(root.querySelector('[data-mp-code]').value));
     root.querySelector('[data-mp-stop]').addEventListener('click', stop);
     root.querySelector('[data-mp-route-safe]').addEventListener('click', () => sendRouteChoice('safe'));

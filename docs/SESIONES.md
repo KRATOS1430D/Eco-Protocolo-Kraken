@@ -306,3 +306,10 @@
 - Archivos: `js/interface.js` (`NK.ui.setLanding`, guardas de `pauseRun` para `multiplayerRole === 'guest'`), `js/multiplayer.js` (`beginPresentation`, `presentGuestPhase`), `docs/SESIONES.md`.
 - Verificacion: `node scratch/chrome_coop_verify.mjs` con cache deshabilitada -> `HOST_ERRORS: []`, `GUEST_ERRORS: []`, `GUEST_STATE: {"lives":4,"hasSnap":true}`, captura `scratch/coop-playing-guest-nocache.png` mostrando HUD y combate en vivo sin portada ni pausa local; `cd server; npm test` -> 14 archivos OK; `node --check` y `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 2 (reubicar panel flotante CO-OP para no tapar `LOGROS`/`SCORE`), Tarea 3 (soak test F3), Tarea 4 (rescate co-op 160 chatarra), Tarea 5 (reaparicion segura 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 2: Reubicacion y colapso del panel flotante CO-OP
+
+- Paso: mover `#mp-f1-panel` (`ensureOverlay` en `js/multiplayer.js`) de `top:14px;left:14px` a `bottom:14px;left:14px` y anadir boton `-`/`+` (`[data-mp-toggle]`) para contraer el cuerpo (`[data-mp-body]`) sin ocultar el titulo ni romper selectores existentes.
+- Archivos: `js/multiplayer.js` (`ensureOverlay`), `docs/SESIONES.md`.
+- Verificacion: capturas en Chrome CDP (`scratch/coop-lobby-host.png`, `scratch/coop-playing-host-nocache.png`, `scratch/coop-playing-guest-nocache.png`) confirman `INSIGNIAS DE ECO / LOGROS 00/16` y `PUNTOS / SELLO INTACTO / GRADO` totalmente despejados en anfitrion e invitado (`HOST_ERRORS: []`, `GUEST_ERRORS: []`); `node --check js/multiplayer.js` -> OK; `cd server; npm test` -> 14 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: Tarea 3 (soak test F3), Tarea 4 (rescate co-op 160 chatarra), Tarea 5 (reaparicion segura 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).
