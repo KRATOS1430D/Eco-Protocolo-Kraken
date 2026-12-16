@@ -37,6 +37,26 @@
       'ui/buff-slow.png':       { path: 'assets/sprites/ui/buff-slow.webp',       type: 'sprite', size: 20, palette: 'base', required: false, fallback: 'css' },
       'ui/buff-singularity.png':{ path: 'assets/sprites/ui/buff-singularity.webp',type: 'sprite', size: 20, palette: 'base', required: false, fallback: 'css' },
       'ui/buff-echo.png':       { path: 'assets/sprites/ui/buff-echo.webp',       type: 'sprite', size: 20, palette: 'base', required: false, fallback: 'css' },
+      'ui/seal-intact.png':     { path: 'assets/sprites/ui/seal-intact.webp',     type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/seal-broken.png':     { path: 'assets/sprites/ui/seal-broken.webp',     type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/kraken-relee.png':    { path: 'assets/sprites/ui/kraken-relee.webp',    type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/coop-route.png':      { path: 'assets/sprites/ui/coop-route.webp',      type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/proto-contencion.png':{ path: 'assets/sprites/ui/proto-contencion.webp',type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/proto-cerco.png':     { path: 'assets/sprites/ui/proto-cerco.webp',     type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/proto-cero.png':      { path: 'assets/sprites/ui/proto-cero.webp',      type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/proto-abismo.png':    { path: 'assets/sprites/ui/proto-abismo.webp',    type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/coop-host.png':       { path: 'assets/sprites/ui/coop-host.webp',       type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/coop-guest.png':      { path: 'assets/sprites/ui/coop-guest.webp',      type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/coop-reconnect.png':  { path: 'assets/sprites/ui/coop-reconnect.webp',  type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+      'ui/coop-fallen.png':     { path: 'assets/sprites/ui/coop-fallen.webp',     type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
+
+      /* Naves jugables */
+      'ships/vega.png':         { path: 'assets/ships/vega.webp',                 type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/titan.png':        { path: 'assets/ships/titan.webp',                type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/specter.png':      { path: 'assets/ships/specter.webp',              type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/aurora.png':       { path: 'assets/ships/aurora.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/quasar.png':       { path: 'assets/ships/quasar.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/nova.png':         { path: 'assets/ships/nova.webp',                 type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
 
       /* Efectos */
       'effects/purge.png':      { path: 'assets/sprites/effects/purge.webp',      type: 'sprite', size: 64, frames: 8, palette: 'base', required: false, fallback: 'particle' },
@@ -44,6 +64,9 @@
       'effects/dash.png':       { path: 'assets/sprites/effects/dash.webp',       type: 'sprite', size: 8, frames: 4, palette: 'base', required: false, fallback: 'particle' },
       'effects/emp.png':        { path: 'assets/sprites/effects/emp.webp',        type: 'sprite', size: 32, frames: 6, palette: 'base', required: false, fallback: 'particle' },
       'effects/dash-trail.png': { path: 'assets/sprites/effects/dash-trail.webp', type: 'sprite', size: 8, frames: 4, palette: 'base', required: false, fallback: 'particle' },
+      'effects/seal-break.png':   { path: 'assets/sprites/effects/seal-break.webp',   type: 'sprite', size: 64, frames: 6, palette: 'base', required: false, fallback: 'particle' },
+      'effects/silence-pulse.png':{ path: 'assets/sprites/effects/silence-pulse.webp',type: 'sprite', size: 64, frames: 6, palette: 'base', required: false, fallback: 'particle' },
+      'effects/coop-rescue.png':  { path: 'assets/sprites/effects/coop-rescue.webp',  type: 'sprite', size: 64, frames: 6, palette: 'base', required: false, fallback: 'particle' },
 
       /* Botones tactiles */
       'buttons/touch-focus.png': { path: 'assets/sprites/buttons/touch-focus.webp', type: 'sprite', size: 64, frames: 3, palette: 'base', required: false, fallback: 'css' },

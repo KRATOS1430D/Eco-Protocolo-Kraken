@@ -46,3 +46,7 @@ nuevos sprits por lotes/
 
 # Landing web (no forma parte del juego)
 landing/
+
+# Artefactos intermedios de Archify (se conserva docs/ARQUITECTURA_INTERACTIVA.html)
+.archify/
+docs/arquitectura_interactiva.*.json

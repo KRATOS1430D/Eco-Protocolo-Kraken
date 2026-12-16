@@ -290,3 +290,11 @@
 - Verificacion: `cd server; npm test` -> 14 archivos OK (incluye "F3 hardening: healthz/metrics, heartbeat y cierre ordenado OK"); TLS comprobado con certificado autofirmado temporal: `TLS OK: https /healthz = {"ok":true,...} | wss handshake OK`; `node --check server/index.js server/test/server-hardening.test.js` -> OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: soak test de horas con jitter y perdida simulada (arnes por escribir), despliegue reproducible (Render/VPS + dominio + certificado), prueba en dos regiones y reinicio de proceso en vivo.
 - Riesgos: TLS solo se probo con un certificado autofirmado local, no con un dominio real; los logs de sala se activan solo en el proceso principal (`MP_LOG=0` los apaga) para no ensuciar los tests.
+
+## 2026-12-16 - Conexion de sprites, mapa interactivo y prueba Chrome 2 pestanas
+
+- Paso: registrar nuevos sprites en `js/assets.js` y `js/interface.js`; generar mapa interactivo `docs/ARQUITECTURA_INTERACTIVA.html` con Archify; ejecutar prueba real de 2 pestanas co-op en Chrome headless via CDP (`scratch/chrome_coop_verify.mjs`).
+- Archivos: `js/assets.js`, `js/interface.js`, `docs/ARQUITECTURA_INTERACTIVA.html` (y recibos `.finalize*.json` / `.archify/`), `docs/SESIONES.md`.
+- Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed` (incluye `node --check` de los 8 modulos y `qa-refs`); `archify finalize` -> `status: pass` (`validate`, `deliver`, `check`, `browser-check` OK); Chrome CDP 2 pestanas -> `HOST_ERRORS: []`, `GUEST_ERRORS: []`, `GUEST_STATE: {"lives":4,"hasSnap":true}`.
+- Hallazgos visuales reales en Chrome: (1) aunque el invitado recibe snapshots (`NODO 1 VIGIA / OLEADA`), su pantalla sigue mostrando la portada hasta que cambia el foco/pantalla; (2) el overlay flotante `CO-OP` arriba a la izquierda tapa la fila superior de `LOGROS 00/16` en portada y el `SCORE` en partida.
+- Pendiente: corregir la transicion visual a `playing` en el invitado al recibir el primer snapshot, reubicar el overlay `CO-OP` para que no tape `LOGROS`/`SCORE`, y regenerar portada + `block1-coop-scars` cuando se reinicie la cuota de imagen.
