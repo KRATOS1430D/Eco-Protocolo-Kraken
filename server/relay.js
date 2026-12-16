@@ -78,6 +78,9 @@ class RelayRoom {
     this.lastSnapshotAt = 0;
     this.lastSnapshotTick = -1;
     this.lastSnapshotPayload = null;
+    // Pilotos que aun no tienen base para los snapshots delta (recien unidos
+    // o reconectados): el siguiente snapshot debe ser completo para ellos.
+    this.fullSnapshotPending = new Set();
     this.inputWindowStart = 0;
     this.inputCount = 0;
     this.createdAt = Date.now();
@@ -100,6 +103,7 @@ class RelayRoom {
       disconnectedAt: 0,
     };
     this.players.set(playerId, player);
+    this.fullSnapshotPending.add(playerId);
     if (!this.hostId) this.hostId = playerId;
     if (connection) this.connections.set(playerId, connection);
     return player;
@@ -124,6 +128,7 @@ class RelayRoom {
     const player = this.players.get(playerId);
     if (!player || player.resumeToken !== token || String(buildId || '') !== this.buildId || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;
     player.disconnectedAt = 0;
+    this.fullSnapshotPending.add(playerId);
     return player;
   }
 
@@ -177,7 +182,11 @@ class RelayRoom {
     this.lastSnapshotAt = now;
     this.lastSnapshotTick = serverTick;
     const quantized = quantizeSnapshot(Object.assign({}, payload, { serverTick }), '');
-    const encoded = deltaSnapshot(this.lastSnapshotPayload, quantized);
+    // Si hay un piloto sin base, este snapshot viaja completo: un delta no le
+    // serviria y su pantalla quedaria congelada para siempre.
+    const pending = [...this.fullSnapshotPending].filter((id) => this.connections.has(id));
+    for (const id of pending) this.fullSnapshotPending.delete(id);
+    const encoded = pending.length ? deltaSnapshot(null, quantized) : deltaSnapshot(this.lastSnapshotPayload, quantized);
     this.lastSnapshotPayload = quantized;
     return packet('snapshot', this.code, playerId, serverTick, Object.assign(encoded, { serverTick }));
   }

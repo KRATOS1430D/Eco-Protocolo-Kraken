@@ -29,6 +29,35 @@ assert.deepStrictEqual(snapshot.payload.snapshot.boss, payload.boss);
 assert.strictEqual(JSON.parse(JSON.stringify(snapshot)).payload.serverTick, 1);
 assert.throws(() => room.receiveSnapshot(host.id, Object.assign({}, payload, { serverTick: 2 })), /SNAPSHOT_RATE_LIMIT/);
 
+// Un invitado que entra o reconecta con la partida en curso no tiene base para
+// los deltas: el siguiente snapshot debe viajar completo o su pantalla se
+// quedaria congelada para siempre.
+const lateRoom = createRelayRoom({ code: 'LATE01', buildId: 'build-a' });
+const lateHost = lateRoom.addPlayer({ buildId: 'build-a', displayName: 'Host' }, { fake: 'host-socket' });
+const lateGuest = lateRoom.addPlayer({ buildId: 'build-a', displayName: 'G1' }, { fake: 'g1-socket' });
+const realNow = Date.now;
+let fakeNow = realNow() + 1000;
+Date.now = () => fakeNow;
+try {
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 1, players: [] }).payload.mode, 'full');
+  fakeNow += 40;
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 2, players: [] }).payload.mode, 'delta');
+  lateRoom.addPlayer({ buildId: 'build-a', displayName: 'G2' }, { fake: 'g2-socket' });
+  fakeNow += 40;
+  const lateSnapshot = lateRoom.receiveSnapshot(lateHost.id, { serverTick: 3, players: [] });
+  assert.strictEqual(lateSnapshot.payload.mode, 'full', 'el invitado tardio recibe un snapshot completo');
+  assert.deepStrictEqual(lateSnapshot.payload.snapshot.players, []);
+  fakeNow += 40;
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 4, players: [] }).payload.mode, 'delta');
+  // La reconexion del mismo piloto tambien exige un snapshot completo.
+  lateGuest.disconnectedAt = fakeNow;
+  assert.ok(lateRoom.resume(lateGuest.id, lateGuest.resumeToken, 'build-a'));
+  fakeNow += 40;
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 5, players: [] }).payload.mode, 'full');
+} finally {
+  Date.now = realNow;
+}
+
 const quantized = quantizeSnapshot({ players: [{ x: 12.7, y: 4.2, vx: -2.8, vy: 0.1 }] });
 assert.deepStrictEqual(quantized.players[0], { x: 13, y: 4, vx: -3, vy: 0 });
 const delta = deltaSnapshot({ serverTick: 1, players: [{ x: 12, y: 4 }] }, { serverTick: 2, players: [{ x: 13, y: 4 }] });
