@@ -334,3 +334,10 @@
 - Archivos: `js/entities.js`, `server/test/coop-lifecycle.test.js`, `docs/SESIONES.md`.
 - Verificacion: `cd server; npm test` -> 15 archivos OK (incluye `coop-lifecycle`: 1 s inerte, 2,5 s reaparece evitando balas enemigas mientras el otro piloto vive); `node --check js/entities.js` y `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 6 (despliegue F3 reproducible) y Tarea 7 (campana completa ABISMO/CERO en co-op 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 6: Despliegue F3 reproducible (Render / Docker + TLS)
+
+- Paso: anadir `HOST=process.env.HOST || '127.0.0.1'` en `server/index.js` para permitir bind `0.0.0.0` en contenedores manteniendo `127.0.0.1` en local; crear `render.yaml`, `server/Dockerfile`, `server/.dockerignore` y `docs/DESPLIEGUE_F3.md` (guia de Render, Docker + Caddy TLS automatico, `TLS_CERT`/`TLS_KEY` directo y plan de caida offline). Sin despliegue en la nube (pendiente decision de hosting/coste del usuario).
+- Archivos: `server/index.js`, `render.yaml`, `server/Dockerfile`, `server/.dockerignore`, `docs/DESPLIEGUE_F3.md`, `docs/SESIONES.md`.
+- Verificacion: `node --check server/index.js` -> OK; `cd server; npm test` -> 15 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: Tarea 7 (campana completa ABISMO/CERO en co-op con 2 y 4 pilotos).

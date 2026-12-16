@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: eco-kraken-coop-relay
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: node index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: MP_MAX_ROOMS
+        value: "200"
+      - key: MP_LOG
+        value: "1"

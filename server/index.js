@@ -226,7 +226,7 @@ function shutdown(reason = 'server-shutdown') {
   });
 }
 
-function start(port = Number(process.env.PORT || 8787), host = '127.0.0.1') {
+function start(port = Number(process.env.PORT || 8787), host = process.env.HOST || '127.0.0.1') {
   return new Promise((resolve, reject) => {
     const onError = (error) => { server.off('listening', onListening); reject(error); };
     const onListening = () => { server.off('error', onError); resolve(server.address()); };
