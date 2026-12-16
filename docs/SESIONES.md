@@ -313,3 +313,10 @@
 - Archivos: `js/multiplayer.js` (`ensureOverlay`), `docs/SESIONES.md`.
 - Verificacion: capturas en Chrome CDP (`scratch/coop-lobby-host.png`, `scratch/coop-playing-host-nocache.png`, `scratch/coop-playing-guest-nocache.png`) confirman `INSIGNIAS DE ECO / LOGROS 00/16` y `PUNTOS / SELLO INTACTO / GRADO` totalmente despejados en anfitrion e invitado (`HOST_ERRORS: []`, `GUEST_ERRORS: []`); `node --check js/multiplayer.js` -> OK; `cd server; npm test` -> 14 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 3 (soak test F3), Tarea 4 (rescate co-op 160 chatarra), Tarea 5 (reaparicion segura 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 3 y arte pendiente: Soak test F3, portada Sector 5 y cicatrices/baliza con profundidad
+
+- Paso: implementar arnes de soak test F3 configurable (`server/test/soak-f3.test.js`, 2 min en QA y N horas en produccion con `--hours=N` / `SOAK_HOURS`, jitter + perdida simulada, reinicio a mitad con `shutdown()`, consulta a `/healthz` y `/metrics`, verificacion de cero records falsos en salas interrumpidas); ademas regenerar y conectar `assets/portada-fondo.webp` (camara de terraformacion del Sector 5 con profundidad y estelas de ECO) y `assets/ships/{coop-beacon-fallen,eco-scar-reprint,eco-scar-relee,coop-squad-ring}.{png,webp}`.
+- Archivos: `server/test/soak-f3.test.js`, `server/package.json`, `assets/portada-fondo.webp`, `assets/ships/{coop-beacon-fallen,eco-scar-reprint,eco-scar-relee,coop-squad-ring}.{png,webp}`, `js/assets.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node server/test/soak-f3.test.js --seconds=120` -> `F3 soak: {"ok":true,"durationSeconds":120.08,"targetSeconds":120,"cycles":125,"restarts":1,"totalSnapshotsSent":1246,"totalSnapshotsReceived":2439,"totalInputsDropped":262,"totalFalseRecords":0,"maxTickMs":0.01}`; `cd server; npm test` -> 15 archivos OK; `node --check` y `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: Tarea 4 (rescate co-op 160 chatarra), Tarea 5 (reaparicion segura 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).

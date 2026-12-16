@@ -57,6 +57,10 @@
       'ships/aurora.png':       { path: 'assets/ships/aurora.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
       'ships/quasar.png':       { path: 'assets/ships/quasar.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
       'ships/nova.png':         { path: 'assets/ships/nova.webp',                 type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/coop-beacon-fallen.png': { path: 'assets/ships/coop-beacon-fallen.webp', type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/eco-scar-reprint.png':   { path: 'assets/ships/eco-scar-reprint.webp',   type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/eco-scar-relee.png':     { path: 'assets/ships/eco-scar-relee.webp',     type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/coop-squad-ring.png':    { path: 'assets/ships/coop-squad-ring.webp',    type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
 
       /* Efectos */
       'effects/purge.png':      { path: 'assets/sprites/effects/purge.webp',      type: 'sprite', size: 64, frames: 8, palette: 'base', required: false, fallback: 'particle' },
