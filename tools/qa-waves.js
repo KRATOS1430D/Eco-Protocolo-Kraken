@@ -93,11 +93,15 @@ NK.director.update(1 / 60);
 check('B: spawnWave con temporizador listo sigue sin enemigos', NK.state.enemies.length === 0,
   'enemigos=' + NK.state.enemies.length);
 
-/* C. CAMPANA mezcla tipos y posiciones en Nodo 5. */
+/* C. CAMPANA mezcla tipos y posiciones en Nodo 5.
+   Muestra determinista: semilla fija y Amenaza a cero para que no salte
+   jefe ni guardian a mitad de la muestra (eso cortaba las oleadas segun azar). */
 NK.director.startRun({ runMode: 'campana' });
 NK.state.nodeIndex = 5;
+NK.rng.setSeed('qa-waves-c');
 const seen = new Map();
 for (let i = 0; i < 60 * 24; i++) {
+  NK.state.threat = 0;
   NK.director.update(1 / 60);
   for (const e of NK.state.enemies) if (!seen.has(e.uid)) seen.set(e.uid, e);
 }

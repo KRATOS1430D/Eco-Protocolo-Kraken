@@ -251,3 +251,11 @@
 - Archivos: js/entities.js, js/bosses.js, js/multiplayer.js, server/test/coop-damage.test.js, server/package.json, docs/SESIONES.md. Sin cambios en tools/ ni dist/.
 - Verificacion: `node test/coop-damage.test.js` -> remoto muere, local sigue y rescate devuelve a ambos; `node tools/qa-carronero.js` -> 20/20; `node tools/qa-taladro.js` -> 29/29; `node tools/qa-campaign.js` -> 103/103; `node --check` en entities/bosses/multiplayer -> OK. Suite completa y check-all se repiten dos veces antes del commit.
 - SOSPECHAS: el HUD y ciertos buffs siguen mostrando el alias local (`state.lives`/`state.shield`) por compatibilidad; el snapshot ya incluye `invuln`, pero no se ha hecho la prueba manual con dos pestañas. Los efectos de purga y nacar siguen siendo recursos compartidos de la incursion, no por piloto.
+
+## 2026-12-16 - Verificacion integral y arreglos co-op (vidas remotas, HUD)
+
+- Paso: verificar la bateria completa y el co-op real en navegador; corregir solo lo que fallaba de verdad.
+- Archivos: js/multiplayer.js, tools/check-all.js, tools/qa-seal.js, tools/qa-sessionlog.js, tools/qa-waves.js, tools/qa-coop-client.js, docs/SESIONES.md. Sin cambios en dist/ ni en jaulas de guardado.
+- Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed` (qa-seal 9/9, qa-sessionlog 14/14, qa-coop-client 9/9, qa-waves 7/7); `npm test` en server/ -> 12 archivos OK; navegador real via HTTP local + WS en 8799: host/invitado entran en `playing`, input del invitado llega al host, snapshots coherentes, `host-left` termina al invitado, salas CERO/CONTENCION con vidas por piloto correctas (`P1 V1 · P2 V1` en CERO; `P1 V4 · P2 V4` en CONTENCION) y sin errores de consola salvo el aviso benigno de `navigator.vibrate`. Servidores de prueba apagados; el proceso previo en 8787 no se toco.
+- Pendiente: campana manual completa, reconexion UI en navegador, 4 pestañas visibles y patrones ESPIRAL en juego real; ruta compartida en salas con autoridad host sigue sin UI decidiendo quien elige.
+- Riesgos: el navegador integrado limita rAF en segundo plano (~2 fps) y no permite captura visual; las pruebas en vivo se hicieron por estado/API del cliente.

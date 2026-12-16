@@ -79,8 +79,9 @@ function start(diff) {
   const H = NK.state.H || 640;
   NK.state.W = W;
   NK.state.H = H;
-  NK.state.player = { x: Math.round(W / 2), y: Math.round(H * 3 / 4), r: 15, shield: 0 };
-  NK.state.lives = NK.state.diff.oneLife ? 1 : 2;
+  const lives = NK.state.diff.oneLife ? 1 : 2;
+  NK.state.player = { x: Math.round(W / 2), y: Math.round(H * 3 / 4), r: 15, shield: 0, lives: lives };
+  NK.state.lives = lives;
   NK.state.invuln = 0;
   NK.state.mode = 'playing';
   NK.state.nodeIndex = 1;
@@ -91,6 +92,11 @@ function start(diff) {
   NK.state.lastDamageSource = 'proyectil';
   const grade = env.elements['hud-grade'] || (env.elements['hud-grade'] = { style: {}, dataset: {}, classList: { add: noop, remove: noop, toggle: noop }, textContent: '' });
   grade.dataset.grade = 'S';
+}
+/* El dano vive en el piloto (player.lives); state.lives es su espejo local. */
+function setLives(n) {
+  NK.state.lives = n;
+  if (NK.state.player) NK.state.player.lives = n;
 }
 
 /* Existe la API */
@@ -112,7 +118,7 @@ check('cabecera #KRAKEN-LOG v1 con build/diff/seed/vista',
 /* 1. impacto absorbido por escudo */
 start('contencion');
 NK.state.player.shield = 1;
-NK.state.lives = 2;
+setLives(2);
 NK.entities.damagePlayer('proyectil', { x: 10, y: 10 });
 let e = lastEvent();
 check('HIT absorbido por escudo registra escudo 0 y vidas 2',
@@ -124,7 +130,7 @@ check('x% e y% son porcentajes 0-100 del area jugable',
 /* 2. impacto que cuesta vida */
 start('contencion');
 NK.state.player.shield = 0;
-NK.state.lives = 2;
+setLives(2);
 NK.entities.damagePlayer('haz', { x: 10, y: 10 });
 e = lastEvent();
 check('HIT que cuesta vida registra vidas 1 y ataque haz',
@@ -132,7 +138,7 @@ check('HIT que cuesta vida registra vidas 1 y ataque haz',
 
 /* 3. muerte con reapertura en CERO */
 start('cero');
-NK.state.lives = 1;
+setLives(1);
 NK.state.player.shield = 0;
 NK.entities.damagePlayer('proyectil', { x: 10, y: 10 });
 const ceroTypes = eventTypes();
@@ -142,7 +148,7 @@ check('CERO: primera muerte reabre y NO emite NODEEND/RUNEND',
 
 /* 4. muerte sin reapertura: NODEEND + RUNEND */
 start('contencion');
-NK.state.lives = 1;
+setLives(1);
 NK.state.player.shield = 0;
 NK.entities.damagePlayer('proyectil', { x: 10, y: 10 });
 const deathTypes = eventTypes();
@@ -193,14 +199,14 @@ check('localStorage identico y sin claves nuevas',
 
 /* 10. una excepcion del registro no rompe dano ni muerte */
 start('contencion');
-NK.state.lives = 2;
+setLives(2);
 NK.state.player.shield = 0;
 const realPush = NK.sessionLog.push;
 NK.sessionLog.push = () => { throw new Error('fallo inyectado'); };
 let threw = false;
 try { NK.entities.damagePlayer('proyectil', { x: 10, y: 10 }); } catch (err) { threw = true; }
 const lived = NK.state.lives === 1 && NK.state.mode === 'playing';
-NK.state.lives = 1;
+setLives(1);
 NK.state.invuln = 0;
 try { NK.entities.damagePlayer('proyectil', { x: 10, y: 10 }); } catch (err) { threw = true; }
 const died = NK.state.mode === 'over';

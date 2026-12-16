@@ -48,6 +48,7 @@ const QA_SCRIPTS = [
   'tools/qa-relee.js',
   'tools/qa-seal.js',
   'tools/qa-sessionlog.js',
+  'tools/qa-coop-client.js',
   'tools/qa-eco-memory.js',
   'tools/qa-save-transfer.js',
   'tools/qa-abyss.js',
@@ -101,13 +102,14 @@ function checkQaScripts() {
       continue;
     }
     const r = runCmd(`node ${script}`);
-    // Considerar exitoso si exit code es 0 (r.ok) o si la salida contiene RESULTADO
-    const passed = r.ok || /RESULTADO\s+(?:[A-Z]+:\s*)?\d+\/\d+/.test(r.out);
+    // Exigir exit code 0: un script que imprime un RESULTADO parcial con fallos
+    // sale con codigo 1 y no debe contarse como aprobado.
+    const passed = r.ok;
     if (!passed) {
       console.log(`FAIL ${script}: ${r.out.split('\n')[0]}`);
       ok = false;
     } else {
-      const m = r.out.match(/RESULTADO\s+(?:[A-Z]+:\s*)?(\d+)\/(\d+)/);
+      const m = r.out.match(/RESULTADO\s+(?:[A-Z_-]+:\s*)?(\d+)\/(\d+)/);
       console.log(`OK   ${script} (${m ? m[1] : '?'}/${m ? m[2] : '?'})`);
     }
   }
@@ -128,7 +130,7 @@ function checkGitDiff() {
 function checkRefsAudit() {
   console.log('\n=== Auditoria referencias (T4) ===');
   const r = runCmd('node tools/qa-refs.js');
-  const ok = r.ok || /RESULTADO\s+\d+\/\d+/.test(r.out);
+  const ok = r.ok;
   if (!ok) {
     console.log(`FAIL qa-refs: ${r.out.split('\n')[0]}`);
   } else {

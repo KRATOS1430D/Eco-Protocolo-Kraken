@@ -83,7 +83,7 @@ for (const d of diffs) {
   if (!intact) allIntact = false;
 
   // Rompemos el sello
-  NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+  NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 3 };
   NK.state.lives = 3;
   NK.state.invuln = 0;
   NK.entities.damagePlayer('test_break');
@@ -100,7 +100,7 @@ check('a) inicio con sello intacto y reinicio en las 4 dificultades', allIntact 
 
 /* b) impacto absorbido por escudo: sello roto y sealBroken === (runHits > 0) */
 startTestRun('contencion');
-NK.state.player = { x: 300, y: 300, r: 15, shield: 1 };
+NK.state.player = { x: 300, y: 300, r: 15, shield: 1, lives: 3 };
 NK.state.lives = 3;
 NK.state.invuln = 0;
 NK.state.sealBroken = false;
@@ -115,7 +115,7 @@ check('b) impacto absorbido por escudo rompe sello y sincroniza runHits', bOk,
 
 /* c) impacto sin escudo con mas de una vida: sello roto, el jugador NO muere, pierde 1 vida */
 startTestRun('contencion');
-NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 3 };
 NK.state.lives = 3;
 NK.state.invuln = 0;
 NK.state.sealBroken = false;
@@ -130,7 +130,7 @@ check('c) impacto sin escudo pierde 1 vida y NO muere de golpe', cOk,
 /* d) segundo impacto: showBanner no se llama de nuevo (cuenta las llamadas) */
 startTestRun('contencion');
 bannerCounts['EL SELLO SE ROMPE'] = 0;
-NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 4 };
 NK.state.lives = 4;
 NK.state.invuln = 0;
 NK.state.sealBroken = false;
@@ -147,7 +147,7 @@ check('d) segundo impacto: showBanner no se repite', dOk,
 
 /* e) impacto durante invulnerabilidad: sello intacto */
 startTestRun('contencion');
-NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 3 };
 NK.state.lives = 3;
 NK.state.invuln = 2.0;
 NK.state.sealBroken = false;
@@ -159,7 +159,7 @@ check('e) impacto durante invulnerabilidad no rompe sello', eOk,
 
 /* f) CERO: muerte -> reapertura -> el sello sigue roto */
 startTestRun('cero');
-NK.state.player = { x: 300, y: 300, r: 15, shield: 0 };
+NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 1 };
 NK.state.lives = 1;
 NK.state.invuln = 0;
 NK.state.nodeIndex = 1;

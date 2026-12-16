@@ -71,12 +71,26 @@
     if (client.socket) client.socket.close();
   }
 
+  /* Vidas iniciales de un piloto remoto: misma regla que startPlayer
+     (una sola vida en CERO; si no, vidas de la dificultad mas el
+     modificador de la nave). */
+  function startLivesFor(shipKey) {
+    const diff = state.diff || (NK.DIFFICULTIES && NK.DIFFICULTIES[client.difficulty]) || null;
+    if (!diff) return 3;
+    if (diff.oneLife) return 1;
+    const ship = NK.SHIPS && NK.SHIPS[shipKey];
+    const mod = ship && Number.isFinite(Number(ship.lifeMod)) ? Number(ship.lifeMod) : 0;
+    const max = NK.MAX_LIVES || 4;
+    return Math.max(1, Math.min(max, (Number(diff.lives) || 3) + mod));
+  }
+
   function ensurePlayers(entries) {
     client.roomPlayers = entries || client.roomPlayers || [];
     if (!Array.isArray(state.player)) return;
     for (const entry of client.roomPlayers) {
       if (!entry || entry.id === client.playerId || state.player.some((player) => player && player.id === entry.id)) continue;
-      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: 3, invuln: 0.85, alive: true, shipKey: entry.ship || 'vega', input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
+      const shipKey = entry.ship || 'vega';
+      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: startLivesFor(shipKey), invuln: 0.85, alive: true, shipKey, input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
       state.player.push(remote);
       client.remotePlayerIds.add(remote.id);
     }
@@ -271,12 +285,19 @@
     client.socket.send(JSON.stringify(message('route.choose', { choice })));
   }
 
+  function renderRoster(el) {
+    if (!el) return;
+    el.textContent = (state.player || []).map((player, index) => 'P' + (index + 1) + ' ' + (player && player.alive !== false ? 'VIVO' : 'FUERA') + ' / V' + (player && player.lives != null ? player.lives : 0) + ' E' + ((player && player.shield) || 0)).join(' · ');
+  }
+
   function renderCampaign(snapshot) {
-    if (!client.overlay) return;
+    if (!client.overlay || client.role === 'host') return;
     const campaign = client.overlay.querySelector('[data-mp-campaign]');
     if (campaign) {
       const phaseKey = snapshot.campaignPhase || snapshot.phase;
-      const phase = phaseKey === 'waves' ? 'OLEADA ' + snapshot.wave + '/' + snapshot.wavesTotal : String(phaseKey || '').toUpperCase();
+      const phase = phaseKey === 'waves'
+        ? (snapshot.wavesTotal > 0 ? 'OLEADA ' + snapshot.wave + '/' + snapshot.wavesTotal : 'OLEADA')
+        : String(phaseKey || '').toUpperCase();
       campaign.textContent = 'NODO ' + snapshot.node + ' ' + (snapshot.nodeName || '') + ' / ' + phase + ' / SCORE ' + (snapshot.scoreShared || 0) + (snapshot.sealBroken ? ' / SELLO ROTO' : ' / SELLADA');
     }
     const group = client.overlay.querySelector('[data-mp-group]');
@@ -408,6 +429,8 @@
     if (client.role === 'host' && NK.director && NK.director.startRun) NK.director.startRun({ confirmed: true, runMode: 'campana', multiplayerHost: true, multiplayerDifficulty: client.difficulty });
     else if (NK.entities && NK.entities.startPlayer) NK.entities.startPlayer();
     ensurePlayers(client.roomPlayers);
+    const campaignLine = client.overlay && client.overlay.querySelector('[data-mp-campaign]');
+    if (campaignLine && client.role === 'host') campaignLine.textContent = 'ANFITRION - CAMPANA EN CURSO';
     const local = NK.players && NK.players.local ? NK.players.local() : null;
     if (local) local.id = client.playerId || local.id;
     if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
@@ -415,7 +438,11 @@
 
   function update(dt) {
     if (!state.multiplayerActive || !Array.isArray(state.player)) return;
-    if (client.role === 'host') return;
+    if (client.role === 'host') {
+      // El anfitrion no recibe snapshots: su panel de grupo sale del estado vivo.
+      if (client.overlay) renderRoster(client.overlay.querySelector('[data-mp-group]'));
+      return;
+    }
     const blend = Math.min(1, Math.max(.08, (Number(dt) || 0) * 12));
     for (const player of state.player) {
       if (!player || !player.id) continue;
@@ -433,7 +460,7 @@
       id: player.id,
       displayName: (client.roomPlayers[index] && client.roomPlayers[index].displayName) || ('P' + (index + 1)),
       x: player.x, y: player.y, vx: player.vx || 0, vy: player.vy || 0,
-      shield: player.shield || 0, lives: index === 0 ? state.lives : (player.lives == null ? 3 : player.lives), invuln: player.invuln || 0,
+      shield: player.shield || 0, lives: index === 0 ? state.lives : (player.lives == null ? startLivesFor(player.shipKey || 'vega') : player.lives), invuln: player.invuln || 0,
       alive: player.alive !== false, ship: player.shipKey || (index === 0 ? state.shipKey : 'vega'),
     }));
     const plain = (value) => {
