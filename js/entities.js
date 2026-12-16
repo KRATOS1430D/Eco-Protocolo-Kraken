@@ -192,6 +192,10 @@
   function updatePlayer(dt) {
     const player = state.player;
     if (!player) return;
+    // En co-op un piloto caido queda fuera hasta que el grupo lo devuelva
+    // (RELEE o rescate): su nave no se mueve, no dispara ni recoge poderes.
+    // En individual la partida termina al morir, asi que este caso no existe.
+    if (state.multiplayerActive && player.alive === false) return;
     if (player.invuln == null) player.invuln = Number(state.invuln) || 0;
     state.invuln = player.invuln;
     const ship = state.ship;
@@ -1897,6 +1901,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           message = 'VIDA > PUNTOS';
         } else {
           player.lives += 1;
+          player.alive = true;
           if (player === localPilot()) {
             state.lives = player.lives;
             state.lifeSlots = Math.max(state.lifeSlots, state.lives);
@@ -1912,6 +1917,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       case 'repair':
         if (!state.diff.oneLife && player.lives < NK.MAX_LIVES) {
           player.lives += 1;
+          player.alive = true;
           if (player === localPilot()) {
             state.lives = player.lives;
             state.lifeSlots = Math.max(state.lifeSlots, state.lives);
@@ -2100,7 +2106,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   function updatePowerups(dt) {
     const player = state.player;
-    const magnet = state.buffs.magnet > 0;
+    // El piloto local caido en co-op no puede absorber poderes desde su nave.
+    const collectorOut = !!(state.multiplayerActive && player && player.alive === false);
+    const magnet = !collectorOut && state.buffs.magnet > 0;
     for (let i = state.powerups.length - 1; i >= 0; i--) {
       const p = state.powerups[i];
       p.t += dt;
@@ -2124,7 +2132,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       }
 
       const rr = 24 + player.r;
-      if (U.dist2(p.x, p.y, player.x, player.y) < rr * rr) {
+      if (!collectorOut && U.dist2(p.x, p.y, player.x, player.y) < rr * rr) {
         state.runPowerupsCollected = (state.runPowerupsCollected || 0) + 1;
         state.contractPowerUsed = true;
         applyPowerup(p.type);

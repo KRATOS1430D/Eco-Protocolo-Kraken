@@ -47,4 +47,10 @@ assert.strictEqual(room.paused, false);
 
 for (let i = 0; i < 40; i++) room.forwardInput(guest.id, { clientTick: i, payload: { sequence: i + 1, moveX: 0, moveY: 0, fire: false, focus: false, dash: false } });
 assert.throws(() => room.forwardInput(guest.id, { clientTick: 41, payload: { sequence: 41, moveX: 0, moveY: 0, fire: false, focus: false, dash: false } }), /INPUT_RATE_LIMIT/);
-console.log('F2.2 relay: serializacion, build mismatch, pausa/reanudacion y rate limit OK');
+const routeChoice = room.forwardRouteChoice(guest.id, { clientTick: 50, payload: { sequence: 2, choice: 'safe' } });
+assert.strictEqual(routeChoice.type, 'host.route');
+assert.strictEqual(routeChoice.playerId, guest.id);
+assert.strictEqual(routeChoice.payload.choice, 'safe');
+assert.throws(() => room.forwardRouteChoice(guest.id, { clientTick: 51, payload: { choice: 'nope' } }), /BAD_ROUTE_CHOICE/);
+assert.throws(() => room.forwardRouteChoice(host.id, { clientTick: 51, payload: { choice: 'safe' } }), /HOST_INPUT_LOCAL_ONLY/);
+console.log('F2.2 relay: serializacion, build mismatch, pausa/reanudacion, ruta y rate limit OK');

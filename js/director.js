@@ -896,6 +896,13 @@
   }
 
   function chooseRoute(key) {
+    // El invitado no decide la ruta en local: la pide al anfitrion, que es
+    // quien simula la campana y aplica la bifurcacion.
+    if (state.multiplayerActive && state.multiplayerRole === 'guest') {
+      if (state.mode !== 'route' || !state.pendingRoute) return false;
+      if (NK.multiplayer && typeof NK.multiplayer.chooseRoute === 'function') return NK.multiplayer.chooseRoute(key);
+      return false;
+    }
     const gate = state.pendingRoute;
     if (state.mode !== 'route' || !gate) return false;
     const pick = key === 'risk' ? gate.risk : key === 'safe' ? gate.safe : null;

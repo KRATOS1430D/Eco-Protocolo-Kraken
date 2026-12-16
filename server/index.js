@@ -75,6 +75,11 @@ wss.on('connection', (ws) => {
         if (event) broadcast(room, event);
       } else if (message.type === 'route.choose') {
         if (room.authority !== 'host') room.chooseRoute(message.payload && message.payload.choice);
+        else {
+          const forwarded = room.forwardRouteChoice(player.id, message);
+          const hostSocket = room.connections.get(room.hostId);
+          if (hostSocket) send(hostSocket, forwarded);
+        }
       } else if (message.type === 'room.ping') {
         send(ws, { v: 1, type: 'room.pong', id: 's-pong', room: room.code, playerId: player.id, clientTick: room.serverTick, payload: { clientTimeMs: message.payload && message.payload.clientTimeMs, serverTimeMs: Date.now(), serverTick: room.serverTick } });
       }

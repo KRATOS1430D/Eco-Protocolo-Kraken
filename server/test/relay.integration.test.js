@@ -53,6 +53,10 @@ function send(ws, type, room, playerId, payload) {
   send(guest, 'input', created.room, joined.playerId, { sequence: 1, moveX: 1, moveY: 0, fire: true });
   assert.strictEqual((await forwarded).payload.moveX, 1);
 
+  const forwardedRoute = once(host, 'host.route');
+  send(guest, 'route.choose', created.room, joined.playerId, { sequence: 2, choice: 'risk' });
+  assert.strictEqual((await forwardedRoute).payload.choice, 'risk');
+
   const snapshot = { serverTick: 1, node: 1, phase: 1, boss: { defId: 1, hp: 900, maxHp: 960, phase: 1, x: 480, y: 132 }, enemyBullets: [{ id: 'b1', x: 1, y: 2 }], hazards: [] };
   const received = once(guest, 'snapshot');
   send(host, 'host.snapshot', created.room, created.playerId, snapshot);

@@ -150,6 +150,20 @@ class RelayRoom {
     });
   }
 
+  /* Bifurcacion de ruta pedida por un invitado: el anfitrion es quien simula
+     la campana y aplica la eleccion. El primero que elige gana en su director. */
+  forwardRouteChoice(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    if (player.role !== 'guest') throw new Error('HOST_INPUT_LOCAL_ONLY');
+    const choice = message && message.payload && message.payload.choice;
+    if (choice !== 'safe' && choice !== 'risk') throw new Error('BAD_ROUTE_CHOICE');
+    return packet('host.route', this.code, playerId, message.clientTick, {
+      sequence: message.payload && message.payload.sequence,
+      choice,
+    });
+  }
+
   receiveSnapshot(playerId, payload) {
     const player = this.players.get(playerId);
     if (!player || player.role !== 'host') throw new Error('HOST_REQUIRED');

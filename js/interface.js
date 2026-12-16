@@ -3489,8 +3489,8 @@
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
-    showGameOver(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
-    showWin(run) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
+    showGameOver(run) { if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
+    showWin(run) { if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
       let full = '';
       try {
@@ -4598,6 +4598,26 @@
     c.fillText('MUESTRA 2,5 s', 6, 11);
   }
 
+  /* Resultado co-op: el invitado no toca su guardado ni la economia local; el
+     anfitrion decide el rescate compartido y ambos vuelven a la sala al salir. */
+  function coopResultMarkup(kind, run) {
+    const victory = kind === 'win';
+    const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
+    const diffLabel = data.difficulty || (state.diff && state.diff.label) || '';
+    const ending = victory && NK.ENDINGS && NK.ENDINGS[data.ending] ? NK.ENDINGS[data.ending] : null;
+    const oneLife = !!(state.diff && state.diff.oneLife);
+    const rescueAvailable = !victory && !oneLife && !state.rescueUsed;
+    const isHost = state.multiplayerRole !== 'guest';
+    let rescueCard = '';
+    if (!victory) {
+      if (oneLife) rescueCard = '<div class="control-note">PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.</div>';
+      else if (!rescueAvailable) rescueCard = '<div class="control-note">El rescate de esta incursion ya fue utilizado.</div>';
+      else if (isHost) rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue">Reimprimir al grupo</button></article>';
+      else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
+    }
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>Resultado compartido de la incursion co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button></div>';
+  }
+
   function resultMarkup(kind, run) {
     const victory = kind === 'win';
     const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
@@ -4644,7 +4664,7 @@
     byId('panel-shell').classList.toggle('title-shell', view === 'jugar');
     overlay.classList.toggle('title-overlay', view === 'jugar');
     if (view === 'win' || view === 'over') {
-      panel.innerHTML = resultMarkup(view, run);
+      panel.innerHTML = state.multiplayerActive ? coopResultMarkup(view, run) : resultMarkup(view, run);
       // El lienzo se dibuja en el acto: no depende de un cuadro de animacion,
       // asi que el registro forense aparece completo aunque la ventana pierda
       // el foco en ese instante.
@@ -4928,6 +4948,11 @@
       case 'skip-tutorial': startRun({ confirmed: true }); break;
       case 'resume': resumeRun(); break;
       case 'rescue': if (NK.director.rescueRun()) { overlay.hidden = true; ui.showHUD(true); } else NK.audio.sfxError(); break;
+      case 'leave-coop': {
+        if (NK.multiplayer && typeof NK.multiplayer.stop === 'function') NK.multiplayer.stop();
+        openMenu('jugar');
+        break;
+      }
       case 'menu': openMenu('jugar'); break;
       case 'landing': {
         confirmReturnView = settingsOpen ? 'ajustes' : 'pause';
@@ -5437,9 +5462,10 @@
       if (state.mode === 'playing') {
         if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.update) NK.multiplayer.update(dt);
         NK.director.update(dt);
-        if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.afterSimulation) NK.multiplayer.afterSimulation(dt);
         ui.updateDodge();
       }
+      // El anfitrion tambien sincroniza ruta, derrota y victoria fuera de 'playing'.
+      if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.afterSimulation) NK.multiplayer.afterSimulation(dt);
       ui.updateHUD();
       updateCamera(dt);
       drawFrame();

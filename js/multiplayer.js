@@ -34,6 +34,8 @@
     maxPlayers: 4,
     difficulty: requestedDifficulty || 'contencion',
     visibilityPaused: false,
+    presentedPhase: null,
+    presentedRoute: null,
   };
   const entityIds = new WeakMap();
   let nextEntityId = 1;
@@ -125,6 +127,22 @@
     if (NK.players && NK.players.setInput) NK.players.setInput(index, packet.payload || {});
   }
 
+  /* El invitado pide una bifurcacion de ruta; el anfitrion la ejecuta con el
+     director real y el siguiente snapshot devuelve la campana a 'playing'. */
+  function chooseRoute(choice) {
+    if (client.role !== 'guest' || !client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
+    client.socket.send(JSON.stringify(message('route.choose', { choice })));
+    return true;
+  }
+
+  function applyRemoteRoute(packet) {
+    if (!packet || client.role !== 'host') return false;
+    const choice = packet.payload && packet.payload.choice;
+    if (state.mode !== 'route' || !state.pendingRoute) return false;
+    if (!NK.director || typeof NK.director.chooseRoute !== 'function') return false;
+    return !!NK.director.chooseRoute(choice);
+  }
+
   function setPaused(paused, reason) {
     state.multiplayerPaused = !!paused;
     state.multiplayerPauseReason = reason || '';
@@ -149,6 +167,9 @@
   function connect(kind, code) {
     ensureOverlay();
     if (client.socket) client.socket.close();
+    client.presentedPhase = null;
+    client.presentedRoute = null;
+    client.snapshot = null;
     client.buildId = currentBuildId();
     const socket = new WebSocket(remoteUrl);
     client.socket = socket;
@@ -195,6 +216,8 @@
         show('Nodo 1 sincronizado / 2 pilotos', 'ok');
       } else if (packet.type === 'host.input' && client.role === 'host') {
         applyRemoteInput(packet);
+      } else if (packet.type === 'host.route' && client.role === 'host') {
+        applyRemoteRoute(packet);
       } else if (packet.type === 'snapshot') {
         if (client.role !== 'host') applySnapshot(packet.payload);
       } else if (packet.type === 'room.pong') {
@@ -325,6 +348,45 @@
     return merged;
   }
 
+  /* El anfitrion es la autoridad tambien fuera de 'playing': ruta, derrota y
+     victoria viajan en el snapshot y el invitado muestra la misma pantalla. */
+  function presentGuestPhase(snapshot) {
+    if (client.role === 'host') return;
+    const mode = snapshot.mode;
+    if (mode === 'route' && snapshot.route) {
+      const key = String(snapshot.route.nodeId || 0) + '>' + String(snapshot.route.nextNode || 0);
+      if (client.presentedPhase === 'route' && client.presentedRoute === key) return;
+      client.presentedPhase = 'route';
+      client.presentedRoute = key;
+      state.pendingRoute = snapshot.route;
+      if (NK.ui) {
+        if (NK.ui.showHUD) NK.ui.showHUD(false);
+        if (NK.ui.showRouteChoice) NK.ui.showRouteChoice(snapshot.route);
+      }
+      return;
+    }
+    if (mode === 'over' || mode === 'win') {
+      if (client.presentedPhase === mode) return;
+      client.presentedPhase = mode;
+      client.presentedRoute = null;
+      state.pendingRoute = null;
+      if (NK.ui) {
+        if (mode === 'win' && NK.ui.showWin) NK.ui.showWin(snapshot.lastRun || null);
+        else if (mode === 'over' && NK.ui.showGameOver) NK.ui.showGameOver(snapshot.lastRun || null);
+      }
+      return;
+    }
+    if (mode === 'playing' && client.presentedPhase && client.presentedPhase !== 'playing') {
+      client.presentedPhase = 'playing';
+      client.presentedRoute = null;
+      state.pendingRoute = null;
+      if (NK.ui) {
+        if (NK.ui.setOverlay) NK.ui.setOverlay(null);
+        if (NK.ui.showHUD) NK.ui.showHUD(true);
+      }
+    }
+  }
+
   function applySnapshot(packet) {
     const snapshot = expandSnapshot(packet);
     if (!snapshot || !Array.isArray(snapshot.players) || !NK.players) return;
@@ -385,6 +447,7 @@
     state.rescueUsed = !!snapshot.rescueUsed;
     state.mpCampaign = snapshot;
     renderCampaign(snapshot);
+    presentGuestPhase(snapshot);
     if (NK.ui) {
       if (state.boss && NK.ui.showBossBar) NK.ui.showBossBar(state.boss);
       else if (!state.boss && NK.ui.hideBossBar) NK.ui.hideBossBar();
@@ -506,6 +569,8 @@
       rescueUsed: !!state.rescueUsed,
       difficulty: state.difficulty,
       mode: state.mode,
+      route: state.mode === 'route' && state.pendingRoute ? plain(state.pendingRoute) : null,
+      lastRun: (state.mode === 'over' || state.mode === 'win') && state.lastRun ? plain(state.lastRun) : null,
       coopNodeDeaths: state.coopNodeDeaths || {},
       scoreShared: Math.floor(state.score || 0),
       players: playerSnapshot,
@@ -536,8 +601,12 @@
     client.hostTick += Math.max(1, Math.floor(client.hostAccumulator));
     client.hostAccumulator -= Math.floor(client.hostAccumulator);
     if (state.multiplayerPaused || !client.socket || client.socket.readyState !== WebSocket.OPEN) return;
+    // Fuera de 'playing' (ruta, derrota, victoria) seguimos informando al
+    // invitado, a menor ritmo, para que vea la misma pantalla que el anfitrion.
+    if (state.mode === 'paused' || state.mode === 'menu') return;
     const now = nowMs();
-    if (now - client.lastSnapshotSentAt < 50) return;
+    const interval = state.mode === 'playing' ? 50 : 200;
+    if (now - client.lastSnapshotSentAt < interval) return;
     client.lastSnapshotSentAt = now;
     client.clientTick = client.hostTick;
     client.socket.send(JSON.stringify(message('host.snapshot', serializeHostSnapshot())));
@@ -596,9 +665,12 @@
     state.multiplayerActive = false;
     state.multiplayerPaused = false;
     state.multiplayerRole = null;
+    client.presentedPhase = null;
+    client.presentedRoute = null;
+    client.snapshot = null;
   }
 
-  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, recordResult, coopRecords, client };
+  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, chooseRoute, applyRemoteRoute, recordResult, coopRecords, client };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();
