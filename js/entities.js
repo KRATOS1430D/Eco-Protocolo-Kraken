@@ -189,13 +189,60 @@
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
   }
 
+  function safeRespawnPos() {
+    const minX = 48;
+    const maxX = Math.max(minX + 1, (state.W || 960) - 48);
+    const y = Math.max(80, (state.H || 720) - 96);
+    const candidates = [0.5, 0.25, 0.75, 0.38, 0.62].map((f) => U.clamp((state.W || 960) * f, minX, maxX));
+    let bestX = candidates[0];
+    let bestScore = -Infinity;
+    for (const cx of candidates) {
+      let minDist2 = Infinity;
+      for (const b of state.enemyBullets || []) {
+        const d2 = U.dist2(cx, y, b.x, b.y);
+        if (d2 < minDist2) minDist2 = d2;
+      }
+      for (const e of state.enemies || []) {
+        const d2 = U.dist2(cx, y, e.x, e.y);
+        if (d2 < minDist2) minDist2 = d2;
+      }
+      if (minDist2 > bestScore) { bestScore = minDist2; bestX = cx; }
+    }
+    return { x: bestX, y };
+  }
+
+  function tickPilotRespawn(player, dt) {
+    if (!state.multiplayerActive || state.mode !== 'playing' || !player || player.alive !== false) return false;
+    if (state.diff && state.diff.oneLife) return false;
+    if (!(player.respawnTimer > 0)) return false;
+    if (livePilots().length === 0) return false;
+    player.respawnTimer = Math.max(0, player.respawnTimer - dt);
+    if (player.respawnTimer > 0) return false;
+    const pos = safeRespawnPos();
+    player.x = pos.x;
+    player.y = pos.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.alive = true;
+    player.lives = 1;
+    player.shield = Math.min(state.maxShield || 1, 1);
+    player.invuln = 2.5;
+    if (player === localPilot()) syncLocalPilot(player);
+    burst(player.x, player.y, 20, '#6be6cf', 240, 2.6, 0.55);
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    return true;
+  }
+
   function updatePlayer(dt) {
     const player = state.player;
     if (!player) return;
-    // En co-op un piloto caido queda fuera hasta que el grupo lo devuelva
-    // (RELEE o rescate): su nave no se mueve, no dispara ni recoge poderes.
-    // En individual la partida termina al morir, asi que este caso no existe.
-    if (state.multiplayerActive && player.alive === false) return;
+    // En co-op un piloto caido queda fuera hasta que reaparece (2,5 s si otro
+    // sigue vivo) o el grupo lo devuelva (RELEE o rescate): su nave no se mueve,
+    // no dispara ni recoge poderes.
+    if (state.multiplayerActive && player.alive === false) {
+      tickPilotRespawn(localPilot(), dt);
+      return;
+    }
     if (player.invuln == null) player.invuln = Number(state.invuln) || 0;
     state.invuln = player.invuln;
     const ship = state.ship;
@@ -369,7 +416,11 @@
   function updateRemotePlayers(dt) {
     if (!state.multiplayerActive || state.multiplayerRole !== 'host' || !Array.isArray(state.player)) return;
     for (const player of state.player.slice(1)) {
-      if (!player || player.alive === false) continue;
+      if (!player) continue;
+      if (player.alive === false) {
+        tickPilotRespawn(player, dt);
+        continue;
+      }
       player.invuln = Math.max(0, (Number(player.invuln) || 0) - dt);
       const input = player.input || { moveX: 0, moveY: 0, fire: false, focus: false, dash: false };
       const ship = NK.SHIPS[player.shipKey] || NK.SHIPS.vega;
@@ -898,6 +949,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       burst(player.x, player.y, 50, ship && ship.color ? ship.color : state.ship.color, 430, 3.6, 1);
       spawnSpriteEffect('effects-explosions', 1, player.x, player.y, 180, 0.62, 0, 'front');
       const alive = livePilots();
+      if (state.multiplayerActive && alive.length > 0 && !(state.diff && state.diff.oneLife)) {
+        player.respawnTimer = 2.5;
+      } else {
+        player.respawnTimer = 0;
+      }
       const sharedCeroClose = !!(state.multiplayerSession && state.diff && state.diff.relee && state.coopNodeDeaths && Object.values(state.coopNodeDeaths).some((count) => Number(count) >= 1));
       if (NK.director && NK.director.playerDied && (!state.multiplayerSession || sharedCeroClose || alive.length === 0)) NK.director.playerDied();
     }

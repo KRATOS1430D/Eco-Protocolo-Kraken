@@ -132,7 +132,26 @@ function startCoop(difficulty) {
   assert.ok(local.invuln >= 3.2 - 1e-9 && remote.invuln >= 3.2 - 1e-9, 'el rescate da 3.2 s de invulnerabilidad');
 }
 
-/* 5. CERO: primera muerte del grupo reabre; segunda en el mismo Nodo cierra. */
+/* 5. Reaparicion segura a los 2,5 s de un piloto caido si otro sigue vivo. */
+{
+  const { local, remote } = startCoop('contencion');
+  local.lives = 1;
+  local.invuln = 0;
+  NK.state.enemyBullets = [{ x: NK.state.W * 0.5, y: NK.state.H - 96, vx: 0, vy: 0, r: 6 }];
+  NK.entities.damagePilot(local, 'proyectil');
+  assert.strictEqual(local.alive, false, 'el piloto local cae inicialmente');
+  assert.ok(local.respawnTimer >= 2.49, 'programa reaparicion a 2,5 s');
+  for (let i = 0; i < 60; i++) NK.entities.updatePlayer(1 / 60);
+  assert.strictEqual(local.alive, false, 'al segundo 1 sigue fuera de combate');
+  for (let i = 0; i < 100; i++) NK.entities.updatePlayer(1 / 60);
+  assert.strictEqual(local.alive, true, 'tras 2,5 s reaparece porque otro piloto sigue vivo');
+  assert.strictEqual(local.lives, 1, 'reaparece con 1 vida');
+  assert.ok(local.invuln >= 2.4, 'reaparece con invulnerabilidad');
+  assert.notStrictEqual(local.x, NK.state.W * 0.5, 'evita reaparecer sobre balas enemigas');
+  assert.strictEqual(remote.alive, true, 'el otro piloto sigue vivo');
+}
+
+/* 6. CERO: primera muerte del grupo reabre; segunda en el mismo Nodo cierra. */
 {
   const { local, remote } = startCoop('cero');
   assert.strictEqual(local.lives, 1, 'CERO empieza con 1 vida');

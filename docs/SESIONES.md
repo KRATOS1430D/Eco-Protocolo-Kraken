@@ -327,3 +327,10 @@
 - Archivos: `js/director.js` (`rescueRun`), `js/interface.js` (`coopResultMarkup`), `server/test/coop-lifecycle.test.js`, `server/test/coop-damage.test.js`, `docs/SESIONES.md`.
 - Verificacion: `cd server; npm test` -> 15 archivos OK (incluye rechazo con 100 de chatarra y cobro de 160 sobre 200 -> 40 restantes); `node --check` y `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: Tarea 5 (reaparicion segura a 2,5 s), Tarea 6 (despliegue F3) y Tarea 7 (campana ABISMO/CERO 2 y 4 pilotos).
+
+## 2026-12-16 - Tarea 5: Reaparicion segura a los 2,5 s de un piloto caido si otro sigue vivo
+
+- Paso: implementar `safeRespawnPos()` y `tickPilotRespawn(player, dt)` en `js/entities.js` (`updatePlayer`, `updateRemotePlayers`, `damagePilot`): cuando un piloto pierde todas sus vidas en co-op (excepto en `oneLife` / PROTOCOLO CERO) y queda al menos otro piloto vivo, programa `respawnTimer = 2.5` y reaparece tras 2,5 s en el punto inferior mas alejado de balas y enemigos con 1 vida, 1 escudo y 2,5 s de invulnerabilidad.
+- Archivos: `js/entities.js`, `server/test/coop-lifecycle.test.js`, `docs/SESIONES.md`.
+- Verificacion: `cd server; npm test` -> 15 archivos OK (incluye `coop-lifecycle`: 1 s inerte, 2,5 s reaparece evitando balas enemigas mientras el otro piloto vive); `node --check js/entities.js` y `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: Tarea 6 (despliegue F3 reproducible) y Tarea 7 (campana completa ABISMO/CERO en co-op 2 y 4 pilotos).
