@@ -227,7 +227,8 @@ html,body{background:#080d1a;color:var(--text)}
 .hud-corner .hud-sound,.hud-corner .pause-button{position:static;inset:auto;transform:none;min-width:46px;height:38px;display:grid;place-items:center;font:700 10px var(--mono);letter-spacing:.1em}
 .hud-corner .pause-button[hidden]{display:none}
 .hud-score-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}
-.hud-seal{padding:2px 6px;border:1px solid rgba(173,113,80,.55);border-radius:4px;color:#ad7150;font:9px var(--mono);letter-spacing:.1em}
+.hud-seal{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid rgba(173,113,80,.55);border-radius:4px;color:#ad7150;font:9px var(--mono);letter-spacing:.1em}
+.hud-seal-icon{width:14px;height:14px;image-rendering:pixelated;flex:0 0 auto}
 .hud-seal.broken{border-color:rgba(198,68,64,.7);color:#c66c68}
 .hud-seal[hidden]{display:none}
 .hud-timer{font:11px var(--mono);letter-spacing:.1em;color:#9ca9b4;font-variant-numeric:tabular-nums}

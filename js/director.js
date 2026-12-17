@@ -1140,6 +1140,7 @@
       player.lives = 1;
       player.shield = Math.min(state.maxShield, Math.max(1, player.shield || 0));
       player.invuln = 3.2;
+      if (state.effects) state.effects.push({ atlas: 'effect-coop-rescue', row: 0, x: player.x, y: player.y, size: 96, age: 0, maxLife: 0.6, rotation: 0, layer: 'front' });
     }
     state.player.x = U.clamp(state.player.x, 28, state.W - 28);
     state.player.y = U.clamp(state.player.y, state.H * .55, state.H - 40);

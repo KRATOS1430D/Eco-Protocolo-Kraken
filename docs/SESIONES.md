@@ -348,3 +348,10 @@
 - Archivos: `server/test/coop-campaign-abismo-cero.test.js`, `server/package.json`, `docs/SESIONES.md`.
 - Verificacion: `node server/test/coop-campaign-abismo-cero.test.js` -> `OK coop campaigns ABISMO/CERO 2P & 4P` (`maximo` 2P/4P score `75000`, `cero` 2P/4P score `112500`, 3 rutas, `win`); `cd server; npm test` -> 16 archivos OK; `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: revision visual final en ventana visible por el usuario y decision de hosting/coste antes de desplegar `render.yaml` o `server/Dockerfile`.
+
+## 2026-12-16 - Conexion visual de sprites, prueba Chrome 4P y build autonomo dist/
+
+- Paso: conectar en combate/HUD/Hangar/portada los nuevos sprites (`effect-seal-break`, `effect-coop-rescue`, `coop-beacon-fallen`, `coop-squad-ring`, `seal-intact`/`seal-broken` en `#hud-seal`, `proto-*` en Hangar, `coop-host`/`coop-guest` en panel `CO-OP` y `portada-fondo-abismo.webp` en `drawGenomeCover`), actualizar `tools/build-standalone.ps1` para incrustar `multiplayer.js`, `assets/ships/` y `portada-fondo-abismo.webp`, verificar en Chrome 4 pestanas (`scratch/chrome_coop_verify.mjs`) y regenerar `dist/Eco_Protocolo_Kraken_v3.0.0.html`.
+- Archivos: `js/entities.js`, `js/director.js`, `js/interface.js`, `js/multiplayer.js`, `css/game.css`, `tools/build-standalone.ps1`, `docs/SESIONES.md` (no se commitea `dist/`).
+- Verificacion: `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` -> `check-all: PASS`, `Generado: C:\dev\Kraken\dist\Eco_Protocolo_Kraken_v3.0.0.html`, `Sprites incrustados: 146 (WebP/PNG)`; Chrome CDP 4 pestanas -> `HOST_4P: {"mode":"paused","players":4,"seal":true}`, `GUEST4_4P: {"mode":"playing","hasSnap":true,"snapPlayers":4}`, `TAB_ERRORS: []` (capturas `scratch/v2-cover-host.png`, `scratch/v2-4p-host.png`, `scratch/v2-4p-guest4.png`); `cd server; npm test` -> 16 archivos OK.
+- Pendiente: eleccion de hosting/coste/dominio por el usuario para desplegar F3 (`docs/DESPLIEGUE_F3.md`).

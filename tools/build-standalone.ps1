@@ -63,6 +63,20 @@ foreach ($directory in $runtimeSpriteDirectories) {
     if ($directory -eq 'atlases') { $script:atlasCount++ }
   }
 }
+$shipsDirectory = Join-Path $projectRoot 'assets\ships'
+if (Test-Path -LiteralPath $shipsDirectory -PathType Container) {
+  Get-ChildItem -LiteralPath $shipsDirectory -File | Where-Object { $_.Extension -in '.png', '.webp' } | ForEach-Object {
+    $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $extension = [System.IO.Path]::GetExtension($_.FullName).ToLower()
+    if ($extension -eq '.png') {
+      $webpRelative = [System.IO.Path]::ChangeExtension($relative, '.webp')
+      if (Test-Path -LiteralPath (Join-Path $projectRoot $webpRelative)) { return }
+    }
+    $mimeType = if ($extension -eq '.webp') { 'image/webp' } else { 'image/png' }
+    $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+    $spriteData[$relative] = "data:$mimeType;base64," + $data
+  }
+}
 if ($atlasCount -lt 10) {
   throw 'Falta uno o más atlas; se esperaban diez hojas locales.'
 }
@@ -75,12 +89,14 @@ foreach ($relative in $spriteData.Keys) {
   $html = $html.Replace($relative, $spriteData[$relative])
 }
 # Capas del parallax de la portada: se incrustan igual que los sprites.
-$coverLayers = @('portada-fondo.webp', 'portada-polvo.webp', 'portada-nave.webp')
+$coverLayers = @('portada-fondo.webp', 'portada-fondo-abismo.webp', 'portada-polvo.webp', 'portada-nave.webp')
+$coverDataMap = @{}
 foreach ($layer in $coverLayers) {
   $relative = 'assets/' + $layer
   $layerPath = Join-Path $projectRoot ('assets\' + $layer)
   if (-not (Test-Path -LiteralPath $layerPath)) { throw "Falta la capa de portada $relative" }
   $layerData = 'data:image/webp;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($layerPath))
+  $coverDataMap[$relative] = $layerData
   $css = $css.Replace('../' + $relative, $layerData).Replace($relative, $layerData)
   $html = $html.Replace($relative, $layerData)
 }
@@ -101,7 +117,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js')
+$modules = @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
 foreach ($module in $modules) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
@@ -109,6 +125,9 @@ foreach ($module in $modules) {
   $source = Get-Content -LiteralPath $modulePath -Raw
   foreach ($relative in $spriteData.Keys) {
     $source = $source.Replace($relative, $spriteData[$relative])
+  }
+  foreach ($relative in $coverDataMap.Keys) {
+    $source = $source.Replace($relative, $coverDataMap[$relative])
   }
   $scriptOpen = [char]60 + "script" + [char]62
   $scriptClose = [char]60 + "/script" + [char]62

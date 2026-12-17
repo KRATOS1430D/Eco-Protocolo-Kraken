@@ -156,7 +156,9 @@
 
   function refreshOverlayTitle() {
     const title = client.overlay && client.overlay.querySelector('[data-mp-title]');
-    if (title) title.textContent = overlayTitle();
+    if (!title) return;
+    const icon = client.role === 'guest' ? 'assets/sprites/ui/coop-guest.webp' : 'assets/sprites/ui/coop-host.webp';
+    title.innerHTML = '<img src="' + icon + '" alt="" width="16" height="16" style="vertical-align:-3px;margin-right:6px;image-rendering:pixelated">' + overlayTitle();
   }
 
   function ensureOverlay() {
@@ -178,6 +180,7 @@
     root.querySelector('[data-mp-route-safe]').addEventListener('click', () => sendRouteChoice('safe'));
     root.querySelector('[data-mp-route-risk]').addEventListener('click', () => sendRouteChoice('risk'));
     client.overlay = root;
+    refreshOverlayTitle();
     return root;
   }
 

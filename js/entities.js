@@ -228,6 +228,7 @@
     player.shield = Math.min(state.maxShield || 1, 1);
     player.invuln = 2.5;
     if (player === localPilot()) syncLocalPilot(player);
+    spawnSpriteEffect('effect-coop-rescue', 0, player.x, player.y, 92, 0.55, 0, 'front');
     burst(player.x, player.y, 20, '#6be6cf', 240, 2.6, 0.55);
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     return true;
@@ -876,7 +877,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       state.sealBroken = true;
       if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL SELLO SE ROMPE');
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
-      spawnSpriteEffect('fx-seal-break', 0, player.x, player.y, 84, 0.5, 0, 'front');
+      spawnSpriteEffect('effect-seal-break', 0, player.x, player.y, 88, 0.52, 0, 'front');
     }
     if (state.boss && state.boss.def) {
       const bossId = Number(state.boss.def.id) || 0;

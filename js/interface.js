@@ -1408,6 +1408,9 @@
   }
 
   function drawGenomeCover() {
+    const abismoCover = NK.save && NK.save.data && NK.save.data.maxProtocolUnlocked && NK.save.data.settings && NK.save.data.settings.difficulty === 'maximo';
+    const coverBg = byId('layer-bg');
+    if (coverBg) coverBg.style.backgroundImage = abismoCover ? 'url("assets/portada-fondo-abismo.webp")' : 'url("assets/portada-fondo.webp")';
     applyEcosystemCover();
     refreshAchievementCover();
     if (!genomeCover) return false;
@@ -2770,8 +2773,23 @@
       c.restore();
     }
     if (st.player && Array.isArray(st.player) && st.player.length > 1 && (st.mode === 'playing' || st.mode === 'paused')) {
+      const squadRing = SPRITE_ATLASES['coop-squad-ring'];
+      const fallenBeacon = SPRITE_ATLASES['coop-beacon-fallen'];
       for (const remote of st.player.slice(1)) {
-        if (!remote || remote.alive === false) continue;
+        if (!remote) continue;
+        if (remote.alive === false) {
+          if (fallenBeacon && fallenBeacon.complete && fallenBeacon.naturalWidth && fallenBeacon.__krakenDecoded !== false) {
+            c.save(); c.globalAlpha = .72 + .22 * Math.sin(st.time * 6);
+            c.drawImage(fallenBeacon, remote.x - 20, remote.y - 20, 40, 40);
+            c.restore();
+          }
+          continue;
+        }
+        if (squadRing && squadRing.complete && squadRing.naturalWidth && squadRing.__krakenDecoded !== false) {
+          c.save(); c.globalAlpha = .42;
+          c.drawImage(squadRing, remote.x - 24, remote.y - 24, 48, 48);
+          c.restore();
+        }
         const remoteShip = NK.SHIPS[remote.shipKey] || NK.SHIPS.vega;
         drawShip(remote.x, remote.y, remote.r || 14, remoteShip.color || '#78d8c2', remoteShip.color2 || '#d19a62', 0, remoteShip.scale || .86, remoteShip.key);
         if (remote.shield > 0) {
@@ -2781,6 +2799,14 @@
       }
     }
     if (st.player && (st.mode === 'playing' || st.mode === 'paused')) {
+      if (st.multiplayerActive && st.player.alive === false) {
+        const fallenBeacon = SPRITE_ATLASES['coop-beacon-fallen'];
+        if (fallenBeacon && fallenBeacon.complete && fallenBeacon.naturalWidth && fallenBeacon.__krakenDecoded !== false) {
+          c.save(); c.globalAlpha = .72 + .22 * Math.sin(st.time * 6);
+          c.drawImage(fallenBeacon, st.player.x - 20, st.player.y - 20, 40, 40);
+          c.restore();
+        }
+      } else {
       c.save();
       if (st.invuln > 0 && Math.floor(st.time * 16) % 2 === 0) c.globalAlpha = .45;
       if (st.player.shield > 0) {
@@ -2904,6 +2930,7 @@
       }
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
+      }
     }
     // Un solo cambio de composite para todos los resplandores del frame.
     flushGlow(c);
@@ -3100,7 +3127,8 @@
     const seal = byId('hud-seal');
     if (seal) {
       seal.hidden = false;
-      seal.textContent = st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO';
+      const sealIcon = st.sealBroken ? 'assets/sprites/ui/seal-broken.webp' : 'assets/sprites/ui/seal-intact.webp';
+      seal.innerHTML = '<img class="hud-seal-icon" src="' + sealIcon + '" alt="" width="14" height="14"> ' + (st.sealBroken ? 'SELLO ROTO' : 'SELLO INTACTO');
       seal.classList.toggle('broken', !!st.sealBroken);
     }
     const scoreMeta = byId('hud-score');
@@ -3836,6 +3864,13 @@
     const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
     const selectedDiffKey = save.settings.difficulty === 'maximo' && !save.maxProtocolUnlocked ? 'cerco' : save.settings.difficulty;
     const diff = NK.DIFFICULTIES[selectedDiffKey] || NK.DIFFICULTIES.contencion;
+    const protoIconMap = {
+      contencion: 'assets/sprites/ui/proto-contencion.webp',
+      cerco: 'assets/sprites/ui/proto-cerco.webp',
+      cero: 'assets/sprites/ui/proto-cero.webp',
+      maximo: 'assets/sprites/ui/proto-abismo.webp',
+    };
+    const protoIcon = protoIconMap[diff.key] || protoIconMap.contencion;
     const difficultyOptions = NK.DIFF_ORDER.map((key) => {
       const def = NK.DIFFICULTIES[key];
       const available = key !== 'maximo' || !!save.maxProtocolUnlocked;
@@ -3884,7 +3919,7 @@
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
       '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
-      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
+      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label" style="display:inline-flex;align-items:center;gap:6px"><img src="' + protoIcon + '" alt="" width="18" height="18" style="image-rendering:pixelated">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '<p class="ship-desc">LIBREAS POR DESENLACE</p>' + finalSkinBadgesMarkup() + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
 
 
