@@ -35,6 +35,7 @@ function createEngine() {
   load('js/rng.js');
   load('js/config.js');
   load('js/core.js');
+  load('js/relics.js');
   sandbox.window.NK.audio = new Proxy({}, { get: () => noop });
   sandbox.window.NK.ui = new Proxy({}, { get: () => noop });
   load('js/entities.js');
@@ -74,18 +75,20 @@ function runCampaign(difficulty, pilotCount) {
   const local = NK.players.local();
   local.id = 'p1';
   const ships = ['vega', 'titan', 'specter', 'aurora'];
+  local.shipKey = state.shipKey || 'vega';
   const roster = [local];
   for (let i = 1; i < pilotCount; i++) {
+    const shipKey = ships[i % ships.length];
     roster.push({
       id: 'p' + (i + 1),
       x: state.W * (i + 1) / (pilotCount + 1),
       y: state.H - 130,
       vx: 0, vy: 0, r: 15,
-      shield: local.shield,
+      shield: NK.entities.initialShieldFor(shipKey, difficulty),
       lives: local.lives,
       invuln: 0,
       alive: true,
-      shipKey: ships[i % ships.length],
+      shipKey,
       input: { moveX: 0, moveY: 0, fire: true, focus: false, dash: false },
     });
   }
@@ -96,7 +99,7 @@ function runCampaign(difficulty, pilotCount) {
     assert.strictEqual(state.diff.relee, true, 'CERO debe tener relee=true');
     for (const p of roster) {
       assert.strictEqual(p.lives, 1, 'CERO empieza con 1 vida por piloto');
-      assert.ok(p.shield <= 1, 'CERO empieza con escudo <= 1');
+      assert.strictEqual(p.shield, p.shipKey === 'titan' ? 0 : 1, 'CERO aplica el escudo inicial segun la nave');
     }
   } else {
     assert.ok(state.diff.abyss && state.diff.abyss.silence, 'ABISMO debe tener configuracion abyss.silence');
@@ -153,6 +156,9 @@ function runCampaign(difficulty, pilotCount) {
       assert.strictEqual(NK.director.chooseRoute(nodeIdx % 2 === 0 ? 'safe' : 'risk'), true, 'ruta co-op debe avanzar');
     }
   }
+
+  // El Nodo 10 deja tres segundos seguros para recoger su reliquia antes de ganar.
+  for (let t = 0; t < 70 && state.mode === 'playing'; t++) NK.director.update(0.05);
 
   assert.strictEqual(state.mode, 'win', difficulty + ' ' + pilotCount + 'P debe terminar en win');
   assert.strictEqual(visitedNodes.size, 10, 'debe recorrer los 10 Nodos');

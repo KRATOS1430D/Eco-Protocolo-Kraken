@@ -116,6 +116,7 @@
     'fx-parasito-release': 'assets/sprites/atlases/fx-parasito-release.webp',
     'ui-parasito-icon': 'assets/sprites/atlases/ui-parasito-icon.webp',
     'ui-skin-final-badges': 'assets/sprites/atlases/ui-skin-final-badges.webp',
+    'ui-node-relics': 'assets/sprites/atlases/ui-node-relics.webp',
     'ui-ending-cards': 'assets/sprites/atlases/ui-ending-cards.webp',
     'ui-fusion-icons': 'assets/sprites/atlases/ui-fusion-icons.webp',
     'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
@@ -127,6 +128,9 @@
     'cover-routes': 'assets/sprites/atlases/cover-routes.webp',
     'cover-memory': 'assets/sprites/atlases/cover-memory.webp',
     'cover-cero': 'assets/sprites/atlases/cover-cero.webp',
+    'cover-nodes': 'assets/sprites/atlases/cover-nodes.webp',
+    'cover-leviathan': 'assets/sprites/atlases/cover-leviathan.webp',
+    'cover-routes-anim': 'assets/sprites/atlases/cover-routes-anim.webp',
     'hazards-destructible': 'assets/sprites/atlases/hazards-destructible.webp',
     'terrain-hazards': 'assets/sprites/atlases/terrain-hazards.webp',
     'bullets-fx': 'assets/sprites/atlases/bullets-fx.webp',
@@ -259,6 +263,7 @@
   }
   const LAZY_SPRITE_ATLASES = new Set(Object.keys(SPRITE_FILES).filter((key) => key === 'ship-skins' || key.endsWith('-max') || key.includes('boss-') && !key.includes('hud') && !key.includes('ui') && !key.includes('cover') && !key.includes('effects') && !key.includes('achievement') && !key.includes('grade') && !key.includes('buff') && !key.includes('echo') && !key.includes('ui-powers') && !key.includes('ui-icons') && !key.includes('ui-cursor')));
   UNIVERSAL_ATLAS_KEYS.forEach((key) => LAZY_SPRITE_ATLASES.add(key));
+  LAZY_SPRITE_ATLASES.add('ui-node-relics');
 // Boss atlases se cargan bajo demanda para reducir memoria inicial (Paso 5)
 // Solo se decodifican cuando se necesita un jefe, no al iniciar el juego.
   function ensureSpriteAtlas(key) {
@@ -479,6 +484,7 @@
   }
 
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const clearChildren = (el) => { if (!el) return; if (typeof el.replaceChildren === 'function') el.replaceChildren(); else el.innerHTML = ''; };
   const pad2 = (n) => String(n).padStart(2, '0');
   const format = (n) => NK.utils.formatNumber(n);
 
@@ -1230,13 +1236,8 @@
   }
 
   function paintGenomeCover(targetContext, width, height, vector) {
-    if (!vector) return false;
-    const save = NK.save.data;
-    const radius = Math.min(width, height) * 0.22;
-    targetContext.save();
-    targetContext.globalCompositeOperation = 'screen';
-    targetContext.translate(width * 0.755, height * 0.52);
-    drawEcosystemState({ genomeVector: vector, t: 0, def: { id: 10 } }, { core2: '#78d8c2' }, radius, targetContext);
+    // La huella se conserva para exportar, pero no se pinta encima del pozo.
+    return false;
     const scars = Math.min(10, Math.max(0, Number(save.stats && save.stats.bossesKilled) || 0));
     targetContext.globalAlpha = 0.55;
     targetContext.strokeStyle = '#c66c68';
@@ -1272,14 +1273,18 @@
     const signature = ids.join('|') + ':' + Array.from(unlocked).sort().join('|');
     if (signature === achievementCoverSignature) return false;
     achievementCoverSignature = signature;
-    grid.innerHTML = ids.map((id, index) => {
-      const isUnlocked = unlocked.has(id);
-      const column = index % 4;
-      const row = Math.floor(index / 4);
-      const x = (column / 3) * 100;
-      const y = (row / 3) * 100;
-      return '<span class="achievement-cover-slot ' + (isUnlocked ? 'unlocked' : 'locked') + '" role="listitem" aria-label="LOGRO ' + pad2(index + 1) + (isUnlocked ? ' DESBLOQUEADO' : ' BLOQUEADO') + '" style="--badge-x:' + x + '%;--badge-y:' + y + '%"></span>';
-    }).join('');
+    const unlockedList = ids.map((id, index) => ({ id, index })).filter((item) => unlocked.has(item.id));
+    if (unlockedList.length) {
+      grid.innerHTML = unlockedList.map(({ index }) => {
+        const column = index % 4;
+        const row = Math.floor(index / 4);
+        const x = (column / 3) * 100;
+        const y = (row / 3) * 100;
+        return '<span class="achievement-cover-slot unlocked" role="listitem" aria-label="LOGRO ' + pad2(index + 1) + ' DESBLOQUEADO" style="--badge-x:' + x + '%;--badge-y:' + y + '%"></span>';
+      }).join('');
+    } else {
+      grid.innerHTML = '<span class="achievement-cover-empty">Sin insignias archivadas · Ver 16 retos en Archivo</span>';
+    }
     count.textContent = pad2(unlocked.size) + '/' + pad2(ids.length);
     grid.setAttribute('aria-label', 'Insignias: ' + unlocked.size + ' de ' + ids.length + ' desbloqueadas');
     return true;
@@ -1329,88 +1334,136 @@
     return true;
   }
 
+  const COVER_NODE_SPOTS = {
+    1: { x: 202, y: 66, w: 22, h: 22, shadow: 'bottom' },
+    2: { x: 184, y: 112, w: 22, h: 22, shadow: 'left' },
+    3: { x: 248, y: 42, w: 22, h: 22, shadow: 'top' },
+    4: { x: 326, y: 56, w: 22, h: 22, shadow: 'bottom' },
+    5: { x: 362, y: 92, w: 24, h: 24, shadow: 'right' },
+    6: { x: 342, y: 124, w: 24, h: 24, shadow: 'right' },
+    7: { x: 314, y: 164, w: 24, h: 24, shadow: 'bottom' },
+    8: { x: 200, y: 156, w: 24, h: 24, shadow: 'bottom' },
+    9: { x: 214, y: 124, w: 22, h: 22, shadow: 'left' },
+    10: { x: 248, y: 178, w: 44, h: 32, shadow: 'bottom' },
+  };
+  const COVER_ROUTE_SPOTS = {
+    incubator: { row: 0, x: 192, y: 86, w: 20, h: 20 },
+    'magnetic-field': { row: 1, x: 302, y: 38, w: 20, h: 20 },
+    'optic-tunnel': { row: 2, x: 344, y: 154, w: 20, h: 20 },
+  };
+  let coverAnimFrame = 0;
+  let coverAnimLastStep = -1;
+
+  function isAbismoCoverActive() {
+    return !!(NK.save && NK.save.data && NK.save.data.maxProtocolUnlocked && NK.save.data.settings && NK.save.data.settings.difficulty === 'maximo');
+  }
+
+  function drawCoverOcclusion(target, x, y, w, h, anchor) {
+    target.save();
+    target.fillStyle = 'rgba(8, 13, 26, 0.56)';
+    const cx = Math.round(x + w / 2);
+    const cy = Math.round(y + h / 2);
+    target.beginPath();
+    if (anchor === 'top') target.ellipse(cx, y + 3, Math.max(4, w * 0.42), 4, 0, 0, Math.PI * 2);
+    else if (anchor === 'left') target.ellipse(x + 3, cy, 4, Math.max(4, h * 0.42), 0, 0, Math.PI * 2);
+    else if (anchor === 'right') target.ellipse(x + w - 3, cy, 4, Math.max(4, h * 0.42), 0, 0, Math.PI * 2);
+    else target.ellipse(cx, y + h - 3, Math.max(4, w * 0.44), 4, 0, 0, Math.PI * 2);
+    target.fill();
+    target.restore();
+  }
+
+  function renderPixelEcosystemCover(data, isAbismo, animFrame) {
+    const canvas = byId('cover-ecosystem');
+    if (!canvas || typeof canvas.getContext !== 'function') return false;
+    const W = 418, H = 235;
+    if (canvas.width !== W) canvas.width = W;
+    if (canvas.height !== H) canvas.height = H;
+    const c = canvas.getContext('2d');
+    if (!c) return false;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, W, H);
+
+    const hasState = data.bosses.length || data.pressureRoutes.length || data.hasLeviathanMemory || data.zeroComplete || isAbismo;
+    if (!hasState) return false;
+
+    const frameIdx = ((animFrame || 0) % 4 + 4) % 4;
+    const nodesReady = coverSpriteReady('cover-nodes');
+    const leviReady = coverSpriteReady('cover-leviathan');
+    const routesReady = coverSpriteReady('cover-routes-anim');
+    const stampReady = coverSpriteReady('ui-contract-stamp');
+
+    // 1) 10 Nodos derrotados: sprites pixel art animados (4 frames) incrustados en las cavidades del pozo.
+    data.bosses.forEach((id) => {
+      const spot = COVER_NODE_SPOTS[id];
+      if (!spot) return;
+      drawCoverOcclusion(c, spot.x, spot.y, spot.w, spot.h, spot.shadow);
+      const stagger = (frameIdx + (id % 4)) % 4;
+      if (id === 10) {
+        if (leviReady) drawCoverCell(c, 'cover-leviathan', stagger, 4, 1, spot.x, spot.y, spot.w, spot.h);
+      } else if (nodesReady) {
+        const cellIndex = (id - 1) * 4 + stagger;
+        drawCoverCell(c, 'cover-nodes', cellIndex, 4, 9, spot.x, spot.y, spot.w, spot.h);
+      }
+    });
+
+    // 2) Rutas de presion: grietas y conductos animados integrados en los muros del pozo.
+    if (routesReady) {
+      data.pressureRoutes.forEach((routeId, idx) => {
+        const spot = COVER_ROUTE_SPOTS[routeId];
+        if (!spot) return;
+        drawCoverOcclusion(c, spot.x, spot.y, spot.w, spot.h, 'bottom');
+        const stagger = (frameIdx + idx) % 4;
+        drawCoverCell(c, 'cover-routes-anim', spot.row * 4 + stagger, 4, 3, spot.x, spot.y, spot.w, spot.h);
+      });
+    }
+
+    // 3) Memoria del Leviatan: pulso tenue en el fondo si aun no aparece Nodo 10 completo.
+    if (data.hasLeviathanMemory && !data.bosses.includes(10) && leviReady) {
+      c.save();
+      c.globalAlpha = 0.42;
+      drawCoverCell(c, 'cover-leviathan', frameIdx, 4, 1, 248, 178, 44, 32);
+      c.restore();
+    }
+
+    // 4) Final CERO / ABISMO: sello real de contrato en esquina superior derecha sin tapar la nave.
+    if (data.zeroComplete || isAbismo) {
+      if (stampReady) {
+        const sx = 378, sy = 14, sw = 28, sh = 28;
+        drawCoverOcclusion(c, sx, sy, sw, sh, 'bottom');
+        const stampCell = data.zeroComplete ? 0 : 1;
+        drawCoverCell(c, 'ui-contract-stamp', stampCell, 2, 1, sx, sy, sw, sh);
+      }
+    }
+    return true;
+  }
+
+  function updateCoverEcosystemAnimation(now) {
+    if (!landing || landing.hidden) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = reduced ? 0 : Math.floor((now || 0) / 200) % 4;
+    if (step === coverAnimLastStep) return;
+    coverAnimLastStep = step;
+    coverAnimFrame = step;
+    renderPixelEcosystemCover(ecosystemCoverData(), isAbismoCoverActive(), coverAnimFrame);
+  }
+
   function applyEcosystemCover() {
-    if (!landingArt) return false;
     const data = ecosystemCoverData();
-    if (data.key === ecosystemCoverLastKey) return false;
-    if (!ecosystemCoverSourceReady) {
-      if (!landingArt.complete || !landingArt.naturalWidth) {
-        if (!ecosystemCoverLoadPending) {
-          ecosystemCoverLoadPending = true;
-          landingArt.addEventListener('load', () => {
-            ecosystemCoverLoadPending = false;
-            applyEcosystemCover();
-          }, { once: true });
-        }
-        return false;
-      }
-      ecosystemCoverCanvas = document.createElement('canvas');
-      ecosystemCoverCanvas.width = landingArt.naturalWidth;
-      ecosystemCoverCanvas.height = landingArt.naturalHeight;
-      try {
-        ecosystemCoverCanvas.getContext('2d').drawImage(landingArt, 0, 0);
-        ecosystemCoverSourceReady = true;
-      } catch (error) { return false; }
+    const abismoCover = isAbismoCoverActive();
+    const sourceUrl = abismoCover ? 'assets/portada-fondo-abismo.webp' : 'assets/portada-fondo.webp';
+    const coverBgLayer = byId('layer-bg');
+    if (coverBgLayer) coverBgLayer.style.backgroundImage = 'url("' + sourceUrl + '")';
+    if (landingArt && landingArt._ecosystemBaseSource !== sourceUrl) {
+      landingArt.src = sourceUrl;
+      landingArt._ecosystemBaseSource = sourceUrl;
     }
-
-    const hasVisibleState = data.bosses.length || data.pressureRoutes.length || data.hasLeviathanMemory || data.zeroComplete;
-    ecosystemCoverLastKey = data.key;
-    if (!hasVisibleState) return false;
-
-    ['cover-scars', 'cover-routes', 'cover-memory', 'cover-cero'].forEach(coverSpriteReady);
-
-    const output = document.createElement('canvas');
-    output.width = ecosystemCoverCanvas.width;
-    output.height = ecosystemCoverCanvas.height;
-    const target = output.getContext('2d', { willReadFrequently: true });
-    const width = output.width, height = output.height, scale = Math.min(width, height) / 941;
-    target.drawImage(ecosystemCoverCanvas, 0, 0);
-    try {
-      const scarPoints = [
-        [0.68, 0.24], [0.82, 0.15], [0.91, 0.25], [0.94, 0.41], [0.88, 0.54],
-        [0.76, 0.61], [0.66, 0.47], [0.67, 0.33], [0.81, 0.31], [0.84, 0.43],
-      ];
-      data.bosses.forEach((id) => {
-        const point = scarPoints[id - 1];
-        if (point && coverSpriteReady('cover-scars')) {
-          const size = 64 * scale;
-          drawCoverCell(target, 'cover-scars', id - 1, 5, 2, width * point[0] - size / 2, height * point[1] - size / 2, size, size);
-        }
-      });
-
-      const routePoints = [[0.704, 0.224], [0.817, 0.173], [0.897, 0.307]];
-      const routeIds = ['incubator', 'magnetic-field', 'optic-tunnel'];
-      data.pressureRoutes.forEach((key) => {
-        const index = routeIds.indexOf(key);
-        const point = routePoints[index];
-        if (index >= 0 && point && coverSpriteReady('cover-routes')) {
-          const size = 64 * scale;
-          drawCoverCell(target, 'cover-routes', index, 3, 1, width * point[0] - size / 2, height * point[1] - size / 2, size, size);
-        }
-      });
-
-      const coreX = width * 0.744, coreY = height * 0.37;
-      if (data.hasLeviathanMemory && coverSpriteReady('cover-memory')) {
-        target.drawImage(SPRITE_ATLASES['cover-memory'], coreX - 80 * scale, coreY - 100 * scale, 160 * scale, 200 * scale);
-      }
-      if (data.zeroComplete && coverSpriteReady('cover-cero')) {
-        target.drawImage(SPRITE_ATLASES['cover-cero'], coreX - 80 * scale, coreY - 100 * scale, 160 * scale, 200 * scale);
-      }
-      const coverUrl = output.toDataURL('image/png');
-      landingArt.src = coverUrl;
-      // La capa visible debe mostrar las mismas cicatrices/rutas que el export.
-      const coverBgLayer = byId('layer-bg');
-      if (coverBgLayer) coverBgLayer.style.backgroundImage = 'url("' + coverUrl + '")';
-      return true;
-    } catch (error) {
-      return false;
-    }
+    const cacheKey = sourceUrl + ':' + data.key;
+    if (cacheKey === ecosystemCoverLastKey) return false;
+    ecosystemCoverLastKey = cacheKey;
+    return renderPixelEcosystemCover(data, abismoCover, coverAnimFrame);
   }
 
   function drawGenomeCover() {
-    const abismoCover = NK.save && NK.save.data && NK.save.data.maxProtocolUnlocked && NK.save.data.settings && NK.save.data.settings.difficulty === 'maximo';
-    const coverBg = byId('layer-bg');
-    if (coverBg) coverBg.style.backgroundImage = abismoCover ? 'url("assets/portada-fondo-abismo.webp")' : 'url("assets/portada-fondo.webp")';
     applyEcosystemCover();
     refreshAchievementCover();
     if (!genomeCover) return false;
@@ -1454,7 +1507,7 @@
     const activeLabel = archive.active && archive.active.imported ? 'HUELLA EXTERNA ACTIVA' : 'MEMORIA LOCAL';
     const zoneLabels = ['ARRIBA IZQUIERDA', 'ARRIBA CENTRO', 'ARRIBA DERECHA', 'CENTRO IZQUIERDA', 'CENTRO', 'CENTRO DERECHA', 'ABAJO IZQUIERDA', 'ABAJO CENTRO', 'ABAJO DERECHA'];
     const profile = vector ? zoneLabels[vector[1]] : 'SIN REGISTRO';
-    return '<section class="genome-transfer"><div class="section-head"><div><h2>Genoma de invasor</h2><p>Una huella local de tus habitos. Puedes copiarla o importar la de otra persona.</p></div><span class="tag">' + activeLabel + '</span></div>' +
+    return '<section class="genome-transfer"><div class="section-head"><div><h2>Genoma de invasor</h2><p>Tu huella de juego: cópiala o importa otra.</p></div><span class="tag">' + activeLabel + '</span></div>' +
       '<div class="genome-summary"><span>INCURSIONES ARCHIVADAS</span><strong>' + format(archive.summary && archive.summary.total || 0) + '</strong><span>ZONA DOMINANTE - ' + profile + '</span></div>' +
       '<label class="genome-label" for="genome-export-code">HUELLA PARA COPIAR Y PEGAR</label><div class="genome-code-row"><input id="genome-export-code" class="genome-code" type="text" readonly value="' + escapeHtml(text) + '" placeholder="Completa una incursion para crear tu huella"><button class="secondary-button" data-action="copy-genome" ' + (text ? '' : 'disabled') + '>Copiar</button></div>' +
       '<label class="genome-label" for="genome-import-code">IMPORTAR HUELLA</label><textarea id="genome-import-code" class="genome-code genome-import" rows="2" maxlength="40" spellcheck="false" placeholder="Pega aqui un codigo ECO1 valido"></textarea><div class="genome-actions"><button class="primary-button" data-action="import-genome">Importar al Archivo</button><button class="secondary-button" data-action="download-genome-cover" ' + (text ? '' : 'disabled') + '>Exportar portada PNG</button><span class="genome-count">ULTIMAS ' + runs + ' / 12 MUESTRAS</span></div></section>';
@@ -2583,6 +2636,18 @@
     const combatAtlas = SPRITE_ATLASES.combat;
     const powerOrder = NK.POWERUP_ORDER || [];
     for (const power of st.powerups) {
+      if (power.relicKey && NK.RELICS && NK.RELICS[power.relicKey]) {
+        const relic = NK.RELICS[power.relicKey];
+        const relicAtlas = ensureSpriteAtlas('ui-node-relics');
+        c.save(); c.translate(Math.round(power.x), Math.round(power.y + Math.sin(power.t * 3) * 2));
+        c.fillStyle = 'rgba(8,13,26,.82)'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = relic.color; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.stroke();
+        if (!drawAtlasCell(c, relicAtlas, 10, 1, relic.frame, 0, -18, -18, 36, 36)) {
+          c.fillStyle = relic.color; c.font = 'bold 14px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(relic.boss), 0, 1);
+        }
+        c.restore();
+        continue;
+      }
       const def = NK.POWERUPS[power.type] || {};
       const color = def.color || '#78d8c2';
       c.save(); c.translate(Math.round(power.x), Math.round(power.y + Math.sin(power.t * 3) * 2));
@@ -2594,7 +2659,7 @@
         c.fillStyle = 'rgba(8,13,26,.62)';
         c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
       }
-      const index = powerOrder.indexOf(power.type);
+      const index = power.unstableGraft ? -1 : powerOrder.indexOf(power.type);
       let iconAtlas = null, iconCol = 0, iconRow = 0;
       if (index >= 0 && index < 16) {
         iconAtlas = SPRITE_ATLASES['ui-powers-1'];
@@ -2606,8 +2671,8 @@
         iconCol = local % 4;
         iconRow = Math.floor(local / 4);
       }
-      let drawn = drawAtlasCell(c, iconAtlas, 4, 4, iconCol, iconRow, -16, -16, 32, 32);
-      if (!drawn) {
+      let drawn = !power.unstableGraft && drawAtlasCell(c, iconAtlas, 4, 4, iconCol, iconRow, -16, -16, 32, 32);
+      if (!drawn && !power.unstableGraft) {
         const pickupCell = power.type === 'life' || power.type === 'repair' ? 1 : power.type === 'drone' || power.type === 'brood' ? 3 : 2;
         drawn = drawAtlasCell(c, combatAtlas, 4, 4, pickupCell, 3, -14, -14, 28, 28);
       }
@@ -3113,6 +3178,13 @@
     },
     updateHUD() {
       const st = state;
+      const pilotPortrait = byId('hud-pilot-imprint');
+      if (pilotPortrait) {
+        const imprint = NK.PILOT_IMPRINTS[st.pilotImprint || (NK.save.data.settings && NK.save.data.settings.pilotImprint) || 'base'] || NK.PILOT_IMPRINTS.base;
+        pilotPortrait.style.backgroundPosition = '-' + (imprint.frame * 16) + 'px 0';
+        pilotPortrait.title = imprint.name;
+        pilotPortrait.setAttribute('aria-label', imprint.name);
+      }
       const prev = this._prevHUD || {};
       const scoreVal = st.score || 0;
       const timeVal = Math.max(0, Math.floor(st.elapsed || 0));
@@ -3120,8 +3192,18 @@
       const focusVal = !!st.focus;
       const nodeVal = st.nodeIndex || 0;
       const livesVal = st.lives || 0;
-      if (prev.score === scoreVal && prev.time === timeVal && prev.graze === grazeVal && prev.focus === focusVal && prev.node === nodeVal && prev.lives === livesVal) return;
-      this._prevHUD = { score: scoreVal, time: timeVal, graze: grazeVal, focus: focusVal, node: nodeVal, lives: livesVal };
+      const relicSig = (st.activeRelics || []).join('|');
+      if (prev.score === scoreVal && prev.time === timeVal && prev.graze === grazeVal && prev.focus === focusVal && prev.node === nodeVal && prev.lives === livesVal && prev.relics === relicSig) return;
+      this._prevHUD = { score: scoreVal, time: timeVal, graze: grazeVal, focus: focusVal, node: nodeVal, lives: livesVal, relics: relicSig };
+      const relicHud = byId('hud-relics');
+      if (relicHud) {
+        const keys = Array.isArray(st.activeRelics) ? st.activeRelics : [];
+        relicHud.hidden = keys.length === 0;
+        relicHud.innerHTML = keys.map((key) => {
+          const relic = NK.RELICS && NK.RELICS[key];
+          return relic ? '<span class="hud-relic-icon" title="' + escapeHtml(relic.name + ' - ' + relic.effect) + '" aria-label="' + escapeHtml(relic.name) + '" style="--relic-x:-' + (relic.frame * 24) + 'px"></span>' : '';
+        }).join('');
+      }
       animateScoreDisplay(st.score || 0);
       byId('hud-cycle').textContent = 'CICLO ' + pad2(st.cycle || 1) + (st.gamepad && st.gamepad.connected ? ' ● MANDO' : '');
     const seal = byId('hud-seal');
@@ -3165,7 +3247,7 @@
       timer.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     }
     const btn = byId('copy-score-btn');
-    if (btn) btn.hidden = !(st.mode === 'paused' || st.mode === 'menu' || st.mode === 'over' || st.mode === 'win');
+    if (btn) btn.hidden = !(st.mode === 'over' || st.mode === 'win');
     const logBtn = byId('copy-session-log-btn');
     if (logBtn) logBtn.hidden = !(st.mode === 'over' || st.mode === 'win');
 
@@ -3334,7 +3416,7 @@
         for (let i = 0; i < marks.length; i++) marks[i].classList.toggle('on', i < scarCount);
       }
       const lives = byId('hud-lives');
-      lives.innerHTML = '';
+      clearChildren(lives);
       for (let i = 0; i < Math.max(1, st.lifeSlots || st.lives || 1); i++) {
         const pip = document.createElement('img');
         pip.className = 'life-pip' + (i >= st.lives ? ' off' : '');
@@ -3367,15 +3449,16 @@
           entry[0] === 'synapse' && rank >= 2 ? 'RECICLAJE SINAPTICO II' : (def.name || entry[0]);
         const seconds = Math.ceil(entry[1]);
         const label = name + ' - ' + seconds + 's';
+        const detail = entry[0] === 'unstable' ? ' (+25% cadencia, -15% movimiento)' : '';
         const buffSprite = HUD_SPRITES.buffs[entry[0]];
         return {
           key: entry[0],
           label,
-          html: '<span class="buff-chip" title="' + escapeHtml(label) + '">' + (buffSprite ? '<img src="' + buffSprite + '" alt="">' : '') + escapeHtml(name) + ' - ' + seconds + 's</span>',
+          html: '<span class="buff-chip" title="' + escapeHtml(label + detail) + '" aria-label="' + escapeHtml(label + detail) + '">' + (buffSprite ? '<img src="' + buffSprite + '" alt="">' : '') + escapeHtml(name) + ' - ' + seconds + 's</span>',
         };
       });
       const buffLayout = currentUiMode() === 'touch'
-        ? NK.layout.compactBuffs(activeBuffs, 2)
+        ? NK.layout.compactBuffs(activeBuffs.slice().sort((a, b) => Number(b.key === 'unstable') - Number(a.key === 'unstable')), 2)
         : { visible: activeBuffs, hidden: [] };
       let buffsHtml = '';
       const activeSynergies = Array.isArray(st.activeSynergies) ? st.activeSynergies : [];
@@ -3686,6 +3769,8 @@
       } catch (err) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
     },
     showRouteChoice(route) { overlay.hidden = false; ui.showHUD(false); renderScreen('route', route); },
+    showRelicChoice(key, options) { overlay.hidden = false; ui.showHUD(false); renderScreen('relic-choice', { key, guest: !!(options && options.guest) }); },
+    closeRelicChoice() { overlay.hidden = true; ui.showHUD(true); },
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
   ui.clearRenderFault = clearRenderFault;
@@ -3703,7 +3788,7 @@
     const btn = document.createElement('button');
     btn.id = 'copy-score-btn';
     btn.textContent = 'COPIAR RESULTADO (SCORE + RUTA + SEMILLA)';
-    btn.style.cssText = 'position:fixed;bottom:12px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78d8c2;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.style.cssText = 'position:fixed;bottom:12px;right:12px;z-index:120;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78d8c2;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
     btn.hidden = true;
     btn.addEventListener('click', function () {
       try { ui.copyScoreResult(); } catch (e) { try { ui.showToast('ERROR AL COPIAR RESULTADO', 'memory'); } catch (e2) {} }
@@ -3717,7 +3802,7 @@
     const btn = document.createElement('button');
     btn.id = 'copy-session-log-btn';
     btn.textContent = 'COPIAR REGISTRO';
-    btn.style.cssText = 'position:fixed;bottom:50px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78c9c1;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.style.cssText = 'position:fixed;bottom:50px;right:12px;z-index:120;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #78c9c1;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
     btn.hidden = true;
     btn.addEventListener('click', function () {
       try { ui.copySessionLog(); } catch (e) { try { ui.showToast('ERROR AL COPIAR REGISTRO', 'memory'); } catch (e2) {} }
@@ -3730,7 +3815,7 @@
     const btn = document.createElement('button');
     btn.id = 'copy-seed-link-btn';
     btn.textContent = 'COPIAR ENLACE CON SEMILLA';
-    btn.style.cssText = 'position:fixed;bottom:96px;right:12px;z-index:120;display:block;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #d19a62;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
+    btn.style.cssText = 'position:fixed;bottom:96px;right:12px;z-index:120;padding:8px 12px;font-size:11px;background:#1a1a1a;color:#e8e2d2;border:1px solid #d19a62;border-radius:4px;cursor:pointer;font-family:inherit;opacity:.9;';
     btn.hidden = true;
     btn.addEventListener('click', function () {
       try {
@@ -3884,6 +3969,10 @@
       const unlocked = NK.save.hasShip(key);
       return '<button class="ship-pick' + (key === shipKey ? ' active' : '') + '" data-ship="' + key + '" ' + (unlocked ? '' : 'disabled title="Desbloquea esta nave en el Nodo indicado"') + '>' + (unlocked ? escapeHtml(def.name) : '---') + '</button>';
     }).join('');
+    const imprintButtons = Object.values(NK.PILOT_IMPRINTS).map((imprint) => {
+      const active = save.settings.pilotImprint === imprint.key;
+      return '<button type="button" class="imprint-pick' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 32) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresion ', '')) + '</b><small>' + escapeHtml(imprint.desc) + '</small></button>';
+    }).join('');
     const shipSkin = (NK.SHIP_SKIN_REWARDS || []).find((entry) => entry.ship === shipKey);
     const shipSkinAchievement = shipSkin && NK.ACHIEVEMENTS.find((entry) => entry.id === shipSkin.achievement);
     const shipSkinUnlocked = !!(shipSkin && NK.save.hasShipSkin(shipSkin.id));
@@ -3918,7 +4007,7 @@
         : 'Siguiente impresion: ' + format(nextScorePaint.scoreGate) + ' puntos';
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
-      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
+      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><span class="field-label">Impresion de Piloto</span><div class="imprint-grid">' + imprintButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
       '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label" style="display:inline-flex;align-items:center;gap:6px"><img src="' + protoIcon + '" alt="" width="18" height="18" style="image-rendering:pixelated">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '<p class="ship-desc">LIBREAS POR DESENLACE</p>' + finalSkinBadgesMarkup() + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
 
@@ -4001,21 +4090,25 @@
     const save = NK.save.data;
     if (abismoSelected()) {
       return tabsMarkup()
-        + '<div class="section-head"><div><h2>Taller de ECO</h2><p>En PROTOCOLO ABISMO KRAKEN ya ha leido tu huella.</p></div><span class="status-label locked">SELLADO</span></div>'
-        + '<div class="settings-card"><span class="eyebrow">TALLER SELLADO</span><p class="ship-desc">KRAKEN ocupa la camara: entras con tu equipo y genoma. Cambia de protocolo para modificar equipo.</p></div>';
+        + '<div class="section-head"><div><h2>Taller de ECO</h2><p>KRAKEN ya leyó tu huella: entras con el equipo actual.</p></div><span class="status-label locked">SELLADO</span></div>'
+        + '<div class="settings-card"><p class="ship-desc">Cambia de protocolo para modificar el equipo.</p></div>';
     }
     const modules = NK.BOSS_MODULES.map((key) => {
       const def = NK.POWERUPS[key];
       const known = NK.save.hasBlueprint(key);
       const built = NK.save.hasModule(key);
       const canBuy = known && !built && save.scrap >= (def.cost || 999);
+      const desc = key === 'mirror' ? 'Dispara hacia atrás durante 10 s. El duplicado abre cuatro puntas y suma 3 s.'
+        : key === 'overdrive' ? 'Aumenta daño y cadencia durante 8 s. El duplicado libera placas de FORJA y suma 2,5 s.'
+          : def.desc;
       const action = built ? '<span class="status-label done">EQUIPADO</span>' : !known ? '<span class="status-label locked">PLANO SIN RECUPERAR</span>' : '<button class="secondary-button small-button" data-fabricate="' + key + '" ' + (canBuy ? '' : 'disabled') + '>Fabricar</button>';
-      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + (known && !built ? format(def.cost) + ' chatarra' : '') + '</span>' + action + '</div>';
+      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + (known && !built ? format(def.cost) + ' chatarra' : '') + '</span>' + action + '</div>';
     }).join('');
     const upgrades = Object.keys(NK.SCRAP_UPGRADES).map((key) => {
       const def = NK.SCRAP_UPGRADES[key], level = save.upgrades[key] || 0, cost = def.costs[level];
-      const action = cost === undefined ? '<span class="status-label done">COMPLETO - ' + level + '/' + def.costs.length + '</span>' : '<button class="secondary-button small-button" data-scrap-upgrade="' + key + '" ' + (save.scrap >= cost ? '' : 'disabled') + '>Mejorar</button>';
-      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + ' - ' + level + '/' + def.costs.length + '</h3><p>' + escapeHtml(def.desc) + ' - ' + escapeHtml(def.effect) + '</p></div><span class="module-cost">' + (cost === undefined ? 'MAX.' : format(cost) + ' chatarra') + '</span>' + action + '</div>';
+      const action = cost === undefined ? '<span class="status-label done">COMPLETO</span>' : '<button class="secondary-button small-button" data-scrap-upgrade="' + key + '" ' + (save.scrap >= cost ? '' : 'disabled') + '>Mejorar</button>';
+      const desc = String(def.desc || '').replace(/\s*No se aplica en Protocolo Cero\.?/i, '');
+      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + ' - ' + level + '/' + def.costs.length + '</h3><p>' + escapeHtml(desc) + ' - ' + escapeHtml(def.effect) + '</p></div><span class="module-cost">' + (cost === undefined ? 'MAX.' : format(cost) + ' chatarra') + '</span>' + action + '</div>';
     }).join('');
     const kits = Object.keys(NK.SCRAP_KITS).map((key) => {
       const def = NK.SCRAP_KITS[key], count = save.kits[key] || 0, selected = save.settings.kit === key;
@@ -4024,15 +4117,16 @@
     }).join('');
     const paints = Object.keys(NK.SCRAP_PAINTS).map((key) => {
       const def = NK.SCRAP_PAINTS[key], owned = save.paints.includes(key), selected = save.settings.paint === key;
-      const action = owned ? '<button class="secondary-button small-button" data-equip-paint="' + key + '">' + (selected ? 'En uso' : 'Equipar') + '</button>' : def.scoreGate ? '<span class="status-label locked">REGISTRO DE VUELO</span>' : '<button class="secondary-button small-button" data-buy-paint="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Recuperar</button>';
-      const costLabel = owned ? 'RECUPERADA' : def.scoreGate ? format(def.scoreGate) + ' puntos' : format(def.cost) + ' chatarra';
-      return '<div class="module-row"><div><h3><i class="paint-chip" style="--paint:' + def.color + '"></i>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + costLabel + '</span>' + action + '</div>';
+      const desc = key === 'standard' ? 'Casco original de la flota.' : def.desc;
+      const action = owned ? (selected ? '<span class="status-label done">EN USO</span>' : '<button class="secondary-button small-button" data-equip-paint="' + key + '">Equipar</button>') : def.scoreGate ? '<span class="status-label locked">REGISTRO DE VUELO</span>' : '<button class="secondary-button small-button" data-buy-paint="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Recuperar</button>';
+      const costLabel = owned ? '' : def.scoreGate ? format(def.scoreGate) + ' puntos' : format(def.cost) + ' chatarra';
+      return '<div class="module-row"><div><h3><i class="paint-chip" style="--paint:' + def.color + '"></i>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + costLabel + '</span>' + action + '</div>';
     }).join('');
     const logs = NK.ECO_LOGS.map((log) => {
       const owned = save.loreLogs.includes(log.key);
       const available = !log.requiresBoss || save.bosses.includes(log.requiresBoss);
-      const note = owned ? escapeHtml(log.text) : available ? 'Fragmento de registro de ECO, recuperable desde la chatarra de la camara.' : 'La senal esta cifrada. Derrota el Nodo ' + log.requiresBoss + ' para recuperarla.';
-      return '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + note + '</p></div><span class="module-cost">' + (owned ? 'LEIDO' : available ? format(log.cost) + ' chatarra' : 'BLOQUEADO') + '</span>' + (owned ? '<span class="status-label done">ARCHIVADO</span>' : !available ? '<span class="status-label locked">SIN SENAL</span>' : '<button class="secondary-button small-button" data-buy-log="' + log.key + '" ' + (save.scrap >= log.cost ? '' : 'disabled') + '>Recuperar</button>') + '</div>';
+      const note = owned ? escapeHtml(log.text) : available ? 'Recuperable con chatarra.' : 'Derrota el Nodo ' + log.requiresBoss + ' para revelar este registro.';
+      return '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + note + '</p></div><span class="module-cost">' + (owned ? '' : available ? format(log.cost) + ' chatarra' : '') + '</span>' + (owned ? '<span class="status-label done">LEIDO</span>' : !available ? '<span class="status-label locked">BLOQUEADO</span>' : '<button class="secondary-button small-button" data-buy-log="' + log.key + '" ' + (save.scrap >= log.cost ? '' : 'disabled') + '>Recuperar</button>') + '</div>';
     }).join('');
     const __cm = NK.COUNTERMEASURES;
     const __canCM = NK.save.canUseCountermeasures();
@@ -4051,7 +4145,7 @@
         const causeName = (NK.WITNESS_CAUSES[rec.attack] && NK.WITNESS_CAUSES[rec.attack].name) || rec.attack;
         const num = Number(nodeKey.replace('nodo-', '')) || 0;
         const dis = save.scrap >= __purgeCost ? '' : 'disabled';
-        return '<div class="module-row"><div><h3>NODO ' + pad2(num) + ' - ' + escapeHtml(causeName) + '</h3><p>Purga la muestra registrada para este Nodo.</p></div><span class="module-cost">' + format(__purgeCost) + ' chatarra</span><button class="secondary-button small-button" data-buy-countermeasure="purge" data-node="' + nodeKey + '" ' + dis + '>Purgar</button></div>';
+        return '<div class="module-row"><div><h3>NODO ' + pad2(num) + ' - ' + escapeHtml(causeName) + '</h3></div><span class="module-cost">' + format(__purgeCost) + ' chatarra</span><button class="secondary-button small-button" data-buy-countermeasure="purge" data-node="' + nodeKey + '" ' + dis + '>Purgar</button></div>';
       }).join('') : '<div class="empty-state">No hay muestras que purgar.</div>';
       const __baitCost = __cm.bait.cost;
       const __baitPrepared = !!(save.countermeasures && save.countermeasures.bait);
@@ -4066,7 +4160,7 @@
         '<div class="module-row"><div><h3>' + escapeHtml(__cm.bait.label) + '</h3><p>' + escapeHtml(__cm.bait.desc) + '</p></div><span class="module-cost">' + format(__baitCost) + ' chatarra</span>' + __baitAction + '</div>' +
         '<div class="module-row"><div><h3>' + escapeHtml(__cm.blind.label) + '</h3><p>' + escapeHtml(__cm.blind.desc) + '</p></div>' + __blindAction + '<span class="module-cost">' + format(__blindCost) + ' chatarra</span></div>';
     }
-    return tabsMarkup() + '<div class="section-head"><div><h2>Taller de ECO</h2><p>Planos, mejoras de hangar, preparativos y piezas de memoria recuperadas.</p></div><span class="tag">' + format(save.scrap) + ' CHATARRA</span></div><h3 class="workshop-section">PLANOS DE NODO</h3>' + (modules || '<div class="empty-state">Aun no hay modulos registrados en el Taller.</div>') + '<h3 class="workshop-section">MEJORAS PERMANENTES - EXCEPTO EN PROTOCOLO CERO</h3>' + upgrades + '<h3 class="workshop-section">PREPARATIVOS DE UNA INCURSION - NO DISPONIBLES EN CERO</h3><div class="control-note">Preparacion actual: ' + (save.settings.kit === 'none' ? 'ninguna' : escapeHtml(NK.SCRAP_KITS[save.settings.kit].name)) + '. Los kits solo se consumen al iniciar una incursion compatible.</div>' + kits + __cmMarkup + '<h3 class="workshop-section">PINTURAS DE CASCO</h3>' + paints + '<h3 class="workshop-section">REGISTROS PERDIDOS DE ECO</h3>' + logs;
+    return tabsMarkup() + '<div class="section-head"><div><h2>Taller de ECO</h2><p>Planos, mejoras y equipo para la próxima incursión.</p></div><span class="tag">' + format(save.scrap) + ' CHATARRA</span></div><h3 class="workshop-section">PLANOS DE NODO</h3>' + (modules || '<div class="empty-state">Aún no hay módulos registrados en el Taller.</div>') + '<h3 class="workshop-section">MEJORAS PERMANENTES - EXCEPTO EN PROTOCOLO CERO</h3>' + upgrades + '<h3 class="workshop-section">PREPARAR INCURSIÓN - NO DISPONIBLE EN CERO</h3><div class="control-note">Preparado: ' + (save.settings.kit === 'none' ? 'ninguno' : escapeHtml(NK.SCRAP_KITS[save.settings.kit].name)) + '. Se consume al iniciar una incursión compatible.</div>' + kits + __cmMarkup + '<h3 class="workshop-section">PINTURAS DE CASCO</h3>' + paints + '<h3 class="workshop-section">REGISTROS PERDIDOS DE ECO</h3>' + logs;
   }
 
   function codexMarkup() {
@@ -4317,30 +4411,30 @@
     const cards = catalog.map((entry, index) => {
       const isUnlocked = unlocked.has(entry.id);
       const skinReward = (NK.SHIP_SKIN_REWARDS || []).find((skin) => skin.achievement === entry.id);
-      const rewardState = skinReward
-        ? (NK.save.hasShipSkin(skinReward.id) ? 'SKIN DISPONIBLE - EQUIPAR EN HANGAR' : 'RECOMPENSA PENDIENTE')
+      const rewardLocation = skinReward
+        ? (isUnlocked && NK.save.hasShipSkin(skinReward.id) ? 'HANGAR' : 'LIBREA')
         : entry.id === 'maximo_anatomia'
-          ? (isUnlocked ? 'PAGINA ANATOMIA TERMINAL ABIERTA' : 'REQUIERE ESTA VICTORIA PARA ABRIR LA PAGINA')
+          ? 'ARCHIVO'
           : entry.id === 'leviatan_sin_margen'
-            ? (isUnlocked ? 'COLAPSO FINAL DEL LEVIATAN ACTIVADO' : 'REQUIERE ESTA VICTORIA PARA ARCHIVAR EL COLAPSO')
+            ? 'ARCHIVO'
             : isUnlocked && ['protocolo_maximo', 'tres_rutas_presion', 'anatomia_completa', 'cero_anatomia'].includes(entry.id)
-              ? 'APARTADO DEL ARCHIVO ABIERTO'
-              : 'INSIGNIA PERMANENTE EN PORTADA Y ARCHIVO';
+              ? 'ARCHIVO'
+              : '';
       const column = index % 4;
       const row = Math.floor(index / 4);
       const x = (column / 3) * 100;
       const y = (row / 3) * 100;
       return '<article class="achievement-entry ' + (isUnlocked ? 'unlocked' : 'locked') + '" role="listitem">' +
         '<span class="achievement-entry-icon" aria-hidden="true" style="--badge-x:' + x + '%;--badge-y:' + y + '%"></span>' +
-        '<div class="achievement-entry-copy"><span class="eyebrow">LOGRO ' + pad2(index + 1) + '</span><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.condition) + '</p><small>RECOMPENSA: ' + escapeHtml(entry.reward) + ' - ' + escapeHtml(rewardState) + '</small></div>' +
+        '<div class="achievement-entry-copy"><span class="eyebrow">' + pad2(index + 1) + '</span><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.condition) + '</p><small>OBTIENES: ' + escapeHtml(entry.reward) + (rewardLocation ? ' · ' + escapeHtml(rewardLocation) : '') + '</small></div>' +
         '<span class="achievement-entry-state ' + (isUnlocked ? 'done' : 'locked') + '">' + (isUnlocked ? 'OBTENIDO' : 'PENDIENTE') + '</span>' +
         '</article>';
     }).join('');
     return tabsMarkup() +
-      '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE ECO - RETOS DE DOMINIO</span><h2>Logros</h2><p>Las insignias registran las condiciones que ECO confirma al cerrar una victoria.</p></div><span class="tag">' + unlocked.size + ' / ' + catalog.length + '</span></div>' +
-      '<section class="maximum-unlock-card"><div><span class="eyebrow">ACCESO A PROTOCOLO ABISMO</span><strong>' + (maxReady ? 'DESBLOQUEADO' : 'EN ESPERA') + '</strong><p>' + (maxReady ? 'CERCO y tres logros de dominio ya estan registrados.' : 'Vence CERCO y obtiene tres logros de dominio. CERO no es requisito.') + '</p></div><div class="maximum-unlock-progress"><span>CERCO - ' + (cercoClear ? 'NODO 10 COMPLETADO' : 'NODO 10 PENDIENTE') + '</span><span>LOGROS DE DOMINIO - ' + Math.min(domainCount, 3) + '/3</span></div></section>' +
+      '<div class="section-head"><div><span class="eyebrow">RETOS DE DOMINIO</span><h2>Logros</h2><p>Completa retos para abrir registros y conseguir recompensas.</p></div><span class="tag">' + unlocked.size + ' / ' + catalog.length + '</span></div>' +
+      '<section class="maximum-unlock-card"><div><span class="eyebrow">PROTOCOLO ABISMO</span><strong>' + (maxReady ? 'DESBLOQUEADO' : 'EN ESPERA') + '</strong><p>Requiere vencer CERCO y reunir 3 logros de dominio. CERO no cuenta.</p></div><div class="maximum-unlock-progress"><span>CERCO · ' + (cercoClear ? '1/1' : '0/1') + '</span><span>LOGROS · ' + Math.min(domainCount, 3) + '/3</span></div></section>' +
       '<div class="achievement-entry-grid" role="list" aria-label="Catalogo de logros">' + (cards || '<div class="empty-state">El catalogo de logros no esta disponible.</div>') + '</div>' +
-      '<p class="control-note">Las libreas se equipan en el Hangar y solo cambian la apariencia. PROTOCOLO ABISMO usa siempre las variantes terminales de los diez Nodos.</p>';
+      '<p class="control-note">Las insignias quedan en portada y Archivo. Las libreas son cosmeticas y se equipan en el Hangar. ABISMO usa las variantes terminales de los diez Nodos.</p>';
   }
 
   function archivePageUnlocks(save) {
@@ -4481,9 +4575,9 @@
     if (activeArchivePage !== 'overview') return tabsMarkup() + pageNav + archiveSubpageMarkup(save, unlocks);
     const rows = NK.DIFF_ORDER.filter((key) => key !== 'maximo' || !!save.maxProtocolUnlocked).map((key) => {
       const rec = NK.save.record(key);
-      return '<div class="module-row"><div><h3>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</h3><p>Mejor incursion - Nodo ' + pad2(rec.bestNode) + ' - Ciclo ' + pad2(rec.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(rec.bestScore) + '</strong></div>';
+      return '<div class="module-row"><div><h3>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</h3><p>Nodo ' + pad2(rec.bestNode) + ' · Ciclo ' + pad2(rec.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(rec.bestScore) + '</strong></div>';
     }).join('');
-    const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div><span class="status-label done">REGISTRO ECO</span></div>').join('');
+    const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div></div>').join('');
     // Muestras testigo: el registro forense de como cayo cada Nodo en Cero.
     const witnessNames = {
       contacto: 'CONTACTO CON EL ORGANO', haz: 'HAZ DE PERFORACION', calibracion: 'LASER DE CALIBRACION',
@@ -4494,10 +4588,10 @@
       const key = 'nodo-' + boss.id;
       const record = NK.save.witnessRecord(key);
       if (!record) {
-        return '<div class="module-row milestone-row"><div><h3>MUESTRA SIN REGISTRO - NODO ' + pad2(boss.id) + '</h3><p>Vence al Nodo para archivar la muestra.</p></div><span class="status-label locked">VELADA</span></div>';
+        return '<div class="module-row milestone-row"><div><h3>NODO ' + pad2(boss.id) + '</h3></div><span class="status-label locked">VELADA</span></div>';
       }
       const cause = witnessNames[record.attack] || 'PATRON DESCONOCIDO';
-      return '<div class="module-row milestone-row"><div><h3>MUESTRA TESTIGO - NODO ' + pad2(boss.id) + '</h3><p>Ultima caida registrada: ' + escapeHtml(cause) + ' - Ciclo ' + pad2(record.cycle) + ' - ' + record.kills + ' registro(s).</p></div><span class="status-label done">ABIERTA</span></div>';
+      return '<div class="module-row milestone-row"><div><h3>NODO ' + pad2(boss.id) + '</h3><p>' + escapeHtml(cause) + ' · Ciclo ' + pad2(record.cycle) + ' · ' + record.kills + ' caida(s)</p></div><span class="status-label done">ABIERTA</span></div>';
     }).join('');
     const readingRows = NK.BOSSES.map((boss) => {
       const profile = NK.save.readingProfile('nodo-' + boss.id);
@@ -4507,31 +4601,45 @@
       const relectura = hasDeath ? String(profile.death.attack || 'contacto').toUpperCase() : 'SIN RELECTURA';
       const sample = profile && profile.witnessUnlocked ? 'ABIERTA' : 'CERRADA';
       const focus = profile ? (Number(profile.focusTime) || 0).toFixed(1) : '0.0';
-      return '<div class="module-row milestone-row"><div><h3>LECTURA DE KRAKEN - NODO ' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>CAUSA: ' + escapeHtml(hasDeath ? causeName : 'SIN REGISTRO') + ' - SESGO: ' + habitText + ' - FOCO: ' + focus + ' s - RELECTURA: ' + escapeHtml(hasDeath ? relectura : 'SIN RELECTURA') + ' - MUESTRA: ' + sample + '</p></div><span class="status-label ' + (hasDeath ? 'done' : 'locked') + '">' + (hasDeath ? 'LEIDO' : 'VELADO') + '</span></div>';
+      return '<div class="module-row milestone-row"><div><h3>NODO ' + pad2(boss.id) + ' · ' + escapeHtml(boss.name) + '</h3><p>Causa: ' + escapeHtml(hasDeath ? causeName : 'Sin registro') + ' · Tendencia: ' + habitText + '</p><small class="archive-detail-line">Foco: ' + focus + ' s · Relectura: ' + escapeHtml(hasDeath ? relectura : 'Sin relectura') + ' · Muestra: ' + sample + '</small></div><span class="status-label ' + (hasDeath ? 'done' : 'locked') + '">' + (hasDeath ? 'LEÍDO' : 'VELADO') + '</span></div>';
     }).join('');
     // Registro forense: la sesion de ECO sobre cada caida, con su causa.
-    const forensic = (Array.isArray(save.witnessLog) ? save.witnessLog : []).slice().reverse().map((entry) => {
+    const forensicEntries = (Array.isArray(save.witnessLog) ? save.witnessLog : []).toReversed();
+    const forensicAdvice = Array.from(new Map(forensicEntries.map((entry) => {
       const cause = NK.WITNESS_CAUSES[entry.cause] || NK.WITNESS_CAUSES.contacto;
-      const habit = entry.habit ? (entry.habit < 0 ? 'esquiva a la izquierda' : 'esquiva a la derecha') : 'sin evasion registrada';
-      return '<div class="module-row milestone-row"><div><h3>' + escapeHtml(cause.name) + '</h3><p>' + escapeHtml(cause.advice) + ' - ' + escapeHtml(habit) + '.</p></div><span class="status-label done">NODO ' + pad2(entry.node + 1) + ' - CICLO ' + pad2(entry.cycle) + '</span></div>';
-    }).join('');
+      return [cause.name, cause];
+    })).values()).map((cause) => '<div class="module-row"><div><h3>' + escapeHtml(cause.name) + '</h3><p>' + escapeHtml(cause.advice) + '</p></div></div>').join('');
+    const forensicRows = forensicEntries.map((entry) => {
+      const cause = NK.WITNESS_CAUSES[entry.cause] || NK.WITNESS_CAUSES.contacto;
+      const habit = entry.habit ? (entry.habit < 0 ? 'esquiva a la izquierda' : 'esquiva a la derecha') : 'sin evasión registrada';
+      return '<div class="module-row milestone-row"><div><h3>' + escapeHtml(cause.name) + '</h3><p>' + escapeHtml(habit) + '</p></div><span class="status-label done">NODO ' + pad2(entry.node + 1) + ' · CICLO ' + pad2(entry.cycle) + '</span></div>';
+    });
+    const visibleForensic = forensicRows.slice(0, 5).join('');
+    const olderForensic = forensicRows.slice(5).join('');
+    const forensic = (visibleForensic ? '<div class="archive-advice-list"><h4>CONSEJOS POR ATAQUE</h4>' + forensicAdvice + '</div>' + visibleForensic : '') + (olderForensic ? '<details class="archive-inline-foldout"><summary>Ver ' + (forensicEntries.length - 5) + ' registros anteriores</summary>' + olderForensic + '</details>' : '');
     const sealCero = (save.milestones || []).includes('cero') || (save.endings || []).includes('cero');
-    const sealMarkup = sealCero ? '<div class="seal-cero"><span class="seal-icon">O</span><div><h3>SELLO DE PROTOCOLO CERO</h3><p>Has completado Cero sin rescate. ECO apaga su nucleo de reimpresion y deja esta senal permanente en tu archivo.</p></div></div>' : '';
+    const sealMarkup = sealCero ? '<div class="seal-cero"><span class="seal-icon">O</span><div><h3>SELLO DE PROTOCOLO CERO</h3><p>Completaste CERO sin rescate. ECO apaga su núcleo de reimpresión y deja esta señal en tu Archivo.</p></div></div>' : '';
     const endingCount = (Array.isArray(save.endings) ? save.endings : []).filter((key) => NK.ENDINGS[key]).length;
     const milestones = NK.MILESTONES.map((entry) => {
       const known = save.milestones.includes(entry.key);
-      const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' - ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' - ' + NK.SCRAP_PAINTS[entry.paint].name + ' - cicatriz permanente en la camara' : 'DERROTA EL NODO ' + pad2(entry.node) + ' PARA RECUPERAR EL PAQUETE';
-      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'HITO SIN REGISTRO - NODO ' + pad2(entry.node)) + '</h3><p>' + (known ? escapeHtml(entry.text) : 'ECO aun no ha estabilizado esta memoria.') + '</p><span class="milestone-reward">' + escapeHtml(reward) + '</span></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'RECUPERADO' : 'PENDIENTE') + '</span></div>';
+      const reward = known ? NK.SCRAP_KITS[entry.tool].name + ' · ' + NK.ECO_LOGS.find((log) => log.key === entry.log).name + ' · ' + NK.SCRAP_PAINTS[entry.paint].name + ' · cicatriz permanente' : '';
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'NODO ' + pad2(entry.node) + ' · HITO VELADO') + '</h3>' + (known ? '<p>' + escapeHtml(entry.text) + '</p><span class="milestone-reward">' + escapeHtml(reward) + '</span>' : '') + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'RECUPERADO' : 'PENDIENTE') + '</span></div>';
     }).join('');
     const leviathanMemories = NK.LEVIATHAN_MEMORIES.map((entry) => {
       const known = save.leviathanMemories.includes(entry.key);
-      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'LECTURA SIN REGISTRO') + '</h3><p>' + (known ? escapeHtml(entry.lore) : 'Derrota al LEVIATAN para archivar como respondio a tus rutas y a los organos que abriste.') + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'VELADO') + '</span></div>';
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(entry.name) : 'LECTURA VELADA') + '</h3>' + (known ? '<p>' + escapeHtml(entry.lore) + '</p>' : '') + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'VELADO') + '</span></div>';
     }).join('');
     const endings = Object.keys(NK.ENDINGS).map((key) => {
       const ending = NK.ENDINGS[key], known = save.endings.includes(key);
-      const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : 'Recupera las tres memorias del LEVIATAN y compra "Cuando calle el Leviatan" en el Taller.';
-      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SENAL') + '</h3><p>' + (known ? escapeHtml(ending.lore) : escapeHtml(condition)) + '</p></div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
+      const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : '';
+      return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SEÑAL') + '</h3>' + (known ? '<p>' + escapeHtml(ending.lore) + '</p>' : condition ? '<p>' + escapeHtml(condition) + '</p>' : '') + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
+    const relicList = (NK.RELIC_ORDER || []).map((key) => {
+      const relic = NK.RELICS[key], found = (save.relics || []).includes(key);
+      if (!relic) return '';
+      return '<article class="archive-relic ' + (found ? 'found' : 'locked') + '"><span class="relic-choice-sprite" style="--relic-x:-' + (relic.frame * 48) + 'px"></span><div><b>' + (found ? escapeHtml(relic.name) : 'RELIQUIA · NODO ' + pad2(relic.boss)) + '</b>' + (found ? '<small>' + escapeHtml(relic.effect) + '</small>' : '') + '</div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'REGISTRADA' : 'VELADA') + '</span></article>';
+    }).join('');
+    const relicArchive = '<p class="archive-section-note">Recoge el objeto que deja cada jefe para registrar su reliquia.</p><div class="archive-relic-grid">' + relicList + '</div>';
      const listeningThemes = [
        { key: 'portada', name: 'PORTADA - ABISMO', line: 'ECO: el abismo antes de entrar.' },
        { key: 'hangar', name: 'HANGAR - FLOTA', line: 'ECO: la flota espera.' },
@@ -4557,11 +4665,21 @@
        if (key.indexOf('final-') === 0) { return (save.endings || []).includes(key.replace('final-', '')); }
        return false;
      };
-     const listeningRoomHtml = '<h3 class="workshop-section">SALA DE ESCUCHA - ' + (listeningThemes.filter((t) => listeningUnlocked(t.key)).length) + '/' + listeningThemes.length + '</h3><div class="milestone-list">' + listeningThemes.map((theme) => {
+     const listeningRoomHtml = '<div class="milestone-list">' + listeningThemes.map((theme) => {
        const unlocked = listeningUnlocked(theme.key);
        return '<div class="module-row milestone-row"><div><h3>' + escapeHtml(theme.name) + '</h3><p>' + escapeHtml(theme.line) + '</p></div>' + (unlocked ? '<button class="secondary-button" data-play-theme="' + theme.key + '">REPRODUCIR</button>' : '<span class="status-label locked">VELADO</span>') + '</div>';
      }).join('') + '</div>';
-    return tabsMarkup() + pageNav + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Los records se guardan por protocolo de dificultad. ECO conserva registros, hitos y cicatrices de cada descenso.</p></div><span class="tag">ECO LOCAL</span></div>' + genomeTransferMarkup() + '<div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div><div style="height:12px"></div>' + rows + '<h3 class="workshop-section">HITOS DE LA CAMARA - ' + save.milestones.length + '/' + NK.MILESTONES.length + '</h3><div class="milestone-list">' + sealMarkup + milestones + '</div><h3 class="workshop-section">MEMORIA DEL LEVIATAN - ' + save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length + '</h3><div class="milestone-list">' + leviathanMemories + '</div><h3 class="workshop-section">LECTURA DE KRAKEN</h3><div class="milestone-list">' + (readingRows || '<div class="empty-state">Sin lecturas registradas.</div>') + '</div><h3 class="workshop-section">REGISTRO FORENSE DE ECO - ' + (Array.isArray(save.witnessLog) ? save.witnessLog.length : 0) + '</h3><div class="milestone-list">' + (forensic || '<div class="empty-state">Todavia no hay caidas registradas. La muestra testigo aparece en la pantalla de derrota.</div>') + '</div><h3 class="workshop-section">MUESTRAS TESTIGO - ' + Object.keys(save.witnesses || {}).length + ' / ' + NK.BOSSES.length + '</h3><div class="milestone-list">' + witnesses + '</div><h3 class="workshop-section">DESENLACES VIVIDOS - ' + endingCount + '/' + Object.keys(NK.ENDINGS).length + '</h3><div class="milestone-list">' + endings + '</div><h3 class="workshop-section">MEMORIAS RECUPERADAS - ' + save.loreLogs.length + '/' + NK.ECO_LOGS.length + '</h3>' + (logs || '<div class="empty-state">Los registros fragmentados pueden recuperarse en el Taller de ECO.</div>' + listeningRoomHtml + '</div>');
+    const archiveFold = (title, count, content) => '<details class="archive-foldout"><summary>' + title + '<span>' + count + '</span></summary><div class="archive-foldout-body">' + content + '</div></details>';
+    const archiveSections = archiveFold('Reliquias de los Nodos', (save.relics || []).length + '/' + (NK.RELIC_ORDER || []).length, relicArchive) +
+      archiveFold('Hitos de la cámara', save.milestones.length + '/' + NK.MILESTONES.length, '<p class="archive-section-note">Derrota cada Nodo para recuperar su hito.</p><div class="milestone-list">' + sealMarkup + milestones + '</div>') +
+      archiveFold('Memorias del LEVIATÁN', save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length, '<p class="archive-section-note">El LEVIATÁN responde a tus rutas y a los órganos que abriste.</p><div class="milestone-list">' + leviathanMemories + '</div>') +
+      archiveFold('Lectura de KRAKEN', NK.BOSSES.length + ' nodos', '<div class="milestone-list">' + (readingRows || '<div class="empty-state">Aun no hay lecturas.</div>') + '</div>') +
+      archiveFold('Registro forense de ECO', forensicEntries.length + ' registros', '<p class="archive-section-note">Las caídas recientes aparecen primero.</p><div class="milestone-list">' + (forensic || '<div class="empty-state">Aún no hay caídas registradas.</div>') + '</div>') +
+      archiveFold('Muestras testigo', Object.keys(save.witnesses || {}).length + '/' + NK.BOSSES.length, '<p class="archive-section-note">La muestra se guarda al caer ante un Nodo.</p><div class="milestone-list">' + witnesses + '</div>') +
+      archiveFold('Desenlaces vividos', endingCount + '/' + Object.keys(NK.ENDINGS).length, '<p class="archive-section-note">Los dos finales del LEVIATAN requieren sus 3 memorias y el registro del Taller.</p><div class="milestone-list">' + endings + '</div>') +
+      archiveFold('Memorias recuperadas', save.loreLogs.length + '/' + NK.ECO_LOGS.length, logs || '<div class="empty-state">Recupera fragmentos en el Taller de ECO.</div>') +
+      archiveFold('Sala de escucha', listeningThemes.filter((t) => listeningUnlocked(t.key)).length + '/' + listeningThemes.length, listeningRoomHtml);
+    return tabsMarkup() + pageNav + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Récords, huellas y recuerdos de tus incursiones.</p></div></div>' + genomeTransferMarkup() + '<div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div>' + rows + '<div class="archive-sections">' + archiveSections + '</div>';
   }
 
   function tutorialMarkup() {
@@ -4689,6 +4807,9 @@
     const victory = kind === 'win';
     const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
     const ending = victory && NK.ENDINGS[data.ending] ? NK.ENDINGS[data.ending] : null;
+    const endingKey = victory && data.ending === 'cero' ? 'cero' : null;
+    const endingName = ending ? ending.name : endingKey ? 'PROTOCOLO CERO - NERVIO DE CIERRE' : null;
+    const endingLore = ending ? ending.lore : endingKey ? 'ECO apaga su nucleo de reimpresion y deja una senal permanente en el archivo.' : null;
     const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed && state.runMode !== 'descarga';
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
@@ -4709,17 +4830,17 @@
     const endingsCount = (NK.save.data.endings || []).length;
     // Vinetta del desenlace: la pantalla de victoria antes solo mostraba texto.
     let endingCardMarkup = '';
-    if (ending) {
+    if (ending || endingKey) {
       const idx = (NK.FINAL_SKINS || []).indexOf(data.ending);
       if (idx >= 0) {
-        endingCardMarkup = '<div class="ending-card" role="img" aria-label="' + escapeHtml(ending.name) + '" style="background-image:url(assets/sprites/atlases/ui-ending-cards.webp);background-size:960px 192px;background-position:-' + (idx * 192) + 'px 0;"></div>';
+        endingCardMarkup = '<div class="ending-card" role="img" aria-label="' + escapeHtml(endingName) + '" style="background-image:url(assets/sprites/atlases/ui-ending-cards.webp);background-size:960px 192px;background-position:-' + (idx * 192) + 'px 0;"></div>';
       }
     }
     const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CAMARA</span>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
       '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA') + '</button></div>' +
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' NODO 0 es un prologo fuera del indice de la campana.</p>' + finalSkinBadgesMarkup() + '</div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (ending ? escapeHtml(ending.lore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -4746,9 +4867,22 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
       return;
     }
+    if (view === 'relic-choice') {
+      const incoming = NK.RELICS && NK.RELICS[run && run.key];
+      const activeKeys = Array.isArray(state.activeRelics) ? state.activeRelics : [];
+      if (!incoming) { clearChildren(panel); return; }
+      const cards = activeKeys.map((key, index) => {
+        const relic = NK.RELICS[key];
+        if (!relic) return '';
+        return '<button type="button" class="relic-choice-card" data-relic-choice="' + index + '"><span class="relic-choice-sprite" style="--relic-x:-' + (relic.frame * 48) + 'px"></span><b>REEMPLAZAR ' + (index + 1) + '</b><strong>' + escapeHtml(relic.name) + '</strong><small>' + escapeHtml(relic.effect) + '</small></button>';
+      }).join('');
+      const incomingSprite = '<span class="relic-choice-sprite incoming" style="--relic-x:-' + (incoming.frame * 48) + 'px"></span>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">RELIQUIA DE NODO - REGISTRO ARCHIVADO</span><h2>Dos espacios ocupados</h2><p>Elige cual de tus reliquias activas sustituir por ' + escapeHtml(incoming.name) + '. El Archivo ya registro esta pieza.</p></div><span class="tag">' + escapeHtml(incoming.name) + '</span></div><div class="relic-incoming">' + incomingSprite + '<div><b>' + escapeHtml(incoming.name) + '</b><small>' + escapeHtml(incoming.effect) + '</small></div></div><div class="relic-choice-grid">' + cards + '</div><div class="action-row"><button type="button" class="secondary-button" data-relic-choice="discard">Conservar las dos y descartar la nueva</button></div>' + (run && run.guest ? '<p class="control-note">La eleccion de cualquier piloto se aplica a todo el equipo.</p>' : '');
+      return;
+    }
     if (view === 'route') {
       const gate = run || state.pendingRoute;
-      if (!gate) { panel.innerHTML = ''; return; }
+      if (!gate) { clearChildren(panel); return; }
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
       return;
     }
@@ -4758,6 +4892,10 @@
       panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return;
     }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
+    if (view === 'coop') {
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campana y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="ws://127.0.0.1:8787"></label><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><button class="secondary-button" data-action="coop-copy">Copiar código</button></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
+      if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
+    }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
     if (view === 'taller') panel.innerHTML = workshopMarkup();
     if (view === 'codice') { panel.innerHTML = codexMarkup(); animateBossCodex(); }
@@ -4783,10 +4921,8 @@
   // Limpia los avisos que viven fuera del HUD. Sin esto, los toasts y los
   // chips de la incursion abandonada seguirian en pantalla al volver.
   function clearRunOverlays() {
-    const toasts = byId('toasts');
-    if (toasts) toasts.innerHTML = '';
-    const buffs = byId('buffs');
-    if (buffs) buffs.innerHTML = '';
+    clearChildren(byId('toasts'));
+    clearChildren(byId('buffs'));
     const banner = byId('banner');
     if (banner) banner.classList.remove('show');
     window.clearTimeout(bannerTimer);
@@ -4813,7 +4949,7 @@
     landing.hidden = false;
     // El panel queda vacio: no debe conservar la confirmacion ni la pausa
     // anterior detras de la portada.
-    panel.innerHTML = '';
+    clearChildren(panel);
     activeTab = 'jugar';
     if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
@@ -4889,6 +5025,14 @@
   }
 
   panel.addEventListener('click', (event) => {
+    const relicChoice = event.target.closest('[data-relic-choice]');
+    if (relicChoice) {
+      const selected = relicChoice.dataset.relicChoice;
+      if (state.multiplayerActive && state.multiplayerRole === 'guest') {
+        if (NK.multiplayer && NK.multiplayer.chooseRelic) NK.multiplayer.chooseRelic(selected === 'discard' ? 'discard' : Number(selected));
+      } else if (NK.relics) NK.relics.choose(selected === 'discard' ? 'discard' : Number(selected));
+      return;
+    }
     const route = event.target.closest('[data-route]');
     if (route) { if (!NK.director.chooseRoute(route.dataset.route)) NK.audio.sfxError(); return; }
     const uiModeButton = event.target.closest('button[data-ui-mode]');
@@ -4940,6 +5084,8 @@
     if (tab) { if (activeTab === 'archivo' && tab.dataset.tab !== 'archivo' && NK.audio && NK.audio.stopTheme) NK.audio.stopTheme(); activeTab = tab.dataset.tab; renderScreen(activeTab); return; }
     const ship = event.target.closest('[data-ship]');
     if (ship && NK.save.hasShip(ship.dataset.ship)) { setSetting('ship', ship.dataset.ship); return; }
+    const imprint = event.target.closest('[data-pilot-imprint]');
+    if (imprint && NK.PILOT_IMPRINTS[imprint.dataset.pilotImprint]) { setSetting('pilotImprint', imprint.dataset.pilotImprint); return; }
     const shipSkin = event.target.closest('[data-equip-ship-skin]');
     if (shipSkin) {
       if (NK.save.equipShipSkin(shipSkin.dataset.equipShipSkin)) { NK.audio.sfxBuy(); renderScreen(activeTab); }
@@ -5020,6 +5166,25 @@
         openMenu('jugar');
         break;
       }
+      case 'coop-host': {
+        const val = (id, fallback) => byId(id) ? byId(id).value : fallback;
+        NK.multiplayer.startHost({ difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), maxPlayers: Number(val('coop-max-players', 4)), server: val('coop-server', 'ws://127.0.0.1:8787') });
+        break;
+      }
+      case 'coop-join': {
+        const val = (id, fallback) => byId(id) ? byId(id).value : fallback;
+        NK.multiplayer.join(val('coop-code', ''), { difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), server: val('coop-server', 'ws://127.0.0.1:8787') });
+        break;
+      }
+      case 'coop-start': if (NK.multiplayer && NK.multiplayer.client && NK.multiplayer.client.socket) NK.multiplayer.client.socket.send(JSON.stringify({ v: 1, type: 'room.ready', id: 'ui-ready', room: NK.multiplayer.client.room, playerId: NK.multiplayer.client.playerId, clientTick: 0, payload: { ready: true } })); break;
+      case 'coop-copy': {
+        const code = NK.multiplayer && NK.multiplayer.client && NK.multiplayer.client.room;
+        if (!code) { ui.showToast('CREA O UNETE A UNA SALA PRIMERO', 'memory'); break; }
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => ui.showToast('CODIGO COPIADO', 'loot'));
+        else ui.showToast('CODIGO: ' + code, 'loot');
+        break;
+      }
+      case 'coop-back': overlay.hidden = true; landing.hidden = false; break;
       case 'menu': openMenu('jugar'); break;
       case 'landing': {
         confirmReturnView = settingsOpen ? 'ajustes' : 'pause';
@@ -5118,6 +5283,7 @@
   byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
   byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
   byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
+  byId('landing-multiplayer').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; renderScreen('coop'); overlay.hidden = false; });
   const landingAudio = byId('landing-audio');
   if (landingAudio) {
     landingAudio.addEventListener('click', () => {
@@ -5380,17 +5546,15 @@
     const stage = byId('stage');
     const bgLayer = byId('layer-bg');
     const midLayer = byId('layer-mid');
-    const shipLayer = byId('layer-ship');
     const tiltButton = byId('tilt-permission');
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!stage || !bgLayer || !midLayer || !shipLayer || still) return { update() {} };
+    if (!stage || !bgLayer || !midLayer || still) return { update() {} };
 
     // Amplitud en fraccion del viewport visible (no del stage recortado).
     // Subir estos valores hace el efecto mas evidente sin tocar el suavizado.
     const AMP = {
       bg: [0.016, 0.020],
       mid: [0.035, 0.043],
-      ship: [0.066, 0.080],
       tilt: 4
     };
     let tx = 0, ty = 0, cx = 0, cy = 0;
@@ -5466,10 +5630,8 @@
         cy += (ty - cy) * 0.08;
         const bgX = (cx * width * AMP.bg[0]).toFixed(2), bgY = (cy * height * AMP.bg[1]).toFixed(2);
         const midX = (cx * width * AMP.mid[0]).toFixed(2), midY = (cy * height * AMP.mid[1]).toFixed(2);
-        const shipX = (cx * width * AMP.ship[0]).toFixed(2), shipY = (cy * height * AMP.ship[1]).toFixed(2);
         bgLayer.style.transform = 'translate3d(' + bgX + 'px,' + bgY + 'px,0)';
         midLayer.style.transform = 'translate3d(' + midX + 'px,' + midY + 'px,0)';
-        shipLayer.style.transform = 'translate3d(calc(-50% + ' + shipX + 'px),calc(-50% + ' + shipY + 'px),0) rotate(' + (cx * AMP.tilt).toFixed(2) + 'deg)';
       }
     };
   })();
@@ -5480,6 +5642,7 @@
     // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
     window.requestAnimationFrame(frame);
     coverParallax.update();
+    if (landing && !landing.hidden) updateCoverEcosystemAnimation(now);
     // --- T7: Medicion de rendimiento (?debug=1) ---
     const perfDebug = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
     if (perfDebug) {
@@ -5496,7 +5659,7 @@
         document.body.appendChild(perf.panel);
       }
       if (perf.times.length >= 10) {
-        const sorted = [...perf.times].sort((a,b)=>a-b);
+        const sorted = perf.times.toSorted((a,b)=>a-b);
         const avg = (sorted.reduce((a,b)=>a+b,0)/sorted.length).toFixed(2);
         const p95 = sorted[Math.floor(sorted.length*0.95)].toFixed(2);
         const max = sorted[sorted.length-1].toFixed(2);

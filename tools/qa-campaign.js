@@ -37,7 +37,7 @@ function createEnvironment() {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   const load = (f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox, { filename: f });
-  for (const f of ['js/rng.js', 'js/config.js', 'js/core.js']) load(f);
+  for (const f of ['js/rng.js', 'js/config.js', 'js/core.js', 'js/relics.js']) load(f);
   sandbox.window.NK.ui = new Proxy({}, { get: () => noop });
   for (const f of ['js/entities.js', 'js/bosses.js', 'js/director.js']) load(f);
   return { NK: sandbox.window.NK, store };
@@ -47,7 +47,10 @@ const checks = [];
 function check(name, ok, detail) { checks.push({ name: name, ok: !!ok, detail: detail || '' }); }
 
 function tick(NK, frames) {
-  for (let i = 0; i < frames; i++) NK.director.update(0.05);
+  for (let i = 0; i < frames; i++) {
+    NK.director.update(0.05);
+    if (NK.state.mode === 'relic-choice') NK.relics.choose(0);
+  }
 }
 
 function playCampaign(diffKey, label) {
@@ -94,7 +97,10 @@ function playCampaign(diffKey, label) {
     visited.push(st.nodeIndex);
     check(label + ': Nodo ' + id + ' cae y avanza', st.nodeIndex === id,
       'nodoTras=' + st.nodeIndex);
-    tick(NK, 4);
+    // Este harness de campaña no pilota hacia los objetos: los pickups se pierden.
+    st.powerups.length = 0;
+    // El Nodo 10 conserva la ventana segura de recogida antes de la victoria.
+    tick(NK, id === 10 ? 65 : 4);
   }
 
   check(label + ': diez Nodos recorridos', visited.length === 10 && visited[9] === 10,

@@ -62,23 +62,24 @@ const map0 = mapGamepad(gp0, 0);
 assert(!map0.left && !map0.right && !map0.up && !map0.down, 'E: centro sin movimiento');
 
 // Eje X positivo (derecha)
-const gp2 = fakeGetGamepads()[2];
+const gp2 = fakeGetGamepads()[1];
 const map2 = mapGamepad(gp2, 0);
 assert(map2.right && !map2.left, 'E: derecha con eje +0.3');
 
 // Eje Y negativo (arriba)
-const gp3 = fakeGetGamepads()[3];
+const gp3 = fakeGetGamepads()[2];
 const map3 = mapGamepad(gp3, 0);
 assert(map3.up && !map3.down, 'E: arriba con eje -0.3');
 
 // Diagonal (0.25, 0.25) -> derecha y abajo
-const gp4 = fakeGetGamepads()[4];
+const gp4 = fakeGetGamepads()[3];
 const map4 = mapGamepad(gp4, 0);
 assert(map4.right && map4.down, 'E: diagonal derecha+abajo');
 
 // Magnitud > 0.2 -> normalizado
-const gp5 = fakeGetGamepads()[5];
+const gp5 = fakeGetGamepads()[4];
 const map5 = mapGamepad(gp5, 0);
 assert(map5.right && !map5.left, 'E: eje derecho normalizado');
 
-console.log('RESULTADO GAMEPAD FALSO ' + pass + '/' + (pass + fail));
+console.log('RESULTADO GAMEPAD: ' + pass + '/' + (pass + fail));
+if (fail) process.exitCode = 1;

@@ -466,6 +466,12 @@
     },
   };
   NK.SHIP_ORDER = ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova'];
+  NK.PILOT_IMPRINTS = {
+    base: { key: 'base', name: 'Impresion Cero-5', frame: 0, desc: 'Sin modificadores: conserva la experiencia y los records puros.' },
+    vigia: { key: 'vigia', name: 'Impresion Vigia', frame: 1, desc: 'En FOCO, ralentiza 15% las balas cercanas. DASH recarga 15% mas lento.' },
+    carronera: { key: 'carronera', name: 'Impresion Carronera', frame: 2, desc: 'GRAZE cercano da chatarra extra y DASH recarga 15% mas rapido. -1 escudo maximo, minimo 1.' },
+    fractura: { key: 'fractura', name: 'Impresion Fractura', frame: 3, desc: 'Al romper SELLO o perder escudo, limpia balas cercanas y aumenta la cadencia durante 3 s.' },
+  };
   // Libreas ganadas por logros. El frame sigue el orden de la hoja 5x1:
   // TITAN, VEGA, QUASAR, ESPECTRO y AURORA.
   NK.SHIP_SKIN_REWARDS = [
@@ -630,6 +636,7 @@
     brood: { key: 'brood', name: 'ECLOSION DE COLMENA', glyph: 'C', color: '#a9b887', kind: 'timed', duration: 10, dropOnly: true, affinity: 'ootheca', unlockNode: 4, weight: 5, desc: 'Las bajas alimentan larvas aliadas que saltan sobre el enjambre.' },
     oracleStep: { key: 'oracleStep', name: 'PASO DE ORACULO', glyph: 'P', color: '#a9bcc1', kind: 'instant', dropOnly: true, affinity: 'mimic', unlockNode: 8, weight: 5, desc: 'ECO elige una ruta menos poblada, desplaza la nave y despeja el aterrizaje.' },
     synapse: { key: 'synapse', name: 'CHATARRA SINAPTICA', glyph: 'X', color: '#c49b72', kind: 'timed', duration: 12, dropOnly: true, affinity: 'recycler', unlockNode: 10, weight: 5, desc: 'Cada cuatro bajas recicladas libera un pulso que limpia el perimetro.' },
+    unstable: { key: 'unstable', name: 'SOBRECARGA INESTABLE', glyph: '!', color: '#c66c68', kind: 'timed', duration: 8, bossGraftOnly: true, weight: 0, desc: 'Disparas un 25 % más rápido y te mueves un 15 % más lento durante 8 s.' },
   };
   const POWERUP_INKS = {
     rapid: '#d19a62', triple: '#e8e2d2', shield: '#78d8c2', life: '#e8e2d2',
@@ -639,16 +646,32 @@
     slow: '#78869a', singularity: '#e8e2d2', echo: '#d19a62', mycelium: '#78d8c2',
     knot: '#d5c9ad', mucus: '#83b9a5', decoy: '#b8a58a', branchia: '#78c8bb',
     thread: '#c8bda9', nacre: '#d4d1c4', sentry: '#d1b878', brood: '#a9b887',
-    oracleStep: '#a9bcc1', synapse: '#c49b72',
+    oracleStep: '#a9bcc1', synapse: '#c49b72', unstable: '#c66c68',
   };
   Object.keys(POWERUP_INKS).forEach((key) => { NK.POWERUPS[key].color = POWERUP_INKS[key]; });
   NK.BASE_POWERUPS = Object.keys(NK.POWERUPS).filter((k) => NK.POWERUPS[k].base);
-  NK.BOSS_MODULES = Object.keys(NK.POWERUPS).filter((k) => !NK.POWERUPS[k].base && !NK.POWERUPS[k].dropOnly);
+  NK.BOSS_MODULES = Object.keys(NK.POWERUPS).filter((k) => !NK.POWERUPS[k].base && !NK.POWERUPS[k].dropOnly && !NK.POWERUPS[k].bossGraftOnly);
   NK.MODULE_BY_NODE = {};
   for (const key of NK.BOSS_MODULES) {
     NK.MODULE_BY_NODE[NK.POWERUPS[key].node] = key;
   }
   NK.POWERUP_ORDER = Object.keys(NK.POWERUPS);
+
+  /* Reliquias únicas dejadas por los diez Nodos. Sus efectos viven solo en
+     la incursión; el Archivo conserva cuáles se han recogido. */
+  NK.RELIC_ORDER = ['vigia', 'colmena', 'taladro', 'espiral', 'carronero', 'geminis', 'forja', 'cancerbero', 'oraculo', 'leviatan'];
+  NK.RELICS = {
+    vigia: { key: 'vigia', name: 'OJO DE VIGIA', boss: 1, frame: 0, effect: 'En FOCO, el radio de GRAZE aumenta 12%.', color: '#78d8c2' },
+    colmena: { key: 'colmena', name: 'ALVEOLO DE COLMENA', boss: 2, frame: 1, effect: 'Los poderes temporales duran 15% mas.', color: '#d19a62' },
+    taladro: { key: 'taladro', name: 'BROCA DE TALADRO', boss: 3, frame: 2, effect: 'PERFORANTE atraviesa un enemigo adicional.', color: '#c66c68' },
+    espiral: { key: 'espiral', name: 'HELICE DE ESPIRAL', boss: 4, frame: 3, effect: 'La velocidad de movimiento en FOCO aumenta 10%.', color: '#78869a' },
+    carronero: { key: 'carronero', name: 'GARRA DE CARRONERO', boss: 5, frame: 4, effect: 'Cada 8 GRAZE concede 1 chatarra de incursion.', color: '#d19a62' },
+    geminis: { key: 'geminis', name: 'NUCLEOS DE GEMINIS', boss: 6, frame: 5, effect: 'Cada quinta salva se repite con 40% de dano.', color: '#78d8c2' },
+    forja: { key: 'forja', name: 'CRISOL DE FORJA', boss: 7, frame: 6, effect: 'Recoger un poder anade 1,5 s al poder temporal con menos tiempo.', color: '#c66c68' },
+    cancerbero: { key: 'cancerbero', name: 'FAUCES DE CANCERBERO', boss: 8, frame: 7, effect: 'DASH limpia proyectiles en un corredor de 36 px.', color: '#d19a62' },
+    oraculo: { key: 'oraculo', name: 'PRISMA DE ORACULO', boss: 9, frame: 8, effect: 'Los avisos de los jefes empiezan 0,15 s antes.', color: '#e8e2d2' },
+    leviatan: { key: 'leviatan', name: 'TENTACULO DE LEVIATAN', boss: 10, frame: 9, effect: 'Aumenta 8% el efecto de la otra reliquia equipada.', color: '#78869a' },
+  };
 
   /* Sinergias: ECO reconoce dos injertos compatibles y reimprime su rango II
      una sola vez por incursion. No anaden multiplicadores ocultos de dano. */

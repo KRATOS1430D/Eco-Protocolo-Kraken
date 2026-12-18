@@ -85,6 +85,7 @@
       'cover/logo.png':         { path: 'assets/sprites/cover/logo.webp',         type: 'sprite', size: 256, palette: 'base', required: false, fallback: 'css' },
 
       /* Jefes ABISMO (completar) - placeholders en manifesto */
+      'ui-node-relics.png':     { path: 'assets/sprites/atlases/ui-node-relics.webp', type: 'atlas', size: 48, frames: 10, palette: 'base', required: false, fallback: 'css' },
       'boss-vigia-max.png':     { path: 'assets/sprites/atlases/boss-vigia-max.webp',     type: 'atlas', size: 256, frames: 16, palette: 'vigia', required: false, fallback: 'atlas-base' },
       'boss-colmena-max.png':   { path: 'assets/sprites/atlases/boss-colmena-max.webp',   type: 'atlas', size: 256, frames: 16, palette: 'colmena', required: false, fallback: 'atlas-base' },
       'boss-taladro-max.png':   { path: 'assets/sprites/atlases/boss-taladro-max.webp',   type: 'atlas', size: 256, frames: 16, palette: 'taladro', required: false, fallback: 'atlas-base' },

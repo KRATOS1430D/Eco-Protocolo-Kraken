@@ -39,6 +39,19 @@ function log(event, data) {
 
 function count(map, key) { map[key] = (map[key] || 0) + 1; }
 
+function reapRooms(now = Date.now()) {
+  let ended = 0;
+  for (const [code, room] of rooms) {
+    if (typeof room.pruneDisconnected === 'function') room.pruneDisconnected(now);
+    if (room.players.size !== 0) continue;
+    rooms.delete(code);
+    metrics.roomsEnded += 1;
+    ended += 1;
+    log('room.end', { room: code, reason: 'empty-after-resume-window' });
+  }
+  return ended;
+}
+
 function requestHandler(req, res) {
   const url = String(req.url || '/');
   if (url === '/healthz' || url.startsWith('/healthz?')) {
@@ -93,7 +106,7 @@ wss.on('connection', (ws) => {
         if (rooms.size >= MAX_ROOMS) throw new Error('SERVER_FULL');
         const spec = message.payload || {};
         room = spec.authority === 'host'
-          ? createRelayRoom({ code: undefined, buildId: spec.buildId || 'source-dev', difficulty: spec.difficulty })
+          ? createRelayRoom({ code: undefined, buildId: spec.buildId || 'source-dev', difficulty: spec.difficulty, maxPlayers: spec.maxPlayers })
           : createRoom({ seed: Date.now() % 2147483647 });
         rooms.set(room.code, room);
         metrics.roomsCreated += 1;
@@ -148,6 +161,11 @@ wss.on('connection', (ws) => {
           const hostSocket = room.connections.get(room.hostId);
           if (hostSocket) send(hostSocket, forwarded);
         }
+      } else if (message.type === 'relic.choose') {
+        if (room.authority !== 'host') throw new Error('UNSUPPORTED_RELIC_CHOICE');
+        const forwarded = room.forwardRelicChoice(player.id, message);
+        const hostSocket = room.connections.get(room.hostId);
+        if (hostSocket) send(hostSocket, forwarded);
       } else if (message.type === 'room.ping') {
         send(ws, { v: 1, type: 'room.pong', id: 's-pong', room: room.code, playerId: player.id, clientTick: room.serverTick, payload: { clientTimeMs: message.payload && message.payload.clientTimeMs, serverTimeMs: Date.now(), serverTick: room.serverTick } });
       }
@@ -191,6 +209,10 @@ const tickTimer = setInterval(() => {
 }, 1000 / TICK_RATE);
 tickTimer.unref();
 
+// Las plazas desconectadas se conservan solo durante la ventana de reconexion.
+const roomReaperTimer = setInterval(() => reapRooms(), 5000);
+roomReaperTimer.unref();
+
 // Un socket que no responde al ping en 30 s se considera muerto y se corta:
 // evita salas fantasma si el cliente desaparece sin cerrar.
 function heartbeat() {
@@ -210,6 +232,7 @@ function shutdown(reason = 'server-shutdown') {
   metrics.shutdowns += 1;
   log('server.shutdown', { reason });
   clearInterval(tickTimer);
+  clearInterval(roomReaperTimer);
   clearInterval(heartbeatTimer);
   for (const room of rooms.values()) {
     try { broadcast(room, { v: 1, type: 'room.ended', id: 's-ended', room: room.code, playerId: room.hostId || 'server', clientTick: room.serverTick || 0, payload: { reason } }); } catch (e) { /* mejor esfuerzo */ }
@@ -243,4 +266,4 @@ if (require.main === module) {
   process.on('SIGINT', () => shutdown('sigint').then(() => process.exit(0)));
   process.on('SIGTERM', () => shutdown('sigterm').then(() => process.exit(0)));
 }
-module.exports = { server, wss, rooms, start, shutdown, heartbeat, metrics };
+module.exports = { server, wss, rooms, start, shutdown, heartbeat, reapRooms, metrics };

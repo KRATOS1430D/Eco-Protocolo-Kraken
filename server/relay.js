@@ -64,7 +64,7 @@ class RelayRoom {
     this.code = code;
     this.mode = 'coop';
     this.authority = 'host';
-    this.maxPlayers = MAX_PLAYERS;
+    this.maxPlayers = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(options.maxPlayers) || MAX_PLAYERS));
     this.difficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(options.difficulty) ? options.difficulty : 'contencion';
     this.status = 'waiting';
     this.buildId = String(options.buildId || 'source-dev');
@@ -81,13 +81,12 @@ class RelayRoom {
     // Pilotos que aun no tienen base para los snapshots delta (recien unidos
     // o reconectados): el siguiente snapshot debe ser completo para ellos.
     this.fullSnapshotPending = new Set();
-    this.inputWindowStart = 0;
-    this.inputCount = 0;
+    this.inputWindows = new Map();
     this.createdAt = Date.now();
   }
 
   addPlayer(spec = {}, connection) {
-    if (this.players.size >= MAX_PLAYERS) throw new Error('ROOM_FULL');
+    if (this.players.size >= this.maxPlayers) throw new Error('ROOM_FULL');
     const buildId = String(spec.buildId || 'source-dev');
     if (this.players.size > 0 && buildId !== this.buildId) throw new Error('VERSION_MISMATCH');
     if (this.players.size > 0 && spec.difficulty && String(spec.difficulty) !== this.difficulty) throw new Error('DIFFICULTY_MISMATCH');
@@ -124,10 +123,24 @@ class RelayRoom {
     return player || null;
   }
 
+  pruneDisconnected(now = Date.now()) {
+    let removed = 0;
+    for (const [playerId, player] of this.players) {
+      if (!player.disconnectedAt || now - player.disconnectedAt < RESUME_MS) continue;
+      this.connections.delete(playerId);
+      this.players.delete(playerId);
+      this.fullSnapshotPending.delete(playerId);
+      this.inputWindows.delete(playerId);
+      removed += 1;
+    }
+    return removed;
+  }
+
   resume(playerId, token, buildId) {
     const player = this.players.get(playerId);
     if (!player || player.resumeToken !== token || String(buildId || '') !== this.buildId || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;
     player.disconnectedAt = 0;
+    this.inputWindows.delete(playerId);
     this.fullSnapshotPending.add(playerId);
     return player;
   }
@@ -142,9 +155,11 @@ class RelayRoom {
     if (!player) throw new Error('PLAYER_NOT_FOUND');
     if (player.role !== 'guest') throw new Error('HOST_INPUT_LOCAL_ONLY');
     const now = Date.now();
-    if (now - this.inputWindowStart >= 1000) { this.inputWindowStart = now; this.inputCount = 0; }
-    this.inputCount += 1;
-    if (this.inputCount > MAX_INPUTS_PER_SECOND) throw new Error('INPUT_RATE_LIMIT');
+    let window = this.inputWindows.get(playerId);
+    if (!window || now - window.startedAt >= 1000) window = { startedAt: now, count: 0 };
+    window.count += 1;
+    this.inputWindows.set(playerId, window);
+    if (window.count > MAX_INPUTS_PER_SECOND) throw new Error('INPUT_RATE_LIMIT');
     return packet('host.input', this.code, playerId, message.clientTick, {
       sequence: message.payload && message.payload.sequence,
       moveX: message.payload && message.payload.moveX,
@@ -167,6 +182,15 @@ class RelayRoom {
       sequence: message.payload && message.payload.sequence,
       choice,
     });
+  }
+
+  forwardRelicChoice(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    if (player.role !== 'guest') throw new Error('HOST_INPUT_LOCAL_ONLY');
+    const replaceIndex = message && message.payload && message.payload.replaceIndex;
+    if (replaceIndex !== 'discard' && replaceIndex !== 0 && replaceIndex !== 1) throw new Error('BAD_RELIC_CHOICE');
+    return packet('host.relic', this.code, playerId, message.clientTick, { replaceIndex });
   }
 
   receiveSnapshot(playerId, payload) {

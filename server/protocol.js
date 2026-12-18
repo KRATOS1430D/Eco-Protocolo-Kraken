@@ -203,6 +203,17 @@ class Room {
     if (player && !player.disconnectedAt) player.disconnectedAt = Date.now();
   }
 
+  pruneDisconnected(now = Date.now()) {
+    let removed = 0;
+    for (const [playerId, player] of this.players) {
+      if (!player.disconnectedAt || now - player.disconnectedAt < RESUME_MS) continue;
+      this.connections.delete(playerId);
+      this.players.delete(playerId);
+      removed += 1;
+    }
+    return removed;
+  }
+
   resume(playerId, token, lastServerTick = 0) {
     const player = this.players.get(playerId);
     if (!player || player.resumeToken !== token || !player.disconnectedAt || Date.now() - player.disconnectedAt > RESUME_MS) return null;

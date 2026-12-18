@@ -5,7 +5,7 @@
   if (!NK.BUILD) NK.BUILD = { id: 'source-dev', hash: 'source-dev', dirty: true };
   const state = NK.state;
   const qp = new URLSearchParams(window.location.search || '');
-  const remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
+  let remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
   const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
   const client = {
@@ -33,6 +33,8 @@
     roomPlayers: [],
     maxPlayers: 4,
     difficulty: requestedDifficulty || 'contencion',
+    statusText: 'Desconectado',
+    statusTone: '',
     visibilityPaused: false,
     presentedPhase: null,
     presentedRoute: null,
@@ -59,7 +61,46 @@
     return { v: 1, type, id: 'c-' + (++client.sequence), room: room || client.room || '------', playerId: playerId || client.playerId || 'pending', clientTick: client.clientTick, payload: payload || {} };
   }
 
+  function syncLobbyUI() {
+    const panel = document.getElementById('panel-content');
+    if (!panel) return;
+    const statusEl = panel.querySelector('[data-mp-status]');
+    if (!statusEl) return;
+    statusEl.textContent = client.statusText || 'Desconectado';
+    statusEl.dataset.tone = client.statusTone || '';
+    const campaignEl = panel.querySelector('[data-mp-campaign]');
+    if (campaignEl) {
+      if (client.room) {
+        const diff = NK.DIFFICULTIES && NK.DIFFICULTIES[client.difficulty];
+        const diffLabel = (diff && diff.label) || String(client.difficulty || 'CONTENCION').toUpperCase();
+        const roleLabel = client.role === 'host' ? 'ANFITRION' : 'INVITADO';
+        const count = client.roomPlayers.length || 1;
+        campaignEl.textContent = 'SALA ' + client.room + ' · ' + roleLabel + ' · ' + diffLabel + ' · ' + count + '/' + client.maxPlayers;
+      } else {
+        campaignEl.textContent = 'Esperando sala';
+      }
+    }
+    const groupEl = panel.querySelector('[data-mp-group]');
+    if (groupEl) {
+      if (client.roomPlayers.length) {
+        groupEl.textContent = client.roomPlayers.map((entry, idx) => {
+          const shipDef = NK.SHIPS && NK.SHIPS[entry.ship];
+          const shipName = (shipDef && shipDef.name) || String(entry.ship || 'VEGA').toUpperCase();
+          const role = entry.role === 'host' ? 'ANFITRION' : 'PILOTO';
+          return 'P' + (idx + 1) + ' (' + role + ') · ' + shipName;
+        }).join(' | ');
+      } else {
+        groupEl.textContent = 'Sin pilotos conectados';
+      }
+    }
+    const codeInput = document.getElementById('coop-code');
+    if (codeInput && client.room) codeInput.value = client.room;
+  }
+
   function show(text, tone) {
+    client.statusText = text || 'Desconectado';
+    client.statusTone = tone || '';
+    syncLobbyUI();
     if (!client.overlay) return;
     const status = client.overlay.querySelector('[data-mp-status]');
     if (status) { status.textContent = text; status.dataset.tone = tone || ''; }
@@ -92,7 +133,9 @@
     for (const entry of client.roomPlayers) {
       if (!entry || entry.id === client.playerId || state.player.some((player) => player && player.id === entry.id)) continue;
       const shipKey = entry.ship || 'vega';
-      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: 0, lives: startLivesFor(shipKey), invuln: 0.85, alive: true, shipKey, input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
+      const initialShield = NK.entities && NK.entities.initialShieldFor
+        ? NK.entities.initialShieldFor(shipKey, state.diff && state.diff.key) : 0;
+      const remote = { id: entry.id, x: state.W * .58, y: state.H - 150, vx: 0, vy: 0, r: 14, shield: initialShield, lives: startLivesFor(shipKey), invuln: 0.85, alive: true, shipKey, input: { moveX: 0, moveY: 0, fire: false, focus: false, dash: false }, fireTimer: 0, dodgeTime: 0 };
       state.player.push(remote);
       client.remotePlayerIds.add(remote.id);
     }
@@ -117,6 +160,7 @@
     const ids = new Set(list.map((entry) => entry && entry.id).filter(Boolean));
     for (const id of Array.from(client.remotePlayerIds)) if (!ids.has(id)) removeRemotePlayer(id);
     ensurePlayers(list);
+    syncLobbyUI();
   }
 
   function applyRemoteInput(packet) {
@@ -135,12 +179,25 @@
     return true;
   }
 
+  function chooseRelic(replaceIndex) {
+    if (client.role !== 'guest' || !client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
+    if (replaceIndex !== 'discard' && replaceIndex !== 0 && replaceIndex !== 1) return false;
+    client.socket.send(JSON.stringify(message('relic.choose', { replaceIndex })));
+    return true;
+  }
+
   function applyRemoteRoute(packet) {
     if (!packet || client.role !== 'host') return false;
     const choice = packet.payload && packet.payload.choice;
     if (state.mode !== 'route' || !state.pendingRoute) return false;
     if (!NK.director || typeof NK.director.chooseRoute !== 'function') return false;
     return !!NK.director.chooseRoute(choice);
+  }
+
+  function applyRemoteRelicChoice(packet) {
+    if (!packet || client.role !== 'host' || state.mode !== 'relic-choice') return false;
+    const replaceIndex = packet.payload && packet.payload.replaceIndex;
+    return !!(NK.relics && NK.relics.choose(replaceIndex));
   }
 
   function setPaused(paused, reason) {
@@ -180,6 +237,7 @@
     root.querySelector('[data-mp-route-safe]').addEventListener('click', () => sendRouteChoice('safe'));
     root.querySelector('[data-mp-route-risk]').addEventListener('click', () => sendRouteChoice('risk'));
     client.overlay = root;
+    if (!state.multiplayerActive && document.getElementById('coop-code')) root.hidden = true;
     refreshOverlayTitle();
     return root;
   }
@@ -197,7 +255,7 @@
     client.role = kind === 'host' ? 'host' : 'guest';
     show('Conectando ' + remoteUrl + '...', 'wait');
     socket.addEventListener('open', () => {
-      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: client.difficulty, runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
+      if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: client.difficulty, maxPlayers: client.maxPlayers, runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
       else {
         const joinSpec = { authority: 'host', buildId: client.buildId, ship: state.shipKey || 'vega', displayName: 'P2' };
         if (requestedDifficulty) joinSpec.difficulty = requestedDifficulty;
@@ -240,6 +298,8 @@
         applyRemoteInput(packet);
       } else if (packet.type === 'host.route' && client.role === 'host') {
         applyRemoteRoute(packet);
+      } else if (packet.type === 'host.relic' && client.role === 'host') {
+        applyRemoteRelicChoice(packet);
       } else if (packet.type === 'snapshot') {
         if (client.role !== 'host') applySnapshot(packet.payload);
       } else if (packet.type === 'room.pong') {
@@ -389,6 +449,15 @@
       }
       return;
     }
+    if (mode === 'relic-choice' && snapshot.pendingRelicKey) {
+      if (client.presentedPhase === 'relic-choice' && client.presentedRoute === snapshot.pendingRelicKey) return;
+      client.presentedPhase = 'relic-choice';
+      client.presentedRoute = snapshot.pendingRelicKey;
+      if (NK.ui) {
+        if (NK.ui.showRelicChoice) NK.ui.showRelicChoice(snapshot.pendingRelicKey, { guest: true });
+      }
+      return;
+    }
     if (mode === 'over' || mode === 'win') {
       if (client.presentedPhase === mode) return;
       client.presentedPhase = mode;
@@ -448,6 +517,11 @@
     }
     state.enemyBullets = snapshot.enemyBullets || [];
     state.powerups = (snapshot.items || snapshot.powerups || []).map((item) => Object.assign({ t: state.elapsed }, item));
+    state.activeRelics = Array.isArray(snapshot.activeRelics) ? snapshot.activeRelics.filter((key) => NK.RELICS && NK.RELICS[key]) : [];
+    state.pendingRelicKey = NK.RELICS && NK.RELICS[snapshot.pendingRelicKey] ? snapshot.pendingRelicKey : null;
+    state.relicVictoryPending = !!snapshot.relicVictoryPending;
+    state.relicVictoryTimer = Math.max(0, Number(snapshot.relicVictoryTimer) || 0);
+    (Array.isArray(snapshot.relicArchive) ? snapshot.relicArchive : []).forEach((key) => { if (NK.save && NK.save.registerRelic) NK.save.registerRelic(key); });
     state.bullets = snapshot.playerBullets || [];
     state.enemies = snapshot.enemies || [];
     state.bossBeams = snapshot.bossBeams || [];
@@ -526,6 +600,7 @@
     if (NK.ui && NK.ui.setLanding) NK.ui.setLanding(false);
     if (NK.ui && NK.ui.setOverlay) NK.ui.setOverlay(null);
     if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
+    if (client.overlay) client.overlay.hidden = false;
   }
 
   function update(dt) {
@@ -582,7 +657,7 @@
       partBroken: !!state.boss.partBroken, weakPoint: state.boss.weakPoint,
       spiralSeam: plain(state.boss.spiralSeam),
     } : null;
-    const items = entityList(state.powerups, 'item', (item) => ({ x: item.x, y: item.y, type: item.type || item.key || 'repair', t: item.t, life: item.life }));
+    const items = entityList(state.powerups, 'item', (item) => ({ x: item.x, y: item.y, type: item.type || item.key || 'repair', relicKey: item.relicKey || null, t: item.t, life: item.life }));
     const node = state.nodeIndex + 1;
     const nodeDef = NK.BOSSES && NK.BOSSES[state.nodeIndex];
     return {
@@ -599,6 +674,11 @@
       difficulty: state.difficulty,
       mode: state.mode,
       route: state.mode === 'route' && state.pendingRoute ? plain(state.pendingRoute) : null,
+      activeRelics: (state.activeRelics || []).slice(0, 2),
+      pendingRelicKey: state.pendingRelicKey || null,
+      relicVictoryPending: !!state.relicVictoryPending,
+      relicVictoryTimer: Math.max(0, Number(state.relicVictoryTimer) || 0),
+      relicArchive: (NK.save && NK.save.data && Array.isArray(NK.save.data.relics) ? NK.save.data.relics : []).slice(),
       lastRun: (state.mode === 'over' || state.mode === 'win') && state.lastRun ? plain(state.lastRun) : null,
       coopNodeDeaths: state.coopNodeDeaths || {},
       scoreShared: Math.floor(state.score || 0),
@@ -681,10 +761,22 @@
 
   function coopRecords() { return readCoopRecords().coop; }
 
-  function startHost() { connect('host'); }
-  function join(code) { if (code) connect('join', code); }
+  function configure(options) {
+    const config = options || {};
+    if (config.server) remoteUrl = String(config.server).trim();
+    if (['contencion', 'cerco', 'cero', 'maximo'].includes(config.difficulty)) client.difficulty = config.difficulty;
+    if ([2, 3, 4].includes(Number(config.maxPlayers))) client.maxPlayers = Number(config.maxPlayers);
+    if (config.ship && NK.SHIPS && NK.SHIPS[config.ship]) state.shipKey = config.ship;
+  }
+  function startHost(options) { configure(options); connect('host'); }
+  function join(code, options) { configure(options); if (code) connect('join', code); }
   function stop() {
     client.active = false;
+    client.room = null;
+    client.playerId = null;
+    client.roomPlayers = [];
+    client.statusText = 'Desconectado';
+    client.statusTone = '';
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
@@ -697,9 +789,10 @@
     client.presentedPhase = null;
     client.presentedRoute = null;
     client.snapshot = null;
+    syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, stop, applySnapshot, update, afterSimulation, setVisibility, setPaused, chooseRoute, applyRemoteRoute, recordResult, coopRecords, client };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

@@ -1,6 +1,6 @@
 # RUTA 2 - Identidad de Eco - Protocolo Kraken
 
-Un paso por sesion. Cada paso termina con verificacion, commit y reporte (ver AGENTS.md). Si algo de aqui no coincide con el codigo, reporta la diferencia antes de implementar.
+La ruta es una guia de entregables y puede ampliarse con aprobacion del usuario. Si algo de aqui no coincide con el codigo, reporta la diferencia antes de implementar.
 
 IDEA CENTRAL: KRAKEN lee al invasor y ECO tambien lee a KRAKEN. Cada muerte es una frase que ambos aprenden. La adaptacion debe ser LEGIBLE (el jugador entiende que aprendio KRAKEN) y ESPACIAL (castiga habitos de posicion, no solo sube numeros).
 
@@ -81,3 +81,16 @@ Verificacion: una partida completa de ABISMO con registro de donde muere cada in
 ## PASO 8 (opcional) - Revision de audio
 
 Revisar sin reescribir: que el audio arranque tras un gesto del usuario (movil); que el centro tonal del organo cambie segun el habito dominante del genoma; ducking cuando suenan avisos de jefe; control de volumen y mute que persista; reservar el Silencio del Nodo 10; que el audio no engorde el HTML.
+
+## PASO 9 - Reliquias de los diez Nodos (aprobado por el usuario, 2026-12-17)
+
+Archivos: `js/config.js`, `js/core.js`, `js/relics.js`, `js/director.js`, `js/entities.js`, `js/bosses.js`, `js/interface.js`, `js/multiplayer.js`, `server/index.js`, `server/relay.js`, `index.html`, `css/game.css`, atlas de reliquias y arnes de QA.
+
+- Cada uno de los diez jefes deja caer una reliquia garantizada que el jugador recoge.
+- Maximo dos reliquias activas por incursion. Al recoger una tercera, se pausa la partida y el jugador elige cual sustituir o descarta la nueva.
+- El Archivo registra la reliquia al recogerla; los efectos solo duran esa incursion. En CO-OP los dos espacios son compartidos y la eleccion afecta al equipo.
+- Si no se recoge la reliquia del Nodo 10, la partida concede una ventana segura de tres segundos antes de cerrar con victoria.
+- Injerto inestable opcional dentro del limite global de cuatro injertos por jefe: probabilidad de 25 % una sola vez por jefe; dura 8 s, mejora 25 % la cadencia y reduce 15 % la velocidad de movimiento y evasion. Recogerlo otra vez reinicia el tiempo, sin acumular fuerza.
+- No se modifican vidas, rescates, escudos ni claves de guardado. Los efectos de reliquias viven en `NK.RELICS`; el injerto temporal vive en `NK.POWERUPS`.
+
+Verificacion: `node --check` para cada JavaScript editado; `node tools/qa-relics.js`; regresiones del build/harness general si se ejecutan. Reportar salida literal y riesgos conocidos.

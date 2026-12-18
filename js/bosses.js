@@ -28,7 +28,7 @@
     volley: 0.60,
     archivo: 1.00,
   };
-  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55);
+  const minTellFor = (type) => (BOSS_MIN_TELL[type] || 0.55) + (NK.relics ? NK.relics.warningBonus() : 0);
   const JUICE = NK.JUICE || {};
   // CAPACITOR DE CHATARRA: geometria unica para aviso, emision, dibujo y QA.
   // El pasillo central se mide en pixeles a la distancia del objetivo congelado;
@@ -36,9 +36,25 @@
   const CAPACITOR_SAFE_GAP_PX = 132;
   const CAPACITOR_BULLET_SPACING_PX = 34;
   const CAPACITOR_DISCHARGE_SPEED = 300;
-  // Presupuesto de injertos por organo: los hitos (0.8/0.6/0.4/0.2) ya lo
-  // limitan a cuatro; el nombre se conserva para el arnes de regresion.
+  // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
+  // y minions, para que ninguna fuente pueda exceder el presupuesto.
   const graftBudget = 4;
+
+  function spawnBossGraft(boss, x, y, forcedType) {
+    if (!boss || (Number(boss.graftsSpawned) || 0) >= graftBudget) return null;
+    if (!boss.unstableGraftChecked) {
+      boss.unstableGraftChecked = true;
+      boss.unstableGraftPending = NK.rng.random() < 0.25;
+    }
+    const unstable = !forcedType && boss.unstableGraftPending;
+    const item = NK.entities.spawnPowerup(x, y, forcedType || (unstable ? 'unstable' : undefined));
+    if (!item) return null;
+    item.graft = true;
+    item.unstableGraft = !!unstable;
+    if (unstable) boss.unstableGraftPending = false;
+    boss.graftsSpawned = (Number(boss.graftsSpawned) || 0) + 1;
+    return item;
+  }
   // COSTURA VIVA (ESPIRAL): sector angular que gira, persigue y se cierra.
   // La geometria es la unica fuente para emision, dibujo, colision y ventana.
   const SEAM_RATE = 0.05;        // cadencia de la cortina: el muro no tiene huecos
@@ -487,7 +503,7 @@
     const save = NK.save && NK.save.data;
     const log = save && Array.isArray(save.witnessLog) ? save.witnessLog : [];
     if (!log.length || !state.W || !state.H) return [];
-    const entry = log.slice().reverse().find((item) => item && Array.isArray(item.frames) && item.frames.length >= 8);
+    const entry = log.findLast((item) => item && Array.isArray(item.frames) && item.frames.length >= 8);
     if (!entry) return [];
     const frames = entry.frames.slice(-40);
     const points = [];
@@ -843,6 +859,7 @@
       maxHp: hp,
       hp,
       graftMilestones: [0.8, 0.6, 0.4, 0.2],
+      graftsSpawned: 0,
       phase: 1,
       phases: def.phases,
       lanePatternTimer: 0,
@@ -911,8 +928,7 @@
       'overdrive', 'homing', 'echo', 'mycelium', 'thread', 'sentry', 'brood', 'synapse'];
     const hasOffensive = offensive.some((k) => (state.buffs[k] || 0) > 0);
     if (!hasOffensive && state.player) {
-      const floorPower = NK.entities.spawnPowerup(state.player.x, state.player.y - 70);
-      if (floorPower) floorPower.graft = true;
+      spawnBossGraft(boss, state.player.x, state.player.y - 70);
     }
     boss.pastDeaths = collectPastDeaths(boss);
     // La campana sincroniza un escudo por organo. Recitados conserva el casco
@@ -930,6 +946,7 @@
     state.bossBeams = [];
     state.bossScars = [];
     state.bossRocks = [];
+    state.bossCysts = [];
     setupPhase(boss, 1);
     // KRAKEN RELEE: en Cero el organo abre con el patron que mato al piloto.
     const deathRecord = state.runMode === 'recitados' ? null : armDeathReplay(boss);
@@ -964,10 +981,15 @@
     // Capacidad por fase de CARRONERO: 2 en fase 1, 3 en fase 2.
     if (boss.def && boss.def.id === 5) boss.chargeMax = phase >= 2 ? 3 : 2;
     const specs = boss.def.attacks[phase - 1] || [];
+    boss.secondary = state.runMode === 'recitados' ? null : specs.find((spec) => spec.channel === 'secondary') || null;
+    boss.secondaryTimer = boss.secondary ? (boss.secondary.delay || 1) : 0;
+    boss.pendingSecondaryPulse = null;
+    boss.secondaryPulseIndex = 0;
+    boss.hiveMove = null;
     // Canal continuo: la espiral deja de competir por el hueco de los ataques
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
     boss.continuous = specs.find((spec) => spec.type === 'spiral') || null;
-    boss.attacks = specs.filter((spec) => spec.type !== 'spiral');
+    boss.attacks = specs.filter((spec) => spec.type !== 'spiral' && spec.channel !== 'secondary');
     boss.timers = boss.attacks.map((spec) => spec.delay || 1);
     applyGenomeAntibodies(boss);
     boss.attackGap = 0;
@@ -980,6 +1002,7 @@
     boss.reverseTell = 0;
     boss.tellTimer = 0;
     boss.tellSpec = null;
+    boss.pendingAimed = null;
     // Despedidas: dos por jefe, una al 50 % y otra al 25 % de vida.
     boss.farewells = (NK.FAREWELLS[boss.def.id] || []).map((item) => ({ item: item, done: false }));
     boss.farewell = null;
@@ -1029,8 +1052,7 @@
     burstBoss(boss, 34, 280);
     const graftCount = boss.phase >= boss.phases ? 2 : 1;
     for (let g = 0; g < graftCount; g++) {
-      const gp = NK.entities.spawnPowerup(boss.x + (g - (graftCount - 1) * 0.5) * 80, boss.y + 34);
-      if (gp) gp.graft = true;
+      spawnBossGraft(boss, boss.x + (g - (graftCount - 1) * 0.5) * 80, boss.y + 34);
     }
     if (NK.entities && NK.entities.spawnSpriteEffect) {
       NK.entities.spawnSpriteEffect('fx-phase-shockwave', 0, boss.x, boss.y, 180, 0.45, 0, 'front');
@@ -1057,6 +1079,10 @@
     boss.dying = NK.BOSS_DEFEAT_DELAY;
     boss.deathTick = 0;
     boss.transition = 0;
+    boss.secondary = null;
+    boss.secondaryTimer = 0;
+    boss.pendingSecondaryPulse = null;
+    boss.pendingAimed = null;
     boss.spiralSeam = null;
     // CARRONERO: al morir no queda capacitor pendiente ni referencia colgante.
     if (boss.def && boss.def.id === 5) {
@@ -1071,6 +1097,7 @@
     state.bossBeams = [];
     state.bossScars = [];
     state.bossRocks = [];
+    state.bossCysts = [];
     A.sfxBossDeath();
     if (A.duckMusic) A.duckMusic();
     // El golpe se siente aqui; la explosion grande queda para el final.
@@ -1096,8 +1123,7 @@
     const graftRatio = boss.hp / boss.maxHp;
     while (boss.graftMilestones.length && graftRatio <= boss.graftMilestones[0]) {
       boss.graftMilestones.shift();
-      const gp = NK.entities.spawnPowerup(boss.x + U.rand(-40, 40), boss.y + 36);
-      if (gp) gp.graft = true;
+      spawnBossGraft(boss, boss.x + U.rand(-40, 40), boss.y + 36);
     }
      if (!boss.halfHealthTriggered && boss.hp <= boss.maxHp * 0.5) { boss.halfHealthTriggered = true; if (NK.audio && NK.audio.musicBossHalf) NK.audio.musicBossHalf(); }
     boss.flash = 0.08;
@@ -1126,8 +1152,7 @@
           if (NK.entities.spawnSpriteEffect) {
             NK.entities.spawnSpriteEffect('effects-explosions', 1, px, py, 150, 0.5, 0, 'front');
           }
-          const partGraft = NK.entities.spawnPowerup(px, py + 14);
-          if (partGraft) partGraft.graft = true;
+          spawnBossGraft(boss, px, py + 14);
           if (NK.ui) NK.ui.showBanner(part.name + ' - ROTA');
           A.sfxExplosion(true);
           // Bonificacion de brecha: evasion lista de inmediato y cadencia breve.
@@ -1159,6 +1184,13 @@
     const rr = boss.r + bullet.r;
     const inBody = U.dist2(bullet.x, bullet.y, boss.x, boss.y) < rr * rr;
     if (!inBody) return false;
+    if (boss.def && boss.def.id === 2 && boss.weakPoint) {
+      const coreX = boss.x + boss.weakPoint.x * boss.r;
+      const coreY = boss.y + boss.weakPoint.y * boss.r;
+      const coreRadius = boss.weakPoint.radius * boss.r + bullet.r;
+      const aligned = Math.abs(bullet.x - coreX) <= coreRadius;
+      if (aligned && bullet.y > coreY + coreRadius) return false;
+    }
     bullet.weakHit = false;
     if (boss.weakPoint && !boss.partBroken) {
       const wx = boss.x + boss.weakPoint.x * boss.r;
@@ -1234,6 +1266,21 @@
       NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
     }
     A.sfxEnemyShoot();
+    if (spec.followUp) {
+      boss.pendingAimed = {
+        timer: Math.max(0, Number(spec.followUp.delay) || 0),
+        spec: Object.assign({}, spec, spec.followUp, { followUp: null }),
+      };
+    }
+  }
+
+  function updatePendingAimed(boss, sdt) {
+    if (!boss.pendingAimed) return;
+    boss.pendingAimed.timer -= sdt;
+    if (boss.pendingAimed.timer > 0) return;
+    const pending = boss.pendingAimed;
+    boss.pendingAimed = null;
+    fireAimed(pending.spec);
   }
 
 
@@ -1243,7 +1290,10 @@
     if (boss.partBroken && (boss.def.id === 7 || boss.def.id === 10)) baseCount = Math.max(8, baseCount - 3);
     const count = Math.ceil(baseCount * (1 + Math.min(9, state.nodeIndex) * 0.035));
     const speed = bulletSpeed(spec.speed || 180);
-    const offset = boss.t * 0.7;
+    const offset = spec.alternateOffset
+      ? (boss.secondaryPulseIndex || 0) * (Math.PI / Math.max(count, 1))
+      : boss.t * 0.7;
+    if (spec.alternateOffset) boss.secondaryPulseIndex = (boss.secondaryPulseIndex || 0) + 1;
     const target = aimedTarget();
     const gapAngle = Math.atan2(target.y - boss.y, target.x - boss.x);
     // El anillo nace con radio: si todas las balas salen del mismo punto forman
@@ -1254,7 +1304,7 @@
       let gap = a - gapAngle;
       while (gap > Math.PI) gap -= Math.PI * 2;
       while (gap < -Math.PI) gap += Math.PI * 2;
-      if (Math.abs(gap) < .34) continue;
+      if (!spec.noGap && Math.abs(gap) < .34) continue;
       addBullet(
         boss.x + Math.cos(a) * ringRadius,
         boss.y + 10 * boss.scale + Math.sin(a) * ringRadius,
@@ -1262,6 +1312,27 @@
     }
     NK.entities.burst(boss.x, boss.y + 10, 7, boss.def.palette.accent, 140, 2, 0.35);
     A.sfxEnemyShoot();
+  }
+
+  function updateSecondaryChannel(boss, sdt) {
+    if (!boss.secondary) return;
+    if (boss.pendingSecondaryPulse) {
+      boss.pendingSecondaryPulse.timer -= sdt;
+      if (boss.pendingSecondaryPulse.timer <= 0) {
+        const spec = boss.pendingSecondaryPulse.spec;
+        boss.pendingSecondaryPulse = null;
+        fireRing(Object.assign({}, spec, { doublePulse: false, speed: spec.speed2 || spec.speed }));
+      }
+      return;
+    }
+    boss.secondaryTimer -= sdt;
+    if (boss.secondaryTimer > 0) return;
+    const spec = boss.secondary;
+    fireRing(spec);
+    boss.secondaryTimer = Math.max(0.5, Number(spec.interval) || 2.6);
+    if (spec.doublePulse) {
+      boss.pendingSecondaryPulse = { timer: Math.max(0.1, Number(spec.pulseGap) || 0.35), spec };
+    }
   }
 
   function fireSpiral(spec) {
@@ -1471,18 +1542,24 @@
 
   function spawnMinions(spec) {
     const boss = state.boss;
+    if (!boss) return;
     const kinds = spec.kinds || ['grunt'];
-    for (let i = 0; i < spec.count; i++) {
+    const maxAlive = Number.isFinite(spec.maxAlive) ? Math.max(0, spec.maxAlive) : Infinity;
+    let spawned = 0;
+    const aliveCount = () => state.enemies.filter((enemy) => enemy && enemy.hp > 0 && !enemy.dead).length;
+    for (let i = 0; i < spec.count && aliveCount() < maxAlive; i++) {
       const kind = kinds[i % kinds.length];
-      const mx = U.clamp(boss.x + U.rand(-100, 100), 30, state.W - 30);
+      const mx = spec.flank && kind === 'kamikaze'
+        ? (i % 2 === 0 ? 70 : state.W - 70)
+        : U.clamp(boss.x + U.rand(-100, 100), 30, state.W - 30);
       const my = boss.y + 36;
       NK.entities.spawnEnemy(kind, { x: mx, y: my });
-      if (NK.rng.random() < 0.45) {
-        const mp = NK.entities.spawnPowerup(mx, my);
-        if (mp) mp.graft = true;
+      spawned += 1;
+      if ((Number(boss.graftsSpawned) || 0) < graftBudget && NK.rng.random() < 0.45) {
+        spawnBossGraft(boss, mx, my);
       }
     }
-    NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
+    if (spawned) NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
   }
 
   // Radio real del campo: unica fuente para atraccion, aviso y QA.
@@ -1708,6 +1785,10 @@
     // El recitado usa solo la partitura escrita para este organo. Se silencian
     // las firmas, la espiral continua, las despedidas y la memoria adaptativa.
     boss.continuous = null;
+    boss.secondary = null;
+    boss.secondaryTimer = 0;
+    boss.pendingSecondaryPulse = null;
+    boss.pendingAimed = null;
     boss.pendingMissiles = null;
     boss.lanePatternTimer = 0;
     boss.lanePatternLock = 0;
@@ -1811,15 +1892,21 @@
     const radius = spec.radius || 56;
     const arenaW = state.W - 60;
     const arenaH = state.H - 120;
-    for (let i = 0; i < count; i++) {
+    const maxAlive = Number.isFinite(spec.maxAlive) ? Math.max(0, spec.maxAlive) : Infinity;
+    const existing = state.bossCysts.filter((cyst) => cyst && cyst.alive).length;
+    const spawnCount = Math.min(count, Math.max(0, maxAlive - existing));
+    for (let i = 0; i < spawnCount; i++) {
       const angle = (i / count) * Math.PI * 2;
       const r = radius * (0.7 + NK.rng.random() * 0.6);
       state.bossCysts.push({
         x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
         y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
         r: 14 + NK.rng.random() * 6,
-        hatch: 3.0,
-        hatchTotal: 3.0,
+        hatch: Number.isFinite(spec.hatch) ? spec.hatch : 3.0,
+        hatchTotal: Number.isFinite(spec.hatch) ? spec.hatch : 3.0,
+        burstCount: Number.isFinite(spec.burstCount) ? spec.burstCount : 0,
+        burstSpeed: Number.isFinite(spec.burstSpeed) ? spec.burstSpeed : 140,
+        maxAlive,
         alive: true,
       });
     }
@@ -2330,6 +2417,31 @@
       boss.x += Math.abs(laneDist) <= laneStep ? laneDist : Math.sign(laneDist) * laneStep;
       targetX = boss.x;
       bob *= .5;
+    } else if (pattern === 'hive_windows') {
+      const anchors = Array.isArray(move.anchors) && move.anchors.length ? move.anchors : [0.5, 0.35, 0.5, 0.65];
+      if (!boss.hiveMove) {
+        boss.x = U.clamp(state.W * anchors[0], margin, state.W - margin);
+        boss.hiveMove = { index: 0, targetX: boss.x, moving: false, hold: move.hold || 2.6 };
+      }
+      const track = boss.hiveMove;
+      if (track.moving) {
+        const dx = track.targetX - boss.x;
+        const step = (move.marchSpeed || 155) * (boss.phase >= 2 ? ((move.marchSpeed2 || 185) / (move.marchSpeed || 155)) : 1) * sdt;
+        if (Math.abs(dx) <= step) {
+          boss.x = track.targetX;
+          track.moving = false;
+          track.hold = boss.phase >= 2 ? (move.hold2 || 2) : (move.hold || 2.6);
+        } else boss.x += Math.sign(dx) * step;
+      } else {
+        track.hold -= sdt;
+        if (track.hold <= 0) {
+          track.index = (track.index + 1) % anchors.length;
+          track.targetX = U.clamp(state.W * anchors[track.index], margin, state.W - margin);
+          track.moving = true;
+        }
+      }
+      targetX = boss.x;
+      bob *= .5;
     } else if (pattern === 'orbit') {
       // La espiral describe una elipse: cruza la camara y sale del fondo al borde.
       targetX = center + Math.sin(phase) * amplitude;
@@ -2371,7 +2483,7 @@
       follow = 4.2;
     }
 
-    if (pattern !== 'lane' && pattern !== 'anchor') boss.x = U.lerp(boss.x, targetX, Math.min(1, dt * follow));
+    if (pattern !== 'lane' && pattern !== 'anchor' && pattern !== 'hive_windows') boss.x = U.lerp(boss.x, targetX, Math.min(1, dt * follow));
 
     /* LA PROFUNDIDAD. Cada organo decide cuanto se acerca al piloto. */
     const depth = move.depth || 'fondo';
@@ -2452,6 +2564,9 @@
         fireHoming(Object.assign({}, spec, { echoSalvo: 0 }));
       }
     }
+
+    updatePendingAimed(boss, sdt);
+    updateSecondaryChannel(boss, sdt);
 
     // Salvas pendientes de la rafaga (pendingVolley)
     if (boss.pendingVolley) updatePendingVolley(boss, sdt);

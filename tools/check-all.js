@@ -12,6 +12,7 @@ const JS_MODULES = [
   'js/rng.js',
   'js/config.js',
   'js/core.js',
+  'js/relics.js',
   'js/assets.js',
   'js/entities.js',
   'js/bosses.js',
@@ -62,7 +63,14 @@ const QA_SCRIPTS = [
   'tools/qa-carronero.js',
   'tools/qa-sprite-atlases.js',
   'tools/qa-taladro.js',
-  'tools/qa-espiral.js'
+  'tools/qa-espiral.js',
+  'tools/qa-relics.js',
+  'tools/qa-vigia.js',
+  'tools/qa-colmena.js',
+  'tools/qa-gamepad.js',
+  'tools/qa-boss-economy.js',
+  'tools/qa-initial-shields.js',
+  'tools/qa-unstable-graft.js'
 ];
 
 let allPassed = true;

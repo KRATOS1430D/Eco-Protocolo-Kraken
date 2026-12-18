@@ -137,6 +137,10 @@
   }
 
   /* ---------------- jugador ---------------- */
+  function initialShieldFor(shipKey, difficultyKey) {
+    return difficultyKey === 'cero' && shipKey !== 'titan' ? 1 : 0;
+  }
+
   function startPlayer() {
     const ship = state.ship;
     const diff = state.diff;
@@ -144,6 +148,11 @@
     state.lives = startLives;
     state.lifeSlots = startLives;
     state.maxShield = diff.maxShield;
+    const imprintKey = NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.pilotImprint || 'base';
+    if (imprintKey === 'carronera') state.maxShield = Math.max(1, state.maxShield - 1);
+    state.pilotImprint = imprintKey;
+    state.imprintGraze = 0;
+    state.imprintFireBoost = 0;
     const localPlayer = {
       id: 'local',
       x: state.W / 2,
@@ -151,7 +160,7 @@
       vx: 0,
       vy: 0,
       r: ship.radius,
-      shield: 0,
+      shield: initialShieldFor(ship.key, diff.key),
       thruster: 0,
       dodgeTime: 0,
       dodgeX: 0,
@@ -271,7 +280,8 @@
         if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       }
     }
-    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1));
+    const imprintDashRate = state.pilotImprint === 'vigia' ? 1 / 1.15 : state.pilotImprint === 'carronera' ? 1 / .85 : 1;
+    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate);
     state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
       state.dodgeTap = false;
@@ -282,7 +292,7 @@
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
         player.dodgeTime = .24;
         state.contractDashUsed = true;
-        state.dodgeCooldown = 1.9;
+      state.dodgeCooldown = 1.9;
         player.invuln = Math.max(player.invuln, .52);
         state.invuln = player.invuln;
         // Estela de la evasiva, orientada hacia donde se lanza la nave.
@@ -300,24 +310,27 @@
           const b = state.enemyBullets[i];
           if (U.dist2(player.x, player.y, b.x, b.y) <= (radius + (b.r || 0)) ** 2) state.enemyBullets.splice(i, 1);
         }
+        if (NK.relics) NK.relics.clearDashLane(player);
         state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: radius, life: .32, maxLife: .32, color: '#78d8c2' });
         burst(player.x, player.y, 12, '#7fcd9f', 150, 1.8, .28);
         A.sfxDash();
       }
     }
     const smooth = Math.min(1, dt * 11);
+    const unstableMove = state.buffs.unstable > 0 ? 0.85 : 1;
     if (player.dodgeTime > 0) {
       player.dodgeTime = Math.max(0, player.dodgeTime - dt);
-      player.vx = player.dodgeX * 810;
-      player.vy = player.dodgeY * 810;
+      player.vx = player.dodgeX * 810 * unstableMove;
+      player.vy = player.dodgeY * 810 * unstableMove;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     } else {
       const swimBoost = (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.38 : 1.24) : 1)
+        * unstableMove
         * (fusionActive('marea-muco') ? 1.25 : 1);
       const navigation = (1 + ((state.metaUpgrades && state.metaUpgrades.navigation) || 0) * .03) * (player.lives === 1 ? .75 : 1);
       // En FOCO la nave se mueve al 45 %: se gana precision a cambio de ritmo.
-      const focusSpeed = state.focus ? .45 : 1;
+      const focusSpeed = state.focus ? .45 * (NK.relics ? NK.relics.focusSpeedMultiplier() : 1) : 1;
       const touchMul = (state.touch && state.touch.active) ? (NK.TOUCH_SPEED_MULT || 1) : 1;
       // dt puede valer 0 (clamp inferior del bucle): sin esta guardia el paso
       // queda en 0 y step / dt produce NaN en la velocidad de la nave.
@@ -384,9 +397,12 @@
       const bossSync = (state.bossActive || state.bossCadenceTimer > 0) ? 0.87 : 1;
       const breachSync = state.bossCadenceTimer > 0 ? 0.90 : 1;
       const fusionCadence = fusionActive('dron-cadena') ? .75 : 1;
-      state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync * fusionCadence;
+      const imprintCadence = state.pilotImprint === 'fractura' && state.imprintFireBoost > 0 ? .72 : 1;
+      const unstableCadence = state.buffs.unstable > 0 ? .8 : 1;
+      state.fireTimer = ship.fire * rapid * over * cadence * bossSync * breachSync * fusionCadence * imprintCadence * unstableCadence;
       fire();
     }
+    state.imprintFireBoost = Math.max(0, (state.imprintFireBoost || 0) - dt);
 
     if (ship.key === 'nova') {
       state.novaTimer -= dt;
@@ -398,7 +414,8 @@
   }
 
   function fireRemotePlayer(player, ship) {
-    const damage = Math.max(1, Number(ship.damage) || 8);
+    let damage = Math.max(1, Number(ship.damage) || 8);
+    const firstShot = state.bullets.length;
     state.bullets.push({
       x: player.x,
       y: player.y - 8,
@@ -408,10 +425,12 @@
       damage,
       color: ship.color || '#78d8c2',
       wide: ship.key === 'titan' || ship.key === 'quasar',
-      pierce: ship.key === 'quasar' ? 40 : 0,
+      pierce: (ship.key === 'quasar' ? 40 : (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0))
+        + (NK.relics ? NK.relics.pierceBonus() : 0),
       siege: ship.key === 'quasar',
       remoteOwner: player.id,
     });
+    if (NK.relics) NK.relics.recordShotVolley(firstShot);
   }
 
   function updateRemotePlayers(dt) {
@@ -426,7 +445,7 @@
       const input = player.input || { moveX: 0, moveY: 0, fire: false, focus: false, dash: false };
       const ship = NK.SHIPS[player.shipKey] || NK.SHIPS.vega;
       const smooth = Math.min(1, Math.max(0, dt * 11));
-      const focusSpeed = input.focus ? .45 : 1;
+      const focusSpeed = input.focus ? .45 * (NK.relics ? NK.relics.focusSpeedMultiplier() : 1) : 1;
       player.vx += (Number(input.moveX) * ship.speed * focusSpeed - player.vx) * smooth;
       player.vy += (Number(input.moveY) * ship.speed * focusSpeed - player.vy) * smooth;
       player.x = U.clamp(player.x + player.vx * dt, 22, state.W - 22);
@@ -456,7 +475,7 @@
     // Con una sola vida el casco se tensa: mas dano, menos maneuvera.
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const fusionDamage = fusionActive('pulso-espejo') ? 1.25 : 1;
-    const damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife * fusionDamage);
+    let damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife * fusionDamage);
     // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
     // ESPECTRO: sus disparos siempre derivan; en FOCO la curva es certera.
     const shadow = ship.key === 'specter';
@@ -464,6 +483,7 @@
     // QUASAR: el canon de asedio atraviesa todo lo que finds.
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0)
+      + (NK.relics ? NK.relics.pierceBonus() : 0)
       + (fusionActive('pulso-espejo') ? 2 : 0);
     const wide = ship.key === 'titan' || ship.key === 'quasar';
 const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (state.boss.x - player.x) * 0.55)) : 0;
@@ -544,6 +564,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         });
       }
     }
+    if (NK.relics) NK.relics.recordShotVolley(firstShot);
 
     for (let i = 0; i < 4; i++) {
       addParticle(player.x + U.rand(-10, 10), player.y - 16 * s, U.rand(-40, 40), U.rand(-190, -80), 0.18, 1.6, color, 0.9, 0);
@@ -605,10 +626,12 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         let rozados = 0;
         for (const b of state.enemyBullets) {
           if (b.grazed) continue;
-          if (U.dist2(b.x, b.y, pos.x, pos.y) < 74 * 74) { b.grazed = true; rozados++; }
+          const grazeRadius = 74 * (NK.relics ? NK.relics.grazeMultiplier(state.focus) : 1);
+          if (U.dist2(b.x, b.y, pos.x, pos.y) < grazeRadius * grazeRadius) { b.grazed = true; rozados++; }
         }
         if (rozados > 0) {
           state.graze = (state.graze || 0) + rozados;
+          if (NK.relics) NK.relics.onGraze(rozados);
           if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
           burst(pos.x, pos.y, 5, '#78d8c2', 70, 1.4, .3);
         }
@@ -771,7 +794,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (state.threadTimer <= 0) {
         state.threadTimer = state.buffRanks.thread >= 2 ? .62 : .9;
         const count = state.buffRanks.thread >= 2 ? 3 : 2;
-        const targets = state.enemies.slice().sort((a, b) => U.dist2(state.player.x, state.player.y, a.x, a.y) - U.dist2(state.player.x, state.player.y, b.x, b.y)).slice(0, count);
+        const targets = state.enemies.toSorted((a, b) => U.dist2(state.player.x, state.player.y, a.x, a.y) - U.dist2(state.player.x, state.player.y, b.x, b.y)).slice(0, count);
         if (NK.bosses && NK.bosses.isHittable() && targets.length < count) targets.push(state.boss);
         if (state.miniboss && targets.length < count) targets.push(state.miniboss);
         let x = state.player.x, y = state.player.y;
@@ -873,11 +896,28 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const logHit = () => {
       try { if (NK.sessionLog) NK.sessionLog.push('HIT'); } catch (e) { /* el registro nunca rompe el dano */ }
     };
+    let fractureTriggered = false;
+    let fractureAlreadyTriggered = false;
+    const fracturePulse = () => {
+      if (!fractureTriggered) return;
+      const radius = 118;
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const bullet = state.enemyBullets[i];
+        if (U.dist2(player.x, player.y, bullet.x, bullet.y) <= (radius + (bullet.r || 0)) ** 2) state.enemyBullets.splice(i, 1);
+      }
+      state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: radius, life: .30, maxLife: .30, color: '#c66c68' });
+      state.imprintFireBoost = 3;
+      burst(player.x, player.y, 14, '#c66c68', 175, 2.1, .34);
+      fractureTriggered = false;
+      fractureAlreadyTriggered = true;
+    };
     if (!state.sealBroken) {
       state.sealBroken = true;
       if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL SELLO SE ROMPE');
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       spawnSpriteEffect('effect-seal-break', 0, player.x, player.y, 88, 0.52, 0, 'front');
+      fractureTriggered = player === localPilot() && state.pilotImprint === 'fractura';
+      fracturePulse();
     }
     if (state.boss && state.boss.def) {
       const bossId = Number(state.boss.def.id) || 0;
@@ -916,6 +956,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
     if (player.shield > 0) {
       player.shield -= 1;
+      if (!fractureAlreadyTriggered && player === localPilot() && state.pilotImprint === 'fractura') fractureTriggered = true;
       state.contractShieldUsed = true;
       player.invuln = 1.2;
       state.flash = 0.65;
@@ -924,6 +965,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       burst(player.x, player.y, 8, '#ffffff', 160, 2, 0.35);
       spawnSpriteEffect('effects-energy', 0, player.x, player.y, 96, 0.32, 0, 'back');
       A.sfxShield();
+      fracturePulse();
       syncLocalPilot(player);
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       logHit();
@@ -1446,7 +1488,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function updateEnemies(dt) {
-    const sdt = dt * state.slowFactor;
+      const sdt = dt * state.slowFactor;
     const fullCap = (NK.JUICE && NK.JUICE.particleCap) || 520;
     const lowQ = (state.particleCap || fullCap) < fullCap;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
@@ -1915,6 +1957,18 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     return p;
   }
 
+  function spawnRelicDrop(key, x, y) {
+    if (!NK.RELICS || !NK.RELICS[key]) return null;
+    const p = {
+      uid: state.uid++, type: 'relic', relicKey: key,
+      x: Number.isFinite(x) ? x : state.W / 2,
+      y: Number.isFinite(y) ? y : state.H * .25,
+      vy: 42, phase: U.rand(0, Math.PI * 2), t: 0,
+    };
+    state.powerups.push(p);
+    return p;
+  }
+
   function applyPowerup(type) {
     const def = NK.POWERUPS[type];
     if (!def) return;
@@ -1926,8 +1980,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       const opts = options || {};
       const active = state.buffs[key] > 0;
       const rank = state.buffRanks[key] || 0;
-      const gained = active ? (opts.stackSeconds || base * 0.3) : base * power;
-      state.buffs[key] = Math.min(opts.cap || 30, state.buffs[key] + gained);
+      const relicScale = NK.relics ? NK.relics.powerDurationMultiplier() : 1;
+      const gained = (active ? (opts.stackSeconds || base * 0.3) : base * power) * relicScale;
+      state.buffs[key] = Math.min((opts.cap || 30) * relicScale, state.buffs[key] + gained);
       if (Object.prototype.hasOwnProperty.call(state.buffRanks, key)) {
         if (!active) state.buffRanks[key] = 1;
         else if (opts.evolve && rank < (opts.maxRank || 2)) state.buffRanks[key] = rank + 1;
@@ -2040,6 +2095,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       case 'mycelium':
         message = addBuff('mycelium', 9, { cap: 18, stackSeconds: 3, evolve: true }) >= 2 ? 'RED MICELAR' : 'MICELIO';
         state.myceliumTimer = 0;
+        break;
+      case 'unstable':
+        state.buffs.unstable = 8;
+        message = 'INESTABLE: +25% CADENCIA / -15% MOVIMIENTO';
         break;
       case 'knot': {
         const half = state.W * .105;
@@ -2188,11 +2247,23 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         continue;
       }
 
-      const rr = 24 + player.r;
-      if (!collectorOut && U.dist2(p.x, p.y, player.x, player.y) < rr * rr) {
-        state.runPowerupsCollected = (state.runPowerupsCollected || 0) + 1;
-        state.contractPowerUsed = true;
-        applyPowerup(p.type);
+      const relic = !!p.relicKey;
+      const collector = relic && state.multiplayerActive && NK.players
+        ? NK.players.alive().find((candidate) => U.dist2(p.x, p.y, candidate.x, candidate.y) < (24 + (candidate.r || 14)) ** 2)
+        : (!collectorOut && U.dist2(p.x, p.y, player.x, player.y) < (24 + player.r) ** 2 ? player : null);
+      if (collector) {
+        if (relic) {
+          if (NK.relics) NK.relics.collect(p.relicKey);
+          if (state.mode !== 'playing') {
+            state.powerups.splice(i, 1);
+            return;
+          }
+        } else {
+          state.runPowerupsCollected = (state.runPowerupsCollected || 0) + 1;
+          state.contractPowerUsed = true;
+          applyPowerup(p.type);
+          if (NK.relics) NK.relics.onPowerupCollected();
+        }
         state.powerups.splice(i, 1);
       }
     }
@@ -2205,6 +2276,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const capacitor = !!(boss && boss.def && boss.def.id === 5);
     for (let i = state.powerups.length - 1; i >= 0; i--) {
       const p = state.powerups[i];
+      if (p.relicKey) continue;
       const dx = x - p.x;
       const dy = y - p.y;
       const d = Math.hypot(dx, dy);
@@ -2435,8 +2507,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         if (Math.random() < 0.5) addParticle(b.x, b.y, U.rand(-16, 16), U.rand(-16, 16), 0.28, 1.5, '#d19a62', 0.9, 0);
       }
 
-      b.x += b.vx * sdt;
-      b.y += b.vy * sdt;
+      const imprintSlow = state.pilotImprint === 'vigia' && state.focus && state.player
+        && U.dist2(b.x, b.y, state.player.x, state.player.y) <= 150 * 150 ? .85 : 1;
+      b.x += b.vx * sdt * imprintSlow;
+      b.y += b.vy * sdt * imprintSlow;
 
       if (b.x < -40 || b.x > state.W + 40 || b.y < -40 || b.y > state.H + 40) {
         state.enemyBullets.splice(i, 1);
@@ -2449,13 +2523,19 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         const hitR = state.player.r + (b.r || 5);
         // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
         // VEGA: en FOCO la ventana de roce se abre un 50% mas.
-        const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 : 1);
+        const relicGraze = NK.relics ? NK.relics.grazeMultiplier(state.focus) : 1;
+        const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 * relicGraze : 1);
         const grazeR = hitR + ventana;
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
           // En FOCO el roce vale doble: acercar la nave al proyectil renta.
           state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
+          if (NK.relics) NK.relics.onGraze(state.focus ? 2 : 1);
+          if (state.pilotImprint === 'carronera') {
+            state.imprintGraze = (state.imprintGraze || 0) + 1;
+            if (state.imprintGraze % 5 === 0 && NK.save && NK.save.addScrap) NK.save.addScrap(1);
+          }
           state.grazeFlash = .25;
           A.sfxGraze();
           spawnSpriteEffect('fx-graze-spark', 0, b.x, b.y, 24, 0.18, 0, 'front');
@@ -2668,8 +2748,21 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       }
       if (c.hatch <= 0) {
         c.alive = false;
-        NK.entities.spawnEnemy('grunt', { x: c.x, y: c.y });
-        NK.entities.spawnEnemy('weaver', { x: c.x + 12, y: c.y });
+        if (c.burstCount > 0) {
+          const count = Math.min(12, Math.max(1, Math.floor(c.burstCount)));
+          const speed = Math.max(80, Number(c.burstSpeed) || 140);
+          for (let shot = 0; shot < count; shot++) {
+            const angle = Math.PI * (0.2 + 0.6 * (shot + 0.5) / count);
+            state.enemyBullets.push({
+              x: c.x, y: c.y,
+              vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+              r: 4.5, tone: 1, color: '#c66c68', tag: 'cyst-burst',
+            });
+          }
+        } else {
+          NK.entities.spawnEnemy('grunt', { x: c.x, y: c.y });
+          NK.entities.spawnEnemy('weaver', { x: c.x + 12, y: c.y });
+        }
         NK.entities.burst(c.x, c.y, 10, '#c66c68', 160, 2, 0.5);
       }
     }
@@ -3200,6 +3293,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     startPlayer,
     hitRadius,
     hitRadiusFor,
+    initialShieldFor,
     pilotInvuln,
     livePilots,
     updatePlayer,
@@ -3218,6 +3312,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     killEnemy,
     maybeDropPowerup,
     spawnPowerup,
+    spawnRelicDrop,
     updatePowerups,
     applyPowerup,
     pullPowerups,

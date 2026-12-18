@@ -1,7 +1,7 @@
 /* ============================================================
    Eco - Protocolo Kraken
    Arnes de verificacion: Economia de recompensas de jefes
-   (tope estricto de 2 injertos por encuentro completo).
+   (tope estricto de 4 injertos por encuentro completo, todas las fuentes).
    ============================================================ */
 'use strict';
 
@@ -80,14 +80,6 @@ function runBossEconomyCheck(bossDef, shipKey, withInitialOffensive) {
   state.player.x = 640;
   state.player.y = 590;
 
-  let totalGraftsSpawned = 0;
-  const origSpawn = NK.entities.spawnPowerup;
-  NK.entities.spawnPowerup = function (x, y, forced) {
-    const p = origSpawn(x, y, forced);
-    if (p) totalGraftsSpawned++;
-    return p;
-  };
-
   NK.bosses.spawn(bossDef);
   const boss = state.boss;
   boss.entering = false;
@@ -115,16 +107,19 @@ function runBossEconomyCheck(bossDef, shipKey, withInitialOffensive) {
   }
 
   const graftsMarked = state.powerups.filter((p) => p.graft).length;
-  assert.ok(boss.graftsGiven <= 2, `${bossDef.name} (${shipKey}): graftsGiven=${boss.graftsGiven} excede 2`);
-  assert.ok(graftsMarked <= 2, `${bossDef.name} (${shipKey}): injertos en arena=${graftsMarked} excede 2`);
-  assert.ok(totalGraftsSpawned <= 2, `${bossDef.name} (${shipKey}): totalGraftsSpawned=${totalGraftsSpawned} excede 2`);
+  const unstableGrafts = state.powerups.filter((p) => p.unstableGraft).length;
+  assert.ok(boss.graftsSpawned <= 4, `${bossDef.name} (${shipKey}): presupuesto=${boss.graftsSpawned} excede 4`);
+  assert.ok(graftsMarked <= 4, `${bossDef.name} (${shipKey}): injertos en arena=${graftsMarked} excede 4`);
+  assert.equal(graftsMarked, boss.graftsSpawned, `${bossDef.name} (${shipKey}): presupuesto no coincide con los injertos del campo`);
+  assert.ok(unstableGrafts <= 1, `${bossDef.name} (${shipKey}): mas de un injerto inestable`);
+  assert.ok(state.powerups.filter((p) => p.unstableGraft).every((p) => p.type === 'unstable'), `${bossDef.name} (${shipKey}): bandera inestable sin tipo correspondiente`);
 
   return {
     boss: bossDef.name,
     phases: bossDef.phases,
     ship: shipKey,
     withInitialOffensive,
-    graftsGiven: boss.graftsGiven,
+    graftsSpawned: boss.graftsSpawned,
     graftsMarked,
   };
 }
@@ -134,7 +129,7 @@ for (const bossDef of NK_LIST_BOSSES()) {
   const r1 = runBossEconomyCheck(bossDef, 'vega', true);
   const r2 = runBossEconomyCheck(bossDef, 'vega', false);
   tested += 2;
-  console.log(`PASS: ${bossDef.name} (fases=${bossDef.phases}) -> conBuff=${r1.graftsGiven}, sinBuff=${r2.graftsGiven}`);
+  console.log(`PASS: ${bossDef.name} (fases=${bossDef.phases}) -> conBuff=${r1.graftsSpawned}, sinBuff=${r2.graftsSpawned}`);
 }
 
 // Verificar las 6 naves contra COLMENA
@@ -142,9 +137,9 @@ const colmena = NK_LIST_BOSSES().find((b) => b.id === 2);
 for (const shipKey of ['vega', 'titan', 'specter', 'aurora', 'quasar', 'nova']) {
   const r = runBossEconomyCheck(colmena, shipKey, false);
   tested += 1;
-  assert.ok(r.graftsGiven <= 2);
+  assert.ok(r.graftsSpawned <= 4);
 }
-console.log(`PASS: 6 naves contra COLMENA respetan tope <= 2 injertos`);
+console.log(`PASS: 6 naves contra COLMENA respetan tope <= 4 injertos`);
 console.log(`\nRESULTADO qa-boss-economy: ${tested} verificaciones superadas.`);
 
 function NK_LIST_BOSSES() {

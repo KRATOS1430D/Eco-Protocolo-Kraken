@@ -83,6 +83,12 @@
     state.fusions = {};
     state.activeFusions = [];
     state.fusionUsed = [];
+    state.activeRelics = [];
+    state.pendingRelicKey = null;
+    state.relicVictoryPending = false;
+    state.relicVictoryTimer = 0;
+    state.relicGeminiCounter = 0;
+    state.relicGrazeRemainder = 0;
 
     // T5: calibracion diaria - semilla fija por fecha (SOLO si no hay seed en URL)
     const urlParams = new URLSearchParams(location.search || '');
@@ -703,6 +709,11 @@
       A.sfxExplosion(true);
       return;
     }
+    if (NK.relics && def && def.id >= 1 && def.id <= 10) {
+      const x = state.boss ? state.boss.x : state.W / 2;
+      const y = state.boss ? state.boss.y + 24 : Math.max(80, state.H * .25);
+      NK.relics.spawnDrop(def.id, x, y);
+    }
     // El organo cae: la camara se limpia y el nodo avanza en ambos modos.
     state.bossActive = false;
     state.boss = null;
@@ -753,7 +764,7 @@
         NK.ui.showBanner('DESCARGA - ' + (NK.BOSSES[def.id] ? NK.BOSSES[def.id].name : 'SIGUIENTE') + ' EN CAMINO');
       }
       if (def.id >= NK.BOSSES.length) {
-        endRunVictory();
+        if (NK.relics) NK.relics.beginTerminalWindow();
         return;
       }
       state.bossCooldown = 2.6;
@@ -802,7 +813,7 @@
       // Debug: log al completar nodo
       if (NK.gradeDebugLog) NK.gradeDebugLog({ endOfNode: true, node: def.id, victory: false });
       if (def.id >= NK.BOSSES.length) {
-        endRunVictory();
+        if (NK.relics) NK.relics.beginTerminalWindow();
         return;
       }
       NK.ui.updateHUD();
@@ -810,7 +821,8 @@
     }
 
     if (def.id >= NK.BOSSES.length) {
-      endRunVictory();
+      if (NK.relics) NK.relics.beginTerminalWindow();
+      else endRunVictory();
       return;
     }
 
@@ -1278,6 +1290,7 @@
     if (state.multiplayerActive && state.multiplayerRole === 'host' && NK.entities.updateRemotePlayers) NK.entities.updateRemotePlayers(dt);
      if (state.player && NK.audio && NK.audio.musicShipLow) { const ratio = state.player.maxHp ? state.player.hp / state.player.maxHp : 1; NK.audio.musicShipLow(ratio < 0.35); }
     NK.entities.updatePowerups(dt);
+    if (state.mode !== 'playing') return;
     NK.entities.updateEnemies(dt);
     if (state.minibossPending && !state.enemies.length) startMiniBoss(state.minibossPending);
     if (state.miniboss) NK.entities.updateMiniBoss(dt);
@@ -1287,6 +1300,14 @@
     NK.entities.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
+    if (state.relicVictoryPending) {
+      state.relicVictoryTimer = Math.max(0, (state.relicVictoryTimer || 0) - dt);
+      if (state.relicVictoryTimer <= 0) {
+        state.relicVictoryPending = false;
+        endRunVictory();
+      }
+      return;
+    }
     if (state.runMode === 'recitados') {
       if (state.recitalPending > 0) {
         state.recitalPending -= dt;

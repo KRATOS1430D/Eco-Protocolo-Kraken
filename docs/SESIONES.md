@@ -355,3 +355,141 @@
 - Archivos: `js/entities.js`, `js/director.js`, `js/interface.js`, `js/multiplayer.js`, `css/game.css`, `tools/build-standalone.ps1`, `docs/SESIONES.md` (no se commitea `dist/`).
 - Verificacion: `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` -> `check-all: PASS`, `Generado: C:\dev\Kraken\dist\Eco_Protocolo_Kraken_v3.0.0.html`, `Sprites incrustados: 146 (WebP/PNG)`; Chrome CDP 4 pestanas -> `HOST_4P: {"mode":"paused","players":4,"seal":true}`, `GUEST4_4P: {"mode":"playing","hasSnap":true,"snapPlayers":4}`, `TAB_ERRORS: []` (capturas `scratch/v2-cover-host.png`, `scratch/v2-4p-host.png`, `scratch/v2-4p-guest4.png`); `cd server; npm test` -> 16 archivos OK.
 - Pendiente: eleccion de hosting/coste/dominio por el usuario para desplegar F3 (`docs/DESPLIEGUE_F3.md`).
+
+## 2026-12-16 - Modernizacion web con Modern Web Guidance
+
+- Paso: auditoria y aplicacion de **Modern Web Guidance** (`legacy-scan`, `optimize-image-priority`, `dialog`/`accessibility`) sobre `index.html`, `js/bosses.js`, `js/entities.js` y `js/interface.js`. Se migraron copias+`reverse`/`sort` a `findLast`, `toSorted` y `toReversed`; se introdujo `clearChildren()` en `js/interface.js` con `replaceChildren()` y respaldo `.innerHTML = ''` para mocks headless; en `index.html` se anadio `fetchpriority="high"` a `#layer-ship`, `fetchpriority="low"` a `#landing-art` y `role="dialog" aria-modal="true" aria-label="Panel de Eco - Protocolo Kraken"` a `#panel-shell`. En `js/core.js:395` se mantuvo `JSON.parse(JSON.stringify(this.data))` por regla `dropWhen` (el harness `qa-save-transfer.js` corre en `node:vm` sin `structuredClone`).
+- Archivos: `index.html`, `js/bosses.js`, `js/entities.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check` en `js/bosses.js`, `js/entities.js`, `js/core.js`, `js/interface.js` -> OK; `node tools/qa-save-transfer.js` -> `19/19`; `node tools/qa-smoke.js` -> `10 OK, 0 FAIL`; `node tools/qa-eco-memory.js` -> `18/18`; `node tools/check-all.js` -> `4/4 passed`; `npx.cmd -y modern-web-guidance@latest legacy-scan js --json` -> `1` hallazgo (el caso descartado en `js/core.js:395`).
+- Pendiente: ninguno para este paso (build `dist/` solo si se requiere regenerar).
+
+## 2026-12-16 - Portada y vista CO-OP (trabajo parcial)
+
+- Paso: correcciones de portada y primer cableado de vista CO-OP con configuración de sala y capacidad relay (2–4).
+- Archivos: `index.html`, `css/game.css`, `js/interface.js`, `js/multiplayer.js`, `server/index.js`, `server/relay.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `cd server; npm test` -> F3 soak `ok: true`, suite terminó sin error; `node --check` en `js/interface.js`, `js/multiplayer.js`, `server/index.js`, `server/relay.js` -> OK; `tools/qa-coop-client.js` -> `19/19`.
+- Pendiente: revisión en navegador NO HECHA; no se completó integración del estado conectado dentro de la vista (el cliente todavía crea su panel flotante); agregar cobertura específica para límites de capacidad 2/3/4; finalizar controles de inicio/salida/sincronización visual.
+
+## 2026-12-16 - Integracion de lobby CO-OP y pruebas de capacidad 2/3/4
+
+- Paso: integrado el estado en vivo de `js/multiplayer.js` (`syncLobbyUI`, `statusText`, `statusTone`, auto-relleno de `#coop-code`, lista de pilotos y ocultacion de `#mp-f1-panel` mientras el lobby `#panel-shell` esta abierto) con la vista `coop` de `js/interface.js` y fallback en `coop-copy`; creada la prueba `server/test/relay-capacity.integration.test.js` (capacidad maxima 2, 3 y 4 pilotos con rechazo `ROOM_FULL`) y anadida a `server/package.json`.
+- Archivos: `js/multiplayer.js`, `js/interface.js`, `server/test/relay-capacity.integration.test.js`, `server/package.json`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/multiplayer.js`, `js/interface.js`, `server/test/relay-capacity.integration.test.js` -> OK; `node tools/qa-coop-client.js` -> `19/19`; `cd server; npm test` -> OK (`OK relay-capacity 2/3/4` y 16 suites restantes incluyendo `F3 soak`); `node tools/check-all.js` -> `4/4 passed`.
+- Pendiente: verificacion visual manual por el usuario en navegador (portada y flujo CO-OP).
+
+## 2026-12-16 - Encuadre alejado de portada y evolucion pixel-art por progreso
+
+- Paso: alejado el encuadre de la portada en `css/game.css` (`.stage` `inset:0`, `.stage-layer` `inset:-2.5%` con `background-size:contain;background-position:right center` en panoramico para mostrar el borde completo del pozo sin recorte vertical); compactado `.landing-achievements` en `css/game.css` y `refreshAchievementCover()` en `js/interface.js` para mostrar solo insignias desbloqueadas; anadido `<canvas id="cover-ecosystem" width="418" height="235">` en `index.html` y `renderPixelEcosystemCover()` en `js/interface.js` para pintar en pixel art nitido sobre el pozo las 10 balizas de jefes, 3 rutas de presion, ojo del Leviatan y anillo de Sello Cero.
+- Archivos: `index.html`, `css/game.css`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/interface.js` -> `NODE_CHECK_OK`; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: revision visual manual en navegador por el usuario.
+
+## 2026-12-16 - Objetos pixel art animados (4 frames) en portada
+
+- Paso: generados los atlases WebP lossless de 4 frames (`cover-nodes.webp` 4x9 de 24x24 para Nodos 1-9, `cover-leviathan.webp` 4x1 de 44x32 para Nodo 10 y `cover-routes-anim.webp` 4x3 de 20x20 para las 3 rutas de presion) mediante `tools/generate-cover-sprites.py`, alineados a la paleta y perspectiva de `assets/portada-fondo.webp` (418x235). Reemplazados los puntos de `renderPixelEcosystemCover()` en `js/interface.js` por sprites animados a 5 FPS (`updateCoverEcosystemAnimation()` en `frame()` solo cuando `!landing.hidden`, respetando `prefers-reduced-motion: reduce`), con oclusion eliptica en la base, hendidura ocular de memoria del Leviatan y sello `ui-contract-stamp` en CERO/ABISMO sin tapar la nave ni sus ecos.
+- Archivos: `tools/generate-cover-sprites.py`, `assets/sprites/atlases/cover-nodes.webp`, `assets/sprites/atlases/cover-leviathan.webp`, `assets/sprites/atlases/cover-routes-anim.webp`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/interface.js` -> OK; `node tools/check-all.js` -> `4/4 passed`; captura headless Chrome `1280x720` con todo desbloqueado (`10` jefes, `3` rutas, memoria, `CERO`, `16/16` logros, `0` errores de consola) guardada en `cover_full_1280x720.png`.
+- Pendiente: ninguno para este paso (regenerar `dist/` cuando corresponda).
+
+## 2026-12-16 - Ajuste fino de portada y regeneracion de build standalone
+
+- Paso: ajustadas las posiciones de `COVER_NODE_SPOTS` en `js/interface.js` (Nodos 1–3 y 6–10 mas pegados a las cavidades del pozo), reemplazada la hendidura de `hasLeviathanMemory` por el propio sprite `cover-leviathan` tenue (si aun no esta Nodo 10 completo) y retirados los puntos `2x2` de `Final CERO` para dejar solo sprites pixel art + sello `ui-contract-stamp`; regenerado el build autonomo en `dist/` (no commiteado).
+- Archivos: `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/interface.js` -> `NODE_CHECK_OK`; `node tools/check-all.js` -> `Total: 4/4 passed`; `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` -> `check-all: PASS`, `Generado: C:\dev\Kraken\dist\Eco_Protocolo_Kraken_v3.0.0.html`, `Sprites incrustados: 149 (WebP/PNG)`.
+- Pendiente: pruebas manuales del usuario sobre `dist/Eco_Protocolo_Kraken_v3.0.0.html`.
+
+## 2026-12-16 - Correccion de sprites runtime por bloques
+
+- Paso: limpiadas las 5 tarjetas de `ui-ending-cards` (bandas transparentadas y quinta tarjeta completada con el ojo existente), centrados `emp`, `dash` y `fx-graze-spark`, y ajustados a margen transparente los iconos y efectos listados en el encargo. Sincronizados los PNG pareados. Eliminado `ui-frame.webp` y su PNG tras busqueda sin referencias; se conservaron los otros candidatos con referencias activas.
+- Archivos: `assets/sprites/atlases/{boss-leviatan-max,fx-emp-pulse,fx-fusion-aura,fx-graze-spark,fx-laser-column,fx-laser-hostile,fx-mirror-boss-aura,fx-nacre-shards,fx-parasito-release,fx-parasito-steal,fx-phase-shockwave,fx-prism-aura,fx-reprint-burst,fx-seal-break,fx-semilla-open,fx-singularity,fx-synergy-badges,ui-contract-stamp,ui-ending-cards,ui-fusion-icons,ui-mirror-mode-badge,ui-node0-intro,ui-power-edge-arrow,ui-skin-final-badges}.{webp,png si existe}`, `assets/sprites/effects/{dash,emp,graze,purge}.{webp,png}`, `docs/SESIONES.md`.
+- Verificacion: inspeccion visual posterior con Pillow de `ui-ending-cards.webp`, `emp.webp`, `ui-skin-final-badges.webp`, `dash.webp`, `fx-graze-spark.webp`; Pillow -> dash `dx=0.0007, dy=0.0002`, emp `dx=0.0271, dy=0.0155`, graze `dx=0.0273, dy=0.0081`, cero celdas vacias/rotas en los cinco strips; `node tools/qa-sprite-atlases.js` -> `RESULTADO: 11/11`; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: ninguno.
+
+## 2026-12-17 - Entregable A: tarjetas de finales e insignias
+
+- Paso: rehacer las cinco tarjetas de finales, pulir las cinco insignias y mostrar el final CERO en la pantalla de resultado.
+- Archivos: `assets/sprites/atlases/ui-ending-cards.webp`, `assets/sprites/atlases/ui-skin-final-badges.webp`, `tools/generate-ending-atlases.py`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/interface.js` -> salida vacia, codigo 0; `node tools/qa-sprite-atlases.js` -> `RESULTADO: 11/11`; `node tools/check-all.js` -> `Total: 4/4 passed`; `python tools/generate-ending-atlases.py` -> codigo 0; Pillow -> finales `(960, 192) RGB`, insignias `(160, 32) RGBA`; inspeccion visual de ambos WebP con `view_image`.
+- Pendiente: NO HECHO - captura Chrome del Hangar con los selectores de Piloto y Reliquia, porque pertenecen a los Entregables B y C; regenerar `dist/` al cierre del encargo completo.
+- Riesgos: el arbol ya tenia cambios locales en los atlas y en `js/interface.js`; se conservaron las demas ediciones. Los atlas no tienen PNG pareados.
+
+## 2026-12-17 - Entregable B: Impresiones de Piloto
+
+- Paso: selector persistente para las cuatro Impresiones, atlas pixel art de retratos y efectos de juego; CERO mantiene minimo 1 escudo maximo.
+- Archivos: `js/config.js`, `js/core.js`, `js/entities.js`, `js/interface.js`, `index.html`, `css/game.css`, `assets/sprites/atlases/ui-pilot-imprints.webp`, `tools/generate-pilot-imprints.py`, `docs/SESIONES.md`.
+- Verificacion: `node --check js/config.js`, `js/core.js`, `js/entities.js`, `js/interface.js` -> codigo 0; `node tools/check-all.js` -> `Total: 4/4 passed`; `git diff --check` -> `OK`; Pillow -> atlas `(128, 32) RGBA`; inspeccion visual con `view_image`.
+- Pendiente: NO HECHO - arnes unificado qa-pilot-relics.js, captura Chrome final y build standalone: se completan con el Entregable C/cierre original.
+- Riesgos: Codex no expuso image_gen en esta sesion; retratos hechos localmente como pixel art. No use servicios externos ni APIs de imagen.
+
+## 2026-12-17 - Curacion de referencias para prompts de arte
+
+- Paso: retirar portadas y arte de prueba de las referencias recomendadas; priorizar sprites originales de los diez jefes y otros atlas autenticos del juego.
+- Archivos: `tools/PROMPTS_ARTE_ECO_KRAKEN.md`, `docs/SESIONES.md`; referencias seleccionadas en `assets/generated-imagery/source/`.
+- Verificacion: `rg -n '^### [A-C][0-9]' tools/PROMPTS_ARTE_ECO_KRAKEN.md` -> 24 prompts; `Get-ChildItem assets/generated-imagery/source -File | Measure-Object` -> 15 archivos.
+- Pendiente: NO HECHO - el usuario generara y evaluara las imagenes.
+- Riesgos: ninguno conocido.
+
+## 2026-12-17 - Importacion de imagenes generadas
+
+- Paso: revisar el ZIP del usuario y copiar sus 24 PNG a las carpetas de entrega ya creadas; no se montaron sobre atlas del juego.
+- Archivos: `assets/generated-imagery/final-cards/` (5), `final-badges/` (5), `pilot-imprints/` (4), `node-relics/` (10), `docs/SESIONES.md`.
+- Verificacion: PowerShell -> `final-cards: 5 PNG`, `final-badges: 5 PNG`, `pilot-imprints: 4 PNG`, `node-relics: 10 PNG`; Pillow -> tarjetas `192x192 RGB`, insignias `32x32 RGBA`, retratos y reliquias `48x48 RGBA`; inspeccion visual de las cuatro hojas de contacto.
+- Pendiente: NO HECHO - aprobacion visual final e integracion en atlas/runtime.
+- Riesgos: `badge-discharge.png` tiene muy poco contraste sobre fondo oscuro; revisar su lectura antes de integrarla.
+
+## 2026-12-17 - Actualizacion de reglas y atlas de reliquias
+
+- Paso: retirar cinco limites de flujo del agente solicitados por el usuario y preparar el atlas de las diez reliquias generadas.
+- Archivos: `AGENTS.md`, `tools/generate-node-relic-atlas.py`, `assets/sprites/atlases/ui-node-relics.webp`, `js/assets.js`, `docs/SESIONES.md`.
+- Verificacion: `python tools/generate-node-relic-atlas.py` -> `Generado: C:\dev\Kraken\assets\sprites\atlases\ui-node-relics.webp ((480, 48), RGBA, WebP lossless, 10 celdas)`; inspeccion visual del atlas.
+- Pendiente: NO HECHO - efectos concretos de las diez reliquias, eleccion compartida de CO-OP y ventana de recogida del Nodo 10 siguen a la espera de respuesta del usuario.
+- Riesgos: el arbol ya contenia cambios locales ajenos; se conservaron.
+
+## 2026-12-17 - Implementacion de reliquias de los diez Nodos
+
+- Paso: 9 de `docs/RUTA_2.md`, aprobado por el usuario. Maximo dos reliquias activas; tercera reliquia pausa para reemplazo o descarte; Archivo registra al recoger; efectos duran una incursion; caida garantizada de cada jefe y ventana segura terminal de tres segundos. Sin cambio de canon.
+- Archivos: `js/config.js`, `js/core.js`, `js/relics.js`, `js/director.js`, `js/entities.js`, `js/bosses.js`, `js/interface.js`, `js/multiplayer.js`, `server/index.js`, `server/relay.js`, `index.html`, `css/game.css`, `assets/sprites/atlases/ui-node-relics.webp`, `js/assets.js`, `tools/qa-relics.js`, `tools/check-all.js`, `tools/qa-campaign.js`, `docs/RUTA_2.md`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-relics.js` -> `RESULTADO: 13/13`; `node tools/qa-campaign.js` -> `RESULTADO: PASS (103/103)`; `node tools/check-all.js` -> `Total: 4/4 passed`, incluidos todos los QA, `git diff --check` y qa-refs; `node --check` de 13 JS editados -> codigo 0.
+- Pendiente: NO HECHO - prueba manual en navegador, juego de campaña completo recogiendo reliquias y prueba de elección compartida en una sala CO-OP.
+- Riesgos: la verificación cubre módulos y arneses, pero no sustituye la prueba visual/manual. Los objetos perdidos que no sean el LEVIATAN se descartan al abrir la ventana terminal; si la reliquia del Nodo 10 no se recoge en tres segundos, no se registra.
+
+## 2026-12-17 - Revision amplia de integracion y pantallas
+
+- Paso: revisar visualmente la portada/Hangar y el Archivo; auditar HUD, reliquias/reemplazo, Nodo 10, CO-OP y sistemas recientes mediante QA. Se corrigieron canales secundarios/ataques diferidos de VIGIA y COLMENA, ventanas de movimiento, limites de entidades y paso del canal central; se alineo el arnes de gamepad y se agregaron los QA de jefes/reliquias a `tools/check-all.js`.
+- Archivos: `js/bosses.js`, `js/entities.js`, `tools/qa-gamepad.js`, `tools/check-all.js`, `server/test/coop-campaign-abismo-cero.test.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed` (node-syntax, qa-scripts, git-diff-check, qa-refs; incluye `qa-relics`, `qa-vigia`, `qa-colmena` y `qa-gamepad`); `npm test` en `server/` -> codigo 0, protocolos F1/F2, relay 2P/4P, campañas ABISMO/CERO en 2P/4P, hardening y soak F3 pasaron; `node tools/qa-boss-economy.js` -> FALLA existente: `LA SEMILLA (vega): graftsGiven=undefined excede 2`.
+- Inspeccion visual: portada, Hangar y Archivo localizados en Brave con `file:///C:/dev/Kraken/index.html`; el Archivo muestra los 10 espacios de reliquias con iconos y estado velado. No se inicio una incursión sobre el guardado local existente. La ventana terminal del Nodo 10 y la elección CO-OP quedan cubiertas por los arneses, no por una sesión manual visible.
+- Pendiente: decidir la regla de economía de injertos (límite total de 2 frente a fuentes separadas); no se cambio el balance por la falla de un arnés con métrica `graftsGiven` indefinida. HUD de una partida temporal en ventana privada: inspección visual completada. Reemplazo abierto, ventana Nodo 10 y elección compartida CO-OP: NO HECHO manualmente; cubiertos por arneses automatizados. Discrepancia para confirmar: el HUD y `startPlayer()` muestran/ponen 0 de escudo inicial en VEGA aunque el canon solo especifica que TITAN carece de escudo inicial en CERO; no se alteró el canon ni el código.
+- Riesgos: la interfaz usa rótulos ASCII en varias frases visibles (por ejemplo, "incursion", "senal", "organos"); la distribución general y los iconos cargan, pero el texto de cada tarjeta de reliquia se ve pequeño en la resolución revisada. El perfil abierto conserva sus datos; no se escribió sobre su guardado.
+## 2026-12-18 - Escudo inicial CERO y presupuesto global de injertos
+
+- Paso: aplicar la regla acordada: en CERO todas las naves salvo TITAN inician con 1/1 de escudo; TITAN inicia con 0/1. En otras dificultades se conserva 0 de escudo inicial. Limitar a cuatro los injertos creados por un encuentro, sumando mejora inicial, umbrales de vida, transiciones, piezas rotas y minions. Se actualizo el canon y se arreglo el arnes que asumia `graftsGiven`.
+- Archivos: `AGENTS.md`, `js/entities.js`, `js/multiplayer.js`, `js/bosses.js`, `tools/qa-initial-shields.js`, `tools/qa-boss-economy.js`, `tools/check-all.js`, `server/test/coop-campaign-abismo-cero.test.js`, `docs/AUDITORIA_JEFES_LIBRE.md`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-initial-shields.js` -> `RESULTADO qa-initial-shields: 18/18 comprobaciones superadas.`; `node tools/qa-boss-economy.js` -> `RESULTADO qa-boss-economy: 28 verificaciones superadas.`; `node tools/check-all.js` -> `Total: 4/4 passed`; `npm test` en `server/` -> codigo 0, incluidas campanas ABISMO/CERO 2P y 4P; `node --check` en los JS editados y `git diff --check` -> codigo 0.
+- Pendiente: NO HECHO - disenar/aprobar el objeto con desventaja temporal sugerido por el usuario. Propuesta inicial: un injerto inestable opcional que cuente dentro del tope de cuatro y que muestre claramente tanto su mejora como la penalizacion antes de recogerlo.
+- Riesgos: el limite de cuatro cuenta objetos generados por el jefe y sus minions aunque el jugador aun no los haya recogido. El objeto con penalizacion no se implemento porque su efecto y coste no estan definidos.
+
+## 2026-12-18 - Auditoria estatica CO-OP y propuesta de injerto inestable
+
+- Paso: revisar fallos de disponibilidad y entradas del relay; corregir cuota compartida de inputs y expiracion de miembros/salas desconectados. Diseñar, sin implementar, un injerto temporal con ventaja y coste.
+- Archivos: `server/relay.js`, `server/protocol.js`, `server/index.js`, `server/test/relay.test.js`, `server/test/protocol.test.js`, `server/test/server-hardening.test.js`, `docs/SESIONES.md`.
+- Verificacion: `node --check` en los seis JS del servidor y pruebas editadas -> todos `OK`; `git diff --check` -> `OK`, codigo 0. Pruebas de comportamiento NO HECHAS por restriccion de la skill de seguridad en este entorno, que impide ejecutar el servidor o sus arneses sin aislamiento de solo lectura.
+- Pendiente: ejecutar las pruebas del servidor en un sandbox aislado; el usuario debe aprobar o ajustar la propuesta del injerto inestable antes de implementarla.
+- Riesgos: el servidor se enlaza por defecto a `127.0.0.1`; la ocupacion remota depende de configurarlo para escuchar en una interfaz accesible. No se confirmo XSS en los puntos de `innerHTML` revisados.
+
+## 2026-12-18 - Injerto inestable y auditoria de texto de interfaz
+
+- Paso: implementar la mecanica aprobada: hasta un injerto inestable por jefe, con 25 % de probabilidad al generar su primer injerto; durante 8 s aumenta la cadencia de disparo 25 % y reduce 15 % la velocidad normal y de evasion. Una nueva recogida reinicia el tiempo, sin acumular fuerza. Auditar la densidad de texto de todos los apartados principales con la skill `copywriting`, sin reescribir el copy actual.
+- Archivos: `js/config.js`, `js/core.js`, `js/bosses.js`, `js/entities.js`, `js/interface.js`, `tools/qa-unstable-graft.js`, `tools/qa-boss-economy.js`, `tools/check-all.js`, `docs/RUTA_2.md`, `docs/AUDITORIA_COPY_UI.md`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-unstable-graft.js` -> `RESULTADO qa-unstable-graft: 8 comprobaciones superadas.`; `node tools/qa-boss-economy.js` -> 28 verificaciones superadas; `node tools/check-all.js` -> `Total: 4/4 passed` (sintaxis, QA, diff y referencias).
+- Pendiente: NO HECHO - inspeccion visual manual de las pantallas en navegador; la auditoria de copy revisa las plantillas actuales y sus bloques, no capturas renderizadas. Priorizar una pasada de recorte en Archivo, Taller y Logros tras la aprobacion del usuario.
+- Riesgos: la probabilidad queda fijada en 25 % una vez por jefe; el efecto usa la semantica vigente de los poderes locales en CO-OP. El icono del injerto inestable usa una exclamacion dibujada por fallback, sin sprite nuevo.
+
+## 2026-12-18 - Recorte de texto en Archivo, Taller y Logros
+
+- Paso: aplicar los recortes aprobados; no cambia el canon, las recompensas ni las reglas de juego.
+- Archivos: `js/interface.js`, `css/game.css`, `docs/SESIONES.md`.
+- Cambios: resumen del Archivo mas corto y registros agrupados en paneles plegables; condiciones repetidas removidas; registro forense muestra cinco caidas recientes y conserva las anteriores plegadas. Taller con descripciones y estados sin duplicar condiciones o disponibilidad. Logros con una sola etiqueta de estado y recompensas resumidas.
+- Verificacion: `node --check js/interface.js` -> sin salida, codigo 0; `git diff --check` -> codigo 0, sin errores de espacios (Git aviso que LF se convertira a CRLF en archivos modificados). Revision visual en navegador de Archivo, Taller y Logros: paneles plegables, textos recortados y estados legibles.
+- Pendiente: no se ejecutaron arneses de juego; la revision visual no cubre interacciones de combate ni estados de guardado.
+- Riesgos: los bloques detallados del Archivo aparecen cerrados al abrir la pagina, pero el contenido y las acciones siguen disponibles al desplegarlos.

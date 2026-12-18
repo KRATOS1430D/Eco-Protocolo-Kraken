@@ -76,6 +76,24 @@ assert.strictEqual(room.paused, false);
 
 for (let i = 0; i < 40; i++) room.forwardInput(guest.id, { clientTick: i, payload: { sequence: i + 1, moveX: 0, moveY: 0, fire: false, focus: false, dash: false } });
 assert.throws(() => room.forwardInput(guest.id, { clientTick: 41, payload: { sequence: 41, moveX: 0, moveY: 0, fire: false, focus: false, dash: false } }), /INPUT_RATE_LIMIT/);
+
+// El rate limit es por invitado: tres pilotos pueden enviar a 30 Hz sin
+// consumir la cuota de los demas.
+const fairRoom = createRelayRoom({ code: 'FAIR01', buildId: 'build-fair' });
+fairRoom.addPlayer({ buildId: 'build-fair' });
+const fairGuests = [0, 1, 2].map((index) => fairRoom.addPlayer({ buildId: 'build-fair', displayName: 'G' + index }));
+const inputMessage = (sequence) => ({ clientTick: sequence, payload: { sequence, moveX: 0, moveY: 0, fire: false, focus: false, dash: false } });
+for (const fairGuest of fairGuests) {
+  for (let i = 0; i < 40; i++) fairRoom.forwardInput(fairGuest.id, inputMessage(i));
+}
+assert.throws(() => fairRoom.forwardInput(fairGuests[0].id, inputMessage(41)), /INPUT_RATE_LIMIT/);
+
+const departing = fairGuests[2];
+fairRoom.removeConnection(departing.id);
+departing.disconnectedAt = Date.now() - 30001;
+assert.strictEqual(fairRoom.pruneDisconnected(), 1);
+assert.strictEqual(fairRoom.players.has(departing.id), false);
+assert.strictEqual(fairRoom.addPlayer({ buildId: 'build-fair' }).role, 'guest');
 const routeChoice = room.forwardRouteChoice(guest.id, { clientTick: 50, payload: { sequence: 2, choice: 'safe' } });
 assert.strictEqual(routeChoice.type, 'host.route');
 assert.strictEqual(routeChoice.playerId, guest.id);

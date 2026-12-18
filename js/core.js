@@ -156,6 +156,7 @@
       blueprints: [],
       modules: [],
       bosses: [],
+      relics: [],
       codex: [],
       minibosses: [],
       echoes: [],
@@ -196,6 +197,7 @@
         reduceMotion: false,
         highContrast: false,
         focusToggle: false,
+        pilotImprint: 'base',
         autoFire: false,
         uiMode: 'auto',
         gameWidthMode: 'full', // 'full' = mapa completo, 'centered' = ancho maximo centrado (T4)
@@ -231,6 +233,7 @@
           blueprints: Array.isArray(loaded.blueprints) ? [...new Set(loaded.blueprints)] : [],
           modules: Array.isArray(loaded.modules) ? [...new Set(loaded.modules)] : [],
           bosses: Array.isArray(loaded.bosses) ? [...new Set(loaded.bosses)] : [],
+          relics: Array.isArray(loaded.relics) ? [...new Set(loaded.relics)].filter((key) => NK.RELICS && NK.RELICS[key]) : [],
           codex: Array.isArray(loaded.codex) ? [...new Set(loaded.codex)] : [],
           minibosses: Array.isArray(loaded.minibosses) ? [...new Set(loaded.minibosses)] : [],
           echoes: Array.isArray(loaded.echoes) ? [...new Set(loaded.echoes)] : [],
@@ -325,6 +328,7 @@
         const earned = this.hasShipSkin(skin.id);
         this.data.settings.shipSkins[skin.ship] = earned && selectedSkins[skin.ship] === skin.id ? skin.id : '';
       }
+      if (!NK.PILOT_IMPRINTS[this.data.settings.pilotImprint]) this.data.settings.pilotImprint = 'base';
       if (!NK.SHIPS[this.data.settings.ship]) this.data.settings.ship = 'vega';
       if (!this.data.ships.includes(this.data.settings.ship)) this.data.settings.ship = 'vega';
       if (!NK.DIFFICULTIES[this.data.settings.difficulty]) this.data.settings.difficulty = 'contencion';
@@ -850,6 +854,14 @@
 
       this.persist();
       return { first, ship, module: moduleNew ? boss.module : null };
+    },
+
+    registerRelic(key) {
+      if (!NK.RELICS || !NK.RELICS[key] || this.data.relics.includes(key)) return false;
+      this.data.relics.push(key);
+      this.data.relics.sort((a, b) => NK.RELIC_ORDER.indexOf(a) - NK.RELIC_ORDER.indexOf(b));
+      this.persist();
+      return true;
     },
 
     registerMiniboss(key) {
@@ -1979,6 +1991,12 @@
     bullets: [],
     enemyBullets: [],
     powerups: [],
+    activeRelics: [],
+    pendingRelicKey: null,
+    relicVictoryPending: false,
+    relicVictoryTimer: 0,
+    relicGeminiCounter: 0,
+    relicGrazeRemainder: 0,
     activeSynergies: [],
     particles: [],
     effects: [],
@@ -2029,6 +2047,7 @@
 
     buffs: {
       rapid: 0, triple: 0, prism: 0, pierce: 0,
+      unstable: 0,
       aim: 0, drone: 0, laser: 0, chain: 0,
       magnet: 0, mirror: 0, overdrive: 0, homing: 0, slow: 0,
       echo: 0, mycelium: 0,

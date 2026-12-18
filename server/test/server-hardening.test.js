@@ -7,7 +7,8 @@
 
 const assert = require('assert');
 const WebSocket = require('ws');
-const { start, shutdown, heartbeat, metrics, wss } = require('../index');
+const { start, shutdown, heartbeat, reapRooms, rooms, metrics, wss } = require('../index');
+const { createRoom, RESUME_MS } = require('../protocol');
 
 function waitOpen(ws) { return new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); }); }
 function waitClose(ws) { return new Promise((resolve) => ws.readyState === WebSocket.CLOSED ? resolve() : ws.once('close', resolve)); }
@@ -29,6 +30,16 @@ async function getJson(address, path) {
   assert.ok(opened.connectionsTotal >= 1, 'cuenta conexiones');
   assert.ok(opened.messagesByType && typeof opened.messagesByType === 'object');
   assert.ok(typeof opened.lastTickDurationMs === 'number');
+
+  // La limpieza periodica tambien elimina salas legacy vacias tras vencer
+  // su ventana de reconexion.
+  const expiredRoom = createRoom({ code: 'REAP01', seed: 9 });
+  const expiredPlayer = expiredRoom.addPlayer({ displayName: 'Expired' });
+  expiredRoom.removeConnection(expiredPlayer.id);
+  expiredPlayer.disconnectedAt = Date.now() - RESUME_MS - 1;
+  rooms.set(expiredRoom.code, expiredRoom);
+  assert.strictEqual(reapRooms(), 1);
+  assert.strictEqual(rooms.has(expiredRoom.code), false);
 
   // Un socket que no responde al ping se termina en el siguiente heartbeat.
   await new Promise((resolve) => setTimeout(resolve, 50));

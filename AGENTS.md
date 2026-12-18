@@ -8,7 +8,7 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 - Sector 5 = quinta camara de terraformacion de KRAKEN (IA defensiva abandonada). KRAKEN es organismo defensivo; ECO es reimpresion incompleta; el jugador es invasor.
 - Nodo 10 = KRAKEN - LEVIATAN (defensa terminal, NO el corazon del sistema).
 - 10 Nodos, fases escalonadas, Amenaza separada del score.
-- PROTOCOLO CERO: 1 vida y escudo maximo 1. Sin vidas extra, sin rescate, sin Taller, TITAN sin escudo inicial, multiplicador x3.00, record separado (records.cero). Regla de KRAKEN RELEE: la primera muerte en un Nodo no cierra la incursion; KRAKEN lee el patron que te mato y reabre el Nodo con ese patron al frente. Una segunda muerte en el mismo Nodo cierra la incursion.
+- PROTOCOLO CERO: 1 vida y escudo maximo 1. Al iniciar, todas las naves salvo TITAN tienen 1 escudo; TITAN empieza con 0/1. Sin vidas extra, sin rescate, sin Taller, multiplicador x3.00, record separado (records.cero). Regla de KRAKEN RELEE: la primera muerte en un Nodo no cierra la incursion; KRAKEN lee el patron que te mato y reabre el Nodo con ese patron al frente. Una segunda muerte en el mismo Nodo cierra la incursion.
 - PROTOCOLO ABISMO: cuarta dificultad. 2 vidas, escudo maximo 2, rescate normal 160, record separado (records.maximo), puerta maxProtocolUnlocked. Significado en el lore: KRAKEN abre su archivo de invasores y usa todo lo que ha leido de ti. El nombre interno "maximo" se conserva; el texto visible dice ABISMO.
 - Rescate normal (CONTENCION y CERCO): 160 de chatarra.
 - Meta-progresion: naves desbloqueadas, mejoras del Taller, Archivo, Codice, sinergias de poderes. Su profundidad es decision de producto revisable con el usuario (ya no se limita a "ligera").
@@ -30,23 +30,21 @@ Bullet hell vertical en HTML/JS autonomo. El enemigo es KRAKEN, una IA organica 
 - tools/build-standalone.ps1: genera dist/Eco_Protocolo_Kraken_<hash>.html.
 - docs/: handoffs y registros (parte puede estar desactualizada; la verdad es el codigo).
 
-## REGLAS DE TRABAJO (modelo gratuito: contexto y cupo limitados)
+## REGLAS DE TRABAJO
 
-1. Un paso por sesion. El plan esta en docs/RUTA_2.md. Lee SOLO el paso que te piden, no todo el documento.
-2. NUNCA abras, leas, busques con grep ni edites los HTML generados (dist/Eco_Protocolo_Kraken_*.html). Pesan varios MB de base64 y agotan tu contexto. Son archivos generados: solo se regeneran con tools/build-standalone.ps1 cuando el paso lo pida. Excluyelos de toda busqueda.
-3. Antes de editar, localiza la funcion por nombre y lee solo ese rango. No leas archivos grandes completos.
-4. Cambios pequenos y reversibles. Un commit por paso con mensaje claro. Evita refactors no relacionados; si un paso necesita un refactor estructural (por ejemplo, pasar de un jugador a varios), declaralo y apruebalo antes de ejecutarlo. No renombres claves de guardado (maximo, records.*) sin migracion.
-5. Verifica siempre: `node --check` en cada js/*.js que toques mas la prueba que pide el paso. Pega la salida real del comando en tu reporte. Si no puedes ejecutar algo, dilo. No escribas "verificado" sin evidencia.
-6. Si hay limite de peticiones o error del modelo: detente, haz un commit "WIP" con lo hecho y reporta. No reintentes en bucle.
-7. Si el codigo real no coincide con esta guia: no inventes. Reporta la diferencia y espera.
-8. Si una tarea toca el canon o tienes duda de diseno: pregunta antes de implementar.
-9. Contenido nuevo (dificultades, skins, logros, jefes) requiere aprobacion explicita del usuario en el paso; una vez aprobado, se implementa.
-10. Entorno: Windows + PowerShell. Pon entre comillas las rutas con espacios.
-11. No empieces el paso siguiente sin que el usuario lo pida.
-12. Edita el codigo del juego en js/, css/ e index.html. Puedes crear o tocar tools/, docs/, tests/, server/ y archivos de configuracion cuando el paso lo declare. Nunca toques proyecto/ (espejo manual) ni los HTML de dist/ a mano.
-13. No commitees los HTML generados de dist/ salvo que el paso lo pida.
-14. Si algo del canon contradice el codigo, reporta; no cambies ninguno de los dos.
-15. Todo punto del encargo sin evidencia pegada (salida real de un comando o cita de archivo y linea) cuenta como NO HECHO. Escribe "NO HECHO" explicitamente en vez de omitirlo o afirmarlo. No reutilices salidas de sesiones anteriores.
+1. Usa docs/RUTA_2.md como guia. Puedes trabajar en varios pasos relacionados cuando el usuario lo pida; revisa las partes de la ruta que afecten el encargo actual.
+2. Los HTML generados de dist/ pueden leerse, buscarse, editarse y regenerarse cuando sean utiles. Recuerda que una regeneracion puede sobrescribir cambios hechos directamente en esos HTML.
+3. No limites la edicion a cambios pequenos ni a un commit por paso. Decide el alcance tecnico segun la solicitud; puedes hacer refactors y cambios estructurales que ayuden a completarla.
+4. No ejecutes verificaciones o pruebas por rutina: hazlas cuando el usuario las pida, cuando sean necesarias para responder con seguridad o cuando el paso acordado las requiera. Informa con precision que se ejecuto y que no.
+5. Si hay limite de peticiones o error del modelo: detente, reporta lo que quedo pendiente y no reintentes en bucle.
+6. Si el codigo real no coincide con esta guia, informa la diferencia y usa el codigo como referencia tecnica.
+7. Si una tarea cambia el canon o hay una duda de diseno que afecte la experiencia, consulta al usuario antes de implementarla.
+8. El contenido nuevo (dificultades, skins, logros, jefes y otras mecanicas o recompensas) requiere aprobacion explicita del usuario; una vez aprobado, se implementa.
+9. Entorno: Windows + PowerShell. Pon entre comillas las rutas con espacios.
+10. Sigue el alcance solicitado; puedes completar tareas relacionadas que el usuario haya incluido, sin iniciar trabajo ajeno al encargo.
+11. Edita el codigo del juego en js/, css/ e index.html. Puedes crear o tocar tools/, docs/, tests/, server/, dist/ y archivos de configuracion cuando ayuden al encargo. No toques proyecto/ (espejo manual), salvo que el usuario lo pida.
+12. Si algo del canon contradice el codigo, informa la diferencia y consulta antes de cambiar canon o codigo.
+13. No inventes salidas ni resultados. Distingue lo comprobado de lo pendiente cuando reportes el trabajo.
 
 ## FORMATO DE REPORTE (siempre)
 
