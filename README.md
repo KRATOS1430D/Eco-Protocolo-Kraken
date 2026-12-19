@@ -1,43 +1,47 @@
 # Eco - Protocolo Kraken
 
-Videojuego shoot 'em up / bullet hell retro autonomo desarrollado en HTML5 Canvas y JavaScript vanilla, sin dependencias externas ni backend.
+Un bullet hell vertical sobre una incursión en el Sector 5. KRAKEN es la defensa orgánica de una cámara de terraformación abandonada; ECO, una reimpresión incompleta del piloto. El jugador invade, y KRAKEN aprende de sus decisiones.
 
-## Descripcion
-En **Eco - Protocolo Kraken**, el jugador asume el rol de un intruso que desciende en la quinta camara de terraformacion (Sector 5). **KRAKEN** es un organismo defensivo automatizado compuesto por 10 Nodos organicos que responden con patrones telegrafiados, mientras que **ECO** es la IA de la nave que reconstruye al piloto tras cada caida.
+## El juego
 
-## Modos de Juego y Caracteristicas
-- **Campaña de 10 Nodos:** Jefes escalonados con patrones de ataque biologicos, advertencias legibles y fases evolutivas.
-- **Protocolo Cero:** Modo de dificultad maxima (1 vida, maximo 1 escudo, sin vidas extra, puntuacion x3.0 y records independientes).
-- **Meta-progresion ligera:** Desbloqueo de naves en Nodos 3, 6 y 9 (Vega, Titan, Espectro, Aurora, Quasar, Nova), mejoras en el Taller y registro de memoria en el Archivo.
-- **Sistemas de juego:** Bifurcaciones de ruta, guardianes de camara, sinergias de poderes, rescate por chatarra y multiples desenlaces.
-- **Formato dual:**
-  - Version modular de desarrollo: `index.html` + `css/` + `js/`
-  - Version autonoma para distribucion: `dist/Eco_Protocolo_Kraken_<hash>.html` (todo integrado en un unico archivo sin dependencias de red).
+- Diez Nodos con jefes, fases y patrones legibles.
+- Cuatro protocolos: CONTENCIÓN, CERCO, CERO y ABISMO.
+- Seis naves, mejoras, rutas, reliquias de jefes y Archivo de la incursión.
+- Campaña individual que puede jugarse sin conexión.
+- CO-OP PvE experimental para 2 a 4 pilotos mediante un relay WebSocket. El repositorio incluye el servidor; no hay un servicio público alojado por el proyecto.
 
-## Mapa del repositorio
+## Ejecutar
 
-- `index.html`, `css/` y `js/`: version modular del juego. Es la fuente de verdad; aqui se edita.
-- `assets/sprites/atlases|ui|hud|effects|buttons|cover`: recursos que consume el juego. Cada PNG conserva un `.webp` hermano y el build incrusta el WebP.
-- `assets/sprites/source|proposals|frames`: arte fuente, propuestas y fotogramas de trabajo. No se incrustan en el build.
-- `dist/`: salida del HTML autonomo (`Eco_Protocolo_Kraken_<hash>.html`). Ignorada por git; se regenera con el build.
-- `tools/`: build, QA y scripts de procesamiento de sprites.
-- `docs/`: planes, handoffs y registro de sesiones. Si un doc contradice al codigo, manda el codigo.
-- `landing/`: web de presentacion independiente del juego (ignorada por git).
-- `legacy/` y `proyecto/`: material historico. `proyecto/` es un espejo manual; no se edita a mano.
-- `nuevos sprits por lotes/`: arte crudo por lotes (ignorado por git).
+Requiere un navegador moderno. Desde la raíz del repositorio, inicia un servidor estático:
 
-## Como ejecutar
-1. Abrir `index.html` (version modular) directamente en un navegador moderno, o servirlo con `python -m http.server 8731`.
-2. Para generar la version autonoma, ejecutar `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` y abrir el archivo creado en `dist/`.
-3. Controles:
-   - **Mover:** WASD / Flechas de direccion
-   - **Disparar:** Barra espaciadora / Z
-   - **Evasion (Dash):** Doble pulsacion de Barra espaciadora
-   - **Pausa:** Boton en pantalla o tecla P
-   - **Movil:** Controles tactiles integrados en pantalla.
+```powershell
+python -m http.server 8731
+```
 
-## QA y reproducibilidad
-- **RNG con semilla:** `js/rng.js` expone `NK.rng` (`setSeed`, `getSeed`, `random`, `range`, `int`, `pick`, `chance`). La semilla se puede fijar con `?seed=12345` para reproducir la secuencia de decisiones de juego.
-- **Arnes de reglas:** con el proyecto servido en local, abrir `tools/qa-campaign.html`. El iframe carga `index.html?seed=424242` y ejecuta pruebas de rescate, Protocolo Cero, rutas, desenlaces, guardado y contenido. Al terminar restaura `localStorage`.
-- **Servidor local sugerido:** `python -m http.server 8731` desde la raiz del proyecto.
-- **Nota de calibracion:** el arnes avisa si `NK.RESCUE_COST` o el multiplicador de Cero no coinciden con la documentacion actual (hoy: rescate 160; Cero x3.00). Revisar si el cambio de balance es intencional antes de tocar codigo o docs.
+Abre `http://127.0.0.1:8731`. Para generar el HTML autónomo, ejecuta:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1
+```
+
+El archivo se genera en `dist/`, que está excluido de Git. Para CO-OP, consulta [`server/index.js`](server/index.js), [`server/protocol.js`](server/protocol.js) y [`docs/DESPLIEGUE_F3.md`](docs/DESPLIEGUE_F3.md); hace falta iniciar o alojar el relay por separado.
+
+## Desarrollo y estado
+
+La fuente del juego está en `index.html`, `css/`, `js/` y `assets/`. `server/` contiene el relay opcional. [`docs/README.md`](docs/README.md) orienta la documentación activa e histórica; [`docs/ESTADO_ACTUAL.md`](docs/ESTADO_ACTUAL.md) resume qué se ha implementado, qué pruebas están registradas y qué falta para una publicación.
+
+La base jugable y los sistemas principales están implementados. La publicación todavía necesita una campaña manual completa en CERO y ABISMO, una revisión en móvil, una nueva compilación autónoma y una decisión de licencia. CO-OP sigue siendo experimental y no tiene relay público confirmado.
+
+## Comprobaciones
+
+```powershell
+node tools/check-all.js
+npm --prefix server ci
+npm --prefix server test
+```
+
+Estos comandos comprueban la sintaxis, los arneses del cliente y las pruebas automatizadas del servidor. No reemplazan una pasada manual de la campaña ni la prueba en dispositivos reales.
+
+## Licencia
+
+La licencia del proyecto y de sus recursos artísticos aún no está definida. No se debe asumir que el `MIT` declarado para el paquete privado del servidor cubre el juego o el arte.

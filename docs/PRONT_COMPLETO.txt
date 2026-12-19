@@ -1,7 +1,7 @@
 PROMPT COMPLETO — Eco · Protocolo Kraken (para otro agente / Codex)
 
 RUTA DEL PROYECTO:
-C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia\
+$env:USERPROFILE\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia\
 
 ARCHIVOS CLAVE:
 - docs/TRANSICION_OTRO_AGENTE.txt

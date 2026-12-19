@@ -1,6 +1,10 @@
+# Herramienta histórica de comparación. Pasa las dos rutas explícitamente:
+# .\tools\diff-fase1.ps1 -Original <ruta> -Copy <ruta>
 param(
-  [string]$Original = 'C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia',
-  [string]$Copy = 'C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken_v3_1_work'
+  [Parameter(Mandatory = $true)]
+  [string]$Original,
+  [Parameter(Mandatory = $true)]
+  [string]$Copy
 )
 
 $ErrorActionPreference = 'Continue'

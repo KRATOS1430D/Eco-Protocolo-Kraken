@@ -1,5 +1,7 @@
 # Auditoria integral - Eco: Protocolo Kraken (proyecto real)
 
+> **Auditoría histórica (2026-11-27), no diagnóstico vigente.** Los hallazgos y estados ABIERTO pertenecen al snapshot y al diff descritos más abajo; algunas correcciones posteriores pueden haberlos resuelto. Revalida cada hallazgo contra el código y los arneses actuales antes de actuar. Para el estado presente, consulta [`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md).
+
 Fecha: 2026-11-27. Repositorio: `C:\dev\Kraken`. Rama: `feature/colmena-redesign`.
 Alcance: ampliacion de la Etapa B a TODO el juego.
 Metodo: lectura del codigo real **con los cambios sin commitear de Etapa B**,

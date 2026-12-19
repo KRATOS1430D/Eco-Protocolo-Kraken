@@ -4,7 +4,7 @@ Usar en una sesion nueva, en la carpeta original, con `opencode/beam-free` varia
 
 ```text
 Eres el modelo principal de Eco - Protocolo Kraken v3.1. Trabajas en:
-C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia
+$env:USERPROFILE\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia
 
 MISION
 Cerrar la deuda pendiente de Fase 3/4 y, si todo queda verde, implementar Fase 5

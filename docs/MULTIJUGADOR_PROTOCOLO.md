@@ -1,5 +1,7 @@
 # ECO - Protocolo Kraken: contrato multijugador F0
 
+> **Contrato histórico de propuesta, supersedido por la implementación F3.** Sus restricciones y mensajes son contexto de diseño, no el protocolo operativo actual. Consulta `server/protocol.js`, `server/relay.js` y las pruebas del servidor antes de cambiar o documentar la red.
+
 Version del protocolo: `eco-kraken-mp/1`
 
 Estado: propuesta cerrada para aprobacion de F1. Fecha: 2026-12-14.

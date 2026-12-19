@@ -208,7 +208,7 @@
 
   function overlayTitle() {
     const diff = NK.DIFFICULTIES && NK.DIFFICULTIES[client.difficulty];
-    return 'CO-OP / CAMPANA ' + ((diff && diff.label) || String(client.difficulty || 'CONTENCION').toUpperCase());
+    return 'CO-OP / CAMPAÑA ' + ((diff && diff.label) || String(client.difficulty || 'CONTENCION').toUpperCase());
   }
 
   function refreshOverlayTitle() {
@@ -592,7 +592,7 @@
     else if (NK.entities && NK.entities.startPlayer) NK.entities.startPlayer();
     ensurePlayers(client.roomPlayers);
     const campaignLine = client.overlay && client.overlay.querySelector('[data-mp-campaign]');
-    if (campaignLine && client.role === 'host') campaignLine.textContent = 'ANFITRION - CAMPANA EN CURSO';
+    if (campaignLine && client.role === 'host') campaignLine.textContent = 'ANFITRIÓN - CAMPAÑA EN CURSO';
     const local = NK.players && NK.players.local ? NK.players.local() : null;
     if (local) local.id = client.playerId || local.id;
     // El invitado no pasa por startRun: hay que quitar la portada y el Hangar
@@ -664,7 +664,7 @@
       serverTick: client.hostTick,
       buildId: client.buildId,
       node,
-      nodeName: nodeDef ? nodeDef.name : 'VIGIA',
+      nodeName: nodeDef ? nodeDef.name : 'VIGÍA',
       phase: boss ? boss.phase : 0,
       campaignPhase: boss ? 'boss' : (state.miniboss ? 'guardian' : 'waves'),
       wave: state.waveIndex || 0,

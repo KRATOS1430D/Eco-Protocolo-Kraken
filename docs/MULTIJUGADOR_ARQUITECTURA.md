@@ -1,5 +1,7 @@
 # Arquitectura multijugador online - O6a
 
+> **Propuesta histórica de 2026-12-14; supersedida por la implementación F3.** Las decisiones de autoridad, número de pilotos y protocolos que siguen no describen el servidor actual. Para el estado vigente, consulta [`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md), `js/multiplayer.js`, `server/` y sus pruebas.
+
 Fecha: 2026-12-14.
 
 Este documento es solo de diseño. No se editaron `js/`, `css/`, `index.html`,

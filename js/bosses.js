@@ -91,12 +91,12 @@
     10: { x: 0, y: -.05, radius: .18, name: 'NUCLEO DEL MANTO', desc: 'El nucleo aparece debajo de las placas cefalicas.', effect: 'Espirales y anillos pierden una linea de fuego.', breakHits: 6 },
   };
   const BOSS_SIGNATURES = {
-    0: { name: 'GERMINACION DE LA SEMILLA', color: '#78d8c2' },
+    0: { name: 'GERMINACIÓN DE LA SEMILLA', color: '#78d8c2' },
     1: { name: 'JUICIO DEL OJO', color: '#c66c68' },
-    2: { name: 'ECLOSION DE LA OOTECA', color: '#d19a62' },
-    3: { name: 'EMBESTIDA DE PERFORACION', color: '#fff2c4' },
+    2: { name: 'ECLOSIÓN DE LA OOTECA', color: '#d19a62' },
+    3: { name: 'EMBESTIDA DE PERFORACIÓN', color: '#fff2c4' },
     4: { name: 'BRAZOS EN BARRIDO', color: '#78d8c2' },
-    5: { name: 'SUCCION Y DESCARGA', color: '#d19a62' },
+    5: { name: 'SUCCIÓN Y DESCARGA', color: '#d19a62' },
     6: { name: 'FUEGO CRUZADO', color: '#e8e2d2' },
     7: { name: 'MARTILLAZO DE FORJA', color: '#fff2c4' },
     8: { name: 'CARRERA DE CAZA', color: '#c66c68' },
@@ -1884,7 +1884,7 @@
       NK.entities.spawnCalibrationLine(boss.x, boss.y, angles[i], length, charge, active, width, fireIndices.has(i), volley, spec.rotate || 0);
     }
 
-    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACION - LEE LAS LINEAS');
+    if (NK.ui && !spec.quiet) NK.ui.showBanner('CALIBRACIÓN - LEE LAS LÍNEAS');
   }
   function fireCysts(spec) {
     const boss = state.boss;
@@ -1971,7 +1971,7 @@
       hit: false,
       r: 8,
     });
-    if (NK.ui) NK.ui.showBanner(spec.banner || 'CARRONERO - MARCA DE OLOR');
+    if (NK.ui) NK.ui.showBanner(spec.banner || 'CARROÑERO - MARCA DE OLOR');
   }
 
   function firePlateWall(spec) {
@@ -2045,7 +2045,7 @@
       // En este caso no se activa (laneWReport = viewW/3 = 50% < 60%),
       // pero la regla esta implementada para cumplir con el requisito.
     }
-    if (NK.ui) NK.ui.showBanner('RAICES - CARRIL CERRADO');
+    if (NK.ui) NK.ui.showBanner('RAÍCES - CARRIL CERRADO');
   }
 
   /* Rafaga que castiga la quietud: 3 salvas apuntadas a la posicion CONGELADA
@@ -2087,7 +2087,7 @@
       interval: 0.35,
     };
 
-    if (NK.ui) NK.ui.showBanner('RAFAGA - CASTIGO A LA QUIETUD');
+    if (NK.ui) NK.ui.showBanner('RÁFAGA - CASTIGO A LA QUIETUD');
   }
 
   function updatePendingVolley(boss, sdt) {
@@ -2128,7 +2128,7 @@
       side: state.bossTentacleSide || -1,
     });
     state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
-    if (NK.ui) NK.ui.showBanner('LEVIATAN - CIERRE DE TENTACULOS');
+    if (NK.ui) NK.ui.showBanner('LEVIATÁN - CIERRE DE TENTÁCULOS');
   }
 
   /* Barrido de borde: el lado sale de la columna dominante (izq/der) o,

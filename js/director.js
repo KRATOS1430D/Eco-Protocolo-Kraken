@@ -66,7 +66,7 @@
     state.diff = NK.DIFFICULTIES[diffKey];
     state.countermeasures = multiplayerHost ? {} : NK.save.consumeCountermeasures(diffKey);
     if (state.countermeasures && (state.countermeasures.bait || state.countermeasures.blindNode)) {
-      if (NK.ui) NK.ui.showToast('ECO PREPARO SENUELO / RUIDO', 'memory');
+      if (NK.ui) NK.ui.showToast('ECO PREPARÓ SEÑUELO / RUIDO', 'memory');
     }
     state.cycle = Math.max(1, Math.min(NK.MAX_CYCLE, opts.cycle || 1));
 
@@ -256,16 +256,16 @@
       if (NK.ui.setScoreNeon) NK.ui.setScoreNeon('#fff45c');
       if (NK.ui.updateScoreChain) NK.ui.updateScoreChain(0, 1, 0);
       NK.ui.updateThreat();
-      NK.ui.showBanner('NODO 01 - VIGIA');
+      NK.ui.showBanner('NODO 01 - VIGÍA');
       if (state.diff && state.diff.abyss) {
         NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
       }
       if (state.echoSource) NK.ui.showToast('ECO RECUPERA UNA DERIVA DE UN DESCENSO ANTERIOR.', 'memory');
       if (state.seedPending) {
-        NK.ui.showBanner('PROLOGO - NODO 0 - LA SEMILLA');
-        NK.ui.showToast('NODO 0 - UN ORGANO FUERA DEL INDICE DE LA CAMPANA', 'memory');
+        NK.ui.showBanner('PRÓLOGO - LA SEMILLA');
+        NK.ui.showToast('PRÓLOGO - LA SEMILLA - UN ÓRGANO FUERA DEL ÍNDICE DE LA CAMPAÑA', 'memory');
       }
-      if (state.mirrorMode) NK.ui.showToast('MODO ESPEJO - KRAKEN LEERA TU ULTIMA HUELLA', 'memory');
+      if (state.mirrorMode) NK.ui.showToast('MODO ESPEJO - KRAKEN LEERÁ TU ÚLTIMA HUELLA', 'memory');
     }
     A.sfxLevel();
   }
@@ -702,8 +702,8 @@
       }
       if (NK.ui) {
         NK.ui.hideThreat(false);
-        NK.ui.showBanner('NODO 0 CERRADO - VIGIA TE ESPERA');
-        NK.ui.showToast('LA SEMILLA SE ABRE - PROLOGO ARCHIVADO FUERA DEL INDICE', 'memory');
+        NK.ui.showBanner('PRÓLOGO - LA SEMILLA: CERRADO - VIGÍA TE ESPERA');
+        NK.ui.showToast('LA SEMILLA SE ABRE - PRÓLOGO ARCHIVADO FUERA DEL ÍNDICE', 'memory');
         NK.ui.updateThreat();
       }
       A.sfxExplosion(true);
@@ -991,7 +991,7 @@
     if (state.runMode === 'descarga' && (state.chainHits || 0) === 0) {
       addScore(5000, state.W / 2, state.H * .24);
       A.sfxPurgeClean();
-      if (NK.ui) NK.ui.showToast('PURGA LIMPIA - LA CAMARA NO TE TOCO', 'memory');
+      if (NK.ui) NK.ui.showToast('PURGA LIMPIA - LA CÁMARA NO TE TOCÓ', 'memory');
     }
     const endingKey = state.runMode === 'descarga'
       ? 'discharge'

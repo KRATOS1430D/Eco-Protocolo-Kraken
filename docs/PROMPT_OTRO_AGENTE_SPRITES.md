@@ -78,7 +78,7 @@ Restricciones duras:
 - Todo en espanol, ASCII puro, sin tildes combinadas.
 
 Estado actual de los archivos (para referencia):
-- Directorio de trabajo: `C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia`.
+- Directorio de trabajo: `$env:USERPROFILE\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia`.
 - `assets/portada.jpg`: ya actualizado con propuesta (`portada-propuesta-v2.png`).
 - `assets/sprites/atlases/`: 10 jefes + 6 guardianes integrados (segun registro 2026-10-24).
 - `assets/sprites/proposals/bosses-v3/`, `assets/sprites/proposals/guardians-v1/`, `assets/sprites/proposals/ships-enemies-v1/`: propuestas sin integrar.

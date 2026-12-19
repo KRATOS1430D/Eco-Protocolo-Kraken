@@ -1,5 +1,7 @@
 # Roadmap v3.1 - Eco · Protocolo Kraken
 
+> **Plan histórico de octubre de 2026; no es la ruta vigente.** Los estados y fallos listados abajo describen una etapa anterior y varios ya fueron corregidos. Consulta [`RUTA_2.md`](RUTA_2.md) para el estado de entregables actual y [`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md) para lo que falta antes de publicar.
+
 Estado: **propuesta de trabajo, no canon**. Este documento existe para que un agente implementador pueda trabajar durante varias sesiones sin reconstruir el historial completo.
 
 Objetivo: **profundizar los sistemas que ya existen**, no agregar amplitud. Nada de nuevos jefes, naves o armas en esta etapa. Cada fase debe dejar el juego jugable, con QA reproducible y sin dependencias externas.

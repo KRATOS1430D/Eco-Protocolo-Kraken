@@ -9,12 +9,12 @@
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-  <canvas id="game" aria-label="Juego de naves. Muevete con las flechas o WASD, dispara con espacio o Z y evade tocando dos veces espacio."></canvas>
+  <canvas id="game" aria-label="Juego de naves. Muévete con las flechas o WASD, dispara con espacio o Z y evade tocando dos veces espacio."></canvas>
 
   <header class="hud" id="hud" hidden>
     <div class="hud-card hud-score"><span class="eyebrow">PUNTOS</span><strong id="hud-score">000000</strong><span class="hud-score-meta"><span id="hud-cycle" class="hud-caption">CICLO 01</span><span id="hud-timer" class="hud-timer">00:00</span><span id="hud-seal" class="hud-seal" hidden>SELLO INTACTO</span></span><div class="score-chain" id="hud-score-chain" hidden><span id="hud-score-chain-label">ECO - RUTA x1,10</span><i><b id="hud-score-chain-fill"></b></i></div></div>
     <div class="hud-card hud-campaign"><div class="hud-campaign-top"><span id="hud-node">SECTOR 5 - NODO 01</span><span id="hud-difficulty">NORMAL</span></div><div class="threat-track"><i id="threat-fill"></i></div><div class="hud-campaign-bottom"><span>AMENAZA</span><span id="threat-label">0 / 50</span></div></div>
-    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES <i class="hud-pilot-imprint" id="hud-pilot-imprint" role="img" aria-label="Impresion Cero-5"></i></span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div><div class="status-bottom"><span id="hud-focus" class="hud-focus">FOCO</span><span class="hud-caption">MAYUS / SHIFT</span></div><div id="hud-relics" class="hud-relics" hidden aria-label="Reliquias activas"></div><div class="hud-memory"><span id="hud-memory-label">MEMORIA ECO 00/12</span><i><b id="hud-memory-fill"></b></i></div><div class="hud-scars" id="hud-scars" hidden><span>CICATRICES</span><span class="hud-scars-marks"><i></i><i></i><i></i><i></i><i></i></span></div></div>
+    <div class="hud-card hud-status"><span class="eyebrow">ECO - REIMPRESIONES <i class="hud-pilot-imprint" id="hud-pilot-imprint" role="img" aria-label="Impresión Cero-5"></i></span><div id="hud-lives" class="life-pips"></div><div class="status-bottom"><span id="hud-shield">ESCUDO 0</span><span id="hud-scrap">CHATARRA 0</span></div><div class="status-bottom"><span id="hud-graze">GRAZE 0</span><span id="hud-graze-mult">x1,0</span></div><div class="status-bottom"><span id="hud-focus" class="hud-focus">FOCO</span><span class="hud-caption">MAYUS / SHIFT</span></div><div id="hud-relics" class="hud-relics" hidden aria-label="Reliquias activas"></div><div class="hud-memory"><span id="hud-memory-label">MEMORIA ECO 00/12</span><i><b id="hud-memory-fill"></b></i></div><div class="hud-scars" id="hud-scars" hidden><span>CICATRICES</span><span class="hud-scars-marks"><i></i><i></i><i></i><i></i><i></i></span></div></div>
   </header>
 
   <div class="hud-corner">
@@ -34,9 +34,9 @@
 
   <main class="overlay" id="overlay">
     <section class="panel-shell" id="panel-shell" role="dialog" aria-modal="true" aria-label="Panel de Eco - Protocolo Kraken">
-      <div class="brand-row"><div class="brand-mark" aria-hidden="true">E</div><div><p class="eyebrow">SECTOR 5 - SISTEMA DE CONTENCION</p><h1>Eco <span>-</span> Protocolo Kraken</h1></div></div>
+      <div class="brand-row"><div class="brand-mark" aria-hidden="true">E</div><div><p class="eyebrow">SECTOR 5 - SISTEMA DE CONTENCIÓN</p><h1>Eco <span>-</span> Protocolo Kraken</h1></div></div>
       <div id="panel-content"></div>
-      <footer class="panel-foot"><span>KRK // ECO-05</span><span>Una senal no deberia volver. Tu si.</span></footer>
+      <footer class="panel-foot"><span>KRK // ECO-05</span><span>Una señal no debería volver. Tú sí.</span></footer>
     </section>
   </main>
 
@@ -56,10 +56,10 @@
       <div class="landing-achievement-grid" id="achievement-grid" role="list" aria-label="Insignias pendientes"></div>
     </aside>
     <div class="landing-copy">
-      <div class="landing-kicker"><span class="signal-dot"></span> SECTOR 5 <i>//</i> CONTENCION ACTIVA</div>
+      <div class="landing-kicker"><span class="signal-dot"></span> SECTOR 5 <i>//</i> CONTENCIÓN ACTIVA</div>
       <div class="landing-logo" aria-hidden="true"></div>
       <h1>ECO <span>-</span><br>PROTOCOLO<br>KRAKEN</h1>
-      <p>Una senal no deberia volver.<br><b>Tu si.</b></p>
+      <p>Una señal no debería volver.<br><b>Tú sí.</b></p>
       <div class="landing-actions">
         <button class="primary-button landing-play" id="landing-play" type="button">DESCENDER YA <span>></span></button>
         <button class="secondary-button landing-options" id="landing-options" type="button">Hangar y ajustes</button>
@@ -67,13 +67,13 @@
         <button class="secondary-button landing-multiplayer" id="landing-multiplayer" type="button">Multijugador</button>
       </div>
       <div class="landing-foot">MOVER - WASD / FLECHAS <span>DISPARAR - ESPACIO / Z</span><span>EVADIR - DOBLE ESPACIO</span><span>FOCO - MAYUS</span></div>
-      <div class="landing-signal"><button class="landing-audio" id="landing-audio" type="button" aria-label="Silenciar sonido">AUDIO</button><span id="landing-signal-hint">HAZ UN CLIC PARA ACTIVAR LA SENAL</span></div>
-      <button class="tilt-button" id="tilt-permission" type="button" hidden>ACTIVAR INCLINACION</button>
+      <div class="landing-signal"><button class="landing-audio" id="landing-audio" type="button" aria-label="Silenciar sonido">AUDIO</button><span id="landing-signal-hint">HAZ UN CLIC PARA ACTIVAR LA SEÑAL</span></div>
+      <button class="tilt-button" id="tilt-permission" type="button" hidden>ACTIVAR INCLINACIÓN</button>
     </div>
     </div>
   </section>
 
-  <button class="dodge-button" id="dodge-button" type="button" aria-label="Descarga de presion disponible" hidden><span>EVADIR</span><small>ESPACIO x2</small></button>
+  <button class="dodge-button" id="dodge-button" type="button" aria-label="Descarga de presión disponible" hidden><span>EVADIR</span><small>ESPACIO x2</small></button>
     <button class="focus-button" id="focus-button" type="button" aria-label="Foco" hidden><span>FOCO</span><small>MAYUS</small></button>
   <div class="touch-hint" id="touch-hint" hidden>Arrastra para moverte</div>
   <div class="pc-keys" id="pc-keys" hidden><span><b>MAYUS / SHIFT</b> FOCO</span><span><b>ESPACIO x2</b> EVADIR</span></div>

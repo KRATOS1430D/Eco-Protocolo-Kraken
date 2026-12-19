@@ -1,5 +1,7 @@
 # Handoff - Principal Beam Free - Eco Protocolo Kraken v3.1
 
+> **Documento histórico, no instrucciones vigentes.** Describe ubicaciones, modelos y tareas de octubre de 2026. Consulta `AGENTS.md`, `docs/README.md` y `docs/ESTADO_ACTUAL.md` antes de continuar; no ejecutes sus comandos de sincronización antiguos.
+
 Este archivo es el relevo operativo para el nuevo modelo principal. No hace falta leer toda la conversacion anterior: aqui esta el estado real, las reglas, la verificacion y las plantillas de delegacion.
 
 ## 1. Modelo principal recomendado
@@ -20,8 +22,8 @@ Regla: el principal **no debe hacer todo solo**. Debe delegar reconocimiento, re
 
 ## 2. Ubicacion y fuentes de verdad
 
-- **Original / entrega:** `C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia`
-- **Copia de trabajo aislada (referencia):** `C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken_v3_1_work`
+- **Original / entrega:** `$env:USERPROFILE\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia`
+- **Copia de trabajo aislada (referencia):** `$env:USERPROFILE\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken_v3_1_work`
 - **Servidor de la original:** `http://127.0.0.1:8733/`
 - **Servidor de la copia:** `http://127.0.0.1:8732/`
 
@@ -108,7 +110,7 @@ Comportamiento:
 ### 6.1 Sintaxis
 
 ```powershell
-$orig = 'C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia'
+$orig = Join-Path $env:USERPROFILE 'OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia'
 foreach ($f in @('js\config.js','js\director.js','js\entities.js','js\interface.js')) {
   node --check (Join-Path $orig $f)
 }
@@ -133,7 +135,7 @@ Revisar consola: solo favicon 404 y avisos de AudioContext sin gesto. Si el puer
 ### 6.3 Build y sync (solo en la original)
 
 ```powershell
-cd 'C:\Users\ANDRES ESTEBAN\OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia'
+Set-Location (Join-Path $env:USERPROFILE 'OneDrive\Escritorio\PRUEBAS HERMES\navecita\Navecitas_Protocolo_Kraken - copia')
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build-standalone.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-Expression (Get-Content -LiteralPath 'sync_proyecto.py' -Raw)"
 ```

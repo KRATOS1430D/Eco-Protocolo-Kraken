@@ -3506,7 +3506,7 @@
       const ready = Math.max(0, state.dodgeCooldown || 0);
       dodge.classList.toggle('cooling', ready > 0);
       dodge.style.setProperty('--cooldown', Math.min(100, ready / 2.7 * 100) + '%');
-      dodge.setAttribute('aria-label', ready > 0 ? 'Descarga de presion: ' + ready.toFixed(1) + ' segundos' : 'Descarga de presion disponible');
+      dodge.setAttribute('aria-label', ready > 0 ? 'Descarga de presión: ' + ready.toFixed(1) + ' segundos' : 'Descarga de presión disponible');
     },
     updateThreat() {
       const index = Math.min(state.nodeIndex || 0, NK.BOSSES.length - 1);
@@ -3599,7 +3599,8 @@
       this.hideBossIntro();
       const node = document.createElement('div');
       node.className = 'boss-intro';
-      node.innerHTML = '<span>NODO ' + pad2(def.id) + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(def.intro) + '</p>';
+      const nodeLabel = def.id === 0 ? 'PRÓLOGO - LA SEMILLA' : 'NODO ' + pad2(def.id);
+      node.innerHTML = '<span>' + nodeLabel + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(def.intro) + '</p>';
       document.body.appendChild(node);
       window.setTimeout(() => node.classList.add('visible'), 20);
       window.setTimeout(() => { if (node.isConnected) node.classList.remove('visible'); }, 2550);
@@ -3971,7 +3972,7 @@
     }).join('');
     const imprintButtons = Object.values(NK.PILOT_IMPRINTS).map((imprint) => {
       const active = save.settings.pilotImprint === imprint.key;
-      return '<button type="button" class="imprint-pick' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 32) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresion ', '')) + '</b><small>' + escapeHtml(imprint.desc) + '</small></button>';
+      return '<button type="button" class="imprint-pick' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 32) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresión ', '')) + '</b><small>' + escapeHtml(imprint.desc) + '</small></button>';
     }).join('');
     const shipSkin = (NK.SHIP_SKIN_REWARDS || []).find((entry) => entry.ship === shipKey);
     const shipSkinAchievement = shipSkin && NK.ACHIEVEMENTS.find((entry) => entry.id === shipSkin.achievement);
@@ -3981,7 +3982,7 @@
     const shipLookName = shipSkinEquipped ? shipSkin.name : paint.name;
     const shipLookDescription = shipSkinEquipped
       ? 'La librea exclusiva reemplaza la pintura general en esta nave. La pintura sigue disponible para las demas.'
-      : 'El acabado cambia la impresion que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una camara.';
+      : 'El acabado cambia la impresión que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una cámara.';
     const shipSkinMarkup = shipSkin
       ? '<div class="ship-skin-control ' + (shipSkinUnlocked ? 'unlocked' : 'locked') + '">' +
           '<span class="ship-skin-sprite" aria-hidden="true" style="--skin-x:' + (shipSkin.frame * 25) + '%"></span>' +
@@ -4003,11 +4004,11 @@
     const scoreUnlockHint = !nextScorePaint
       ? 'Todas las impresiones de ECO recuperadas'
       : nextScorePaint.requiresBoss && !save.bosses.includes(nextScorePaint.requiresBoss) && scoreArchive >= nextScorePaint.scoreGate
-        ? 'Registro completo - estabiliza la senal al derrotar el Nodo ' + pad2(nextScorePaint.requiresBoss)
-        : 'Siguiente impresion: ' + format(nextScorePaint.scoreGate) + ' puntos';
+        ? 'Registro completo - estabiliza la señal al derrotar el Nodo ' + pad2(nextScorePaint.requiresBoss)
+        : 'Siguiente impresión: ' + format(nextScorePaint.scoreGate) + ' puntos';
     return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
       '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
-      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><span class="field-label">Impresion de Piloto</span><div class="imprint-grid">' + imprintButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
+      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><span class="field-label">Impresión de Piloto</span><div class="imprint-grid">' + imprintButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
       '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label" style="display:inline-flex;align-items:center;gap:6px"><img src="' + protoIcon + '" alt="" width="18" height="18" style="image-rendering:pixelated">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
       '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '<p class="ship-desc">LIBREAS POR DESENLACE</p>' + finalSkinBadgesMarkup() + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
 
@@ -4069,10 +4070,10 @@
         '<div class="ship-select-row ui-mode-row" role="group" aria-label="Sistemas nuevos">' +
           '<span class="buff-chip" title="MODO ESPEJO" style="display:inline-block;width:32px;height:32px;padding:0;background-image:url(assets/sprites/atlases/ui-mirror-mode-badge.webp);background-size:128px 64px;background-position:-' + ((NK.save.data.endings || []).length ? 0 : 64) + 'px 0;background-repeat:no-repeat;"></span>' +
           '<label><span class="field-label">MODO ESPEJO</span><input class="check-control" id="mirror-mode" type="checkbox" ' + (save.mirrorMode ? 'checked' : '') + ' ' + ((NK.save.data.endings || []).length ? '' : 'disabled') + '></label>' +
-          '<label><span class="field-label">NODO 0 - LA SEMILLA</span><input class="check-control" id="seed-prologue" type="checkbox" ' + (save.seedPrologue ? 'checked' : '') + '></label>' +
+          '<label><span class="field-label">PRÓLOGO - LA SEMILLA</span><input class="check-control" id="seed-prologue" type="checkbox" ' + (save.seedPrologue ? 'checked' : '') + '></label>' +
         '</div><p class="ship-desc">' + ((NK.save.data.endings || []).length
-          ? 'MODO ESPEJO usa tu ultima huella y muerte como patrones extra del jefe. NODO 0 anade un prologo fuera del indice de la campana.'
-          : 'Consigue un desenlace para habilitar MODO ESPEJO. NODO 0 se puede activar desde el primer descenso.') + '</p></div>' +
+          ? 'MODO ESPEJO usa tu última huella y muerte como patrones extra del jefe. El PRÓLOGO añade un encuentro fuera del índice de la campaña.'
+          : 'Consigue un desenlace para habilitar MODO ESPEJO. El PRÓLOGO se puede activar desde el primer descenso.') + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Guardado</span><p class="ship-desc">Exporta o importa una copia completa. No sale de este dispositivo.</p>' +
       '<textarea class="save-transfer" id="save-transfer-code" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aqui una copia del guardado"></textarea>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="save-export">Exportar guardado</button><button type="button" class="secondary-button" data-action="save-import">Importar guardado</button></div>' +
@@ -4173,7 +4174,7 @@
       '</nav>';
     if (activeBossAtlasTab === 'abismo') {
       if (!terminalUnlocked) {
-        return tabsMarkup() + atlasTabs + archiveLockedPage('Jefes de ABISMO', 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.');
+        return tabsMarkup() + atlasTabs + archiveLockedPage('Jefes de ABISMO', 'Rompe la pieza débil de los diez jefes en una campaña de PROTOCOLO ABISMO y gana.');
       }
       const variantRows = NK.BOSSES.map((boss) => {
         const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
@@ -4188,7 +4189,7 @@
       const known = unlocked.has(boss.id);
       const weakPoint = NK.BOSS_WEAKPOINTS[boss.id];
       const weakCopy = weakPoint ? '<div class="control-note"><b>PUNTO DEBIL - ' + escapeHtml(weakPoint.name) + '</b><br>' + escapeHtml(weakPoint.desc) + (weakPoint.effect ? '<br>PIEZA ROTA - ' + escapeHtml(weakPoint.effect) : '') + '</div>' : '';
-      const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta esta registrada. Neutraliza este organo para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
+      const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta está registrada. Neutraliza este órgano para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
       const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']].map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-pose="' + pose[0] + '" aria-label="' + escapeHtml(boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>').join('');
       return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
@@ -4296,13 +4297,13 @@
       const enemy = NK.ENEMY_TYPES[key];
       return '<article class="bestiary-card"><div class="bestiary-model">' + enemySpriteSvg(key) + '<span>NODO DE DEFENSA</span></div><div class="bestiary-copy"><span class="eyebrow">FIRMA ' + escapeHtml(enemy.key.toUpperCase()) + '</span><h3>' + escapeHtml(enemy.name) + '</h3><p>' + escapeHtml(roles[key]) + '</p><div class="bestiary-stats"><span>BLINDAJE ' + enemy.hp + '</span><span>AMENAZA +' + enemy.threat + '</span><span>DESDE NODO ' + pad2(enemy.unlockNode + 1) + '</span></div></div></article>';
     }).join('');
-    const affinityNames = { mantle: 'MANTO NACARADO', mimic: 'MIMICA', valve: 'VALVULA BRANQUIAL', weaver: 'TEJEDOR', lens: 'LENTE VIGIA', ootheca: 'OOTECA', recycler: 'RECICLADOR' };
+    const affinityNames = { mantle: 'MANTO NACARADO', mimic: 'MÍMICA', valve: 'VÁLVULA BRANQUIAL', weaver: 'TEJEDOR', lens: 'LENTE VIGÍA', ootheca: 'OOTECA', recycler: 'RECICLADOR' };
     const organs = NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).map((key) => {
       const power = NK.POWERUPS[key];
       return '<div class="module-row organ-power-row"><div><h3>' + escapeHtml(power.name) + '</h3><p>' + escapeHtml(power.desc) + '</p></div><span class="module-cost">NODO ' + pad2(power.unlockNode) + '</span><span class="status-label done">' + escapeHtml(affinityNames[power.affinity] || 'ORGANO') + '</span></div>';
     }).join('');
     const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contencion</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresion</h2><p>Recoge ambos injertos en la misma incursion.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contención</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresión</h2><p>Recoge ambos injertos en la misma incursión.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
   }
 
   let bestiarySpriteFrame = 0;
@@ -4333,18 +4334,18 @@
       const known = knownMinis.has(def.key);
       const copy = known
         ? '<h3>' + escapeHtml(def.name + ' - ' + def.title) + '</h3><p>' + escapeHtml(def.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(def.memory) + '</p><div class="control-note">SENAL - ' + escapeHtml(def.tell) + '<br>ANTES DEL NODO ' + pad2(def.targetBoss) + ' - RECOMPENSA: 55 CHATARRA Y RAFAGA</div>'
-        : '<h3>' + escapeHtml(def.name) + ' - GUARDIAN SIN LEER</h3><p>La silueta esta en el registro de camara. Alcanza el 58% de amenaza del sector y despeja la oleada para encontrarlo antes del Nodo ' + pad2(def.targetBoss) + '.</p><div class="control-note">PATRON REGISTRADO - NEUTRALIZA EL ORGANO PARA RECUPERAR SU LORE</div>';
+        : '<h3>' + escapeHtml(def.name) + ' - GUARDIÁN SIN LEER</h3><p>La silueta está en el registro de cámara. Alcanza el 58% de amenaza del sector y despeja la oleada para encontrarlo antes del Nodo ' + pad2(def.targetBoss) + '.</p><div class="control-note">PATRÓN REGISTRADO - NEUTRALIZA EL ÓRGANO PARA RECUPERAR SU LORE</div>';
       return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('mini', def.key, ['LATIDO', 'AVISO', 'DESCARGA', 'COLAPSO']) + '<span>GUARDIAN - ANTES DEL NODO ' + pad2(def.targetBoss) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
     const echoRows = NK.ECHO_RECORDS.map((record) => {
       const known = knownEchoes.has(record.key);
       const copy = known
         ? '<h3>' + escapeHtml(record.name + ' - ' + record.title) + '</h3><p>' + escapeHtml(record.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(record.memory) + '</p><div class="control-note">REIMPRESION BREVE - DESPUES DEL NODO ' + pad2(record.node) + ' - SOLO CON UNA DERIVA PREVIA GUARDADA</div>'
-        : '<h3>' + escapeHtml(record.name.toUpperCase()) + ' - ECO SIN REIMPRESION</h3><p>La camara no conserva todavia una trayectoria anterior. Completa una incursion y vuelve: ECO reproducira una secuencia de movimiento guardada en este dispositivo.</p><div class="control-note">SENAL PREVISTA - DESPUES DEL NODO ' + pad2(record.node) + '</div>';
+        : '<h3>' + escapeHtml(record.name.toUpperCase()) + ' - ECO SIN REIMPRESIÓN</h3><p>La cámara no conserva todavía una trayectoria anterior. Completa una incursión y vuelve: ECO reproducirá una secuencia de movimiento guardada en este dispositivo.</p><div class="control-note">SEÑAL PREVISTA - DESPUÉS DEL NODO ' + pad2(record.node) + '</div>';
       return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('echo', record.key, ['DERIVA', 'SALVA', 'RUIDO', 'DISOLUCION']) + '<span>REIMPRESION - NODO ' + pad2(record.node) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REIMPRESO' : 'SIN SENAL') + '</span></article>';
     }).join('');
     const found = knownMinis.size + knownEchoes.size;
-    return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Ocho guardianes de camara anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni dano, una trayectoria de una incursion anterior. Cada ficha conserva el retrato, la senal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Ocho guardianes de cámara anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni daño, una trayectoria de una incursión anterior. Cada ficha conserva el retrato, la señal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
   }
 
   let encounterCodexFrame = 0;
@@ -4477,7 +4478,7 @@
       const found = recorded.has(route.id);
       return '<article class="archive-route-record ' + (found ? 'found' : 'pending') + '"><span class="archive-route-mark" aria-hidden="true" style="--route-x:' + x + '%"></span><div><span class="eyebrow">' + route.room + '</span><h3>' + route.name + '</h3><p>' + (found ? 'Ruta registrada.' : 'Sin registrar.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'REGISTRADA' : 'SIN REGISTRO') + '</span></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE TRAYECTORIAS</span><h2>Mapa de presion</h2><p>Tres corredores donde KRAKEN sube el riesgo.</p></div><span class="tag">' + recorded.size + ' / 3 RUTAS</span></div><div class="archive-route-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">ARCHIVO DE TRAYECTORIAS</span><h2>Mapa de presión</h2><p>Tres corredores donde KRAKEN sube el riesgo.</p></div><span class="tag">' + recorded.size + ' / 3 RUTAS</span></div><div class="archive-route-grid" role="list">' + cards + '</div>';
   }
 
   function archiveScarsPage(save) {
@@ -4490,7 +4491,7 @@
       const found = defeated.has(Number(boss.id));
       return '<article class="archive-scar-record ' + (found ? 'found' : 'pending') + '"><span class="archive-scar-mark" aria-hidden="true" style="--scar-x:' + x + '%;--scar-y:' + y + '%"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + (found ? 'Cicatriz archivada.' : 'Vence el Nodo.') + '</p></div><span class="status-label ' + (found ? 'done' : 'locked') + '">' + (found ? 'ARCHIVADA' : 'VELADA') + '</span></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">ANATOMIA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>Diez organos, diez cicatrices.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">ANATOMÍA DE KRAKEN</span><h2>Atlas de cicatrices</h2><p>Diez órganos, diez cicatrices.</p></div><span class="tag">' + defeated.size + ' / ' + NK.BOSSES.length + ' NODOS</span></div><div class="archive-scar-grid" role="list">' + cards + '</div>';
   }
 
   function archiveProtocolsPage(save) {
@@ -4547,7 +4548,7 @@
     if (activeArchivePage === 'pressure') {
       return unlocks.pressure
         ? archivePressurePage(save)
-        : archiveLockedPage('Mapa de presion', 'Elige las tres rutas y gana.');
+        : archiveLockedPage('Mapa de presión', 'Elige las tres rutas y gana.');
     }
     if (activeArchivePage === 'scars') {
       return unlocks.scars
@@ -4580,7 +4581,7 @@
     const logs = NK.ECO_LOGS.filter((log) => save.loreLogs.includes(log.key)).map((log) => '<div class="module-row"><div><h3>' + escapeHtml(log.name) + '</h3><p>' + escapeHtml(log.text) + '</p></div></div>').join('');
     // Muestras testigo: el registro forense de como cayo cada Nodo en Cero.
     const witnessNames = {
-      contacto: 'CONTACTO CON EL ORGANO', haz: 'HAZ DE PERFORACION', calibracion: 'LASER DE CALIBRACION',
+      contacto: 'CONTACTO CON EL ÓRGANO', haz: 'HAZ DE PERFORACIÓN', calibracion: 'LÁSER DE CALIBRACIÓN',
       misil: 'MISIL DE RASTREO', proyectil: 'DISPARO DIRIGIDO', esquirla: 'ESCORIA DEL TALADRO',
       muro: 'MURO DE PLACAS', tentaculo: 'CIERRE DE TENTACULOS', quiste: 'ECLOSION DE PANAL',
     };
@@ -4631,7 +4632,7 @@
     }).join('');
     const endings = Object.keys(NK.ENDINGS).map((key) => {
       const ending = NK.ENDINGS[key], known = save.endings.includes(key);
-      const condition = key === 'repair' ? 'Elige la mayoria de rutas protegidas en una incursion.' : key === 'breach' ? 'Elige al menos dos rutas de presion en una incursion.' : '';
+      const condition = key === 'repair' ? 'Elige la mayoría de rutas protegidas en una incursión.' : key === 'breach' ? 'Elige al menos dos rutas de presión en una incursión.' : '';
       return '<div class="module-row milestone-row"><div><h3>' + (known ? escapeHtml(ending.name) : 'DESENLACE SIN SEÑAL') + '</h3>' + (known ? '<p>' + escapeHtml(ending.lore) + '</p>' : condition ? '<p>' + escapeHtml(condition) + '</p>' : '') + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'VIVIDO' : 'VELADO') + '</span></div>';
     }).join('');
     const relicList = (NK.RELIC_ORDER || []).map((key) => {
@@ -4643,21 +4644,21 @@
      const listeningThemes = [
        { key: 'portada', name: 'PORTADA - ABISMO', line: 'ECO: el abismo antes de entrar.' },
        { key: 'hangar', name: 'HANGAR - FLOTA', line: 'ECO: la flota espera.' },
-       { key: 'combate', name: 'COMBATE - CORROSION', line: 'ECO: la camara te persigue.' },
-       { key: 'jefe-1', name: 'NODO 1 - VIGIA', line: 'ECO: casi silencio, una nota alta.' },
+       { key: 'combate', name: 'COMBATE - CORROSIÓN', line: 'ECO: la cámara te persigue.' },
+       { key: 'jefe-1', name: 'NODO 1 - VIGÍA', line: 'ECO: casi silencio, una nota alta.' },
        { key: 'jefe-2', name: 'NODO 2 - COLMENA', line: 'ECO: dieciseisavas densas.' },
        { key: 'jefe-3', name: 'NODO 3 - TALADRO', line: 'ECO: ostinato descendente.' },
        { key: 'jefe-4', name: 'NODO 4 - ESPIRAL', line: 'ECO: la frase rota un grado.' },
-       { key: 'jefe-5', name: 'NODO 5 - CARRONERO', line: 'ECO: motivo entrecortado.' },
-       { key: 'jefe-6', name: 'NODO 6 - GEMINIS', line: 'ECO: la misma frase dos veces.' },
+       { key: 'jefe-5', name: 'NODO 5 - CARROÑERO', line: 'ECO: motivo entrecortado.' },
+       { key: 'jefe-6', name: 'NODO 6 - GÉMINIS', line: 'ECO: la misma frase dos veces.' },
        { key: 'jefe-7', name: 'NODO 7 - FORJA', line: 'ECO: golpes en el tiempo fuerte.' },
        { key: 'jefe-8', name: 'NODO 8 - CANCERBERO', line: 'ECO: el bajo sube.' },
-       { key: 'jefe-9', name: 'NODO 9 - ORACULO', line: 'ECO: la frase un paso antes.' },
-       { key: 'jefe-10', name: 'NODO 10 - LEVIATAN', line: 'ECO: todo a la vez.' },
-       { key: 'final-repair', name: 'FINAL - REPARACION', line: 'ECO: la camara vuelve a respirar.' },
-       { key: 'final-breach', name: 'FINAL - RUPTURA', line: 'ECO: una senal atraviesa el manto.' },
+       { key: 'jefe-9', name: 'NODO 9 - ORÁCULO', line: 'ECO: la frase un paso antes.' },
+       { key: 'jefe-10', name: 'NODO 10 - LEVIATÁN', line: 'ECO: todo a la vez.' },
+       { key: 'final-repair', name: 'FINAL - REPARACIÓN', line: 'ECO: la cámara vuelve a respirar.' },
+       { key: 'final-breach', name: 'FINAL - RUPTURA', line: 'ECO: una señal atraviesa el manto.' },
        { key: 'final-echo', name: 'FINAL - ECO', line: 'ECO: elige esperar.' },
-       { key: 'final-discharge', name: 'FINAL - DESCARGA', line: 'ECO: la camara se vacia.' },
+       { key: 'final-discharge', name: 'FINAL - DESCARGA', line: 'ECO: la cámara se vacía.' },
      ];
      const listeningUnlocked = (key) => {
        if (key === 'portada' || key === 'hangar' || key === 'combate') return true;
@@ -4692,12 +4693,12 @@
     };
     const cards = [
       ['01', 'Pilota y dispara', 'Muevete con WASD o las flechas. Manten ESPACIO o Z para disparar. En movil, arrastra la nave y dispara tocando.', 'flight'],
-      ['02', 'Abre un corredor', 'Pulsa ESPACIO dos veces seguidas para la evasion de ECO. El pulso despeja balas cercanas; tiene una recarga corta.', 'dash'],
-      ['03', 'Lee las senales', 'La AMENAZA llama a los Nodos; el SCORE solo cuenta puntos. Antes de un ataque, el jefe marca el peligro y deja una salida.', 'threat'],
-      ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la senal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
-      ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presion: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
+      ['02', 'Abre un corredor', 'Pulsa ESPACIO dos veces seguidas para la evasión de ECO. El pulso despeja balas cercanas; tiene una recarga corta.', 'dash'],
+      ['03', 'Lee las señales', 'La AMENAZA llama a los Nodos; el SCORE solo cuenta puntos. Antes de un ataque, el jefe marca el peligro y deja una salida.', 'threat'],
+      ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la señal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
+      ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presión: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
     ].map(([number, title, text, scene]) => '<article class="tutorial-card"><span class="tutorial-index">' + number + '</span><div class="tutorial-visual tutorial-visual-' + scene + '">' + scenes[scene] + '</div><div class="tutorial-copy"><h3>' + title + '</h3><p>' + text + '</p></div></article>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco senales animadas de ECO. En tu primera incursion los controles aparecen en contexto, sobre la accion; esta guia queda como referencia.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco señales animadas de ECO. En tu primera incursión los controles aparecen en contexto, sobre la acción; esta guía queda como referencia.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
   }
 
   function tabsMarkup() {
@@ -4800,7 +4801,7 @@
       }
       else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
     }
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>Resultado compartido de la incursion co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button></div>';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>Resultado compartido de la incursión co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button></div>';
   }
 
   function resultMarkup(kind, run) {
@@ -4809,7 +4810,7 @@
     const ending = victory && NK.ENDINGS[data.ending] ? NK.ENDINGS[data.ending] : null;
     const endingKey = victory && data.ending === 'cero' ? 'cero' : null;
     const endingName = ending ? ending.name : endingKey ? 'PROTOCOLO CERO - NERVIO DE CIERRE' : null;
-    const endingLore = ending ? ending.lore : endingKey ? 'ECO apaga su nucleo de reimpresion y deja una senal permanente en el archivo.' : null;
+    const endingLore = ending ? ending.lore : endingKey ? 'ECO apaga su núcleo de reimpresión y deja una señal permanente en el archivo.' : null;
     const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed && state.runMode !== 'descarga';
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
@@ -4838,13 +4839,13 @@
     }
     const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CAMARA</span>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
-      '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA') + '</button></div>' +
-      '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' NODO 0 es un prologo fuera del indice de la campana.</p>' + finalSkinBadgesMarkup() + '</div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SENAL DE ECO - RECUPERACION COMPLETA' : 'SENAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La senal se apago') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+      '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR PRÓLOGO' : 'ACTIVAR PRÓLOGO - LA SEMILLA') + '</button></div>' +
+      '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' El PRÓLOGO es un encuentro fuera del índice de la campaña.</p>' + finalSkinBadgesMarkup() + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
-    return '<div class="section-head"><div><span class="eyebrow">ECO - CONFIRMACION</span><h2>Volver a la portada</h2><p>Se perdera la partida actual. KRAKEN conserva lo que ya leyo: logros, records y ajustes siguen guardados.</p></div><span class="tag">SALIR DE LA INCURSION</span></div>' +
+    return '<div class="section-head"><div><span class="eyebrow">ECO - CONFIRMACION</span><h2>Volver a la portada</h2><p>Se perdera la partida actual. KRAKEN conserva lo que ya leyó: logros, récords y ajustes siguen guardados.</p></div><span class="tag">SALIR DE LA INCURSION</span></div>' +
       '<div class="settings-card"><p class="ship-desc">Si sales ahora, el record de esta incursion no se actualiza.</p><div class="action-row"><button class="primary-button" data-action="landing-confirm">Volver a la portada</button><button class="secondary-button" data-action="landing-cancel">Seguir jugando</button></div></div>';
   }
 
@@ -4864,7 +4865,7 @@
       if (confirmReturn && confirmReturnView === 'pause') { panel.innerHTML = confirmLandingMarkup(); return; }
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSION EN PAUSA</span><h2>La senal espera</h2><p>Respira. KRAKEN tambien esta escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursion</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
       return;
     }
     if (view === 'relic-choice') {
@@ -4893,7 +4894,7 @@
     }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
     if (view === 'coop') {
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campana y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="ws://127.0.0.1:8787"></label><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><button class="secondary-button" data-action="coop-copy">Copiar código</button></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="ws://127.0.0.1:8787"></label><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><button class="secondary-button" data-action="coop-copy">Copiar código</button></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
       if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
     }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
@@ -5228,8 +5229,8 @@
       case 'toggle-seed': {
         const next = !NK.save.data.settings.seedPrologue;
         NK.save.saveSetting('seedPrologue', next);
-        action.textContent = next ? 'DESACTIVAR NODO 0' : 'ACTIVAR NODO 0 - LA SEMILLA';
-        ui.showToast(next ? 'NODO 0 - PROLOGO ACTIVADO' : 'PROLOGO DESACTIVADO', 'memory');
+        action.textContent = next ? 'DESACTIVAR PRÓLOGO' : 'ACTIVAR PRÓLOGO - LA SEMILLA';
+        ui.showToast(next ? 'PRÓLOGO - LA SEMILLA ACTIVADO' : 'PRÓLOGO DESACTIVADO', 'memory');
         break;
       }
     }
@@ -5259,7 +5260,7 @@
     }
     if (event.target.id === 'seed-prologue') {
       NK.save.saveSetting('seedPrologue', event.target.checked);
-      ui.showToast(event.target.checked ? 'NODO 0 - PROLOGO ACTIVADO' : 'PROLOGO DESACTIVADO', 'memory');
+      ui.showToast(event.target.checked ? 'PRÓLOGO - LA SEMILLA ACTIVADO' : 'PRÓLOGO DESACTIVADO', 'memory');
     }
   });
   panel.addEventListener('input', (event) => {
@@ -5704,7 +5705,7 @@
       faultRetry = 2;
       console.error('La senal de renderizado se interrumpio:', error);
       if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
-      ui.showToast('La senal se interrumpio; la partida quedo pausada. Vuelve a descender para continuar.', 'memory');
+      ui.showToast('La señal se interrumpió; la partida quedó pausada. Vuelve a descender para continuar.', 'memory');
     }
   }
   // Una incursion nueva limpia el fallo de render: el jugador nunca se queda

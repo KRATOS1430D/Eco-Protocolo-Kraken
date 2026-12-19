@@ -59,7 +59,7 @@
 
 - Paso: implementar la redisenio pedida del Nodo 9 (ORACULO) sobre la base de docs/expediente/14_nodo9_lectura.md y docs/PLAN_REBALANCE_Y_DIFICULTADES.md. Solo lectura previa completada; ahora ediciones. Sin git add/commit ni build de dist/.
 - Archivos: js/config.js (predict de Fase 1: interval 2.0 -> 1.7 en linea 1426; nuevo guardián ANTIFONA targetBoss 9 con pattern duet, sprite mimic, hp 880, tras CRISOL en linea 1205), js/bosses.js (firePredict en linea 101 suma +0.2 s de lectura cuando partBroken y id 9; PUPILA PREDICTIVA effect en linea 48; comentario de movimiento en linea 2048), js/entities.js (pesos del tramo nodeIndex 8: mimic x2 en node >= 4, linea 967), js/interface.js (conteo de guardianes Siete -> Ocho en linea 4014).
-- Verificacion: node --check OK en bosses.js, config.js, entities.js e interface.js (exit 0 en los 4); node tools/check-all.js -> Total: 3/4 passed, unico FAIL en qa-scripts por universalAtlases (qa-sprite-atlases, qa-taladro, qa-espiral) con los mismos tres fallos preexistentes; harness runtime temporal en C:\Users\ANDRES ESTEBAN\AppData\Local\Temp\opencode\qa-oraculo-runtime.js -> 10/10 PASS (config ORACULO, interval 1.7, F2, firePredict partBroken false/true con 4/2 balas, F2 partBroken 4 balas, ritmo global no se atasca, guardián ANTIFONA targetBoss 9, secuencia duet sin excepciones, pesos mimic=10 suma 168); NK.calibrar({segundos:5,jefes:[9]}) en navegador con servidor local 8127 y calibracion.js inyectado: ttK 34,5 s, dpsPiloto 164, vida 5666, filas predict F1 pico 4 denso 2,1 / ring F1 denso 0,7 / spiral F2 denso 0,4 / predict F2 pico 6 denso 2,7 / minions F2 denso 2,3 / beam 0; Fase 1 denso 2,8 s, Fase 2 denso 5,4 s; pestana y servidor cerrados.
+- Verificacion: node --check OK en bosses.js, config.js, entities.js e interface.js (exit 0 en los 4); node tools/check-all.js -> Total: 3/4 passed, unico FAIL en qa-scripts por universalAtlases (qa-sprite-atlases, qa-taladro, qa-espiral) con los mismos tres fallos preexistentes; harness runtime temporal en $env:LOCALAPPDATA\Temp\opencode\qa-oraculo-runtime.js -> 10/10 PASS (config ORACULO, interval 1.7, F2, firePredict partBroken false/true con 4/2 balas, F2 partBroken 4 balas, ritmo global no se atasca, guardián ANTIFONA targetBoss 9, secuencia duet sin excepciones, pesos mimic=10 suma 168); NK.calibrar({segundos:5,jefes:[9]}) en navegador con servidor local 8127 y calibracion.js inyectado: ttK 34,5 s, dpsPiloto 164, vida 5666, filas predict F1 pico 4 denso 2,1 / ring F1 denso 0,7 / spiral F2 denso 0,4 / predict F2 pico 6 denso 2,7 / minions F2 denso 2,3 / beam 0; Fase 1 denso 2,8 s, Fase 2 denso 5,4 s; pestana y servidor cerrados.
 - Pendiente: prueba manual del usuario (campana completa CERO/ABISMO); jugar contra ORACULO; decidir si la spec de redisenio (7 lineas/3 disparos) se adopta o se descarta.
 
 ## 2026-12-04 - Subida a GitHub (repositorio privado)
@@ -493,3 +493,122 @@
 - Verificacion: `node --check js/interface.js` -> sin salida, codigo 0; `git diff --check` -> codigo 0, sin errores de espacios (Git aviso que LF se convertira a CRLF en archivos modificados). Revision visual en navegador de Archivo, Taller y Logros: paneles plegables, textos recortados y estados legibles.
 - Pendiente: no se ejecutaron arneses de juego; la revision visual no cubre interacciones de combate ni estados de guardado.
 - Riesgos: los bloques detallados del Archivo aparecen cerrados al abrir la pagina, pero el contenido y las acciones siguen disponibles al desplegarlos.
+
+## 2026-12-18 - Revision de estado de lanzamiento y pagina publica
+
+- Paso: revisar solo lectura la completitud funcional, la evidencia QA y la presentacion del repositorio en GitHub sobre `4016bad`.
+- Archivos revisados: `README.md`, `AGENTS.md`, `docs/RUTA_2.md`, `docs/SESIONES.md`, `docs/QA_REPORT.md`, `docs/ESTADO_ACTUAL.md`, `docs/DESPLIEGUE_F3.md`, `opencode.json`, `render.yaml`, `server/`, `js/`, estructura rastreada de Git y `dist/` local.
+- Cambios: sin cambios de juego; se agrego este registro. El README y archivos de presentacion no se modificaron.
+- Verificacion: `git rev-list --left-right --count main...HEAD` -> `0 36`; `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> codigo 0, incluyendo campañas ABISMO/CERO 2P y 4P y soak F3 de 3 s. No se consulto un servicio desplegado ni se hizo una partida manual.
+- Pendiente: validar manualmente la campana final CERO/ABISMO y movil; refrescar el HTML autonomo para distribucion; limpiar la portada publica, revisar rutas locales y definir licencias antes de hacer publico el repositorio.
+- Riesgos: README y documentos de estado contienen datos obsoletos; `opencode.json` y varios documentos rastreados incluyen rutas locales de perfil; no hay `LICENSE` del proyecto ni despliegue publico confirmado.
+
+## 2026-12-18 - Limpieza y organización documental
+
+- Paso: actualizar la página del proyecto y los resúmenes vigentes; ordenar el acceso a la documentación y señalar planes, QA y auditorías históricas para que no se confundan con el estado actual.
+- Archivos: `README.md`, `AGENTS.md`, `.gitignore`, `tools/diff-fase1.ps1`, `docs/README.md`, `docs/ESTADO_ACTUAL.md`, `docs/QA_REPORT.md`, `docs/RUTA_2.md`, `docs/MULTIJUGADOR_ARQUITECTURA.md`, `docs/MULTIJUGADOR_PROTOCOLO.md`, `docs/PROJECT_WIDE_AUDIT.md`, `docs/ROADMAP_V3_1.md`, documentos históricos con rutas locales y `docs/SESIONES.md`.
+- Cambios: documentación activa separada del archivo histórico; resumen de estado y README alineados con el código y las pruebas registradas; Paso 6 marcado como omitido; propuestas de red y roadmap antiguo marcados como supersedidos; rutas personales reemplazadas por variables de entorno; herramienta de comparación ya no usa rutas predeterminadas de un equipo concreto.
+- Verificación: `git diff --check` -> salida 0; solo avisos de conversión LF a CRLF de Git. Revisión de enlaces relativos en `README.md`, `docs/README.md` y `docs/ESTADO_ACTUAL.md` -> todos existen. Búsqueda de rutas personales absolutas en el árbol versionado salvo `opencode.json` -> sin coincidencias. No se ejecutaron pruebas del juego porque no se modificó código de runtime.
+- Pendiente: `opencode.json` sigue rastreado aunque `.gitignore` ya lo excluye para el futuro; hay que retirarlo del índice antes de publicar. Revisar/limpiar historial de Git si se requiere eliminar sus rutas de commits anteriores. Definir licencia del juego y arte.
+- Riesgos: la exclusión de `.gitignore` no afecta archivos ya rastreados; esta limpieza no reescribe el historial ni publica cambios.
+
+## 2026-12-18 - Informe integral y paquete compacto para otra IA
+
+- Paso: auditar el estado actual a partir del código, recursos y pruebas, y preparar un solo informe principal más un ZIP de contexto; no cambiar código ni crear documentos complementarios.
+- Archivos: `INFORME_INTEGRAL_KRAKEN.md`, `INFORME_INTEGRAL_KRAKEN_trabajo.zip`, `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> código 0, incluidas pruebas de relay de 2/4 pilotos, campañas simuladas CERO/ABISMO 2P/4P, hardening y soak de 3,22 s; atlas `boss-*-max.webp` y `ui-node-relics.webp` presentes; comparación SHA-256 de `assets/` encontró 31 grupos exactos; ZIP íntegro, 286 archivos, 8,18 MB, incluye el informe y 170 WebP, excluye `.git`, `dist/` y `opencode.json`.
+- Pendiente: campañas humanas completas CERO/ABISMO; prueba manual de reliquias y CO-OP; revisión móvil; regenerar el standalone; resolver licencia, `opencode.json` rastreado y publicación de la rama.
+- Riesgos: los tests son automatizados y no sustituyen campañas completas, dos ubicaciones reales ni una auditoría formal de seguridad. El ZIP es snapshot, no clon Git ni historial.
+
+## 2026-12-18 - Onboarding de direccion y sistema documental de continuidad
+
+- Paso: asumir direccion/coordinacion; estudiar codigo real (campana, render, jefes, config, audio, assets) y crear documentacion de continuidad autocontenida. Sin cambios de canon, codigo ni balance.
+- Archivos creados: `docs/direccion/DIRECCION_MAESTRA_KRAKEN.md`, `ESTADO_ACTUAL_KRAKEN.md`, `REGISTRO_DECISIONES_KRAKEN.md`, `ROADMAP_KRAKEN.md`, `BIBLIA_VISUAL_KRAKEN.md`, `PLAN_PRODUCCION_ARTE_KRAKEN.md`, `PIPELINE_ASSETS_KRAKEN.md`, `PAQUETES_TRABAJO_KRAKEN.md`, `TRASPASO_NUEVOS_AGENTES_KRAKEN.md`. Editados: `docs/README.md` (indice de direccion), `docs/SESIONES.md`.
+- Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed` (9 modulos `node --check` OK, scripts QA OK, `git diff --check` OK, `qa-refs` OK). No ejecutado en esta sesion: `npm --prefix server test`, pruebas en navegador/movil, campana manual.
+- Hallazgos: fondo global unico (`buildBackground`), presentacion de jefe limitada a rotulo de texto de ~2,5 s (`showBossIntro`), historia repartida en toasts/intros/Archivo, recursos visuales sin guia unificada; assets/ con ~195 PNG, ~170 WebP y atlases `boss-*`/`*-max`; `dist/` desactualizado (2026-12-16); `opencode.json` rastreado.
+- Pendiente: aprobacion del propietario de Biblia visual/roadmap (PD1-PD8); partida diagnostico manual; estudio de flujo de campana/guardado; ejecutar corte vertical VIGIA; y los pendientes previos de publicacion.
+- Riesgos: la documentacion de direccion es propuesta operativa, no aprobacion de canon; las brechas se basan en inspeccion de codigo, no en una campana jugada esta sesion.
+
+## 2026-12-18 - Presentacion ejecutiva de revision de decisiones (Etapa 1)
+
+- Paso: preparar presentacion ejecutiva para validacion del propietario sobre PD1-PD8, clasificacion P1-P5/D1-D4/canon, formato de escenarios/fondos, alcance del corte vertical VIGIA, criterios de aceptacion y metodo de validacion sin video/capturas. Sin implementar cambios ni marcar propuestas como aprobadas; sin iniciar produccion.
+- Archivos: creado `docs/direccion/PRESENTACION_DIRECCION_ETAPA_1.md`; editados `docs/README.md`, `docs/direccion/REGISTRO_DECISIONES_KRAKEN.md` (seccion 6, presentaciones), `docs/SESIONES.md`.
+- Verificacion: revision documental de coherencia con `REGISTRO_DECISIONES_KRAKEN.md`, `BIBLIA_VISUAL_KRAKEN.md`, `ROADMAP_KRAKEN.md` y `PAQUETES_TRABAJO_KRAKEN.md`. No se ejecutaron comandos de codigo ni pruebas (no hubo cambios de codigo).
+- Recomendaciones de direccion (pendientes de validacion): PD1 corte VIGIA primero; PD2 aprobar marco y validar estilo con concepto VIGIA; PD3 fondo mixto (base ilustrada + capas procedurales + fallback); PD4 1 escena breve por Nodo + cierre de jefe, saltables; PD5 tarjeta de encuentro breve ligada a `entering`; PD6 curva de intensidad con oleada firma; PD7 guardado v14 compatible con campos opcionales; PD8 posponer publicacion salvo licencia/politica de arte.
+- Pendiente: validacion del propietario de PD1-PD8 y textos; debrief de experiencia actual (sin video, con telemetria local y texto estructurado); concepto visual VIGIA; despues implementar corte.
+- Riesgos: las recomendaciones asumen el marco actual sin validacion visual real; el formato de fondos y la tabla por Nodo requieren prueba con una pieza de concepto; el presupuesto de peso/rendimiento es estimacion inicial a medir en el corte.
+
+
+## 2026-12-18 - Aprobacion PD1-PD8 y paquete de concepto visual VIGIA
+
+- Paso: registrar la respuesta del propietario a las propuestas PD1-PD8 y entregar el paquete de concepto del corte VIGIA (Nodo 1) para revision, sin implementar codigo ni producir arte final.
+- Archivos: creado `docs/direccion/CONCEPTO_VISUAL_VIGIA.md`; editados `docs/direccion/REGISTRO_DECISIONES_KRAKEN.md` (seccion 4 con PD1-PD7 aprobadas con matices, PD8 diferida, criterios operativos y seccion 6), `docs/direccion/PRESENTACION_DIRECCION_ETAPA_1.md` (estado revisado y respuesta), `docs/direccion/BIBLIA_VISUAL_KRAKEN.md` (estado de aprobacion y VIGIA), `docs/direccion/PIPELINE_ASSETS_KRAKEN.md` (notas de formato y carpeta maestra propuesta para VIGIA), `docs/direccion/PLAN_PRODUCCION_ARTE_KRAKEN.md` (Lote A alineado al concepto y dimensiones de trabajo sin fijar 1080x1920), `docs/direccion/TRASPASO_NUEVOS_AGENTES_KRAKEN.md` (lectura y estado de aprobaciones), `docs/README.md` (indice del concepto) y `docs/SESIONES.md`. Se limpiaron los scratch locales de la investigacion (`scratch_concept_refs/` en repo y previews temporales).
+- Contenido del concepto: camara de enfoque/socket del ojo como lectura ambiental; fondo mixto con maestro de trabajo 4:5, zona segura central 54% x 45% y matriz de recortes para 9 vistas; capas L0-L4 y fallback procedural; iluminacion y reglas de legibilidad (objetivo de contraste local 3:1 a medir, no canon); apertura breve/saltable/Archivo; ficha de VIGIA ligada a `entering` con hero `boss-vigia`/`boss-vigia-max` y reintentos compactos (corrige la doble llamada actual a `showBossIntro`); cierre no bloqueante tras VIGIA con reliquia y transicion a COLMENA; auditoria de recursos reutilizables; lista exacta de 3 assets nuevos (`bg-node-01-vigia`, `scene-open-vigia`, `scene-close-vigia`), 0 assets de gameplay/audio; dependencias, riesgos y criterios de aceptacion. Decisiones C1-C7 pendientes del propietario.
+- Verificacion: inspeccion de codigo real (`js/interface.js`, `js/bosses.js`, `js/director.js`, `js/entities.js`, `js/core.js`, `js/config.js`, `css/game.css`, `js/assets.js`) y de dimensiones/peso de assets con Pillow; calculo de matriz de recorte por relacion de aspecto; `git diff --check -- docs` -> salida 0 (solo avisos CRLF de Git en archivos rastreados); enlaces relativos de `docs/README.md` y `docs/direccion/*.md` -> sin faltantes; espacios finales en docs tocados -> 0; secciones 2-12 del concepto -> presentes. No se ejecutaron pruebas de runtime (`node tools/check-all.js` ni `npm --prefix server test`) porque no se modifico codigo ni assets.
+- Pendiente: aprobacion del propietario del paquete de concepto y de C1-C7/textos; validar estilo con 1-2 piezas de concepto no definitivas; investigar licencias/condiciones de herramientas de arte (PD8); solo despues implementar/producir el corte VIGIA. Siguen pendientes las campanas manuales CERO/ABISMO, revision movil, regenerar standalone y publicacion.
+- Riesgos: la propuesta 4:5 y los pesos son objetivos a validar con capturas reales; el pipeline actual renderiza a resolucion logica y escala por nearest-neighbour, por lo que la nitidez de la ilustracion en movil DPR 2 debe probarse antes de fijar formato; el concepto no cambia canon pero los textos nuevos y la integracion en Archivo/guardado v14 requieren aprobacion e implementacion cuidadosa; el diff de direccion sigue sin commit y convive con cambios previos del arbol de trabajo.
+
+## 2026-12-18 - Arquitectura de experiencia, navegacion, campana y progresion
+
+- Paso: auditar la estructura actual (pantallas, menus, estados, guardado, campana, modos, CO-OP) y disenar la arquitectura completa de experiencia del jugador: mapa de experiencia, navegacion, diseno integrado de campana, matriz narrativa de los diez Nodos, plantilla de Nodo, sistema de progresion/desbloqueos, arquitectura funcional/tecnica, wireframes de baja fidelidad, matriz de necesidades visuales y roadmap de implementacion. Sin tocar codigo de runtime, guardado, balance, canon ni assets.
+- Archivos creados: `docs/direccion/EXPERIENCIA_Y_NAVEGACION_KRAKEN.md`, `docs/direccion/CAMPANA_Y_NARRATIVA_KRAKEN.md`, `docs/direccion/PROGRESION_TECNICA_Y_ROADMAP_KRAKEN.md`. Editados: `docs/direccion/REGISTRO_DECISIONES_KRAKEN.md` (secciones 4.b respuestas C1-C7 y 4.c nueva fase de experiencia), `docs/direccion/CONCEPTO_VISUAL_VIGIA.md` (seccion 7.1: el doble `showBossIntro` renueva el aviso, no lo duplica visiblemente; correccion propuesta), `docs/README.md` (indice), `docs/SESIONES.md`.
+- Hallazgos principales: la navegacion es plana (una barra de pestañas repetida) y el Hangar mezcla preparacion, cosmetica y configuracion; la portada no muestra estado de campana; el Archivo concentra la memoria pero esta repartido entre pestañas y pliegues; la derrota no ofrece un reintento claro; las naves bloqueadas no indican su Nodo; el CO-OP no avisa de su estado experimental; el doble disparo de la ficha de jefe es una renovacion, no una duplicacion visible. La campana ya implementa 10 Nodos, 8 guardianes, 3 rutas, 10 reliquias, 3 hitos, 4 desenlaces y protocolos CERO/ABISMO.
+- Verificacion: inspeccion estatica de `index.html`, `js/interface.js`, `js/core.js`, `js/director.js`, `js/config.js`, `js/bosses.js`, `js/relics.js`, `js/multiplayer.js`, `js/assets.js`, `css/game.css`; comprobacion de los documentos generados: 0 lineas con espacios finales, enlaces relativos de `docs/README.md` y de los tres documentos nuevos sin faltantes, `git diff --check -- docs` -> salida 0 (solo avisos CRLF de Git en archivos rastreados). No se ejecutaron pruebas de runtime (`node tools/check-all.js` ni `npm --prefix server test`) porque no se modifico codigo ni assets.
+- Pendiente: aprobacion del propietario de las propuestas (reorganizacion en 4 destinos, estado de campana en portada, tarjeta de cierre de Nodo, sistema de escenas y campos opcionales v14, registro de desbloqueos, roadmap Fase 0-7); textos nuevos (C4) requieren aprobacion; piezas de concepto VIGIA bloqueadas por credencial invalida; campanas manuales CERO/ABISMO, revision movil, regenerar standalone y publicacion.
+- Riesgos: los documentos son propuesta de direccion, no aprobacion; la reorganizacion de navegacion puede romper enlaces si no se mantienen alias de vistas heredadas; cualquier cambio de guardado exige QA de compatibilidad v14/pre-14; las escenas narrativas no deben bloquear el combate; la matriz de necesidades visuales podria tentar produccion de arte masiva, que sigue prohibida hasta validar concepto y licencias.
+
+## 2026-12-18 - Paquetes de contexto para NotebookLM y laboratorio de lore web
+
+- Paso: preparar dos carpetas de trabajo externo: (1) un paquete autocontenido para crear un cuaderno de NotebookLM con el contexto del proyecto y (2) un laboratorio de lore/ideas para asistentes web (Gemini web, Claude free), sin tocar codigo.
+- Archivos: creados en `docs/laboratorio/notebooklm/`: `00_LEEME.md`, `01_canon/CANON.md`, `05_preguntas/PREGUNTAS_ABIERTAS.md`, `06_prompts/PROMPTS_NOTEBOOKLM.md` y copias curadas de lore, los tres documentos de experiencia, direccion y estado tecnico. Creados en `docs/laboratorio/lore-web/`: `00_LEEME.md`, `01_CANON_CORTO.md`, `02_ESTADO_Y_PROBLEMA_CAMPANA.md`, `03_LORE_EXISTENTE.md`, `04_BANCO_IDEAS.md`, `05_REGLAS_DE_TRABAJO_CON_IA.md`, `06_PROMPTS_GEMINI.md`, `07_PROMPTS_CLAUDE.md`, `08_PLANTILLA_SALIDA.md`, `SALIDAS/README.md`. Editado: `docs/SESIONES.md`.
+- Verificacion: 28 archivos totales; 0 lineas con espacios finales; 0 archivos con caracteres de reemplazo (mojibake); bloques de codigo Markdown balanceados; sin credenciales ni `opencode.json` en el paquete. Sin pruebas de runtime.
+- Pendiente: subir el paquete a NotebookLM y validar cuotas del plan; usar los prompts y guardar respuestas en `SALIDAS/`; revisar las discrepancias de `PREGUNTAS_ABIERTAS.md` (guardianes 6 vs 8, tildes, Nodo 0).
+- Riesgos: las copias son un snapshot y pueden quedar desactualizadas; las respuestas de IA web son propuestas y pueden inventar lore plausible; nada entra al juego sin revision del propietario y del agente.
+
+## 2026-12-18 - Ampliacion del paquete NotebookLM: auditorias e imagenes
+
+- Paso: ampliar el paquete de NotebookLM con fuentes adicionales utiles (auditorias recientes e inventario de recursos) y una carpeta de imagenes curada, tras la consulta del propietario sobre si conviene subir algo mas que Markdown.
+- Archivos: en `docs/laboratorio/notebooklm/04_estado_tecnico/` se copiaron `AUDITORIA_EXPERIENCIA_KRAKEN.md`, `INFORME_INTEGRAL_KRAKEN.md`, `INVENTARIO_RECURSOS.md` y `SPRITE_ATLAS_CELL_MANIFEST.md`; se creo `07_imagenes/` con `LEEME.md`, `portada.png`, 6 naves, 4 iconos de protocolo, 4 atlas de Archivo, los atlas de VIGIA y VIGIA-max y `capturas/` (vacia). Editado: `00_LEEME.md` y `docs/SESIONES.md`.
+- Verificacion: copias de texto identicas a su origen (SHA-256 comparado, 4/4 OK); 50 archivos en `docs/laboratorio` (31 md, 17 png); conversiones WebP a PNG con Pillow; 1 linea con espacios finales en una copia fiel del original (`INVENTARIO_RECURSOS.md`, salto Markdown) que no se altero. Sin pruebas de runtime.
+- Pendiente: subir los nuevos archivos e imagenes al cuaderno; capturas reales del juego (portada, Hangar, Archivo, resultados, pausa, ruta, reliquia, HUD, ficha de jefe) que el propietario deberia tomar y guardar en `07_imagenes/capturas/`.
+- Riesgos: los sprite sheets solo se pueden describir, no evaluar; las imagenes consumen fuentes y pueden ser poco utiles sin un texto que las explique; los limites de NotebookLM dependen del plan y cambian.
+
+## 2026-12-18 - Contraste del informe de NotebookLM y correccion de datos
+
+- Paso: revisar el informe consolidado que el propietario obtuvo de su cuaderno y verificar sus afirmaciones contra el codigo antes de usarlo para cerrar decisiones. La shell de esta sesion dejo de responder tras reiniciar el servidor (`System.Management.Automation` no carga), asi que la verificacion fue con lectura y busqueda estatica (read/grep), sin comandos ni pruebas.
+- Verificado: `NK.MINIBOSSES` tiene 8 guardianes; `NK.ENEMY_TYPES` tiene 14 entradas (7 comunes base + 7 auxiliares/especiales); `MUSIC_SCENES` tiene 17 temas (portada, hangar, combate, 10 jefes, 4 finales); ABISMO sella el Taller en `workshopMarkup()` (`abismoSelected`, `noWorkshop`).
+- Correcciones aplicadas: `ESTADO_ACTUAL_KRAKEN.md` (15 a 14 tipos, 7 a 8 guardianes), `PAQUETES_TRABAJO_KRAKEN.md` (15 a 14), `PLAN_PRODUCCION_ARTE_KRAKEN.md` (6 a 8 guardianes), `EXPERIENCIA_Y_NAVEGACION_KRAKEN.md` (16 a 17 temas, 2 sitios), `PROGRESION_TECNICA_Y_ROADMAP_KRAKEN.md` (16 a 17), `CONCEPTO_VISUAL_VIGIA.md` (encabezado actualizado) y las copias equivalentes del paquete NotebookLM.
+- Sin resolver (requiere decision): `LORE_COMPLETO.txt` dice que ABISMO conserva el Taller y el codigo lo sella; norma de tildes UI frente a ASCII en codigo; si Nodo 0 entra al lore; si el lore adopta los 8 guardianes.
+- Pendiente: decisiones del propietario sobre navegacion, base tecnica y lore; regenerar el paquete NotebookLM si se vuelve a subir; restaurar la shell cuando el entorno vuelva.
+- Riesgos: el informe de NotebookLM mezcla datos correctos con otros desactualizados; ninguna de sus afirmaciones se tomo como verdad sin contraste. La shell rota impide ejecutar `check-all` en esta sesion.
+
+## 2026-12-18 - Aprobaciones de experiencia (navegacion y base narrativa)
+
+- Paso: registrar las respuestas del propietario a las preguntas de arquitectura de experiencia.
+- Archivos: `docs/direccion/REGISTRO_DECISIONES_KRAKEN.md` (nueva seccion 4.d), `docs/laboratorio/notebooklm/05_preguntas/PREGUNTAS_ABIERTAS.md` (nota de estado), `docs/SESIONES.md`.
+- Aprobado: A1.1 (4 destinos conservando alias), A1.2 (portada con estado de campana), A3.1 (v14 con campos opcionales), A3.2 (`NK.narrative`), A2.1 (escenas A-J con fallback y Archivo).
+- Delegado en paralelo: las discrepancias de lore (guardianes, Nodo 0, tildes, Taller en ABISMO) las trabaja el propietario con otro agente; esta direccion no toca el lore para evitar conflictos.
+- Verificacion: solo comprobacion documental; sin pruebas de runtime porque la shell del entorno sigue sin responder.
+- Pendiente: implementar Fase 1 y Fase 2 cuando la shell vuelva; A1.3-A1.5, A2.2-A2.5 y A3.3-A3.5 siguen abiertas.
+- Riesgos: trabajo concurrente con otro agente sobre los mismos documentos; sin shell no se puede validar codigo nuevo.
+
+## 2026-12-18 - Tildes y rotulos aprobados (puntos 1, 4 y 5)
+
+- Paso: aplicar solo textos de presentacion aprobados: tildes en nombres, titulos e intros de Nodos; impresiones de piloto; rotulo del Nodo 0 como PRÓLOGO; y CAMPANA -> CAMPAÑA / records -> récords donde no haya una dependencia de test.
+- Archivos: js/config.js, js/director.js, js/bosses.js, js/interface.js, js/core.js, js/multiplayer.js, index.html, docs/SESIONES.md.
+- Verificacion: node --check OK en los 6 JS modificados; node tools/check-all.js -> Total: 4/4 passed; node tools/qa-smoke.js -> 10 OK, 0 FAIL; node tools/qa-coop-client.js -> 19/19. Se dejo sin cambiar "ANFITRION - CAMPANA EN CURSO" porque tools/qa-coop-client.js:150 compara ese texto exacto.
+- Pendiente: puntos 2 (citas de guardianes), 3 (glosario) y 6 (origen de Cero-5 / solape Fractura); decision de canon sobre que es ECO y cuanta agencia tiene en el desenlace echo.
+
+## 2026-12-18 - Sincronizacion del laboratorio de lore (puntos 2, 3 y 6)
+
+- Paso: actualizar la documentacion del laboratorio tras aprobar los puntos 2, 3 y 6; sin tocar codigo.
+- Archivos: docs/LORE_COMPLETO.txt, docs/laboratorio/lore-web/01_CANON_CORTO.md, 02_ESTADO_Y_PROBLEMA_CAMPANA.md, 03_LORE_EXISTENTE.md, 04_BANCO_IDEAS.md, docs/SESIONES.md.
+- Verificacion: tablas revisadas; busqueda de nombres sin tilde en lore-web (0 coincidencias de VIGIA/CARRONERO/GEMINIS/ORACULO/LEVIATAN); git diff --check sobre los documentos.
+- Pendiente: tanda 2 de tildes (solo inventario en el informe, no aplicada); deuda del test `ANFITRION - CAMPANA EN CURSO`.
+
+## 2026-12-18 - Tanda 2 de tildes por bloques
+
+- Paso: aplicar la tanda 2 aprobada en cuatro bloques (UI/HUD, nombres y descripciones, narrativa y co-op), con edicion puntual y sin regex global.
+- Archivos: index.html, js/interface.js, js/bosses.js, js/director.js, js/config.js, js/core.js, js/multiplayer.js, tools/qa-coop-client.js, docs/SESIONES.md.
+- Verificacion tras cada bloque: node --check OK; check-all 4/4; qa-smoke 10 OK / 0 FAIL; qa-coop-client 19/19. En el bloque 2, qa-archive exigia `PAGINA ANATOMIA TERMINAL`; se revirtio esa recompensa y quedo pendiente. En el bloque 4 se actualizaron a la vez `ANFITRIÓN - CAMPAÑA EN CURSO` y su test.
+- Pendiente: tercera tanda de textos sin tilde fuera de los bloques aprobados (rutas de director, mensajes de poderes en entities, banners restantes de bosses, DIFFICULTIES, contratos, sinergias, fusiones, hitos y causas forenses); `PAGINA ANATOMIA TERMINAL` bloqueado por qa-archive.

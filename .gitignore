@@ -37,6 +37,7 @@ config_diff.txt
 
 # MCP memory (estado local del agente)
 .opencode/memory.jsonl
+opencode.json
 
 # Dependencias locales del servidor F1
 server/node_modules/

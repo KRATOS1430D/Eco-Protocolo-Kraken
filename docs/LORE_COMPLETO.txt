@@ -23,7 +23,7 @@ MANTO NACARADO, MIMICA, VALVULA BRANQUIAL, LENTE VIGIA, OOTECA, TEJEDOR y RECICL
 
 Las seis naves son cascos de la flota invasora, no organos de KRAKEN ni cuerpos creados por ECO. VEGA prioriza control equilibrado; TITAN convierte su blindaje en una onda defensiva; ESPECTRO enfoca su punteria; AURORA mantiene un dron de apoyo; QUASAR concentra artilleria pesada; NOVA usa misiles de seguimiento. Sus diferencias provienen de planos y tecnologia recuperada en la camara. El jugador elige la nave; ECO solo puede reimprimir el patron incompleto del piloto.
 
-ALVEOLO, REVERSO, SINCRO, BASTION, PRESAGIO y CAMARA VESTIGIAL son guardianes secundarios de membranas, rutas o memoria. Sus encuentros amplian la variedad de las defensas entre organos; no abren una camara adicional ni alteran el orden de los Nodos. Las maniobras de cierre de carriles tambien son una respuesta fisiologica: KRAKEN contrae unos conductos para conducir la amenaza hacia una salida que el piloto puede leer.
+ALVÉOLO, REVERSO, SINCRO, BASTIÓN, PRESAGIO, CÁMARA VESTIGIAL, CRISOL y ANTÍFONA son guardianes secundarios de membranas, rutas o memoria. CRISOL cierra moldes al azar y deja una sola rendija por donde el metal aún no ha cuajado (js/config.js:1227); ANTÍFONA descarga un pulso para que te muevas y otro hacia donde acabas de ir, como ensayo de la lectura del ORÁCULO (js/config.js:1232). Sus encuentros amplian la variedad de las defensas entre organos; no abren una camara adicional ni alteran el orden de los Nodos. Las maniobras de cierre de carriles tambien son una respuesta fisiologica: KRAKEN contrae unos conductos para conducir la amenaza hacia una salida que el piloto puede leer.
 
 RUTAS Y REGISTRO DE ECO
 

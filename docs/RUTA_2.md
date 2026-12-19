@@ -1,12 +1,14 @@
 # RUTA 2 - Identidad de Eco - Protocolo Kraken
 
+> **Estado actualizado: 2026-12-18.** Pasos 1 a 5 y 7 implementados; Paso 6 omitido por decisión del usuario; Paso 8 queda como revisión opcional de audio; Paso 9 de reliquias implementado. Esta ruta conserva criterios y decisiones originales, pero sus secciones no son una lista de trabajo pendiente automática. Verifica el estado con [`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md), el código y la última entrada de [`SESIONES.md`](SESIONES.md).
+
 La ruta es una guia de entregables y puede ampliarse con aprobacion del usuario. Si algo de aqui no coincide con el codigo, reporta la diferencia antes de implementar.
 
 IDEA CENTRAL: KRAKEN lee al invasor y ECO tambien lee a KRAKEN. Cada muerte es una frase que ambos aprenden. La adaptacion debe ser LEGIBLE (el jugador entiende que aprendio KRAKEN) y ESPACIAL (castiga habitos de posicion, no solo sube numeros).
 
 ---
 
-## PASO 1 - Higiene y canon
+## PASO 1 - Higiene y canon (implementado)
 
 Archivos: AGENTS.md, docs/, js/interface.js e index.html (solo textos), repo git.
 Cambios:
@@ -16,7 +18,7 @@ Cambios:
 - Crear etiqueta git `pre-ruta2`.
 Verificacion: el texto de CERO es identico en AGENTS.md, el Hangar y docs/. `git status` queda limpio. `node --check` pasa en los 7 modulos.
 
-## PASO 2 - La lectura debe verse
+## PASO 2 - La lectura debe verse (implementado)
 
 Archivos: js/core.js, js/director.js, js/interface.js.
 Cambios:
@@ -25,7 +27,7 @@ Cambios:
 - Lectura en vivo: durante los Nodos 1 a 3 se muestrea el comportamiento de la incursion en curso y se aplica desde el Nodo 4, para que el efecto se note en la primera partida sin esperar varias.
 Verificacion: dos incursiones forzadas (acampar abajo / moverse por el centro) producen textos distintos y ciertos segun el vector del genoma. Mostrar ambos textos en el reporte.
 
-## PASO 3 - Anticuerpos espaciales
+## PASO 3 - Anticuerpos espaciales (implementado)
 
 Archivos: js/bosses.js, js/config.js (y un harness en tools/ o docs/).
 Reemplazar el vocabulario generico (ring, aimed, homing) por anticuerpos ligados al habito. Siempre con aviso previo; BOSS_MIN_TELL no se modifica.
@@ -41,7 +43,7 @@ Intensidad por modo: CONTENCION solo muestra la lectura (texto, sin ataque nuevo
 Reglas de equidad: en todo momento debe existir un camino seguro del ancho de la nave por un margen comodo. Ningun anticuerpo sella mas de un carril a la vez.
 Verificacion: harness que, para cada jefe y cada anticuerpo, calcule que existe camino seguro y que el aviso dura al menos BOSS_MIN_TELL. Pegar la tabla de resultados.
 
-## PASO 4 - ECO recuerda
+## PASO 4 - ECO recuerda (implementado)
 
 Archivos: js/director.js, js/entities.js, js/interface.js.
 Cambios:
@@ -51,7 +53,9 @@ Cambios:
 - Respetar "reducir movimiento": contorno estatico, sin animacion.
 Verificacion: tras morir por P en CERCO, P muestra el contorno; en ABISMO no. Con reducir movimiento activo no hay animacion.
 
-## PASO 5 - Peso y guardado
+## PASO 5 - Peso y guardado (implementado)
+
+Nota de vigencia: el peso de 23.5 MB, la meta de 8 MB y las acciones descritas a continuación son el contexto original del paso; no son la medición actual del build. Para distribuir, regenera y mide la salida actual según `docs/ESTADO_ACTUAL.md`.
 
 Archivos: tools/build-standalone.ps1, js/core.js, js/interface.js, index.html.
 Contexto: el HTML autonomo pesa 23.5 MB (52 PNG en base64). Objetivo: menos de 8 MB si la conversion lo permite.
@@ -63,11 +67,13 @@ Cambios:
 - Probar la migracion con un guardado v1 y uno v13 sinteticos.
 Verificacion: tamano del HTML antes y despues; exportar en una pestana e importar en otra reproduce el estado; texto basura se rechaza; migraciones pasan.
 
-## PASO 6 - Prueba con 3 amigos (lo hace el usuario, no el agente)
+## PASO 6 - Prueba con amigos (omitido por decisión del usuario)
 
-Entregar el HTML aligerado. Mirar o grabar sin explicar nada. Preguntar: que hace KRAKEN, que te mato, que aprendio de ti, que es ECO, que diferencia sentiste entre modos. Con eso se deciden: multiplicador de ABISMO (hoy x2.00; debe quedar por encima de CERO o explicarse en el Hangar), el recorte de velocidad de jefes (-20 % global) y que anticuerpos se quedan.
+Este entregable se omitió. Sus preguntas de prueba y decisiones de balance son contexto histórico, no tareas pendientes ni autorización para modificar el canon.
 
-## PASO 7 - Abismo y Nodos 8 a 10
+## PASO 7 - Abismo y Nodos 8 a 10 (implementado)
+
+La lógica y sus arneses están implementados; la campaña completa jugada manualmente sigue pendiente, como indica `docs/ESTADO_ACTUAL.md`.
 
 Archivos: js/config.js, js/director.js, js/bosses.js, js/interface.js.
 - ABISMO = ser leido. Cambios: Taller deshabilitado; KRAKEN arranca con el genoma acumulado completo; ECO sin memoria (Paso 4 apagado); "zona negada": el sector donde el genoma dice que vives se vuelve hostil, con aviso previo.
@@ -78,11 +84,13 @@ Archivos: js/config.js, js/director.js, js/bosses.js, js/interface.js.
 - Los finales con logro (variantes terminales, colapso terminal del LEVIATAN) se mantienen como reto; el colapso normal debe verlo cualquiera que gane.
 Verificacion: una partida completa de ABISMO con registro de donde muere cada intento; las 10 variantes cargan sin errores; el Silencio funciona con sonido apagado.
 
-## PASO 8 (opcional) - Revision de audio
+## PASO 8 (opcional) - Revision de audio (no realizado)
 
 Revisar sin reescribir: que el audio arranque tras un gesto del usuario (movil); que el centro tonal del organo cambie segun el habito dominante del genoma; ducking cuando suenan avisos de jefe; control de volumen y mute que persista; reservar el Silencio del Nodo 10; que el audio no engorde el HTML.
 
-## PASO 9 - Reliquias de los diez Nodos (aprobado por el usuario, 2026-12-17)
+## PASO 9 - Reliquias de los diez Nodos (implementado; aprobado 2026-12-17)
+
+Estado: implementado. Los criterios siguientes documentan el alcance acordado; la evidencia automatizada más reciente está en `docs/SESIONES.md` y `tools/qa-relics.js`.
 
 Archivos: `js/config.js`, `js/core.js`, `js/relics.js`, `js/director.js`, `js/entities.js`, `js/bosses.js`, `js/interface.js`, `js/multiplayer.js`, `server/index.js`, `server/relay.js`, `index.html`, `css/game.css`, atlas de reliquias y arnes de QA.
 

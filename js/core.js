@@ -68,22 +68,22 @@
   const GENOME_ARCHIVE_ZONE_SCORE = 0.55;
   const COVER_PRESSURE_ROUTES = ['incubator', 'magnetic-field', 'optic-tunnel'];
   const ACHIEVEMENT_CATALOG = [
-    { id: 'cero_campana', name: 'UNA SOLA IMPRESION', condition: 'Gana una campana completa en PROTOCOLO CERO.', reward: 'INSIGNIA CERO' },
-    { id: 'tres_rutas_presion', name: 'PRESION HASTA EL FINAL', condition: 'Elige las tres rutas de presion en una campana y gana.', reward: 'MAPA DE PRESION' },
-    { id: 'cerco_sin_rescate', name: 'SIN REIMPRESION', condition: 'Gana una campana en CERCO sin usar rescate.', reward: 'SKIN TITAN: MANTO DE CONTENCION' },
-    { id: 'manto_intacto', name: 'MANTO INTACTO', condition: 'Gana una campana en CERCO sin recibir impactos.', reward: 'SKIN VEGA: CASCO SIN FISURAS' },
-    { id: 'anatomia_completa', name: 'ANATOMIA ABIERTA', condition: 'Rompe la pieza debil de los diez jefes en una campana y gana.', reward: 'ATLAS DE CICATRICES' },
-    { id: 'descarga_limpia', name: 'DESCARGA LIMPIA', condition: 'Completa SOLO ORGANOS sin romper una cadena de score activa.', reward: 'SKIN QUASAR: TRAZA DE ECO' },
-    { id: 'sin_injertos', name: 'SIN INJERTOS', condition: 'Gana una campana en CERCO sin recoger poderes temporales.', reward: 'SKIN ESPECTRO: SILENCIO DE ECO' },
-    { id: 'protocolo_maximo', name: 'PROTOCOLO ABISMO', condition: 'Gana una campana en PROTOCOLO ABISMO.', reward: 'REGISTRO DE PROTOCOLOS' },
-    { id: 'cero_presion_total', name: 'CERO BAJO PRESION', condition: 'Gana una campana en CERO tras elegir las tres rutas de presion.', reward: 'INSIGNIA CERO DE PRESION' },
-    { id: 'cero_anatomia', name: 'CERO: ANATOMIA ABIERTA', condition: 'Rompe la pieza debil de los diez jefes en CERO y gana.', reward: 'PAGINAS CERO DEL ATLAS' },
+    { id: 'cero_campana', name: 'UNA SOLA IMPRESIÓN', condition: 'Gana una campaña completa en PROTOCOLO CERO.', reward: 'INSIGNIA CERO' },
+    { id: 'tres_rutas_presion', name: 'PRESIÓN HASTA EL FINAL', condition: 'Elige las tres rutas de presión en una campaña y gana.', reward: 'MAPA DE PRESIÓN' },
+    { id: 'cerco_sin_rescate', name: 'SIN REIMPRESIÓN', condition: 'Gana una campaña en CERCO sin usar rescate.', reward: 'SKIN TITAN: MANTO DE CONTENCIÓN' },
+    { id: 'manto_intacto', name: 'MANTO INTACTO', condition: 'Gana una campaña en CERCO sin recibir impactos.', reward: 'SKIN VEGA: CASCO SIN FISURAS' },
+    { id: 'anatomia_completa', name: 'ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en una campaña y gana.', reward: 'ATLAS DE CICATRICES' },
+    { id: 'descarga_limpia', name: 'DESCARGA LIMPIA', condition: 'Completa SOLO ÓRGANOS sin romper una cadena de score activa.', reward: 'SKIN QUASAR: TRAZA DE ECO' },
+    { id: 'sin_injertos', name: 'SIN INJERTOS', condition: 'Gana una campaña en CERCO sin recoger poderes temporales.', reward: 'SKIN ESPECTRO: SILENCIO DE ECO' },
+    { id: 'protocolo_maximo', name: 'PROTOCOLO ABISMO', condition: 'Gana una campaña en PROTOCOLO ABISMO.', reward: 'REGISTRO DE PROTOCOLOS' },
+    { id: 'cero_presion_total', name: 'CERO BAJO PRESIÓN', condition: 'Gana una campaña en CERO tras elegir las tres rutas de presión.', reward: 'INSIGNIA CERO DE PRESIÓN' },
+    { id: 'cero_anatomia', name: 'CERO: ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en CERO y gana.', reward: 'PÁGINAS CERO DEL ATLAS' },
     { id: 'descarga_sin_dano', name: 'DESCARGA SIN RASGUNOS', condition: 'Completa SOLO ORGANOS sin recibir impactos.', reward: 'INSIGNIA DE CADENA INTACTA' },
-    { id: 'descarga_purgada', name: 'PURGA PERFECTA', condition: 'Completa SOLO ORGANOS en PURGADA sin romper una cadena de score activa.', reward: 'ENTRADA DE PURGA' },
+    { id: 'descarga_purgada', name: 'PURGA PERFECTA', condition: 'Completa SOLO ÓRGANOS en PURGADA sin romper una cadena de score activa.', reward: 'ENTRADA DE PURGA' },
     { id: 'maximo_sin_dano', name: 'ABISMO: INTACTO', condition: 'Gana PROTOCOLO ABISMO sin recibir impactos.', reward: 'MARCO TERMINAL' },
-    { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESION', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presion.', reward: 'SKIN AURORA: NERVIO DE CIERRE' },
-    { id: 'maximo_anatomia', name: 'ABISMO: ANATOMIA ABIERTA', condition: 'Rompe la pieza debil de los diez jefes en una campana de PROTOCOLO ABISMO y gana.', reward: 'PAGINA ANATOMIA TERMINAL' },
-    { id: 'leviatan_sin_margen', name: 'LEVIATAN SIN MARGEN', condition: 'Derrota al LEVIATAN en PROTOCOLO ABISMO sin recibir impactos durante ese combate.', reward: 'COLAPSO DE KRAKEN EN ABISMO' },
+    { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESIÓN', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presión.', reward: 'SKIN AURORA: NERVIO DE CIERRE' },
+    { id: 'maximo_anatomia', name: 'ABISMO: ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en una campaña de PROTOCOLO ABISMO y gana.', reward: 'PAGINA ANATOMIA TERMINAL' },
+    { id: 'leviatan_sin_margen', name: 'LEVIATÁN SIN MARGEN', condition: 'Derrota al LEVIATÁN en PROTOCOLO ABISMO sin recibir impactos durante ese combate.', reward: 'COLAPSO DE KRAKEN EN ABISMO' },
   ];
   const ACHIEVEMENT_IDS = ACHIEVEMENT_CATALOG.map((entry) => entry.id);
   const MAXIMUM_UNLOCK_ACHIEVEMENTS = [

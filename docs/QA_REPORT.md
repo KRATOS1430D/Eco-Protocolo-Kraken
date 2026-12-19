@@ -1,6 +1,8 @@
 # QA Report - Eco · Protocolo Kraken
 
-Este archivo es la memoria de pruebas del proyecto. El agente implementador debe actualizarlo al terminar cada fase. No reemplaza al harness: lo complementa con observaciones, seeds y decisiones.
+> **Archivo histórico.** Este cuaderno contiene resultados y checkboxes de fases antiguas; no representa el estado actual ni debe usarse como criterio vigente. Para la última pasada automatizada registrada, consulta [`SESIONES.md`](SESIONES.md); para una pasada nueva, ejecuta los comandos de [`README.md`](../README.md). Conservamos las entradas originales como historial y evidencia de decisiones.
+
+Este archivo conserva la memoria de pruebas de las primeras fases. No reemplaza al harness y sus resultados antiguos no son evidencia de la versión actual.
 
 ## Registro de la pasada actual
 

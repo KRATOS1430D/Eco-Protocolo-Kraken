@@ -147,7 +147,7 @@ const hostUi = runSnapshot({
   roomPlayers: [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }],
 });
 check('host: linea de campana indica anfitrion en curso',
-  hostUi.campaign.textContent === 'ANFITRION - CAMPANA EN CURSO',
+  hostUi.campaign.textContent === 'ANFITRIÓN - CAMPAÑA EN CURSO',
   hostUi.campaign.textContent);
 mp.update(0.016);
 check('host: panel de grupo sale del estado vivo de ambos pilotos',
