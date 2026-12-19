@@ -267,6 +267,11 @@
       }
       if (state.mirrorMode) NK.ui.showToast('MODO ESPEJO - KRAKEN LEERÁ TU ÚLTIMA HUELLA', 'memory');
     }
+    if (NK.narrative) {
+      NK.narrative.reset();
+      // El prologo de LA SEMILLA va antes del Nodo 1: su apertura espera.
+      if (!state.seedPending) NK.narrative.open(1);
+    }
     A.sfxLevel();
   }
 
@@ -706,6 +711,7 @@
         NK.ui.showToast('LA SEMILLA SE ABRE - PRÓLOGO ARCHIVADO FUERA DEL ÍNDICE', 'memory');
         NK.ui.updateThreat();
       }
+      if (NK.narrative) NK.narrative.open(1);
       A.sfxExplosion(true);
       return;
     }
@@ -795,6 +801,11 @@
       announceScorePaints();
     }
 
+    if (NK.narrative) {
+      NK.narrative.close(def.id);
+      if (def.id < NK.BOSSES.length) NK.narrative.open(def.id + 1);
+    }
+
     if (NK.ui) {
       NK.ui.showBanner('NODO ' + U.pad2(def.id) + ' DESTRUIDO');
       NK.ui.refreshMeta();
@@ -845,22 +856,22 @@
   function routeGate(nodeId) {
     const gates = {
       2: {
-        nodeId: 2, nextNode: 3, title: 'Bifurcacion de cultivo',
-        intro: 'La Quinta Camara se divide bajo la antigua red de terraformacion. ECO detecta dos trazas posibles.',
-        safe: { key: 'maintenance', name: 'Conducto de mantenimiento', room: 'PARED INTERNA - BAJA ACTIVIDAD', detail: 'La pared interna conserva placas de KRAKEN. Menos cuerpos interceptaran el corredor.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, rafaga' },
-        risk: { key: 'incubator', name: 'Nervio incubador', room: 'CAMARA DE ECLOSION - ACTIVIDAD ALTA', detail: 'El nervio esta lleno de larvas impresas. ECO puede extraer energia del enjambre. Saco de huevos: destruirlo deja 80 de chatarra; ignorarlo eclosiona un add.', reward: '~19% mas oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
+        nodeId: 2, nextNode: 3, title: 'Bifurcación de cultivo',
+        intro: 'La Quinta Cámara se divide bajo la antigua red de terraformación. ECO detecta dos trazas posibles.',
+        safe: { key: 'maintenance', name: 'Conducto de mantenimiento', room: 'PARED INTERNA - BAJA ACTIVIDAD', detail: 'La pared interna conserva placas de KRAKEN. Menos cuerpos interceptarán el corredor.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, ráfaga' },
+        risk: { key: 'incubator', name: 'Nervio incubador', room: 'CÁMARA DE ECLOSIÓN - ACTIVIDAD ALTA', detail: 'El nervio está lleno de larvas impresas. ECO puede extraer energía del enjambre. Saco de huevos: destruirlo deja 80 de chatarra; ignorarlo eclosiona un add.', reward: '~19% más oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
       },
       5: {
-        nodeId: 5, nextNode: 6, title: 'Cruce del anillo magnetico',
-        intro: 'El Carronero dejo abierto un paso por el drenaje y otro entre los restos que aun orbitan.',
-        safe: { key: 'cold-drain', name: 'Drenaje frio', room: 'TUBERIA DE PURGA - FLUJO ESTABLE', detail: 'El fluido de terraformacion amortigua los disparos y reduce el transito de defensas.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, rafaga' },
-        risk: { key: 'magnetic-field', name: 'Campo magnetico', room: 'CINTURON DE RESTOS - CAMPO INESTABLE', detail: 'El campo arrastra chatarra y proyectiles hacia el mismo corredor. ECO puede cosechar ambos.', reward: '~19% mas oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
+        nodeId: 5, nextNode: 6, title: 'Cruce del anillo magnético',
+        intro: 'El Carroñero dejó abierto un paso por el drenaje y otro entre los restos que aún orbitan.',
+        safe: { key: 'cold-drain', name: 'Drenaje frío', room: 'TUBERÍA DE PURGA - FLUJO ESTABLE', detail: 'El fluido de terraformación amortigua los disparos y reduce el tránsito de defensas.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, ráfaga' },
+        risk: { key: 'magnetic-field', name: 'Campo magnético', room: 'CINTURÓN DE RESTOS - CAMPO INESTABLE', detail: 'El campo arrastra chatarra y proyectiles hacia el mismo corredor. ECO puede cosechar ambos.', reward: '~19% más oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
       },
       8: {
-        nodeId: 8, nextNode: 9, title: 'Sifon de observacion',
-        intro: 'La pupila del Oraculo dejo dos salidas. Una se oculta de la red sensorial; la otra atraviesa su foco.',
-        safe: { key: 'decompression', name: 'Ruta de descompresion', room: 'CAMARA CIEGA - SENAL ATENUADA', detail: 'La camara ciega rompe la linea de vision de KRAKEN y deja respirar al piloto.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, rafaga' },
-        risk: { key: 'optic-tunnel', name: 'Tunel optico', room: 'CONDUCTO RETINAL - LECTURA DIRECTA', detail: 'El tunel alimenta a la defensa con tu posicion, pero el ojo expone su reserva de energia.', reward: '~19% mas oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
+        nodeId: 8, nextNode: 9, title: 'Sifón de observación',
+        intro: 'La pupila del ORÁCULO dejó dos salidas. Una se oculta de la red sensorial; la otra atraviesa su foco.',
+        safe: { key: 'decompression', name: 'Ruta de descompresión', room: 'CÁMARA CIEGA - SEÑAL ATENUADA', detail: 'La cámara ciega rompe la línea de visión de KRAKEN y deja respirar al piloto.', reward: '~9% menos oleadas - 60 de chatarra - escudo reparado si falta; si no, ráfaga' },
+        risk: { key: 'optic-tunnel', name: 'Túnel óptico', room: 'CONDUCTO RETINAL - LECTURA DIRECTA', detail: 'El túnel alimenta a la defensa con tu posición, pero el ojo expone su reserva de energía.', reward: '~19% más oleadas - +6% de velocidad de proyectiles - 120 de chatarra - pulso EMP' },
       },
     };
     return gates[nodeId] || null;

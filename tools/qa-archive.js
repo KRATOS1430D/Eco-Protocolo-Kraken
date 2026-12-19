@@ -56,7 +56,7 @@ if (/scars:\s*\['anatomia_completa',\s*'cero_anatomia',\s*'maximo_anatomia'\]\.s
 }
 
 // (f) La recompensa del logro ya no promete las variantes del atlas
-if (/id:\s*'maximo_anatomia'[^}]*reward:\s*'PAGINA ANATOMIA TERMINAL'/.test(core)) {
+if (/id:\s*'maximo_anatomia'[^}]*reward:\s*'PÁGINA ANATOMÍA TERMINAL'/.test(core)) {
   ok('El logro anuncia la pagina del Archivo como recompensa');
 } else {
   fail('La recompensa de maximo_anatomia no apunta a la pagina terminal');

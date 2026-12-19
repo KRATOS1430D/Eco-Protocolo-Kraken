@@ -12,6 +12,7 @@ const JS_MODULES = [
   'js/rng.js',
   'js/config.js',
   'js/core.js',
+  'js/narrative.js',
   'js/relics.js',
   'js/assets.js',
   'js/entities.js',
@@ -70,6 +71,7 @@ const QA_SCRIPTS = [
   'tools/qa-gamepad.js',
   'tools/qa-boss-economy.js',
   'tools/qa-initial-shields.js',
+  'tools/qa-narrative.js',
   'tools/qa-unstable-graft.js'
 ];
 

@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([switch]$NoMinify)
+$ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $indexPath = Join-Path $projectRoot 'index.html'
 $cssPath = Join-Path $projectRoot 'css\game.css'
@@ -27,7 +28,7 @@ $configPath = Join-Path $projectRoot 'js\config.js'
 $configText = Get-Content -LiteralPath $configPath -Raw
 $versionMatch = [regex]::Match($configText, "NK\.VERSION\s*=\s*'([^']+)'")
 $version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { 'sin-version' }
-$fileName = "Eco_Protocolo_Kraken_v$version.html"
+$fileName = if ($NoMinify) { "Eco_Protocolo_Kraken_v$version.debug.html" } else { "Eco_Protocolo_Kraken_v$version.html" }
 $outputPath = Join-Path $projectRoot "dist\$fileName"
 
 # Ejecutar check-all antes de generar
@@ -117,7 +118,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
+$modules = @('rng.js', 'config.js', 'core.js', 'narrative.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
 foreach ($module in $modules) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
@@ -163,6 +164,13 @@ if (-not (Test-Path -LiteralPath $distDirectory -PathType Container)) {
   New-Item -ItemType Directory -Path $distDirectory | Out-Null
 }
 [IO.File]::WriteAllText($outputPath, $html, (New-Object System.Text.UTF8Encoding($false)))
+# Deduplica data URIs repetidos dentro del mismo contexto (script/style).
+node (Join-Path $PSScriptRoot 'dedupe-standalone.js') $outputPath
+if ($LASTEXITCODE -ne 0) { throw 'La deduplicacion del HTML autonomo falló.' }
+if (-not $NoMinify) {
+  node (Join-Path $PSScriptRoot 'minify-standalone.js') $outputPath
+  if ($LASTEXITCODE -ne 0) { throw 'La minificacion del HTML autonomo falló.' }
+}
 $estado = if ($buildInfo.Dirty) { 'PRUEBA (arbol con cambios)' } else { 'LIMPIO' }
 Write-Output "Generado: $outputPath"
 Write-Output "Version: $version | hash: $($buildInfo.Hash) | fecha: $($buildInfo.Date) | $estado"

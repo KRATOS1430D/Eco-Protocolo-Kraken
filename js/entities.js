@@ -2086,7 +2086,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         break;
       case 'slow':
         addBuff('slow', 6, { cap: 12, stackSeconds: 2 });
-        message = 'CAMARA LENTA';
+        message = 'CÁMARA LENTA';
         break;
       case 'echo':
         if (state.buffs.echo <= 0) state.echoFireCounter = 0;
@@ -2121,7 +2121,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         const rank = addBuff('decoy', 7, { cap: 14, stackSeconds: 3, evolve: true });
         state.decoy = { x: U.clamp(player.x + side * Math.min(190, state.W * .25), 40, state.W - 40), y: Math.max(95, player.y - 24), life: state.buffs.decoy };
         state.decoyTwin = rank >= 2 ? { x: U.clamp(player.x - side * Math.min(150, state.W * .22), 40, state.W - 40), y: Math.max(120, player.y + 24), life: state.buffs.decoy } : null;
-        message = rank >= 2 ? 'ECO DOBLE' : 'SENUELO DE ECO';
+        message = rank >= 2 ? 'ECO DOBLE' : 'SEÑUELO DE ECO';
         break;
       }
       case 'branchia':
@@ -2136,18 +2136,18 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       case 'nacre': {
         const rank = addBuff('nacre', 8, { cap: 16, stackSeconds: 3, evolve: true });
         state.nacreCharges = Math.min(rank >= 2 ? 5 : 3, state.nacreCharges + (rank >= 2 ? 3 : 2));
-        message = rank >= 2 ? 'NACAR FRACTAL' : 'NUBE DE NACAR';
+        message = rank >= 2 ? 'NÁCAR FRACTAL' : 'NUBE DE NÁCAR';
         break;
       }
       case 'sentry':
         { const active = state.buffs.sentry > 0;
-        message = addBuff('sentry', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'VIGIA EN FASE' : 'SONDA DE VIGIA';
+        message = addBuff('sentry', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'VIGÍA EN FASE' : 'SONDA DE VIGÍA';
         if (!active) state.sentryTimer = 0;
         break;
         }
       case 'brood':
         { const active = state.buffs.brood > 0;
-        message = addBuff('brood', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'ECLOSION RAPIDA' : 'ECLOSION DE COLMENA';
+        message = addBuff('brood', 10, { cap: 20, stackSeconds: 3, evolve: true }) >= 2 ? 'ECLOSIÓN RÁPIDA' : 'ECLOSIÓN DE COLMENA';
         if (!active) state.broodKills = 0;
         break;
         }
@@ -2170,12 +2170,12 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           if (U.dist2(bestX, player.y, b.x, b.y) < 110 * 110) state.enemyBullets.splice(i, 1);
         }
         state.shockwaves.push({ x: bestX, y: player.y, r: 16, max: 108, life: .32, maxLife: .32, color: def.color });
-        message = 'PASO DE ORACULO';
+        message = 'PASO DE ORÁCULO';
         break;
       }
       case 'synapse':
         { const active = state.buffs.synapse > 0;
-        message = addBuff('synapse', 12, { cap: 24, stackSeconds: 3, evolve: true }) >= 2 ? 'RECICLAJE SINAPTICO II' : 'CHATARRA SINAPTICA';
+        message = addBuff('synapse', 12, { cap: 24, stackSeconds: 3, evolve: true }) >= 2 ? 'RECICLAJE SINÁPTICO II' : 'CHATARRA SINÁPTICA';
         if (!active) state.synapseKills = 0;
         break;
         }

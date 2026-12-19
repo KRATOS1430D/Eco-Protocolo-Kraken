@@ -158,11 +158,37 @@
     },
   };
 
+  /* FONDO POR NODO. Solo datos: color base del gradiente, color de nebulosa,
+     multiplicadores de capas y textura opcional. textureAlpha se limita en el
+     render para no tapar el centro del area de juego.
+     Mapa de texturas previsto (sin imagenes asignadas aun):
+       membrana: Nodos 1, 4, 9 · panal: Nodo 2 · placas: Nodos 3, 5, 7 · oseo: Nodos 6, 8, 10 */
+  const nodeBackground = (data) => Object.assign({
+    texture: null, textureAlpha: 0, textureSpeed: 1, textureTint: null,
+  }, data);
+  NK.NODE_BACKGROUNDS = {
+    0: nodeBackground({ base: '#111728', baseMid: '#080d1a', baseEnd: '#09090e', nebula: '120,216,194', starSpeed: 1.00, starAlpha: 1.00, nebulaSpeed: 1.00, nebulaAlpha: .12 }),
+    1: nodeBackground({ base: '#0f1b2b', baseMid: '#08121c', baseEnd: '#07090f', nebula: '120,216,194', starSpeed: 1.05, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .073 }),
+    2: nodeBackground({ base: '#1a1613', baseMid: '#0f0d0f', baseEnd: '#0a0808', nebula: '209,154,98', starSpeed: 1.10, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11 }),
+    3: nodeBackground({ base: '#121820', baseMid: '#0a0e14', baseEnd: '#08090c', nebula: '209,154,98', starSpeed: 1.15, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11 }),
+    4: nodeBackground({ base: '#0f1a28', baseMid: '#08111b', baseEnd: '#070a10', nebula: '120,216,194', starSpeed: 1.20, starAlpha: 1.0, nebulaSpeed: 1.15, nebulaAlpha: .077 }),
+    5: nodeBackground({ base: '#1a1814', baseMid: '#100f0d', baseEnd: '#09080a', nebula: '209,154,98', starSpeed: 1.25, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .104 }),
+    6: nodeBackground({ base: '#14171f', baseMid: '#0b0e14', baseEnd: '#08090c', nebula: '232,226,210', starSpeed: 1.30, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .077 }),
+    7: nodeBackground({ base: '#1a1216', baseMid: '#0f0a0e', baseEnd: '#09070a', nebula: '168,78,88', starSpeed: 1.35, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12 }),
+    8: nodeBackground({ base: '#170f13', baseMid: '#0d080b', baseEnd: '#080507', nebula: '168,78,88', starSpeed: 1.54, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12 }),
+    9: nodeBackground({ base: '#11181f', baseMid: '#0a1016', baseEnd: '#07090c', nebula: '120,216,194', starSpeed: 1.31, starAlpha: 0.90, nebulaSpeed: 0.70, nebulaAlpha: .082 }),
+    10: nodeBackground({ base: '#0d1017', baseMid: '#07090e', baseEnd: '#050608', nebula: '232,226,210', starSpeed: 1.20, starAlpha: 0.60, nebulaSpeed: 0.60, nebulaAlpha: .099 }),
+  };
+  NK.NODE_BACKGROUND_DEFAULT = NK.NODE_BACKGROUNDS[0];
+  /* Fuentes de textura por clave. Vacio: la capa no se dibuja hasta asignar
+     imagenes aprobadas (membrana, panal, placas, oseo). */
+  NK.NODE_TEXTURE_SOURCES = {};
+
   /* Contratos de KRAKEN: pactos opcionales antes de descender. Se evaluan al
      derrotar cada Nodo; si se cumple la condicion, cae chatarra extra. */
   NK.KRAKEN_CONTRACTS = {
     none: { key: 'none', name: 'SIN CONTRATO', desc: 'Sin pacto. Juega normal.', reward: 0 },
-    shield: { key: 'shield', name: 'PIEL DESNUDA', desc: 'Sin escudo. KRAKEN dice que el casco tambien suda.', reward: 120 },
+    shield: { key: 'shield', name: 'PIEL DESNUDA', desc: 'Sin escudo. KRAKEN dice que el casco también suda.', reward: 120 },
     focus: { key: 'focus', name: 'A OJO', desc: 'Sin FOCO. KRAKEN se ofende si entrecierras los ojos.', reward: 100 },
     powers: { key: 'powers', name: 'AYUNO DE INJERTOS', desc: 'Sin poderes. KRAKEN te ha puesto a dieta.', reward: 140 },
     nodash: { key: 'nodash', name: 'QUIETO QUE TE VEO', desc: 'Sin evasiva. KRAKEN cree que bailas y no le gusta.', reward: 110 },
@@ -172,8 +198,8 @@
   NK.DIFFICULTIES = {
     contencion: {
       key: 'contencion',
-      label: 'CONTENCION',
-      short: 'CONTENCION',
+      label: 'CONTENCIÓN',
+      short: 'CONTENCIÓN',
       lives: 4,
       spawn: 1.12,
       speed: 0.95,
@@ -189,7 +215,7 @@
       readsPlayer: true,
       antibodyCount: 0,
       habitShot: false,
-      desc: 'Protocolo de entrada. KRAKEN aun no lee tu senal.',
+      desc: 'Protocolo de entrada. KRAKEN aún no lee tu señal.',
     },
     cerco: {
       key: 'cerco',
@@ -210,7 +236,7 @@
       readsPlayer: true,
       antibodyCount: 1,
       habitShot: true,
-      desc: 'Equipo veterano. Menos margen; los organos responden a ti.',
+      desc: 'Equipo veterano. Menos margen; los órganos responden a ti.',
     },
     cero: {
       key: 'cero',
@@ -285,7 +311,7 @@
           secondAt: 0.18,
         },
       },
-      desc: 'Defensa terminal. KRAKEN lee tu huella: guardianes antes, mas anticuerpos. Dos vidas y rescate normal.',
+      desc: 'Defensa terminal. KRAKEN lee tu huella: guardianes antes, más anticuerpos. Dos vidas y rescate normal.',
     },
   };
   NK.DIFF_ORDER = ['contencion', 'cerco', 'cero', 'maximo'];
@@ -676,30 +702,30 @@
   /* Sinergias: ECO reconoce dos injertos compatibles y reimprime su rango II
      una sola vez por incursion. No anaden multiplicadores ocultos de dano. */
   NK.POWER_SYNERGIES = [
-    { key: 'containment', name: 'SALVA DE CONTENCION', pair: ['rapid', 'triple'], ranks: ['triple'], text: 'La rafaga alimenta los canales del disparo triple: evoluciona a QUINTUPLE y prolonga ambos injertos.' },
+    { key: 'containment', name: 'SALVA DE CONTENCION', pair: ['rapid', 'triple'], ranks: ['triple'], text: 'La ráfaga alimenta los canales del disparo triple: evoluciona a QUINTUPLE y prolonga ambos injertos.' },
     { key: 'fracture', name: 'PRISMA FRACTAL', pair: ['prism', 'mirror'], ranks: ['prism', 'mirror'], text: 'El espejo devuelve la luz del prisma: el aura crece y la salva abre cuatro puntas.' },
-    { key: 'arc', name: 'ARCO PERFORANTE', pair: ['pierce', 'chain'], ranks: ['pierce', 'chain'], text: 'El impacto atraviesa la linea y la cadena salta mas lejos entre defensas.' },
-    { key: 'spore-memory', name: 'MICELIO DE ECO', pair: ['echo', 'mycelium'], ranks: ['echo', 'mycelium'], text: 'La colonia aprende el ritmo de la reimpresion y abre mas angulos de ataque.' },
-    { key: 'brood-wing', name: 'ALA DE OOTECA', pair: ['drone', 'brood'], ranks: ['drone', 'brood'], text: 'El dron transporta las larvas aliadas: la escolta y la eclosion alcanzan su forma avanzada.' },
+    { key: 'arc', name: 'ARCO PERFORANTE', pair: ['pierce', 'chain'], ranks: ['pierce', 'chain'], text: 'El impacto atraviesa la línea y la cadena salta más lejos entre defensas.' },
+    { key: 'spore-memory', name: 'MICELIO DE ECO', pair: ['echo', 'mycelium'], ranks: ['echo', 'mycelium'], text: 'La colonia aprende el ritmo de la reimpresión y abre más ángulos de ataque.' },
+    { key: 'brood-wing', name: 'ALA DE OOTECA', pair: ['drone', 'brood'], ranks: ['drone', 'brood'], text: 'El dron transporta las larvas aliadas: la escolta y la eclosión alcanzan su forma avanzada.' },
   ];
 
   /* FUSIONES TEMPORALES: cinco pares distintos de las sinergias actuales.
      Si los dos injertos estan activos a la vez, la mejora dura 6 s y se
      reimprime una sola vez por incursion. icono = frame de ui-fusion-icons.webp. */
   NK.TEMPORAL_FUSIONS = [
-    { key: 'pulso-espejo', name: 'PULSO DE ESPEJO', pair: ['aim', 'mirror'], icon: 0, color: '#e8e2d2', text: 'PUNTERIA + ESPEJO: las balas atraviesan y ganan fuerza durante 6 s.' },
-    { key: 'marea-muco', name: 'MAREA BRANQUIAL', pair: ['mucus', 'branchia'], icon: 1, color: '#83b9a5', text: 'VELO MUCOSO + IMPULSO BRANQUIAL: la nave se desliza mas rapido durante 6 s.' },
-    { key: 'eco-espejo', name: 'ECO DESDOBLADO', pair: ['echo', 'decoy'], icon: 2, color: '#d19a62', text: 'ECO RETARDADO + SENUELO: la senal vale mas puntos durante 6 s.' },
-    { key: 'nacar-hilo', name: 'HILO DE NACAR', pair: ['nacre', 'thread'], icon: 3, color: '#d4d1c4', text: 'NUBE DE NACAR + HILO DE TEJEDOR: la cadena salta a mas objetivos durante 6 s.' },
+    { key: 'pulso-espejo', name: 'PULSO DE ESPEJO', pair: ['aim', 'mirror'], icon: 0, color: '#e8e2d2', text: 'PUNTERÍA + ESPEJO: las balas atraviesan y ganan fuerza durante 6 s.' },
+    { key: 'marea-muco', name: 'MAREA BRANQUIAL', pair: ['mucus', 'branchia'], icon: 1, color: '#83b9a5', text: 'VELO MUCOSO + IMPULSO BRANQUIAL: la nave se desliza más rápido durante 6 s.' },
+    { key: 'eco-espejo', name: 'ECO DESDOBLADO', pair: ['echo', 'decoy'], icon: 2, color: '#d19a62', text: 'ECO RETARDADO + SEÑUELO: la señal vale más puntos durante 6 s.' },
+    { key: 'nacar-hilo', name: 'HILO DE NÁCAR', pair: ['nacre', 'thread'], icon: 3, color: '#d4d1c4', text: 'NUBE DE NÁCAR + HILO DE TEJEDOR: la cadena salta a más objetivos durante 6 s.' },
     { key: 'dron-cadena', name: 'ENJAMBRE CONDUCTOR', pair: ['drone', 'chain'], icon: 4, color: '#beb5ba', text: 'DRON + CADENA VOLTAICA: la cadencia se acelera durante 6 s.' },
   ];
 
   /* Hitos persistentes: cada paquete combina herramienta, archivo, pintura y
      un cambio ambiental acumulativo que representa el desgaste de la camara. */
   NK.MILESTONES = [
-    { key: 'first-seam', node: 3, name: 'PRIMERA COSTURA', tool: 'volley', log: 'chamber', paint: 'spore', text: 'La membrana de cultivo se abre. ECO recupera una bobina, un registro y la tinta bioluminiscente de la camara.' },
-    { key: 'pressure-memory', node: 6, name: 'PRESION APRENDIDA', tool: 'prism', log: 'directive', paint: 'copper', text: 'La red de presion queda expuesta. ECO conserva una placa de prisma, una directiva y cobre de la carcasa.' },
-    { key: 'blind-sight', node: 9, name: 'LA CAMARA MIRA HACIA DENTRO', tool: 'volley', log: 'echo', paint: 'bone', text: 'El foco del Oraculo se quiebra. Una bobina, una memoria y una pintura de nacar llegan al Archivo.' },
+    { key: 'first-seam', node: 3, name: 'PRIMERA COSTURA', tool: 'volley', log: 'chamber', paint: 'spore', text: 'La membrana de cultivo se abre. ECO recupera una bobina, un registro y la tinta bioluminiscente de la cámara.' },
+    { key: 'pressure-memory', node: 6, name: 'PRESIÓN APRENDIDA', tool: 'prism', log: 'directive', paint: 'copper', text: 'La red de presión queda expuesta. ECO conserva una placa de prisma, una directiva y cobre de la carcasa.' },
+    { key: 'blind-sight', node: 9, name: 'LA CÁMARA MIRA HACIA DENTRO', tool: 'volley', log: 'echo', paint: 'bone', text: 'El foco del ORÁCULO se quiebra. Una bobina, una memoria y una pintura de nácar llegan al Archivo.' },
   ];
 
   /* ---------- NUEVO GRADO (T2, PROVISIONAL) ---------- */
@@ -810,49 +836,49 @@
      paso y que habria bastado para no pasar. */
   NK.WITNESS_CAUSES = {
     contacto: {
-      name: 'CONTACTO CON EL ORGANO',
-      reading: 'Tu casco rozo el cuerpo del organo. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
+      name: 'CONTACTO CON EL ÓRGANO',
+      reading: 'Tu casco rozó el cuerpo del órgano. La masa del jefe es un muro con bordes: no se cruza, se rodea.',
       advice: 'El radio seguro es una vez y media su cuerpo.',
     },
     haz: {
-      name: 'HAZ DE PERFORACION',
-      reading: 'Una columna de presion te alcanzo en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
+      name: 'HAZ DE PERFORACIÓN',
+      reading: 'Una columna de presión te alcanzó en vertical. El aviso previo dura 0,85 s y dibuja la columna entera antes de disparar.',
       advice: 'El haz se esquiva cambiando de carril, nunca de fila.',
     },
     calibracion: {
-      name: 'LASER DE CALIBRACION',
-      reading: 'Cruzaste una linea de calibracion. La linea que se vuelve cobre es la que dispara, 0,18 s despues de marcarse.',
-      advice: 'Solo hay una linea marcada. Las demas son senuelos.',
+      name: 'LÁSER DE CALIBRACIÓN',
+      reading: 'Cruzaste una línea de calibración. La línea que se vuelve cobre es la que dispara, 0,18 s después de marcarse.',
+      advice: 'Solo hay una línea marcada. Las demás son señuelos.',
     },
     misil: {
       name: 'MISIL DE RASTREO',
-      reading: 'Un misil te siguio el olor y cerro la distancia. El seguimiento dura 3,2 s desde que te olio.',
-      advice: 'La descarga de presion corta el seguimiento: esquivar y evadir en el mismo gesto.',
+      reading: 'Un misil te siguió el olor y cerró la distancia. El seguimiento dura 3,2 s desde que te olió.',
+      advice: 'La descarga de presión corta el seguimiento: esquivar y evadir en el mismo gesto.',
     },
     proyectil: {
       name: 'DISPARO DIRIGIDO',
-      reading: 'Un disparo dirigido te alcanzo. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
-      advice: 'La punteria se rompe cambiando de carril, no de ritmo.',
+      reading: 'Un disparo dirigido te alcanzó. No apuntaba a donde ibas: apuntaba a donde ya estabas.',
+      advice: 'La puntería se rompe cambiando de carril, no de ritmo.',
     },
     esquirla: {
       name: 'ESCORIA DEL TALADRO',
-      reading: 'Una esquirla te corto. La roca se parte 1,1 s despues de caer y lanza cuatro fragmentos en cruz.',
+      reading: 'Una esquirla te cortó. La roca se parte 1,1 s después de caer y lanza cuatro fragmentos en cruz.',
       advice: 'Las esquirlas salen en cruz: se esquivan por parejas, no de una en una.',
     },
     muro: {
       name: 'MURO DE PLACAS',
-      reading: 'La forja levanto un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
+      reading: 'La forja levantó un dique donde estaba tu carril. Las placas tardan 1,5 s en endurecer.',
       advice: 'Cada dique tiene una escotilla. Se lee antes de que cuaje.',
     },
     tentaculo: {
-      name: 'CIERRE DE TENTACULOS',
-      reading: 'El manto se cerro sobre el corredor. El espacio se comprimio mientras seguias dentro de el.',
+      name: 'CIERRE DE TENTÁCULOS',
+      reading: 'El manto se cerró sobre el corredor. El espacio se comprimió mientras seguías dentro de él.',
       advice: 'El corredor se desplaza: hay que cruzarlo, no quedarse.',
     },
     quiste: {
-      name: 'ECLOSION DE PANAL',
-      reading: 'Un panel eclosiono encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
-      advice: 'Se leen por la contraccion. El panal abierto ya no avisa.',
+      name: 'ECLOSIÓN DE PANAL',
+      reading: 'Un panel eclosionó encima de ti. Los panales se contraen antes de abrir: ese era el aviso.',
+      advice: 'Se leen por la contracción. El panal abierto ya no avisa.',
     },
   };
 
@@ -1529,6 +1555,26 @@
     victory: 'Has vencido al Leviatán. La quinta cámara queda en silencio, pero una señal de terraformación continúa bajo el manto. ECO la guarda para otra incursión.',
     defeat: 'ECO ha perdido la señal de tu patrón. La Navecitas conserva tus datos... y KRAKEN conserva los restos.',
     cycles: 'Cada ciclo es una capa más profunda del mismo organismo. KRAKEN aprende de tus patrones de vuelo.',
+  };
+
+  /* ---------- narrativa de campana ----------
+     Textos de apertura y cierre por Nodo. Viven aqui, separados de la logica
+     (js/narrative.js), para poder portarlos a otro motor sin reescribirlos.
+     Cada linea es PROPUESTA hasta que el propietario la apruebe. */
+  NK.NARRATIVE = {
+    open: {
+      1: 'Reimpresión parcial. ECO registra la entrada; la cámara aún clasifica.',
+      2: 'Cada pérdida enemiga queda pendiente de reposición. El mecanismo es familiar.',
+      3: 'Conducto de terraformación. La presión del anillo sostiene algo vivo.',
+      4: 'Energía repartida entre anillos. El pulso no se detiene.',
+      5: 'Restos de la flota aún con calor. Algo los reutiliza.',
+      6: 'ECO compara dos lecturas idénticas. Una debería ser incompleta.',
+      7: 'El blindaje nuevo trae marcas de flota. ECO guarda el registro.',
+      8: 'Cada señal que sale de la cámara es cazada. ECO también emite.',
+      9: 'Predicción revisada tras cada pérdida. ECO cuenta las suyas.',
+      10: 'Última cámara registrada. Aquí el mapa exterior termina.',
+    },
+    close: {},
   };
 
   NK.COLORS = {

@@ -82,7 +82,6 @@
       'hud/boss-bar.png':       { path: 'assets/sprites/hud/boss-bar.webp',       type: 'sprite', size: 128, palette: 'base', required: false, fallback: 'css' },
 
       /* Portada / Extras */
-      'cover/logo.png':         { path: 'assets/sprites/cover/logo.webp',         type: 'sprite', size: 256, palette: 'base', required: false, fallback: 'css' },
 
       /* Jefes ABISMO (completar) - placeholders en manifesto */
       'ui-node-relics.png':     { path: 'assets/sprites/atlases/ui-node-relics.webp', type: 'atlas', size: 48, frames: 10, palette: 'base', required: false, fallback: 'css' },

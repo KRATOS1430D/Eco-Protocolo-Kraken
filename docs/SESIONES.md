@@ -612,3 +612,26 @@
 - Archivos: index.html, js/interface.js, js/bosses.js, js/director.js, js/config.js, js/core.js, js/multiplayer.js, tools/qa-coop-client.js, docs/SESIONES.md.
 - Verificacion tras cada bloque: node --check OK; check-all 4/4; qa-smoke 10 OK / 0 FAIL; qa-coop-client 19/19. En el bloque 2, qa-archive exigia `PAGINA ANATOMIA TERMINAL`; se revirtio esa recompensa y quedo pendiente. En el bloque 4 se actualizaron a la vez `ANFITRIÓN - CAMPAÑA EN CURSO` y su test.
 - Pendiente: tercera tanda de textos sin tilde fuera de los bloques aprobados (rutas de director, mensajes de poderes en entities, banners restantes de bosses, DIFFICULTIES, contratos, sinergias, fusiones, hitos y causas forenses); `PAGINA ANATOMIA TERMINAL` bloqueado por qa-archive.
+
+## 2026-12-18 - Deduplicacion del standalone, fondos por Nodo y postproceso de arte
+
+- Paso: deduplicar data URIs del HTML autonomo; implementar NK.NODE_BACKGROUNDS con los valores actuales (falta la tabla de tonos por Nodo); crear el postproceso de arte generado por IA y probarlo con una reliquia.
+- Archivos: tools/dedupe-standalone.js (nuevo), tools/build-standalone.ps1, tools/postprocess-generated-art.py (nuevo), js/config.js, js/interface.js, js/assets.js, index.html, assets/generated-imagery/postprocess-test/relic-01-input.png y relic-01-output.png, docs/SESIONES.md.
+- Verificacion: check-all 4/4; qa-smoke 10 OK / 0 FAIL; qa-coop-client 19/19; build standalone OK con deduplicacion (1.074 MB ahorrados); dist final 10.142.139 bytes (9,67 MB); postproceso 208x208 -> 32x32, 6 colores opacos, todos en la paleta del juego.
+- Pendiente: tabla de tonos por Nodo para sustituir los valores por defecto de NK.NODE_BACKGROUNDS; quedan 746,9 KB de blobs duplicados entre contextos (CSS/HTML/JS) y el dist sigue por encima de 8 MB.
+
+## 2026-12-18 - Tercera tanda de tildes y analisis de optimizacion
+
+- Paso: aplicar el bloque B (director, entities, bosses, DIFFICULTIES, contratos, sinergias, fusiones, hitos y causas forenses), la errata aprobada y PAGINA ANATOMIA TERMINAL con su test; entregar el informe C sin aplicar.
+- Archivos: js/director.js, js/entities.js, js/bosses.js, js/config.js, js/core.js, tools/qa-archive.js, docs/SESIONES.md.
+- Verificacion: node --check OK; qa-archive 9/9; qa-smoke 10 OK / 0 FAIL; qa-coop-client 19/19; check-all 4/4.
+- Pendiente: tabla de tonos por Nodo (A); minificacion y dedupe entre contextos (C, solo informe); quedan textos menores sin tilde.
+
+## 2026-12-18 - NK.narrative y aperturas de campana
+
+- Paso: checkpoint del arbol y Fase 2 minima aprobada: sistema de escenas de campana con los textos separados de la logica. El Paso 1 (tanda 2 de tildes) ya estaba hecho por el trabajo en paralelo; no se repitio.
+- Archivos: `js/config.js` (`NK.NARRATIVE` con las 10 aperturas), `js/narrative.js` (nuevo), `index.html` (orden de script), `js/director.js` (apertura al iniciar, tras el prologo de LA SEMILLA, y cierre/apertura al caer cada jefe), `tools/check-all.js` (modulo y test), `tools/qa-narrative.js` (nuevo), `docs/SESIONES.md`.
+- Decisiones: se usa toast (no banner) por ser menos intrusivo y no reemplazar banner de jefe, KRAKEN RELEE ni intro; una vez por Nodo e incursion con reinicio al empezar otra; sin cambios de guardado ni claves; desactivable con `?narrative=0` o `NK.narrative.setEnabled(false)`; excluido en descarga, recitados y calibracion.
+- Verificacion: `node --check` de narrative/director/config OK; `node tools/qa-narrative.js` -> 20/20; `node tools/check-all.js` -> Total: 4/4 passed; `node tools/qa-smoke.js` -> 10 OK, 0 FAIL; `node tools/qa-coop-client.js` -> 19/19. Commit del arbol rastreado: `f288d15` (el hook pre-commit ejecuto check-all 4/4).
+- Pendiente: los cierres (`NK.NARRATIVE.close` esta vacio); aprobacion de las lineas por el propietario; ajuste visible en UI; el invitado de CO-OP no ve las escenas (solo el anfitrion); no se probo visualmente en navegador.
+- Riesgos: las lineas 2, 3, 4, 5 y 9 repiten casi la memoria del jefe y 6, 8 y 10 tienen riesgo de lore (se cargaron tal cual por decision del propietario); en el cierre, los toasts pueden apilarse con las recompensas.

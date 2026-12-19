@@ -590,7 +590,7 @@
     const record = NK.save.deathRecord(key);
     if (state.countermeasures && state.countermeasures.blindNode === key) {
       boss.blind = true;
-      if (NK.ui) NK.ui.showToast('RUIDO DE ECO - LA CAMARA NO ADAPTA ESTE NODO', 'memory');
+      if (NK.ui) NK.ui.showToast('RUIDO DE ECO - LA CÁMARA NO ADAPTA ESTE NODO', 'memory');
       state.countermeasures.blindNode = null;
     }
     if (!record) return null;
@@ -670,7 +670,7 @@
       }
       if (NK.ui) {
         NK.ui.showBanner('MODO ESPEJO - KRAKEN USA TU HUELLA');
-        NK.ui.showToast('ESPEJO - ' + specs.length + ' PATRONES TUYOS EN EL ORGANO', 'memory');
+        NK.ui.showToast('ESPEJO - ' + specs.length + ' PATRONES TUYOS EN EL ÓRGANO', 'memory');
       }
     }
     return specs;
@@ -1166,7 +1166,7 @@
         const progress = part && part.breakHits > 0 && !boss.partBroken
           ? ' - ' + boss.weakPointHits + '/' + part.breakHits
           : boss.partBroken ? ' - PIEZA ROTA' : '';
-        NK.ui.showToast('PUNTO VULNERABLE' + progress + ' - DANO AMPLIFICADO', 'loot');
+        NK.ui.showToast('PUNTO VULNERABLE' + progress + ' - DAÑO AMPLIFICADO', 'loot');
         boss.weakToastTimer = 1.1;
       }
     }
@@ -1451,7 +1451,7 @@
     }
     boss.signalStep = (boss.signalStep || 0) + (spec.shift === undefined ? 1 : spec.shift);
     NK.entities.spawnSignalMarks(Object.assign({}, spec, { real: realIndex }), marks);
-    if (NK.ui) NK.ui.showBanner(spec.banner || 'SENAL - UNA SOLO ES REAL');
+    if (NK.ui) NK.ui.showBanner(spec.banner || 'SEÑAL - UNA SOLA ES REAL');
   }
 
   /* ABANICO: una cortina ancha que solo deja una franja, y esa franja se mueve. */
@@ -2340,7 +2340,7 @@
         boss.timers.push(lethal.delay);
         if (NK.ui) {
           NK.ui.showBanner('KRAKEN RELEE - ' + record.attack.toUpperCase());
-          NK.ui.showToast('EL ORGANO APRENDE - PATRON QUE YA TE MATO', 'memory');
+          NK.ui.showToast('EL ÓRGANO APRENDE - PATRÓN QUE YA TE MATÓ', 'memory');
         }
       }
     }

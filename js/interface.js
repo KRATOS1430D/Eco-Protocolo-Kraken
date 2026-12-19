@@ -492,14 +492,16 @@
   function buildBackground() {
     const st = state;
     if (!st.bgCanvas) return;
+    st.bgNodeIndex = st.nodeIndex;
+    const nodeBg = (NK.NODE_BACKGROUNDS && NK.NODE_BACKGROUNDS[st.nodeIndex]) || NK.NODE_BACKGROUND_DEFAULT || {};
     const scarCount = Math.min(3, NK.save.data.milestones.length);
     st.bgCanvas.width = Math.max(1, st.W);
     st.bgCanvas.height = Math.max(1, st.H);
     const g = st.bgCanvas.getContext('2d');
     const base = g.createLinearGradient(0, 0, 0, st.H);
-    base.addColorStop(0, '#111728');
-    base.addColorStop(.52, '#080d1a');
-    base.addColorStop(1, '#09090e');
+    base.addColorStop(0, nodeBg.base || '#111728');
+    base.addColorStop(.52, nodeBg.baseMid || '#080d1a');
+    base.addColorStop(1, nodeBg.baseEnd || '#09090e');
     g.fillStyle = base;
     g.fillRect(0, 0, st.W, st.H);
     const glow = g.createRadialGradient(st.W * .5, st.H * .4, 0, st.W * .5, st.H * .4, Math.max(st.W, st.H) * .72);
@@ -531,9 +533,10 @@
           const x = st.W * (0.18 + 0.64 * ((i * .37) % 1));
           const y = st.H * (0.25 + 1.2 * ((i * .29) % 1));
           const r = Math.max(st.W, st.H) * (0.16 + 0.05 * i);
-          const rgb = i % 2 ? '198,108,104' : '120,216,194';
+          const rgb = nodeBg.nebula || (i % 2 ? '198,108,104' : '120,216,194');
+          const nebulaAlpha = nodeBg.nebulaAlpha != null ? nodeBg.nebulaAlpha : (J.nebulaAlpha || .06);
           const grad = ng.createRadialGradient(x, y, 0, x, y, r);
-          grad.addColorStop(0, 'rgba(' + rgb + ',' + (J.nebulaAlpha || .06) + ')');
+          grad.addColorStop(0, 'rgba(' + rgb + ',' + nebulaAlpha + ')');
           grad.addColorStop(1, 'rgba(' + rgb + ',0)');
           ng.fillStyle = grad;
           ng.fillRect(x - r, y - r, r * 2, r * 2);
@@ -552,6 +555,52 @@
         g.stroke();
       }
     }
+  }
+
+  const nodeTextureCache = new Map();
+  function nodeTextureSource(key) {
+    const src = NK.NODE_TEXTURE_SOURCES && NK.NODE_TEXTURE_SOURCES[key];
+    if (!src) return null;
+    if (!nodeTextureCache.has(key)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      nodeTextureCache.set(key, img);
+    }
+    const img = nodeTextureCache.get(key);
+    return img && img.complete && img.naturalWidth ? img : null;
+  }
+  function nodeTexturePattern(c, key, tint) {
+    const img = nodeTextureSource(key);
+    if (!img) return null;
+    if (!tint) return c.createPattern(img, 'repeat');
+    const cacheKey = key + '|' + tint;
+    if (nodeTextureCache.has(cacheKey)) return c.createPattern(nodeTextureCache.get(cacheKey), 'repeat');
+    const cv = document.createElement('canvas');
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = tint;
+    g.fillRect(0, 0, cv.width, cv.height);
+    nodeTextureCache.set(cacheKey, cv);
+    return c.createPattern(cv, 'repeat');
+  }
+  function drawNodeTexture(c, st, nodeBg) {
+    if (!nodeBg || !nodeBg.texture || !(nodeBg.textureAlpha > 0)) return;
+    const pattern = nodeTexturePattern(c, nodeBg.texture, nodeBg.textureTint);
+    if (!pattern) return;
+    const alpha = Math.max(0, Math.min(.08, Number(nodeBg.textureAlpha) || 0));
+    const speed = Number(nodeBg.textureSpeed) || 1;
+    const ox = (st.time * speed * 8) % 256;
+    const oy = (st.time * speed * 4) % 256;
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(ox, oy);
+    c.fillStyle = pattern;
+    c.fillRect(-ox, -oy, st.W, st.H);
+    c.restore();
   }
 
   function makeStars() {
@@ -2356,15 +2405,19 @@
   function drawWorld() {
     const st = state;
     const c = ctx;
+    if (st.bgNodeIndex !== st.nodeIndex) buildBackground();
     if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
-    const nodeBoost = 1 + (st.nodeIndex || 0) * ((NK.JUICE && NK.JUICE.parallaxNodeBoost) || .05);
+    const nodeBg = (NK.NODE_BACKGROUNDS && NK.NODE_BACKGROUNDS[st.nodeIndex]) || NK.NODE_BACKGROUND_DEFAULT || {};
+    drawNodeTexture(c, st, nodeBg);
+    const nodeBoost = nodeBg.starSpeed || 1;
+    const nebulaBoost = nodeBoost * (nodeBg.nebulaSpeed || 1);
     if (st.nebulaCanvas && glowQuality(st) > .5) {
-      const drift = (st.time * ((NK.JUICE && NK.JUICE.nebulaSpeed) || 2) * nodeBoost) % st.H;
+      const drift = (st.time * ((NK.JUICE && NK.JUICE.nebulaSpeed) || 2) * nebulaBoost) % st.H;
       c.drawImage(st.nebulaCanvas, 0, -drift, st.W, st.H * 2);
       c.drawImage(st.nebulaCanvas, 0, st.H - drift, st.W, st.H * 2);
     }
     for (const star of st.stars) {
-      const a = star.alpha * (.55 + .45 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase)));
+      const a = star.alpha * (nodeBg.starAlpha || 1) * (.55 + .45 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase)));
       c.globalAlpha = a;
       c.fillStyle = star.color;
       const sy = (star.y + st.time * star.speed * nodeBoost) % st.H;
@@ -5728,6 +5781,15 @@
   })();
   NK.audio.setVolume(NK.save.data.settings.volume, false);
   NK.canvas.init();
+  // El favicon reutiliza el logo que ya vive en el CSS: un solo blob en el build.
+  (function syncFaviconFromLogo() {
+    const link = document.getElementById('favicon');
+    const logo = document.querySelector('.landing-logo');
+    if (!link || !logo || typeof window.getComputedStyle !== 'function') return;
+    const background = window.getComputedStyle(logo).backgroundImage || '';
+    const match = background.match(/url\((['"]?)(.*?)\1\)/);
+    if (match && match[2] && match[2].startsWith('data:')) link.setAttribute('href', match[2]);
+  })();
   ui.syncSoundButton();
   ui.updateHUD();
   openMenu('jugar');
