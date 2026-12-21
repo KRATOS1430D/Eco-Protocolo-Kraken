@@ -1,0 +1,114 @@
+/* ============================================================
+   Puente entre el juego (window.NK) y el renderer PixiJS.
+
+   - Solo se activa con ?renderer=webgl.
+   - Si WebGL no inicializa, deja Canvas 2D como respaldo.
+   - No conoce reglas de juego: lee el estado ya calculado y lo
+     entrega al renderer tipado de pixiRenderer.ts.
+   ============================================================ */
+import {
+  createPixiArenaRenderer,
+  type ArenaRenderer,
+  type AtmosphereView,
+  type ProjectileAtlasView,
+  type ProjectileView,
+} from './pixiRenderer';
+
+type GameState = Record<string, any>;
+
+interface PixiRenderApi {
+  active: boolean;
+  atmosphere(state: GameState, nodeKey: string): HTMLCanvasElement | null;
+  projectiles(state: GameState): HTMLCanvasElement | null;
+}
+
+const NK: any = (window.NK = window.NK || {});
+const api: PixiRenderApi = {
+  active: false,
+  atmosphere: () => null,
+  projectiles: () => null,
+};
+NK.pixiRender = api;
+
+if (new URLSearchParams(location.search).get('renderer') === 'webgl') void init();
+
+async function init(): Promise<void> {
+  const renderer = await createPixiArenaRenderer();
+  if (!renderer) return;
+  NK.pixiArenaRenderer = renderer;
+  // El canvas Pixi se monta en la arena como fuente WebGL. Su salida se
+  // compone en el lienzo 2D en el orden exacto de capas, asi que no se
+  // muestra directamente (evita duplicar el dibujo).
+  const game = document.getElementById('game');
+  renderer.canvas.className = 'pixi-arena-canvas';
+  renderer.canvas.setAttribute('aria-hidden', 'true');
+  renderer.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;';
+  (game && game.parentElement ? game.parentElement : document.body).appendChild(renderer.canvas);
+  api.active = true;
+  api.atmosphere = (state, nodeKey) => drawAtmosphere(renderer, state, nodeKey);
+  api.projectiles = (state) => drawProjectiles(renderer, state);
+}
+
+function drawAtmosphere(renderer: ArenaRenderer, state: GameState, nodeKey: string): HTMLCanvasElement {
+  renderer.resize(state.W, state.H);
+  const helpers = NK.render || {};
+  const entry = helpers.atmosphereEntry ? helpers.atmosphereEntry(nodeKey) : null;
+  const image: HTMLImageElement | null = entry && helpers.combatVistaImage
+    ? helpers.combatVistaImage(nodeKey)
+    : null;
+  const decor = helpers.environmentDecor
+    ? helpers.environmentDecor(state)
+    : { off: false, reduced: false, textureScale: 1 };
+  if (!entry || !image || !image.complete || !image.naturalWidth || decor.off || decor.reduced) {
+    return renderer.renderAtmosphere(null);
+  }
+  const atmo = NK.ATMOSFERA_COMBATE || {};
+  const alpha = Math.max(.06, Math.min(.10, Number(atmo.opacity) || .08)) * (decor.textureScale || 1);
+  const driftSpeed = (Number(atmo.scrollSpeedPxPerSec) || 12) * .25;
+  const drift = ((state.time || 0) * driftSpeed) % Math.max(1, state.H * .08);
+  const scale = Math.max(state.W / image.naturalWidth, state.H / image.naturalHeight) * 1.08;
+  const view: AtmosphereView = {
+    image,
+    alpha,
+    x: (state.W - image.naturalWidth * scale) / 2,
+    y: (state.H - image.naturalHeight * scale) / 2 - drift,
+    width: image.naturalWidth * scale,
+    height: image.naturalHeight * scale,
+  };
+  return renderer.renderAtmosphere(view);
+}
+
+function drawProjectiles(renderer: ArenaRenderer, state: GameState): HTMLCanvasElement {
+  renderer.resize(state.W, state.H);
+  const helpers = NK.render || {};
+  const image: HTMLImageElement | undefined = helpers.spriteAtlases
+    ? helpers.spriteAtlases.projectiles
+    : undefined;
+  const cells: Record<string, { col: number; row: number }> = helpers.projectileCells || {};
+  if (!image || !image.complete || !image.naturalWidth) {
+    return renderer.renderProjectiles(null);
+  }
+  const projectiles: ProjectileView[] = [];
+  for (const bullet of state.enemyBullets || []) {
+    if (!bullet || !bullet.family || !cells[bullet.family]) continue;
+    projectiles.push({
+      x: bullet.x,
+      y: bullet.y,
+      vx: bullet.vx || 0,
+      vy: bullet.vy || 0,
+      r: bullet.r || 4,
+      family: bullet.family,
+    });
+  }
+  const view: ProjectileAtlasView = {
+    image,
+    columns: 8,
+    rows: 2,
+    cellWidth: 32,
+    cellHeight: 32,
+    cells,
+    rotating: Array.from(helpers.rotatingProjectileFamilies || []),
+    projectiles,
+  };
+  return renderer.renderProjectiles(view);
+}

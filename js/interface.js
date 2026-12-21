@@ -3106,7 +3106,11 @@
     const nodeKey = nodeBackgroundKey(st.nodeIndex);
     if (st.bgNodeIndex !== st.nodeIndex || st.bgNodeKey !== nodeKey) buildBackground();
     if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
-    if (st.mode === 'playing' || st.mode === 'paused') drawCombatAtmosphere(c, st, nodeKey);
+    if (st.mode === 'playing' || st.mode === 'paused') {
+      const pixiAtmo = NK.pixiRender && NK.pixiRender.active ? NK.pixiRender.atmosphere(st, nodeKey) : null;
+      if (pixiAtmo) c.drawImage(pixiAtmo, 0, 0, st.W, st.H);
+      else drawCombatAtmosphere(c, st, nodeKey);
+    }
     if (st.bgFadeCanvas && st.bgFadeEnd > 0 && st.time < st.bgFadeEnd) {
       const fade = Math.max(0, Math.min(1, 1 - (st.time - st.bgFadeStart) / 1.2));
       if (fade > 0) {
@@ -3575,12 +3579,15 @@
       const projectileCell = b.family ? PROJECTILE_CELLS[b.family] : null;
       if (projectileCell && isAtlasDrawable(projectileAtlas)) {
         // Dibujo por familia; el hitbox no cambia (sigue siendo b.r).
-        const psize = Math.max(14, size * 4.2);
-        c.save();
-        c.translate(b.x, b.y);
-        if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
-        drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
-        c.restore();
+        // Con PixiJS activo esta celda la dibuja la capa WebGL.
+        if (!(NK.pixiRender && NK.pixiRender.active)) {
+          const psize = Math.max(14, size * 4.2);
+          c.save();
+          c.translate(b.x, b.y);
+          if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
+          drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
+          c.restore();
+        }
       } else if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.translate(b.x, b.y);
         if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
@@ -3592,6 +3599,12 @@
         c.fillRect(Math.round(b.x - size), Math.round(b.y - size), Math.ceil(size * 2), Math.ceil(size * 2));
       }
       c.restore();
+    }
+    // Capa PixiJS del atlas de proyectiles, compuesta en el mismo punto del
+    // pipeline para conservar el orden de dibujo (debajo de naves y jefes).
+    if (NK.pixiRender && NK.pixiRender.active) {
+      const pixiBullets = NK.pixiRender.projectiles(st);
+      if (pixiBullets) c.drawImage(pixiBullets, 0, 0, st.W, st.H);
     }
     for (const b of st.bullets) {
       const playerCell = b.homing ? 3 : b.pierce > 0 ? 2 : b.wide ? 1 : 0;
@@ -3916,7 +3929,17 @@
     }
   }
 
-  NK.render = { buildBackground, makeStars, resetNodeEnvironment };
+  NK.render = {
+    buildBackground, makeStars, resetNodeEnvironment,
+    // Puente de solo lectura para el renderer PixiJS de Fase 2.
+    spriteAtlases: SPRITE_ATLASES,
+    projectileCells: PROJECTILE_CELLS,
+    rotatingProjectileFamilies: PROJECTILE_ROTATING,
+    atmosphereEntry,
+    combatVistaImage,
+    environmentDecor,
+    vistaAsset,
+  };
 
   /* ---------------- interfaz ---------------- */
   function animateScoreDisplay(target) {

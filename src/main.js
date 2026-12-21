@@ -19,3 +19,5 @@ import '../js/bosses.js';
 import '../js/director.js';
 import '../js/interface.js';
 import '../js/multiplayer.js';
+/* Renderer opcional PixiJS: solo actua con ?renderer=webgl. */
+import './render/pixiBridge.ts';

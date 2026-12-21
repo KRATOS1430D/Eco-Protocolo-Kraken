@@ -13,7 +13,7 @@
     "types": []
   },
   "include": [
-    "src/types/**/*.ts",
+    "src/**/*.ts",
     "js/rng.js",
     "js/relics.js",
     "js/scenes.js"
