@@ -193,6 +193,13 @@ export interface BossBeamView {
   life: number;
 }
 
+/** Frame completo de la arena para la pasada unica WebGL. */
+export interface ArenaFrameView extends ArenaActorsView {
+  atmosphere: AtmosphereView | null;
+  hazards: HazardLayerView;
+  projectiles: ProjectileAtlasView | null;
+}
+
 /** Contenido de la capa hazards. */
 export interface HazardLayerView {
   lines: CalibrationLineView[];
@@ -228,6 +235,8 @@ export interface ArenaRenderer {
   renderProjectiles(view: ProjectileAtlasView | null): HTMLCanvasElement;
   renderActors(view: ArenaActorsView): HTMLCanvasElement;
   renderHazards(view: HazardLayerView): HTMLCanvasElement;
+  /** Pasada unica: llena las 8 capas y hace un solo renderer.render(). */
+  renderArena(view: ArenaFrameView): void;
   destroy(): void;
 }
 
@@ -371,7 +380,7 @@ class PixiArenaRenderer implements ArenaRenderer {
 
   renderActors(view: ArenaActorsView): HTMLCanvasElement {
     this.clearAll();
-    this.drawEnvironment(view.environment);
+    this.drawEnvironment(view.environment, null);
     this.drawParticles(view.particles);
     this.drawPickups(view.pickups);
     this.drawEnemies(view.enemies);
@@ -627,7 +636,46 @@ class PixiArenaRenderer implements ArenaRenderer {
     g.stroke({ color: '#c66c68', width: 2, alpha });
   }
 
-  private drawEnvironment(view: EnvironmentView): void {
+  renderArena(view: ArenaFrameView): void {
+    this.clearAll();
+    this.drawEnvironment(view.environment, view.atmosphere);
+    this.drawParticles(view.particles);
+    this.drawHazards(view.hazards);
+    this.drawProjectiles(view.projectiles);
+    this.drawPickups(view.pickups);
+    this.drawEnemies(view.enemies);
+    this.drawAtlas(view.guardian);
+    this.drawAtlas(view.boss);
+    this.drawPlayerBullets(view.playerBullets);
+    this.drawPlayer(view.player, view.engine, view.scars);
+    this.drawEffects(view.effects);
+    this.drawPopups(view.popups);
+    this.drawFlash(view.flashAlpha);
+    this.drawBossPointer(view.bossPointerX);
+    this.present();
+  }
+
+  private drawProjectiles(view: ProjectileAtlasView | null): void {
+    const layer = this.layers.projectiles;
+    if (!view) return;
+    const rotating = new Set(view.rotating);
+    const atlas = this.imageTexture(view.image);
+    for (const bullet of view.projectiles) {
+      const cell = view.cells[bullet.family];
+      if (!cell) continue;
+      const sprite = layer.take();
+      sprite.texture = this.familyTexture(atlas, bullet.family, cell, view);
+      sprite.anchor.set(0.5);
+      sprite.position.set(bullet.x, bullet.y);
+      const size = Math.max(14, bullet.r * 4.2);
+      sprite.width = size;
+      sprite.height = size;
+      sprite.alpha = 1;
+      sprite.rotation = rotating.has(bullet.family) ? Math.atan2(bullet.vy, bullet.vx) : 0;
+    }
+  }
+
+  private drawEnvironment(view: EnvironmentView, atmosphere: AtmosphereView | null): void {
     const layer = this.layers.atmosphere;
     if (view.background) {
       if (view.backgroundKey !== this.bgKey) {
@@ -647,6 +695,15 @@ class PixiArenaRenderer implements ArenaRenderer {
         sprite.alpha = 1;
         sprite.rotation = 0;
       }
+    }
+    if (atmosphere) {
+      const sprite = layer.take();
+      sprite.texture = this.imageTexture(atmosphere.image);
+      sprite.position.set(atmosphere.x, atmosphere.y);
+      sprite.width = atmosphere.width;
+      sprite.height = atmosphere.height;
+      sprite.alpha = atmosphere.alpha;
+      sprite.rotation = 0;
     }
     if (view.deniedLanes && view.deniedLanes.length) {
       const g = this.takeGraphics(layer.container, this.envPool);

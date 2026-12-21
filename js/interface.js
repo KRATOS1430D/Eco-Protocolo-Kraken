@@ -1446,10 +1446,22 @@
   // Descriptor de la nave del jugador para el renderer Pixi: misma fuente de
   // atlas que drawShip (pintura + MK-II), sin tocar el dibujo 2D.
   function playerShipView(st) {
-    if (!st.player || !st.ship) return null;
+    const player = NK.players && NK.players.local ? NK.players.local() : st.player;
+    if (!player || !st.ship) return null;
     const model = st.ship.key;
     const source = shipFrameSource(model, shipPaintKey(), shipIsMk2(model));
-    const atlas = SPRITE_ATLASES[source.key];
+    let atlas = SPRITE_ATLASES[source.key];
+    let sx = source.sx;
+    let sy = source.sy;
+    // La hoja de pintura/MK-II puede ser lazy: mientras carga se usa el casco base,
+    // igual que drawShip.
+    if (!atlas || !atlas.complete || !atlas.naturalWidth) {
+      const fallback = SHIP_ATLAS_INDEX[model];
+      if (fallback === undefined) return null;
+      atlas = SPRITE_ATLASES.ships;
+      sx = (fallback % 3) * SHIP_CELL;
+      sy = Math.floor(fallback / 3) * SHIP_CELL;
+    }
     if (!atlas || !atlas.complete || !atlas.naturalWidth) return null;
     const dpr = st.DPR || 1;
     const integerScale = Math.max(1, Math.round(dpr));
@@ -1458,17 +1470,17 @@
     const rows = Math.max(1, Math.round(atlas.naturalHeight / SHIP_CELL));
     return {
       image: atlas,
-      col: source.sx / SHIP_CELL,
-      row: source.sy / SHIP_CELL,
+      col: sx / SHIP_CELL,
+      row: sy / SHIP_CELL,
       columns,
       rows,
-      x: st.player.x,
-      y: st.player.y,
+      x: player.x,
+      y: player.y,
       width: size,
       height: size,
       alpha: 1,
       rotation: 0,
-      shield: st.player.shield || 0,
+      shield: player.shield || 0,
       focus: !!st.focus,
     };
   }
@@ -3335,11 +3347,7 @@
     const nodeKey = nodeBackgroundKey(st.nodeIndex);
     if (st.bgNodeIndex !== st.nodeIndex || st.bgNodeKey !== nodeKey) buildBackground();
     if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
-    if (st.mode === 'playing' || st.mode === 'paused') {
-      const pixiAtmo = NK.pixiRender && NK.pixiRender.active ? NK.pixiRender.atmosphere(st, nodeKey) : null;
-      if (pixiAtmo) c.drawImage(pixiAtmo, 0, 0, st.W, st.H);
-      else drawCombatAtmosphere(c, st, nodeKey);
-    }
+    if (st.mode === 'playing' || st.mode === 'paused') drawCombatAtmosphere(c, st, nodeKey);
     if (st.bgFadeCanvas && st.bgFadeEnd > 0 && st.time < st.bgFadeEnd) {
       const fade = Math.max(0, Math.min(1, 1 - (st.time - st.bgFadeStart) / 1.2));
       if (fade > 0) {
@@ -3808,15 +3816,12 @@
       const projectileCell = b.family ? PROJECTILE_CELLS[b.family] : null;
       if (projectileCell && isAtlasDrawable(projectileAtlas)) {
         // Dibujo por familia; el hitbox no cambia (sigue siendo b.r).
-        // Con PixiJS activo esta celda la dibuja la capa WebGL.
-        if (!(NK.pixiRender && NK.pixiRender.active)) {
-          const psize = Math.max(14, size * 4.2);
-          c.save();
-          c.translate(b.x, b.y);
-          if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
-          drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
-          c.restore();
-        }
+        const psize = Math.max(14, size * 4.2);
+        c.save();
+        c.translate(b.x, b.y);
+        if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
+        drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
+        c.restore();
       } else if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.translate(b.x, b.y);
         if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
@@ -3828,12 +3833,6 @@
         c.fillRect(Math.round(b.x - size), Math.round(b.y - size), Math.ceil(size * 2), Math.ceil(size * 2));
       }
       c.restore();
-    }
-    // Capa PixiJS del atlas de proyectiles, compuesta en el mismo punto del
-    // pipeline para conservar el orden de dibujo (debajo de naves y jefes).
-    if (NK.pixiRender && NK.pixiRender.active) {
-      const pixiBullets = NK.pixiRender.projectiles(st);
-      if (pixiBullets) c.drawImage(pixiBullets, 0, 0, st.W, st.H);
     }
     for (const b of st.bullets) {
       const playerCell = b.homing ? 3 : b.pierce > 0 ? 2 : b.wide ? 1 : 0;
@@ -4097,6 +4096,15 @@
   function drawFrame() {
     if (!state.ctx) return;
     tickOnboarding();
+    // Pasada unica WebGL (?renderer=webgl): Pixi dibuja la arena completa y el
+    // Canvas 2D no ejecuta el dibujo de combate.
+    if (NK.pixiRender && NK.pixiRender.active) {
+      const nodeKey = nodeBackgroundKey(state.nodeIndex);
+      if (state.bgNodeIndex !== state.nodeIndex || state.bgNodeKey !== nodeKey) buildBackground();
+      state.phasePulse = updateBossPhasePulse(state);
+      NK.pixiRender.frame(state, nodeKey);
+      return;
+    }
     // Renderizar a resolucion completa del lienzo evita que las formas se fundan
     // en pantallas grandes; el escalado por nearest-neighbour conserva los pixeles.
     const pixelStep = 1;
@@ -4119,10 +4127,6 @@
     const reduceMotion = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
     const shake = (!reduceMotion && state.shake > 0) ? NK.utils.rand(-state.shake, state.shake) : 0;
     c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
-    // Capas Pixi de actores (particulas, enemigos, jefes/guardianes). Se dibujan
-    // en su canvas oculto; el cambio a canvas visible llega en la Entrega 2.
-    if (NK.pixiRender && NK.pixiRender.active && NK.pixiRender.actors) NK.pixiRender.actors(state);
-    if (NK.pixiRender && NK.pixiRender.active && NK.pixiRender.hazards) NK.pixiRender.hazards(state);
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
     drawBossPointer(c, sceneWidth, sceneHeight);
