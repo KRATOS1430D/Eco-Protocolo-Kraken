@@ -17,6 +17,62 @@
   function isLocalRelay(url) {
     return /^wss?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?/i.test(String(url || ''));
   }
+  /* Deriva la URL HTTP del health check a partir del WebSocket configurado. */
+  function healthUrlFor(relayUrl) {
+    const raw = normalizeRelayUrl(relayUrl);
+    try {
+      const parsed = new URL(raw);
+      parsed.protocol = parsed.protocol === 'wss:' ? 'https:' : 'http:';
+      return parsed.origin + '/health';
+    } catch (e) { return null; }
+  }
+  function roomCodeFromQuery(search) {
+    try {
+      const raw = new URLSearchParams(search || '').get('room') || '';
+      return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    } catch (e) { return ''; }
+  }
+  function pingTone(ms) {
+    const value = Number(ms);
+    if (!Number.isFinite(value) || value <= 0) return 'unknown';
+    if (value < 90) return 'mint';
+    if (value <= 180) return 'bronze';
+    return 'coral';
+  }
+  const relayWarmAt = new Map();
+  /* Pre-calentamiento silencioso de Render: GET /health con timeout corto.
+     No repite en 30 s ni para relays locales. Nunca lanza ni escribe errores. */
+  function warmRelay(url) {
+    const relay = normalizeRelayUrl(url || remoteUrl);
+    if (isLocalRelay(relay)) return false;
+    const health = healthUrlFor(relay);
+    if (!health) return false;
+    const now = Date.now();
+    if (relayWarmAt.has(health) && now - relayWarmAt.get(health) < 30000) return false;
+    relayWarmAt.set(health, now);
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+      fetch(health, { method: 'GET', mode: 'cors', cache: 'no-store', signal: controller ? controller.signal : undefined })
+        .catch(() => {})
+        .finally(() => { if (timer) clearTimeout(timer); });
+    } catch (e) { /* silencioso por diseno */ }
+    return true;
+  }
+  function inviteUrl(code, relayUrl) {
+    const room = String(code || client.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    try {
+      const url = new URL(window.location.href);
+      const params = new URLSearchParams();
+      if (room) params.set('room', room);
+      const relay = normalizeRelayUrl(relayUrl || remoteUrl);
+      // El relay solo viaja si no es el valor por defecto.
+      if (relay && relay !== DEFAULT_RELAY_URL) params.set('relay', relay);
+      url.search = params.toString();
+      url.hash = '';
+      return url.toString();
+    } catch (e) { return ''; }
+  }
   let remoteUrl = normalizeRelayUrl(qp.get('relay') || qp.get('mpServer') || DEFAULT_RELAY_URL);
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
   const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
@@ -32,6 +88,8 @@
     clientTick: 0,
     active: false,
     reconnectTimer: null,
+    connectStartedAt: 0,
+    connectTimer: null,
     overlay: null,
     targets: new Map(),
     serverTick: 0,
@@ -85,6 +143,35 @@
     return { v: 1, type, id: 'c-' + (++client.sequence), room: room || client.room || '------', playerId: playerId || client.playerId || 'pending', clientTick: client.clientTick, payload: payload || {} };
   }
 
+  function updatePingUI() {
+    const rtt = Math.max(0, Math.round(Number(client.rttMs) || 0));
+    const label = rtt > 0 ? 'PING ' + rtt + ' ms' : 'PING --';
+    const tone = rtt > 0 ? pingTone(rtt) : 'unknown';
+    const apply = (el) => { if (!el) return; el.textContent = label; el.dataset.tone = tone; };
+    if (client.overlay) apply(client.overlay.querySelector('[data-mp-ping]'));
+    const panel = document.getElementById('panel-content');
+    if (panel && typeof panel.querySelector === 'function') apply(panel.querySelector('[data-mp-ping]'));
+  }
+
+  function stopConnectClock() {
+    if (client.connectTimer) { clearInterval(client.connectTimer); client.connectTimer = null; }
+  }
+
+  /* Reloj visible mientras se abre el WebSocket remoto. Pasados 3 s el texto
+     explica que Render esta despertando. */
+  function startConnectClock() {
+    stopConnectClock();
+    if (isLocalRelay(remoteUrl)) return;
+    client.connectStartedAt = Date.now();
+    const tick = () => {
+      const elapsed = Math.max(0, Math.round((Date.now() - client.connectStartedAt) / 1000));
+      if (elapsed > 3) show('Despertando servidor en la nube… (puede tardar 30–50 s) · ' + elapsed + ' s', 'wait');
+      else show('Conectando al servidor… ' + elapsed + ' s', 'wait');
+    };
+    tick();
+    client.connectTimer = setInterval(tick, 1000);
+  }
+
   function syncLobbyUI() {
     const panel = document.getElementById('panel-content');
     if (!panel || typeof panel.querySelector !== 'function') return;
@@ -119,6 +206,7 @@
     }
     const codeInput = document.getElementById('coop-code');
     if (codeInput && client.room) codeInput.value = client.room;
+    updatePingUI();
   }
 
   function show(text, tone) {
@@ -214,6 +302,7 @@
 
   function stopWithError(code) {
     client.active = false;
+    stopConnectClock();
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     show('Error: ' + code, 'error');
@@ -342,7 +431,7 @@
     const root = document.createElement('div');
     root.id = 'mp-f1-panel';
     root.style.cssText = 'position:fixed;z-index:10000;bottom:14px;left:14px;min-width:220px;max-width:290px;padding:8px 10px;background:rgba(17,23,40,.92);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
-    root.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div data-mp-title style="color:#78d8c2;font-weight:600">' + overlayTitle() + '</div><button type="button" data-mp-toggle title="Contraer/expandir panel CO-OP" style="background:#182238;color:#78d8c2;border:1px solid #496075;border-radius:4px;padding:0 6px;cursor:pointer;line-height:1.3">-</button></div><div data-mp-body style="margin-top:6px"><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:4px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:4px"></div><div data-mp-route style="display:none;margin-top:6px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:6px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:86px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:3px 4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div></div>';
+    root.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div data-mp-title style="color:#78d8c2;font-weight:600">' + overlayTitle() + '</div><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span></div><button type="button" data-mp-toggle title="Contraer/expandir panel CO-OP" style="background:#182238;color:#78d8c2;border:1px solid #496075;border-radius:4px;padding:0 6px;cursor:pointer;line-height:1.3">-</button></div><div data-mp-body style="margin-top:6px"><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:4px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:4px"></div><div data-mp-route style="display:none;margin-top:6px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:6px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:86px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:3px 4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div></div>';
     document.body.appendChild(root);
     const body = root.querySelector('[data-mp-body]');
     const toggleBtn = root.querySelector('[data-mp-toggle]');
@@ -368,13 +457,16 @@
     client.presentedRoute = null;
     client.snapshot = null;
     client.buildId = currentBuildId();
+    // Pre-calentamiento silencioso antes de abrir el socket remoto.
+    warmRelay(remoteUrl);
     const socket = new WebSocket(remoteUrl);
     client.socket = socket;
     client.active = true;
     client.role = kind === 'host' ? 'host' : 'guest';
     if (isLocalRelay(remoteUrl)) show('Conectando ' + remoteUrl + '...', 'wait');
-    else show('Conectando ' + remoteUrl + ' / el servidor gratuito puede tardar 30-50 s en despertar...', 'wait');
+    else startConnectClock();
     socket.addEventListener('open', () => {
+      stopConnectClock();
       if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: client.difficulty, maxPlayers: client.maxPlayers, runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
       else {
         const joinSpec = { authority: 'host', buildId: client.buildId, ship: state.shipKey || 'vega', displayName: 'P2' };
@@ -447,6 +539,7 @@
       }
     });
     socket.addEventListener('close', () => {
+      stopConnectClock();
       if (!client.active) return;
       show('Red perdida; reintentando 3 s', 'error');
       clearTimeout(client.reconnectTimer);
@@ -455,7 +548,7 @@
       }, 3000);
     });
     if (client.role === 'guest' && !client.inputTimer) client.inputTimer = setInterval(sendInput, 1000 / 30);
-    if (!client.pingTimer) client.pingTimer = setInterval(sendPing, 2000);
+    if (!client.pingTimer) client.pingTimer = setInterval(sendPing, 4000);
   }
 
   function connectResume() {
@@ -480,6 +573,7 @@
       if (packet.type === 'error') stopWithError(packet.payload && packet.payload.code || 'RESUME_FAILED');
     });
     socket.addEventListener('close', () => {
+      stopConnectClock();
       if (!client.active) return;
       clearTimeout(client.reconnectTimer);
       client.reconnectTimer = setTimeout(connectResume, 3000);
@@ -506,6 +600,7 @@
       client.serverTick = packet.clientTick;
       client.serverTickAtMs = nowMs();
     }
+    updatePingUI();
   }
 
   function sendRouteChoice(choice) {
@@ -1014,6 +1109,7 @@
     client.roomPlayers = [];
     client.statusText = 'Desconectado';
     client.statusTone = '';
+    stopConnectClock();
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
@@ -1042,7 +1138,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

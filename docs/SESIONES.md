@@ -886,3 +886,11 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `qa-coop-client` -> 30/30.
 - Pendiente: confirmar el servicio real de Render despierto y la partida co-op desde GitHub Pages.
 - Riesgos: el plan gratuito de Render duerme por inactividad (30-50 s de primer arranque); si el servicio cambia de URL hay que actualizar la constante o usar `?relay=`.
+
+## 2026-12-20 - Co-op UX bloque 1: warm-up, ping y enlace de invitacion
+
+- Paso: (1) al abrir el panel co-op o conectar se hace un `GET /health` silencioso a la URL HTTP derivada del relay, con timeout de 4 s, `try/catch` y sin repetir en 30 s; se salta en relays locales. (2) Mientras conecta a un relay remoto, la sala muestra los segundos transcurridos y, pasados 3 s, "Despertando servidor en la nube… (puede tardar 30–50 s)". (3) ping/pong cada 4 s con badge compacto `PING n ms` en sala y overlay: menta <90 ms, bronce 90-180, coral >180. (4) boton "Copiar enlace de invitación" que genera `?room=CODIGO` y conserva `?relay=` solo si no es el relay por defecto; al abrir el juego con `?room=XXXX` se abre el panel co-op con el codigo precargado y enfocado.
+- Archivos: `js/multiplayer.js` (`healthUrlFor`, `roomCodeFromQuery`, `pingTone`, `warmRelay`, `inviteUrl`, reloj de conexion, ping a 4 s, badge), `js/interface.js` (warm-up al abrir co-op, boton de enlace, apertura por `?room=`), `css/game.css` (`.mp-ping`, `.mp-room-tools`), `tools/qa-coop-client.js` (5 checks nuevos), `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `node tools/qa-coop-client.js` -> `RESULTADO COOP-CLIENT: 35/35` (health wss/https, lectura y saneado de `?room=`, umbrales de ping, enlace con relay condicional, warm-up local y deduplicado).
+- Pendiente: probar el warm-up y la partida contra el servicio real de Render y desde GitHub Pages; no se pidieron capturas en este bloque.
+- Riesgos: el fetch de warm-up depende de CORS en `/health` (el servidor lo permite para los origenes configurados); el primer arranque de Render sigue tardando 30-50 s; en `file://` el enlace de invitacion no es util (no hay relay).

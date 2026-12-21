@@ -6376,7 +6376,8 @@
     if (view === 'fondos') { panel.innerHTML = fondosMarkup(); }
     if (view === 'coop') {
       const defaultRelay = (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787';
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><button class="secondary-button" data-action="coop-copy">Copiar código</button></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
+      if (NK.multiplayer && NK.multiplayer.warmRelay) NK.multiplayer.warmRelay(defaultRelay);
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><div class="mp-room-tools"><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span><button class="secondary-button" data-action="coop-copy">Copiar código</button><button class="secondary-button" data-action="coop-copy-link">Copiar enlace de invitación</button></div></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
       if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
     }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
@@ -6694,6 +6695,15 @@
         if (!code) { ui.showToast('CREA O UNETE A UNA SALA PRIMERO', 'memory'); break; }
         if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => ui.showToast('CODIGO COPIADO', 'loot'));
         else ui.showToast('CODIGO: ' + code, 'loot');
+        break;
+      }
+      case 'coop-copy-link': {
+        const code = (NK.multiplayer && NK.multiplayer.client && NK.multiplayer.client.room) || val('coop-code', '');
+        const relay = val('coop-server', (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787');
+        const link = NK.multiplayer && NK.multiplayer.inviteUrl ? NK.multiplayer.inviteUrl(code, relay) : '';
+        if (!link) { ui.showToast('No se pudo construir el enlace', 'error'); break; }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => ui.showToast('Enlace copiado', 'loot'), () => ui.showToast('COPIA MANUAL: ' + link, 'memory'));
+        else ui.showToast('COPIA MANUAL: ' + link, 'memory');
         break;
       }
       case 'coop-back': overlay.hidden = true; landing.hidden = false; break;
@@ -7258,7 +7268,18 @@
   })();
   ui.syncSoundButton();
   ui.updateHUD();
-  openMenu('jugar');
+  // Enlace de invitacion directo: ?room=XXXX abre el panel co-op con el
+  // codigo precargado y el foco listo para unirse.
+  const inviteRoom = NK.multiplayer && NK.multiplayer.roomCodeFromQuery
+    ? NK.multiplayer.roomCodeFromQuery(window.location.search || '') : '';
+  if (inviteRoom) {
+    landing.hidden = true;
+    openMenu('coop');
+    const inviteInput = document.getElementById('coop-code');
+    if (inviteInput) { inviteInput.value = inviteRoom; inviteInput.focus(); }
+  } else {
+    openMenu('jugar');
+  }
   // Depuracion: ?scene=<id> previsualiza escenas sin jugar. Admite varios ids
   // separados por coma; ?scene=opening muestra la apertura completa.
   (function sceneDebugFromUrl() {

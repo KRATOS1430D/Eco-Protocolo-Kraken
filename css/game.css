@@ -1132,3 +1132,12 @@ body{font-family:var(--font-body);line-height:1.5}
   .paint-samples{grid-template-columns:repeat(2,1fr)}
   .mechanic-card{grid-template-columns:1fr}
 }
+
+/* --- Co-op en red: ping y herramientas de sala --- */
+.mp-ping{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid #2e3e5c;border-radius:99px;background:rgba(8,13,26,.75);font:11px var(--font-code);letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.mp-ping::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
+.mp-ping[data-tone="mint"]{color:#78d8c2;border-color:rgba(120,216,194,.45)}
+.mp-ping[data-tone="bronze"]{color:#d19a62;border-color:rgba(209,154,98,.45)}
+.mp-ping[data-tone="coral"]{color:#a84e58;border-color:rgba(168,78,88,.6)}
+.mp-room-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+[data-mp-status][data-tone="wait"]{color:#d19a62}

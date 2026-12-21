@@ -15,6 +15,7 @@ const sandbox = {
   requestAnimationFrame: noop, cancelAnimationFrame: noop,
   performance: { now: () => Date.now() },
   URLSearchParams,
+  URL,
   WebSocket: { OPEN: 1 },
   location: { search: '', href: '' },
   navigator: { userAgent: 'node', maxTouchPoints: 0 },
@@ -443,6 +444,41 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
   const local = mp.isLocalRelay('ws://127.0.0.1:8787');
   const remote = mp.isLocalRelay(mp.defaultRelayUrl);
   check('relay: distingue local de remoto', local === true && remote === false, 'local=' + local + ' remoto=' + remote);
+}
+
+/* 17. Red co-op: health derivado, ?room=, clasificacion de ping y enlace. */
+{
+  const healthRemote = mp.healthUrlFor('wss://eco-protocolo-kraken.onrender.com');
+  const healthLocal = mp.healthUrlFor('ws://127.0.0.1:8787');
+  check('health: wss produce https y /health',
+    healthRemote === 'https://eco-protocolo-kraken.onrender.com/health' && healthLocal === 'http://127.0.0.1:8787/health',
+    healthRemote + ' | ' + healthLocal);
+  check('room: lectura y saneado de ?room=',
+    mp.roomCodeFromQuery('?room=ab12cd') === 'AB12CD'
+      && mp.roomCodeFromQuery('?room=a-b!c') === 'ABC'
+      && mp.roomCodeFromQuery('') === '',
+    [mp.roomCodeFromQuery('?room=ab12cd'), mp.roomCodeFromQuery('?room=a-b!c'), mp.roomCodeFromQuery('')].join(','));
+  check('ping: umbrales <90 / 90-180 / >180',
+    mp.pingTone(89) === 'mint' && mp.pingTone(90) === 'bronze'
+      && mp.pingTone(180) === 'bronze' && mp.pingTone(181) === 'coral'
+      && mp.pingTone(0) === 'unknown',
+    [89, 90, 180, 181, 0].map((n) => n + ':' + mp.pingTone(n)).join(' '));
+  const previousHref = sandbox.location.href;
+  sandbox.location.href = 'https://kratos1430d.github.io/Eco-Protocolo-Kraken/?foo=bar';
+  const defaultLink = mp.inviteUrl('abc123', mp.defaultRelayUrl);
+  const customLink = mp.inviteUrl('abc123', 'wss://mi-relay.example.com');
+  sandbox.location.href = previousHref;
+  check('invite: ?room y relay solo si no es el default',
+    defaultLink === 'https://kratos1430d.github.io/Eco-Protocolo-Kraken/?room=ABC123'
+      && customLink.indexOf('room=ABC123') >= 0
+      && customLink.indexOf('relay=wss%3A%2F%2Fmi-relay.example.com') >= 0,
+    defaultLink + ' | ' + customLink);
+  const localWarm = mp.warmRelay('ws://127.0.0.1:8787');
+  const firstWarm = mp.warmRelay('wss://ejemplo.onrender.com');
+  const secondWarm = mp.warmRelay('wss://ejemplo.onrender.com');
+  check('warm-up: salta en local y no repite en 30 s',
+    localWarm === false && firstWarm === true && secondWarm === false,
+    'local=' + localWarm + ' primero=' + firstWarm + ' segundo=' + secondWarm);
 }
 
 let passed = 0;
