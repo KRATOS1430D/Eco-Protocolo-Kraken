@@ -902,3 +902,11 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `node tools/qa-coop-client.js` -> `RESULTADO COOP-CLIENT: 38/38` (backoff 1000/2000/4000 y null al cuarto, lerp 20 de 100 con dt 1/60, snap a 300, dt 1 llega a 100, full snapshot carga y limpia telegrafia/peligro/fase/guardián).
 - Pendiente: probar reconexion real con red inestable contra Render y desde GitHub Pages; no se pidieron capturas.
 - Riesgos: el anfitrion no entra en el backoff (su salida termina la sala); tras 3 intentos se muestra error y se deja de reintentar; el snap de 160 px puede verse como teletransporte en picos muy grandes, que es el comportamiento buscado; `server/package-lock.json` puede cambiar localmente al instalar dependencias y no se commitea.
+
+## 2026-12-20 - Cierre del multijugador co-op en produccion
+
+- Relay de Render desplegado en `wss://eco-protocolo-kraken.onrender.com` (Blueprint `render.yaml`: plan free, `/health`, origen de GitHub Pages) y cliente apuntando a esa URL por defecto.
+- Bloque 1 UX de red: warm-up silencioso del servidor al abrir la sala, estado de despertar con segundos transcurridos, ping en vivo cada 4 s con badge por latencia, enlace de invitacion `?room=XXXX` y apertura directa del panel.
+- Bloque 2 robustez: reconexion del invitado con backoff 1/2/4 s (maximo 3 intentos), interpolacion de pilotos remotos con snap a 160 px y recuperacion completa de snapshot (peligro, telegrafia, fase del jefe y furia del guardian).
+- Prueba real exitosa en dos dispositivos a traves de Render.
+- Verificacion final sobre `main`: `check-all` 4/4, `qa-coop-client` 38/38 y `npm --prefix server test` en verde.
