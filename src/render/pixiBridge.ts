@@ -20,13 +20,18 @@ interface PixiRenderApi {
   active: boolean;
   atmosphere(state: GameState, nodeKey: string): HTMLCanvasElement | null;
   projectiles(state: GameState): HTMLCanvasElement | null;
+  actors(state: GameState): void;
+  stats(): Record<string, number>;
 }
 
 const NK: any = (window.NK = window.NK || {});
+const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0 };
 const api: PixiRenderApi = {
   active: false,
   atmosphere: () => null,
   projectiles: () => null,
+  actors: () => {},
+  stats: () => ({ ...lastStats }),
 };
 NK.pixiRender = api;
 
@@ -47,6 +52,7 @@ async function init(): Promise<void> {
   api.active = true;
   api.atmosphere = (state, nodeKey) => drawAtmosphere(renderer, state, nodeKey);
   api.projectiles = (state) => drawProjectiles(renderer, state);
+  api.actors = (state) => drawActors(renderer, state);
 }
 
 function drawAtmosphere(renderer: ArenaRenderer, state: GameState, nodeKey: string): HTMLCanvasElement {
@@ -113,4 +119,37 @@ function drawProjectiles(renderer: ArenaRenderer, state: GameState): HTMLCanvasE
     projectiles,
   };
   return renderer.renderProjectiles(view);
+}
+
+function drawActors(renderer: ArenaRenderer, state: GameState): void {
+  renderer.resize(state.W, state.H);
+  const helpers = NK.render || {};
+  const particles = helpers.ambientParticleDataFor
+    ? helpers.ambientParticleDataFor(state)
+    : null;
+  const enemies = (state.enemies || []).map((enemy: any) => {
+    const cfg = (NK.ENEMY_TYPES || {})[enemy.type] || {};
+    return {
+      x: enemy.x,
+      y: enemy.y,
+      r: enemy.r || 8,
+      rotation: enemy.rot || 0,
+      color: enemy.elite ? '#d19a62' : (cfg.color || '#78869a'),
+      alpha: 1,
+      hpRatio: enemy.maxHp > 1
+        ? Math.max(0, Math.min(1, (enemy.hp || 0) / enemy.maxHp))
+        : 1,
+    };
+  });
+  const boss = state.boss && helpers.bossAtlasFrame
+    ? helpers.bossAtlasFrame(state.boss, state.boss.r)
+    : null;
+  const guardian = state.miniboss && helpers.guardianAtlasFrame
+    ? helpers.guardianAtlasFrame(state.miniboss)
+    : null;
+  lastStats.particles = particles ? particles.items.length : 0;
+  lastStats.enemies = enemies.length;
+  lastStats.boss = boss ? 1 : 0;
+  lastStats.guardian = guardian ? 1 : 0;
+  renderer.renderActors({ particles, enemies, boss, guardian });
 }

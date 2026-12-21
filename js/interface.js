@@ -1079,15 +1079,15 @@
 
   /* Particulas ambientales procedurales: sin colision, sin dano y sin pool de
      gameplay. Se dibujan bajo balas y naves. Sin RNG de gameplay. */
-  function drawAmbientParticles(c, st, nodeBg, nodeKey) {
-    if (!nodeBg) return;
+  function ambientParticleData(st, nodeBg, nodeKey) {
+    if (!nodeBg) return null;
     const preset = atmosphereParticlePreset(atmosphereEntry(nodeKey))
       || (nodeBg.particles && NK.NODE_AMBIENT_PRESETS ? NK.NODE_AMBIENT_PRESETS[nodeBg.particles] : null);
-    if (!preset) return;
+    if (!preset) return null;
     const decor = environmentDecor(st);
-    if (!decor.particles || decor.off || decor.reduced) return;
+    if (!decor.particles || decor.off || decor.reduced) return null;
     const alphaBase = (Number(preset.alpha) || .1) * decor.particleAlphaScale * nodeTransitionFade(st);
-    if (!(alphaBase > 0)) return;
+    if (!(alphaBase > 0)) return null;
     const count = Math.max(0, Math.min(36, Math.round(Number(preset.count) || 0)));
     const motion = decor.reduceMotion ? .2 : 1;
     const nodeSpeed = Math.max(.5, Number(nodeBg.starSpeed) || 1);
@@ -1098,7 +1098,7 @@
     const H = st.H;
     const t = st.time;
     const key = nodeKey || 1;
-    c.save();
+    const items = [];
     for (let i = 0; i < count; i++) {
       const h1 = ambientHash(i, 1.7 + key * .37);
       const h2 = ambientHash(i, 5.3 + key * .53);
@@ -1109,15 +1109,31 @@
       const a = alphaBase * twinkle;
       if (a <= .01) continue;
       const size = Math.max(.8, (Number(preset.size) || 1.4) * (.75 + h3 * .5));
+      items.push({ x, y, alpha: a, size });
+    }
+    return { shape: preset.shape || 'mote', color: preset.color || '#78d8c2', items };
+  }
+
+  function ambientParticleDataFor(st) {
+    const nodeKey = nodeBackgroundKey(st.nodeIndex);
+    return ambientParticleData(st, nodeBackgroundFor(st.nodeIndex, nodeKey), nodeKey);
+  }
+
+  function drawAmbientParticles(c, st, nodeBg, nodeKey) {
+    const data = ambientParticleData(st, nodeBg, nodeKey);
+    if (!data) return;
+    c.save();
+    for (const p of data.items) {
+      const { x, y, size, alpha: a } = p;
       c.globalAlpha = a;
-      c.fillStyle = preset.color || '#78d8c2';
-      if (preset.shape === 'streak') {
+      c.fillStyle = data.color;
+      if (data.shape === 'streak') {
         c.fillRect(x, y, Math.max(1, size * .55), size * 4.5);
-      } else if (preset.shape === 'flake') {
+      } else if (data.shape === 'flake') {
         c.fillRect(x, y, size, size);
         c.globalAlpha = a * .55;
         c.fillRect(x - size * .45, y + size * .25, size * .9, Math.max(.7, size * .35));
-      } else if (preset.shape === 'ember') {
+      } else if (data.shape === 'ember') {
         c.fillRect(x, y, size, size);
         c.globalAlpha = a * .35;
         c.fillRect(x - size, y, size, size);
@@ -1576,6 +1592,22 @@
     return 0; // latido
   }
 
+  // Descriptor de la celda 4x4 del guardian, con la misma fila/columna que
+  // usa drawMiniBoss. Lo consume el renderer Pixi opcional.
+  function guardianAtlasFrame(mini) {
+    if (!mini) return null;
+    const atlasKey = GUARDIAN_ATLAS[mini.def.key];
+    if (!atlasKey) return null;
+    const atlas = SPRITE_ATLASES[atlasKey];
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
+    const row = guardianStateRow(mini);
+    const col = Math.floor(mini.t * 7) % 4;
+    let alpha = 1;
+    if (row === 3 && COLLAPSE_FADE_KEYS[atlasKey]) alpha *= COLLAPSE_FADE[Math.max(0, Math.min(3, col | 0))];
+    const size = mini.r * 2.75;
+    return { image: atlas, col, row, columns: 4, rows: 4, x: mini.x, y: mini.y, width: size, height: size, alpha, enraged: !!mini.enraged };
+  }
+
   function drawMiniBoss(mini) {
     if (!mini) return;
     const c = ctx, def = mini.def, r = mini.r;
@@ -1787,15 +1819,17 @@
     return !!(state.diff && state.diff.key === 'maximo');
   }
 
-  function drawBossAtlasFrame(boss, c, radius) {
+  // Descriptor de la celda 4x4 del jefe, con la misma fila/columna que usa
+  // drawBossAtlasFrame. Lo consume el renderer Pixi opcional.
+  function bossAtlasFrame(boss, radius) {
     const useMaxVariant = !!boss.forceMaxAtlas || maxBossVariantActive();
     const key = useMaxVariant ? MAX_BOSS_ATLAS_KEYS[boss.def.id] : BOSS_ATLAS_KEYS[boss.def.id];
-    if (!key) return false;
+    if (!key) return null;
     let atlas = ensureSpriteAtlas(key);
     if ((!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) && useMaxVariant) {
       atlas = ensureSpriteAtlas(BOSS_ATLAS_KEYS[boss.def.id]);
     }
-    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
     const health = boss.hp / Math.max(1, boss.maxHp);
     let row = 0, col = Math.floor(boss.t * 2.2) % 4;
     if (boss.dying > 0 || boss.spritePose === 'collapse') {
@@ -1817,7 +1851,13 @@
     }
     const width = radius * (boss.def.id === 10 ? 3.4 : boss.def.id === 4 ? 2.85 : 2.65);
     const height = radius * (boss.def.id === 10 ? 3.0 : 2.55);
-    return drawAtlasCell(c, atlas, 4, 4, col, row, -width / 2, -height / 2, width, height);
+    return { image: atlas, col, row, columns: 4, rows: 4, x: boss.x, y: boss.y, width, height, alpha: 1, healthRatio: health, enraged: health <= .4 };
+  }
+
+  function drawBossAtlasFrame(boss, c, radius) {
+    const frame = bossAtlasFrame(boss, radius);
+    if (!frame) return false;
+    return drawAtlasCell(c, frame.image, 4, 4, frame.col, frame.row, -frame.width / 2, -frame.height / 2, frame.width, frame.height);
   }
 
   function drawVigiaAtlasFrame(boss, c, radius) {
@@ -3890,6 +3930,9 @@
     const reduceMotion = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
     const shake = (!reduceMotion && state.shake > 0) ? NK.utils.rand(-state.shake, state.shake) : 0;
     c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
+    // Capas Pixi de actores (particulas, enemigos, jefes/guardianes). Se dibujan
+    // en su canvas oculto; el cambio a canvas visible llega en la Entrega 2.
+    if (NK.pixiRender && NK.pixiRender.active && NK.pixiRender.actors) NK.pixiRender.actors(state);
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
     drawBossPointer(c, sceneWidth, sceneHeight);
@@ -3939,6 +3982,10 @@
     combatVistaImage,
     environmentDecor,
     vistaAsset,
+    // Descriptores puros para las capas 2, 5 y 6 del renderer Pixi.
+    ambientParticleDataFor,
+    bossAtlasFrame,
+    guardianAtlasFrame,
   };
 
   /* ---------------- interfaz ---------------- */

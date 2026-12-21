@@ -9,7 +9,7 @@
    completo). Hoy solo atmosphere y projectiles reciben contenido;
    las demas se limpian sin dibujar para no alterar el z-order.
    ============================================================ */
-import { Application, Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 
 /** Imagen a pantalla completa con alfa y desplazamiento vertical lento. */
 export interface AtmosphereView {
@@ -43,6 +43,55 @@ export interface ProjectileAtlasView {
   projectiles: ProjectileView[];
 }
 
+/** Particula ambiental ya resuelta (misma matematica que el Canvas 2D). */
+export interface ParticleView {
+  x: number;
+  y: number;
+  alpha: number;
+  size: number;
+}
+
+/** Capa de particulas: forma compartida y lista de posiciones. */
+export interface ParticleLayerView {
+  shape: string;
+  color: string;
+  items: ParticleView[];
+}
+
+/** Enemigo menor, capsula o fragmento ya resuelto. */
+export interface EnemyView {
+  x: number;
+  y: number;
+  r: number;
+  rotation: number;
+  color: string;
+  alpha: number;
+  hpRatio: number;
+}
+
+/** Celda de un atlas 4x4 (jefe o guardian) ya resuelta. */
+export interface AtlasSpriteView {
+  image: HTMLImageElement;
+  col: number;
+  row: number;
+  columns: number;
+  rows: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  alpha: number;
+  enraged?: boolean;
+}
+
+/** Contenido de las capas particlesBg, enemies y bossGuardian. */
+export interface ArenaActorsView {
+  particles: ParticleLayerView | null;
+  enemies: EnemyView[];
+  boss: AtlasSpriteView | null;
+  guardian: AtlasSpriteView | null;
+}
+
 /** Contrato minimo que expone el renderer al resto del juego. */
 export interface ArenaRenderer {
   readonly kind: 'webgl';
@@ -50,6 +99,7 @@ export interface ArenaRenderer {
   resize(width: number, height: number): void;
   renderAtmosphere(view: AtmosphereView | null): HTMLCanvasElement;
   renderProjectiles(view: ProjectileAtlasView | null): HTMLCanvasElement;
+  renderActors(view: ArenaActorsView): HTMLCanvasElement;
   destroy(): void;
 }
 
@@ -112,6 +162,12 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly layers = {} as Record<ArenaLayerName, SpriteLayer>;
   private readonly images = new Map<HTMLImageElement, Texture>();
   private readonly families = new Map<string, Texture>();
+  private readonly cells = new Map<string, Texture>();
+  private readonly imageIds = new WeakMap<HTMLImageElement, number>();
+  private readonly particlePool: Graphics[] = [];
+  private readonly enemyPool: Graphics[] = [];
+  private readonly furyPool: Graphics[] = [];
+  private imageIdSeq = 0;
   private width = 1;
   private height = 1;
 
@@ -178,8 +234,126 @@ class PixiArenaRenderer implements ArenaRenderer {
     return this.present();
   }
 
+  renderActors(view: ArenaActorsView): HTMLCanvasElement {
+    this.clearAll();
+    this.drawParticles(view.particles);
+    this.drawEnemies(view.enemies);
+    this.drawAtlas(view.guardian);
+    this.drawAtlas(view.boss);
+    return this.present();
+  }
+
   destroy(): void {
     this.app.destroy(true, { children: true });
+  }
+
+  private drawParticles(view: ParticleLayerView | null): void {
+    const layer = this.layers.particlesBg;
+    if (!view) return;
+    for (const p of view.items) {
+      const g = this.takeGraphics(layer.container, this.particlePool);
+      const a = p.alpha;
+      const s = p.size;
+      if (view.shape === 'streak') {
+        g.rect(p.x, p.y, Math.max(1, s * .55), s * 4.5);
+        g.fill({ color: view.color, alpha: a });
+      } else if (view.shape === 'flake') {
+        g.rect(p.x, p.y, s, s);
+        g.fill({ color: view.color, alpha: a });
+        g.rect(p.x - s * .45, p.y + s * .25, s * .9, Math.max(.7, s * .35));
+        g.fill({ color: view.color, alpha: a * .55 });
+      } else if (view.shape === 'ember') {
+        g.rect(p.x, p.y, s, s);
+        g.fill({ color: view.color, alpha: a });
+        g.rect(p.x - s, p.y, s, s);
+        g.rect(p.x + s, p.y, s * .5, s);
+        g.fill({ color: view.color, alpha: a * .35 });
+      } else {
+        g.circle(p.x, p.y, s * .55);
+        g.fill({ color: view.color, alpha: a });
+      }
+    }
+  }
+
+  private drawEnemies(view: EnemyView[]): void {
+    const layer = this.layers.enemies;
+    for (const enemy of view) {
+      const g = this.takeGraphics(layer.container, this.enemyPool);
+      g.position.set(enemy.x, enemy.y);
+      g.rotation = enemy.rotation;
+      g.poly([0, -enemy.r, enemy.r * .72, 0, 0, enemy.r, -enemy.r * .72, 0]);
+      g.fill({ color: enemy.color, alpha: enemy.alpha });
+      g.circle(0, 0, Math.max(1.5, enemy.r * .28));
+      g.fill({ color: '#111728', alpha: enemy.alpha });
+      if (enemy.hpRatio < 1) {
+        const w = enemy.r * 2;
+        g.rect(-enemy.r, -enemy.r - 8, w, 3);
+        g.fill({ color: '#e8e2d2', alpha: .13 });
+        g.rect(-enemy.r, -enemy.r - 8, w * Math.max(0, enemy.hpRatio), 3);
+        g.fill({ color: enemy.color, alpha: .9 });
+      }
+    }
+  }
+
+  private drawAtlas(view: AtlasSpriteView | null): void {
+    if (!view) return;
+    const layer = this.layers.bossGuardian;
+    const sprite = layer.take();
+    sprite.texture = this.cellTexture(view);
+    sprite.anchor.set(.5);
+    sprite.position.set(view.x, view.y);
+    sprite.width = view.width;
+    sprite.height = view.height;
+    sprite.alpha = view.alpha;
+    sprite.rotation = 0;
+    if (view.enraged) {
+      const g = this.takeGraphics(layer.container, this.furyPool);
+      const radius = view.width * .5 + 13;
+      const angle = (performance.now() / 1000) * 2.4;
+      g.arc(view.x, view.y, radius, angle, angle + Math.PI * .55);
+      g.stroke({ color: '#c66c68', width: 2, alpha: .6 });
+      g.arc(view.x, view.y, radius, angle + Math.PI, angle + Math.PI * 1.55);
+      g.stroke({ color: '#c66c68', width: 2, alpha: .6 });
+    }
+  }
+
+  private takeGraphics(container: Container, pool: Graphics[]): Graphics {
+    let used = 0;
+    for (const child of container.children) if (child instanceof Graphics) used += 1;
+    let graphics = pool[used];
+    if (!graphics) {
+      graphics = new Graphics();
+      pool.push(graphics);
+    }
+    graphics.clear();
+    container.addChild(graphics);
+    return graphics;
+  }
+
+  private cellTexture(view: AtlasSpriteView): Texture {
+    const key = this.imageKey(view.image) + ':' + view.columns + 'x' + view.rows + ':' + view.col + ',' + view.row;
+    let texture = this.cells.get(key);
+    if (!texture) {
+      const base = this.imageTexture(view.image);
+      const cellW = base.width / view.columns;
+      const cellH = base.height / view.rows;
+      texture = new Texture({
+        source: base.source,
+        frame: new Rectangle(view.col * cellW, view.row * cellH, cellW, cellH),
+      });
+      this.cells.set(key, texture);
+    }
+    return texture;
+  }
+
+  private imageKey(image: HTMLImageElement): number {
+    let id = this.imageIds.get(image);
+    if (id === undefined) {
+      this.imageIdSeq += 1;
+      id = this.imageIdSeq;
+      this.imageIds.set(image, id);
+    }
+    return id;
   }
 
   private clearAll(): void {
