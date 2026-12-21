@@ -30,6 +30,9 @@ Eco_Protocolo_Kraken_*.html
 # HTML autonomo generado por tools/build-standalone
 dist/
 
+# Build de Vite (Fase 1 de la migracion)
+dist-vite/
+
 # scratch local (respaldos y compilaciones temporales)
 scratch/
 *.diff_orig

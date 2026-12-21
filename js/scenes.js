@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    scenes.js - Visor de escenas narrativas y retratos de la protagonista.
    Los datos viven en js/scenes-data.js (generado por
@@ -8,27 +9,33 @@
 (function (NK) {
   'use strict';
 
-  const manifest = NK.SCENES_MANIFEST || { scenes: {}, portraits: {} };
+  const manifest = /** @type {import('../src/types/kraken').ScenesManifest} */ (NK.SCENES_MANIFEST || { scenes: {}, portraits: {} });
   const SCENES = manifest.scenes || {};
   const PORTRAITS = manifest.portraits || {};
+  /** @type {Record<string, HTMLImageElement>} */
   const imageCache = Object.create(null);
 
+  /** @param {string} id @returns {import('../src/types/kraken').ScenesManifestEntry|null} */
   function entry(id) { return SCENES[id] || null; }
 
+  /** @param {string} id @returns {string} */
   function status(id) { const e = entry(id); return e ? e.status : 'missing'; }
 
+  /** @param {string} id @returns {boolean} */
   function isReady(id) { return status(id) === 'ready'; }
 
+  /** @param {string} id @param {boolean} [half] @returns {string} */
   function url(id, half) {
     const e = entry(id);
     if (!e) return '';
-    const file = half ? e.half : e.file;
+    const file = /** @type {string} */ (half ? e.half : e.file);
     // En el build completo la ruta ya es un data URI incrustado.
     if (/^data:/.test(file)) return file;
     const base = manifest.base || 'assets/scenes';
     return base + '/' + file;
   }
 
+  /** @param {string} id @returns {HTMLImageElement|null} */
   function preload(id) {
     if (!isReady(id)) return null;
     const src = url(id, false);
@@ -40,12 +47,14 @@
     return img;
   }
 
+  /** @param {string} id @returns {HTMLImageElement|null} */
   function cached(id) {
     const src = url(id, false);
     return imageCache[src] || null;
   }
 
   /* ---------------- retratos ---------------- */
+  /** @param {string|number|null|undefined} ref @returns {import('../src/types/kraken').ScenesManifestEntry|null} */
   function portraitEntry(ref) {
     if (ref == null) return null;
     if (typeof ref === 'string' && PORTRAITS[ref]) return PORTRAITS[ref];
@@ -54,26 +63,31 @@
     return PORTRAITS['p' + String(Math.max(1, Math.min(25, Math.round(n)))).padStart(2, '0')] || null;
   }
 
+  /** @param {string|number} ref @param {boolean} [half] @returns {string} */
   function portraitUrl(ref, half) {
     const p = portraitEntry(ref);
     if (!p) return '';
-    const file = half ? p.half : p.file;
+    const file = /** @type {string} */ (half ? p.half : p.file);
     if (/^data:/.test(file)) return file;
     return 'assets/portraits/' + file;
   }
 
+  /** @returns {import('../src/types/kraken').ScenesManifestEntry[]} */
   function portraitList() {
     return Object.keys(PORTRAITS).sort().map((id) => PORTRAITS[id]);
   }
 
   /* ---------------- escenas vistas ---------------- */
+  /** @returns {import('../src/types/kraken').SaveState|null} */
   function saveData() { return NK.save && NK.save.data ? NK.save.data : null; }
 
+  /** @param {string} id @returns {boolean} */
   function seen(id) {
     const data = saveData();
     return !!(data && data.scenesSeen && data.scenesSeen[id]);
   }
 
+  /** @param {string} id @returns {boolean} */
   function markSeen(id) {
     const data = saveData();
     if (!data || !id) return false;
@@ -85,19 +99,29 @@
   }
 
   /* Primera vez: la escena existe y no se ha visto en este archivo. */
+  /** @param {string} id @returns {boolean} */
   function firstTime(id) { return isReady(id) && !seen(id); }
 
   /* ---------------- paneles ---------------- */
   /* Panel: { image, lines: [{speaker, text, italic}], label, portrait } */
+  /**
+   * @param {string} image
+   * @param {import('../src/types/kraken').DialogueLine[]} [lines]
+   * @param {Record<string, unknown>} [extra]
+   * @returns {import('../src/types/kraken').ScenePanel}
+   */
   function panel(image, lines, extra) {
     return Object.assign({ image, lines: lines || [] }, extra || {});
   }
 
+  /** @param {string} endingKey @returns {import('../src/types/kraken').ScenePanel[]|null} */
   function endingPanels(endingKey) {
+    /** @type {{ title?: string, panels?: Array<{caption?: string, dialogue?: string}> }|undefined} */
     const comic = NK.ENDING_COMICS && NK.ENDING_COMICS[endingKey];
     if (!comic || !Array.isArray(comic.panels)) return null;
+    const comicPanels = comic.panels;
     const panels = [];
-    comic.panels.forEach((p, i) => {
+    comicPanels.forEach((p, i) => {
       const id = endingKey + '-' + (i + 1);
       if (!isReady(id)) return;
       const lines = [];
@@ -106,7 +130,7 @@
         const raw = String(p.dialogue);
         lines.push({ text: raw, italic: /^\*.*\*$/.test(raw) });
       }
-      panels.push(panel(id, lines, { label: (comic.title || endingKey).toUpperCase() + ' - ' + (i + 1) + '/' + comic.panels.length }));
+      panels.push(panel(id, lines, { label: (comic.title || endingKey).toUpperCase() + ' - ' + (i + 1) + '/' + comicPanels.length }));
     });
     // PROVISIONAL: el Leviatán aún no tiene sus 3 recuerdos reales para esta
     // escena. Cuando lleguen los textos definitivos, se reemplaza esta línea y
@@ -119,6 +143,7 @@
     return panels.length ? panels : null;
   }
 
+  /** @returns {import('../src/types/kraken').ScenePanel[]|null} */
   function openingPanels() {
     const panels = [];
     for (let i = 1; i <= 6; i++) {
@@ -132,6 +157,11 @@
   /* Reproduce una secuencia de paneles de forma directa (sin cola narrativa).
      La usa el visor de depuracion ?scene= y la podra reutilizar el sistema de
      Primeras Impresiones. opts: { onClose, half, id } */
+  /**
+   * @param {import('../src/types/kraken').ScenePanel[]} panels
+   * @param {{ onClose?: () => void, half?: boolean, id?: string }} [opts]
+   * @returns {boolean}
+   */
   function play(panels, opts) {
     if (!panels || !panels.length) return false;
     if (!NK.ui || typeof NK.ui.openSceneViewer !== 'function') return false;
@@ -143,7 +173,7 @@
     });
   }
 
-  NK.scenes = {
+  NK.scenes = /** @type {import('../src/types/kraken').ScenesApi} */ ({
     manifest,
     entry,
     status,
@@ -167,5 +197,5 @@
       } catch (e) { /* sin matchMedia */ }
       return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
     },
-  };
-})((function () { return this.NK || (this.NK = {}); })());
+  });
+})((function () { return window.NK || (window.NK = {}); })());

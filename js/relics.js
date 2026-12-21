@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Reliquias de jefe: efectos temporales y registro permanente.
@@ -10,23 +11,28 @@
   const TERMINAL_WINDOW = 3;
   const timedBuffs = ['rapid', 'triple', 'prism', 'pierce', 'aim', 'drone', 'laser', 'chain', 'magnet', 'mirror', 'overdrive', 'homing', 'slow', 'echo', 'mycelium', 'mucus', 'decoy', 'branchia', 'thread', 'nacre', 'sentry', 'brood', 'oracleStep', 'synapse'];
 
+  /** @returns {string[]} */
   function active() {
     if (!Array.isArray(state.activeRelics)) state.activeRelics = [];
     return state.activeRelics;
   }
 
+  /** @param {string} key @returns {boolean} */
   function has(key) { return active().includes(key); }
 
+  /** @param {string} key @param {number} value @returns {number} */
   function strength(key, value) {
     const amount = Number(value) || 0;
     return has('leviatan') && key !== 'leviatan' ? amount * 1.08 : amount;
   }
 
+  /** @param {string} text */
   function announce(text) {
     if (NK.ui && NK.ui.showToast) NK.ui.showToast(text, 'loot');
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
   }
 
+  /** @param {string} key @returns {boolean} */
   function collect(key) {
     if (!NK.RELICS || !NK.RELICS[key]) return false;
     if (NK.save && NK.save.registerRelic) NK.save.registerRelic(key);
@@ -44,6 +50,7 @@
     return true;
   }
 
+  /** @param {number|'discard'} replaceIndex @returns {boolean} */
   function choose(replaceIndex) {
     const incoming = state.pendingRelicKey;
     if (!NK.RELICS || !NK.RELICS[incoming]) return false;
@@ -61,26 +68,29 @@
     return true;
   }
 
+  /** @param {number} nodeId @param {number} x @param {number} y @returns {unknown} */
   function spawnDrop(nodeId, x, y) {
-    const def = NK.RELIC_ORDER.map((key) => NK.RELICS[key]).find((entry) => entry.boss === Number(nodeId));
+    const def = NK.RELIC_ORDER.map((/** @type {string} */ key) => NK.RELICS[key]).find((/** @type {any} */ entry) => entry.boss === Number(nodeId));
     if (!def || !NK.entities || !NK.entities.spawnRelicDrop) return null;
     return NK.entities.spawnRelicDrop(def.key, x, y);
   }
 
+  /** @returns {boolean} */
   function beginTerminalWindow() {
-    const terminalRelic = NK.RELIC_ORDER.map((key) => NK.RELICS[key]).find((entry) => entry.boss === 10);
+    const terminalRelic = NK.RELIC_ORDER.map((/** @type {string} */ key) => NK.RELICS[key]).find((/** @type {any} */ entry) => entry.boss === 10);
     state.relicVictoryPending = true;
     state.relicVictoryTimer = TERMINAL_WINDOW;
     state.enemies.length = 0;
     state.enemyBullets.length = 0;
     state.bullets.length = 0;
-    state.powerups = state.powerups.filter((item) => item && terminalRelic && item.relicKey === terminalRelic.key);
+    state.powerups = state.powerups.filter((/** @type {any} */ item) => item && terminalRelic && item.relicKey === terminalRelic.key);
     state.bossCooldown = 99;
     state.spawnTimer = 99;
     if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('RECOGE LA RELIQUIA TERMINAL - ' + TERMINAL_WINDOW + ' S');
     return true;
   }
 
+  /** @param {number} amount */
   function onGraze(amount) {
     if (!has('carronero')) return;
     const total = (state.relicGrazeRemainder || 0) + Math.max(0, Number(amount) || 0) * strength('carronero', 1);
@@ -104,6 +114,7 @@
     if (selected) state.buffs[selected] = Math.min(30, state.buffs[selected] + strength('forja', 1.5));
   }
 
+  /** @param {any} player */
   function clearDashLane(player) {
     if (!has('cancerbero') || !player) return;
     const dx = player.dodgeX || 0, dy = player.dodgeY || -1;
@@ -120,14 +131,19 @@
     }
   }
 
+  /** @returns {number} */
   function powerDurationMultiplier() { return has('colmena') ? 1 + strength('colmena', .15) : 1; }
 
+  /** @returns {number} */
   function focusSpeedMultiplier() { return has('espiral') ? 1 + strength('espiral', .10) : 1; }
 
+  /** @param {boolean} focus @returns {number} */
   function grazeMultiplier(focus) { return focus && has('vigia') ? 1 + strength('vigia', .12) : 1; }
 
+  /** @returns {number} */
   function pierceBonus() { return has('taladro') && state.buffs.pierce > 0 ? 1 : 0; }
 
+  /** @param {number} firstShot */
   function recordShotVolley(firstShot) {
     if (!has('geminis')) return;
     state.relicGeminiCounter = (state.relicGeminiCounter || 0) + 1;
@@ -138,9 +154,10 @@
     }
   }
 
+  /** @returns {number} */
   function warningBonus() { return has('oraculo') ? strength('oraculo', .15) : 0; }
 
-  NK.relics = {
+  NK.relics = /** @type {import('../src/types/kraken').RelicsApi} */ ({
     maxActive: MAX_ACTIVE,
     terminalWindow: TERMINAL_WINDOW,
     active,
@@ -159,5 +176,5 @@
     pierceBonus,
     recordShotVolley,
     warningBonus,
-  };
-})((function () { return this.NK || (this.NK = {}); })());
+  });
+})((function () { return window.NK || (window.NK = {}); })());

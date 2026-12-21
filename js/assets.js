@@ -230,4 +230,4 @@
     NK.assets._patchSpriteLoader();
   }
 
-})((function() { return this.NK || (this.NK = {}); })());
+})((function() { return window.NK || (window.NK = {}); })());

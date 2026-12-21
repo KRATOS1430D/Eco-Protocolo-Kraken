@@ -4579,4 +4579,4 @@
 };
 
   NK.SEAL_CERO_TEXT = "Núcleo de reimpresión… apagado. Esta señal queda en tu Archivo.";
-})((function () { return this.NK || (this.NK = {}); })());
+})((function () { return window.NK || (window.NK = {}); })());

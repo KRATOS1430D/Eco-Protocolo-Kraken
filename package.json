@@ -1,0 +1,17 @@
+{
+  "name": "eco-protocolo-kraken",
+  "version": "3.0.0",
+  "private": true,
+  "description": "ECO - Protocolo Kraken: bullet hell vertical en HTML Canvas y JavaScript modular.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

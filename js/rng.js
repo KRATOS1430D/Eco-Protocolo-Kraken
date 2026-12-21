@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    RNG con semilla (Mulberry32) para partidas y pruebas reproducibles.
@@ -22,8 +23,10 @@
 
   const DEFAULT_SEED = 0x4B52414B; // "KRAK"
   let initialSeed = DEFAULT_SEED >>> 0;
+  /** @type {null | (() => number)} */
   let next = null;
 
+  /** @param {number|string} value @returns {number} */
   function hashSeed(value) {
     if (typeof value === 'number' && Number.isFinite(value)) return value >>> 0;
     const text = String(value == null ? '' : value);
@@ -37,6 +40,7 @@
     return h >>> 0;
   }
 
+  /** @param {number} seed @returns {() => number} */
   function mulberry32(seed) {
     let a = seed >>> 0;
     return function () {
@@ -47,40 +51,53 @@
     };
   }
 
+  /** @param {number|string} value @returns {number} */
   function setSeed(value) {
     initialSeed = hashSeed(value);
     next = mulberry32(initialSeed);
     return initialSeed;
   }
 
+  /** @returns {number} */
   function getSeed() {
     return initialSeed >>> 0;
   }
 
+  /** @returns {number} */
   function random() {
-    return next();
+    // `next` siempre existe tras setSeed(); la asercion no cambia el runtime.
+    return /** @type {() => number} */ (next)();
   }
 
+  /** @param {number} a @param {number} b @returns {number} */
   function range(a, b) {
-    return a + next() * (b - a);
+    return a + /** @type {() => number} */ (next)() * (b - a);
   }
 
+  /** @param {number} a @param {number} b @returns {number} */
   function int(a, b) {
     const lo = Math.ceil(Math.min(a, b));
     const hi = Math.floor(Math.max(a, b));
     if (hi < lo) return lo;
-    return lo + Math.floor(next() * (hi - lo + 1));
+    return lo + Math.floor(/** @type {() => number} */ (next)() * (hi - lo + 1));
   }
 
+  /**
+   * @template T
+   * @param {T[]} list
+   * @returns {T|undefined}
+   */
   function pick(list) {
     if (!list || !list.length) return undefined;
-    return list[Math.floor(next() * list.length)];
+    return list[Math.floor(/** @type {() => number} */ (next)() * list.length)];
   }
 
+  /** @param {number} p @returns {boolean} */
   function chance(p) {
-    return next() < p;
+    return /** @type {() => number} */ (next)() < p;
   }
 
+  /** @returns {number} */
   function entropySeed() {
     try {
       if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
@@ -93,6 +110,7 @@
   }
 
   // Semilla por URL (?seed=...) para repetir una partida concreta.
+  /** @type {null | string} */
   let urlSeed = null;
   try {
     if (typeof location !== 'undefined' && location.search) {
@@ -103,13 +121,14 @@
 
   setSeed(urlSeed !== null ? urlSeed : entropySeed());
 
+  /** @returns {number} */
   function dailySeed() {
     const d = new Date();
     const key = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
     return hashSeed('ECO-DAILY-' + key);
   }
 
-  NK.rng = {
+  NK.rng = /** @type {import('../src/types/kraken').RngApi} */ ({
     random,
     range,
     int,
@@ -119,5 +138,5 @@
     getSeed,
     hashSeed,
     dailySeed,
-  };
+  });
 })(window.NK = window.NK || {});
