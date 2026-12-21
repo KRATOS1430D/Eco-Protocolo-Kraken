@@ -1597,6 +1597,55 @@
     });
   }
 
+  // Descriptor del sprite real del enemigo (atlas 4 x N) para el renderer Pixi.
+  function enemyAtlasFrame(enemy) {
+    if (!enemy) return null;
+    const mapping = ENEMY_ATLAS_ROWS[enemy.type];
+    if (!mapping) return null;
+    const image = SPRITE_ATLASES[mapping[0]];
+    if (!image || !image.complete || !image.naturalWidth || image.__krakenDecoded === false) return null;
+    const rows = ENEMY_ATLAS_ROWS_COUNT[mapping[0]] || 4;
+    const phase = Math.floor((enemy.t || 0) * 6);
+    const pose = enemy.flash > 0 ? 'damaged' : (enemy.windup > 0 || enemy.charge > 0 ? 'attack' : 'move');
+    let column;
+    if (enemy.type === 'vestigial') column = enemy.flash ? 3 : pose === 'attack' ? 2 : 0;
+    else column = enemy.flash ? 3 : pose === 'attack' ? 2 : pose === 'move' ? (Math.floor(phase / 5) % 2) : 0;
+    const size = enemy.r * (enemy.type === 'needle' ? 2.35 : enemy.type === 'mantle' ? 2.5 : enemy.type === 'vestigial' ? 2.3 : 2.25);
+    return {
+      image, col: column, row: mapping[1], columns: 4, rows,
+      x: enemy.x, y: enemy.y, width: size, height: size, alpha: 1, rotation: 0,
+    };
+  }
+
+  // Descriptor del icono real de un powerup para el renderer Pixi.
+  function powerupAtlasFrame(power) {
+    if (!power || power.unstableGraft) return null;
+    const powerOrder = NK.POWERUP_ORDER || [];
+    const index = powerOrder.indexOf(power.type);
+    let iconAtlas = null, iconCol = 0, iconRow = 0;
+    if (index >= 0 && index < 16) {
+      iconAtlas = SPRITE_ATLASES['ui-powers-1'];
+      iconCol = index % 4; iconRow = Math.floor(index / 4);
+    } else if (index >= 16) {
+      iconAtlas = SPRITE_ATLASES['ui-powers-2'];
+      const local = index - 16;
+      iconCol = local % 4; iconRow = Math.floor(local / 4);
+    }
+    if (!iconAtlas || !iconAtlas.complete || !iconAtlas.naturalWidth) return null;
+    return {
+      image: iconAtlas, col: iconCol, row: iconRow, columns: 4, rows: 4,
+      x: power.x, y: power.y + Math.sin(power.t * 3) * 2,
+      width: 32, height: 32, alpha: 1, rotation: 0,
+    };
+  }
+
+  // Precarga la hoja de la nave equipada (MK-II + pintura) al activar WebGL.
+  function preloadPlayerShip() {
+    const model = NK.save && NK.save.data && NK.save.data.settings ? NK.save.data.settings.ship : 'vega';
+    const source = shipFrameSource(model, shipPaintKey(), shipIsMk2(model));
+    return !!ensureSpriteAtlas(source.key);
+  }
+
   function drawPixelEnemy(c, type, r, hull, flash, phase, pose) {
     const mapping = ENEMY_ATLAS_ROWS[type];
     if (mapping) {
@@ -4181,6 +4230,9 @@
     bossAtlasFrame,
     guardianAtlasFrame,
     playerShipView,
+    enemyAtlasFrame,
+    powerupAtlasFrame,
+    preloadPlayerShip,
     fxViews,
     fxPopupViews,
     starViews,

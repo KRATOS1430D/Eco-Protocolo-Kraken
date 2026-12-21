@@ -29,6 +29,16 @@ export interface ProjectileView {
   vy: number;
   r: number;
   family: string;
+  color?: string;
+}
+
+/** Onda expansiva aditiva ya resuelta. */
+export interface WaveView {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
+  color: string;
 }
 
 /** Atlas canon de proyectiles (8x2 celdas de 32 px) y proyectiles activos. */
@@ -198,6 +208,12 @@ export interface ArenaFrameView extends ArenaActorsView {
   atmosphere: AtmosphereView | null;
   hazards: HazardLayerView;
   projectiles: ProjectileAtlasView | null;
+  enemySprites: AtlasSpriteView[];
+  pickupSprites: AtlasSpriteView[];
+  waves: WaveView[];
+  shake: number;
+  /** 0 = sin halos, 1 = todos, 2+ = uno de cada N. */
+  glowStep: number;
 }
 
 /** Contenido de la capa hazards. */
@@ -250,6 +266,15 @@ export type ArenaLayerName =
   | 'bossGuardian'
   | 'playerEco'
   | 'fx';
+
+/** Familias con estela direccional en la pasada unica. */
+const TRAIL_FAMILIES = new Set([
+  'aguja_presagio',
+  'dardo_vigia',
+  'esquirla_cancerbero',
+  'pulso_crisol',
+  'escoria_forja',
+]);
 
 const ARENA_LAYER_ORDER: readonly ArenaLayerName[] = [
   'atmosphere',
@@ -311,6 +336,8 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly hazardTexts: Text[] = [];
   private bgTexture: Texture | null = null;
   private bgKey = '';
+  private glowTexture: Texture | null = null;
+  private glowStep = 1;
   private imageIdSeq = 0;
   private width = 1;
   private height = 1;
@@ -496,6 +523,22 @@ class PixiArenaRenderer implements ArenaRenderer {
         }
       }
     }
+    // Halo aditivo de las lineas coral activas de FORJA.
+    {
+      const add = this.takeGraphics(layer.container, this.hazardPool);
+      add.blendMode = 'add';
+      let any = false;
+      for (const line of view.lines) {
+        if (!line.willFire) continue;
+        const charging = line.time < line.charge;
+        const firing = !charging && line.time <= line.charge + .4;
+        if (!charging && !firing) continue;
+        add.moveTo(line.x, line.y);
+        add.lineTo(line.endX, line.endY);
+        any = true;
+      }
+      if (any) add.stroke({ color: '#c66c68', width: 8, alpha: .16 });
+    }
     if (view.drain) {
       const g = this.takeGraphics(layer.container, this.hazardPool);
       const r = view.drain.radius;
@@ -520,6 +563,13 @@ class PixiArenaRenderer implements ArenaRenderer {
           g.arc(cap.x, cap.y, cap.radius + 4, a0, a0 + step - 0.24);
         }
         g.stroke({ color: '#78d8c2', width: 3, alpha: .9 });
+        const glow = this.takeGraphics(layer.container, this.hazardPool);
+        glow.blendMode = 'add';
+        for (let i = 0; i < cap.lit; i++) {
+          const a0 = -Math.PI / 2 + i * step + 0.12;
+          glow.arc(cap.x, cap.y, cap.radius + 4, a0, a0 + step - 0.24);
+        }
+        glow.stroke({ color: '#78d8c2', width: 9, alpha: .16 });
       }
     }
     if (view.beams.length) {
@@ -583,7 +633,10 @@ class PixiArenaRenderer implements ArenaRenderer {
 
   private drawAtlas(view: AtlasSpriteView | null): void {
     if (!view) return;
-    const layer = this.layers.bossGuardian;
+    this.drawAtlasSprite(this.layers.bossGuardian, view);
+  }
+
+  private drawAtlasSprite(layer: SpriteLayer, view: AtlasSpriteView): void {
     const sprite = layer.take();
     sprite.texture = this.cellTexture(view);
     sprite.anchor.set(.5);
@@ -595,9 +648,15 @@ class PixiArenaRenderer implements ArenaRenderer {
     sprite.tint = view.tint === undefined ? 0xffffff : view.tint;
     if (view.tell) this.drawTell(view.tell);
     if (view.enraged) {
-      const g = this.takeGraphics(layer.container, this.furyPool);
-      const radius = view.width * .5 + 13;
       const angle = (performance.now() / 1000) * 2.4;
+      const radius = view.width * .5 + 13;
+      const glow = this.takeGraphics(layer.container, this.furyPool);
+      glow.blendMode = 'add';
+      glow.arc(view.x, view.y, radius, angle, angle + Math.PI * .55);
+      glow.stroke({ color: '#c66c68', width: 5, alpha: .28 });
+      glow.arc(view.x, view.y, radius, angle + Math.PI, angle + Math.PI * 1.55);
+      glow.stroke({ color: '#c66c68', width: 5, alpha: .28 });
+      const g = this.takeGraphics(layer.container, this.furyPool);
       g.arc(view.x, view.y, radius, angle, angle + Math.PI * .55);
       g.stroke({ color: '#c66c68', width: 2, alpha: .6 });
       g.arc(view.x, view.y, radius, angle + Math.PI, angle + Math.PI * 1.55);
@@ -637,6 +696,12 @@ class PixiArenaRenderer implements ArenaRenderer {
   }
 
   renderArena(view: ArenaFrameView): void {
+    this.glowStep = Math.max(0, Math.round(view.glowStep));
+    const shake = Math.max(0, view.shake || 0);
+    this.app.stage.position.set(
+      shake ? (Math.random() * 2 - 1) * shake : 0,
+      shake ? (Math.random() * 2 - 1) * shake : 0,
+    );
     this.clearAll();
     this.drawEnvironment(view.environment, view.atmosphere);
     this.drawParticles(view.particles);
@@ -644,15 +709,28 @@ class PixiArenaRenderer implements ArenaRenderer {
     this.drawProjectiles(view.projectiles);
     this.drawPickups(view.pickups);
     this.drawEnemies(view.enemies);
+    for (const sprite of view.pickupSprites) this.drawAtlasSprite(this.layers.enemies, sprite);
+    for (const sprite of view.enemySprites) this.drawAtlasSprite(this.layers.enemies, sprite);
     this.drawAtlas(view.guardian);
     this.drawAtlas(view.boss);
     this.drawPlayerBullets(view.playerBullets);
     this.drawPlayer(view.player, view.engine, view.scars);
     this.drawEffects(view.effects);
     this.drawPopups(view.popups);
+    this.drawWaves(view.waves);
     this.drawFlash(view.flashAlpha);
     this.drawBossPointer(view.bossPointerX);
     this.present();
+  }
+
+  private drawWaves(view: WaveView[]): void {
+    if (!view.length) return;
+    for (const wave of view) {
+      const g = this.takeGraphics(this.layers.fx.container, this.furyPool);
+      g.blendMode = 'add';
+      g.circle(wave.x, wave.y, wave.radius);
+      g.stroke({ color: wave.color, width: 3, alpha: wave.alpha });
+    }
   }
 
   private drawProjectiles(view: ProjectileAtlasView | null): void {
@@ -660,17 +738,44 @@ class PixiArenaRenderer implements ArenaRenderer {
     if (!view) return;
     const rotating = new Set(view.rotating);
     const atlas = this.imageTexture(view.image);
+    // Dos pasadas para agrupar blend modes: primero todos los halos 'add'
+    // (debajo) y luego todos los sprites normales. Evita alternar lotes.
+    const glowStep = Math.max(0, Math.round(this.glowStep));
+    let glowIndex = 0;
+    for (const bullet of view.projectiles) {
+      if (!view.cells[bullet.family]) continue;
+      if (glowStep === 0) continue;
+      glowIndex += 1;
+      if (glowIndex % glowStep !== 0) continue;
+      const size = Math.max(14, bullet.r * 4.2);
+      const color = bullet.color || '#e8e2d2';
+      const speed = Math.hypot(bullet.vx, bullet.vy);
+      this.addGlow(layer, bullet.x, bullet.y, size * 1.15, .15, color);
+      if (glowStep === 1 && TRAIL_FAMILIES.has(bullet.family) && rotating.has(bullet.family) && speed > 320) {
+        this.addGlow(
+          layer,
+          bullet.x - bullet.vx * .015,
+          bullet.y - bullet.vy * .015,
+          size * .8,
+          .14,
+          color,
+          Math.atan2(bullet.vy, bullet.vx),
+          1 + Math.min(1.2, speed / 360),
+        );
+      }
+    }
     for (const bullet of view.projectiles) {
       const cell = view.cells[bullet.family];
       if (!cell) continue;
+      const size = Math.max(14, bullet.r * 4.2);
       const sprite = layer.take();
       sprite.texture = this.familyTexture(atlas, bullet.family, cell, view);
       sprite.anchor.set(0.5);
       sprite.position.set(bullet.x, bullet.y);
-      const size = Math.max(14, bullet.r * 4.2);
       sprite.width = size;
       sprite.height = size;
       sprite.alpha = 1;
+      sprite.blendMode = 'normal';
       sprite.rotation = rotating.has(bullet.family) ? Math.atan2(bullet.vy, bullet.vx) : 0;
     }
   }
@@ -749,6 +854,9 @@ class PixiArenaRenderer implements ArenaRenderer {
 
   private drawPlayerBullets(view: PlayerBulletView[]): void {
     if (!view.length) return;
+    for (const bullet of view) {
+      this.addGlow(this.layers.playerEco, bullet.x, bullet.y, Math.max(10, bullet.r * 5), .18, bullet.color);
+    }
     const g = this.takeGraphics(this.layers.playerEco.container, this.playerPool);
     for (const bullet of view) {
       if (bullet.homing) {
@@ -796,6 +904,9 @@ class PixiArenaRenderer implements ArenaRenderer {
       g.fill({ color: '#c66c68', alpha: .4 });
       g.poly([x + 6, y - 2, x + 11, y - 2, x + 8, y + 10]);
       g.fill({ color: '#c66c68', alpha: .4 });
+      // Estelas de propulsor aditivas.
+      this.addGlow(layer, x - 6, y + 10, 20, .32, '#78d8c2', 0, .7);
+      this.addGlow(layer, x + 6, y + 10, 20, .32, '#78d8c2', 0, .7);
     }
     const sprite = layer.take();
     sprite.texture = this.cellTexture(view);
@@ -873,6 +984,51 @@ class PixiArenaRenderer implements ArenaRenderer {
       text.style.fill = popup.weak ? 0xfff2c4 : 0xe8e2d2;
       layer.container.addChild(text);
     }
+  }
+
+  /* Textura radial unica generada en memoria: cero allocs por frame. */
+  private glow(): Texture {
+    if (!this.glowTexture) {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const c = canvas.getContext('2d');
+      if (c) {
+        const gradient = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        gradient.addColorStop(0, 'rgba(255,255,255,1)');
+        gradient.addColorStop(.4, 'rgba(255,255,255,.45)');
+        gradient.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gradient;
+        c.fillRect(0, 0, size, size);
+      }
+      this.glowTexture = Texture.from(canvas);
+      this.glowTexture.source.scaleMode = 'linear';
+    }
+    return this.glowTexture;
+  }
+
+  /** Halo aditivo reutilizando el pool de sprites de la capa. */
+  private addGlow(
+    layer: SpriteLayer,
+    x: number,
+    y: number,
+    size: number,
+    alpha: number,
+    color: string,
+    rotation = 0,
+    stretch = 1,
+  ): void {
+    const sprite = layer.take();
+    sprite.texture = this.glow();
+    sprite.anchor.set(.5);
+    sprite.position.set(x, y);
+    sprite.width = size * stretch;
+    sprite.height = size;
+    sprite.alpha = alpha;
+    sprite.tint = color;
+    sprite.blendMode = 'add';
+    sprite.rotation = rotation;
   }
 
   private takeGraphics(container: Container, pool: Graphics[]): Graphics {

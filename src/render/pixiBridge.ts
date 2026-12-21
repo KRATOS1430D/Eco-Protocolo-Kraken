@@ -39,12 +39,69 @@ const api: PixiRenderApi = {
 };
 NK.pixiRender = api;
 
+/* Ondas expansivas: se disparan al cambiar de fase, al enfurecer un guardian
+   o al nacer una explosion. Se mantienen fuera del renderer para no asignar
+   objetos por frame. */
+interface WaveState { x: number; y: number; born: number; color: string; }
+const waves: WaveState[] = [];
+const seenEffects = new WeakSet<object>();
+let lastBossPhase: number | null = null;
+let lastEnraged = false;
+
+/* Gobernador de calidad: si el frame medio sube, se reducen los halos
+   aditivos antes que perder FPS. ?pixiFx=full|off lo fuerza para QA. */
+const fxMode = new URLSearchParams(location.search).get('pixiFx');
+let frameEma = 16.7;
+let lastFrameAt = 0;
+
+function qualityStep(): number {
+  if (fxMode === 'full') return 1;
+  if (fxMode === 'off') return 0;
+  const now = performance.now();
+  if (lastFrameAt) {
+    const dt = now - lastFrameAt;
+    if (dt > 0 && dt < 200) frameEma = frameEma * .9 + dt * .1;
+  }
+  lastFrameAt = now;
+  if (frameEma > 21) return 0;
+  if (frameEma > 18) return 2;
+  return 1;
+}
+
+function collectWaves(state: GameState): Array<{ x: number; y: number; radius: number; alpha: number; color: string }> {
+  const now = performance.now();
+  const boss = state.boss;
+  const phase = boss ? boss.phase : null;
+  if (boss && phase !== null && lastBossPhase !== null && phase !== lastBossPhase) {
+    waves.push({ x: boss.x, y: boss.y, born: now, color: '#c66c68' });
+  }
+  lastBossPhase = phase;
+  const enraged = state.miniboss ? !!state.miniboss.enraged : false;
+  if (enraged && !lastEnraged && state.miniboss) {
+    waves.push({ x: state.miniboss.x, y: state.miniboss.y, born: now, color: '#c66c68' });
+  }
+  lastEnraged = enraged;
+  for (const fx of state.effects || []) {
+    if (!fx || typeof fx !== 'object') continue;
+    if (fx.atlas !== 'effects-explosions' || seenEffects.has(fx)) continue;
+    seenEffects.add(fx);
+    waves.push({ x: fx.x, y: fx.y, born: now, color: '#e8e2d2' });
+  }
+  while (waves.length && now - waves[0].born > 450) waves.shift();
+  return waves.map((wave) => {
+    const p = Math.min(1, (now - wave.born) / 450);
+    return { x: wave.x, y: wave.y, radius: 20 + p * 140, alpha: (1 - p) * .5, color: wave.color };
+  });
+}
+
 if (new URLSearchParams(location.search).get('renderer') === 'webgl') void init();
 
 async function init(): Promise<void> {
   const renderer = await createPixiArenaRenderer();
   if (!renderer) return;
   NK.pixiArenaRenderer = renderer;
+  // Precarga el atlas de la nave equipada (MK-II + pintura) antes del primer frame.
+  if (NK.render && NK.render.preloadPlayerShip) NK.render.preloadPlayerShip();
   mount(renderer.canvas);
   api.active = true;
   api.frame = (state, nodeKey) => drawArenaFrame(renderer, state, nodeKey);
@@ -91,10 +148,20 @@ function drawArenaFrame(renderer: ArenaRenderer, state: GameState, nodeKey: stri
   const particles = helpers.ambientParticleDataFor ? helpers.ambientParticleDataFor(state) : null;
   const hazards = hazardFrame(state);
   const projectiles = projectileFrame(state, helpers);
-  const pickups = helpers.pickupViews ? helpers.pickupViews(state) : [];
-  const enemies = (state.enemies || []).map((enemy: any) => {
+  const pickups: any[] = [];
+  const pickupSprites: any[] = [];
+  for (const power of state.powerups || []) {
+    const sprite = helpers.powerupAtlasFrame ? helpers.powerupAtlasFrame(power) : null;
+    if (sprite) pickupSprites.push(sprite);
+    else if (helpers.pickupViews) pickups.push(...helpers.pickupViews({ powerups: [power] }));
+  }
+  const enemies: any[] = [];
+  const enemySprites: any[] = [];
+  for (const enemy of state.enemies || []) {
+    const sprite = helpers.enemyAtlasFrame ? helpers.enemyAtlasFrame(enemy) : null;
+    if (sprite) { enemySprites.push(sprite); continue; }
     const cfg = (NK.ENEMY_TYPES || {})[enemy.type] || {};
-    return {
+    enemies.push({
       x: enemy.x,
       y: enemy.y,
       r: enemy.r || 8,
@@ -102,8 +169,8 @@ function drawArenaFrame(renderer: ArenaRenderer, state: GameState, nodeKey: stri
       color: enemy.elite ? '#d19a62' : (cfg.color || '#78869a'),
       alpha: 1,
       hpRatio: enemy.maxHp > 1 ? Math.max(0, Math.min(1, (enemy.hp || 0) / enemy.maxHp)) : 1,
-    };
-  });
+    });
+  }
   const boss = state.boss && helpers.bossAtlasFrame ? helpers.bossAtlasFrame(state.boss, state.boss.r) : null;
   const guardian = state.miniboss && helpers.guardianAtlasFrame ? helpers.guardianAtlasFrame(state.miniboss) : null;
   const player = helpers.playerShipView ? helpers.playerShipView(state) : null;
@@ -144,6 +211,10 @@ function drawArenaFrame(renderer: ArenaRenderer, state: GameState, nodeKey: stri
     boss, guardian, player, playerBullets,
     engine: extra.engine, scars: extra.scars,
     effects, popups, flashAlpha, bossPointerX,
+    enemySprites, pickupSprites,
+    waves: collectWaves(state),
+    shake: Math.max(0, Number(state.shake) || 0),
+    glowStep: qualityStep(),
   });
 }
 
@@ -184,7 +255,7 @@ function projectileFrame(state: GameState, helpers: any): ProjectileAtlasView | 
     if (bullet.x < -32 || bullet.x > state.W + 32 || bullet.y < -32 || bullet.y > state.H + 32) continue;
     projectiles.push({
       x: bullet.x, y: bullet.y, vx: bullet.vx || 0, vy: bullet.vy || 0,
-      r: bullet.r || 4, family: bullet.family,
+      r: bullet.r || 4, family: bullet.family, color: bullet.color,
     });
   }
   return {
