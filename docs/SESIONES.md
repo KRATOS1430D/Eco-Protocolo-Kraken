@@ -918,3 +918,11 @@
 - Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.489.574 B (gzip 1.188,16 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: drain 1, capacitor 1. FORJA: lines 5, boss 1, particles 26.
 - Pendiente: `playerEco` y `fx`; activar el canvas Pixi visible, ocultar Canvas 2D y eliminar los `drawImage`; verificar FPS de la pasada unica.
 - Riesgos: el canvas Pixi sigue oculto y cada capa portada suma un pase WebGL extra (los FPS bajan mientras dure el hibrido); la activacion visible debe esperar al puerto completo y a una comparacion pixel a pixel.
+
+## 2026-12-21 - Fase 2b Entrega 3 (parcial): capas playerEco y fx
+
+- Paso: portar a `layerPlayerEco` la nave del jugador (misma fuente de atlas que `drawShip`: pintura y MK-II via `playerShipView`), el aro de escudo y la hitbox central de FOCO; anadir los disparos del jugador. Portar a `layerFx` los efectos de sprite (`fxViews`, celda 4x4 con frame por progreso) y los popups de dano del jefe (`fxPopupViews`, pool de `Text`). No se encontro un "orbe ECO" dibujado en el codigo actual (esfera cian con halo), asi que no se invento. NO se activo la pasada unica visible ni se eliminaron los `drawImage`: el canvas Pixi sigue oculto.
+- Archivos: `src/render/pixiRenderer.ts`, `src/render/pixiBridge.ts`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.527.198 B (gzip 1.199,60 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: particles 10, boss 1, player 1, effects 1, popups 1, drain 1, capacitor 1.
+- Pendiente: orbe ECO (falta su ubicacion/definicion); activar el canvas Pixi visible, ocultar Canvas 2D y eliminar los `drawImage`; verificar FPS y capturas de la pasada unica.
+- Riesgos: el canvas Pixi sigue oculto y cada capa suma un pase WebGL extra; activar la pasada unica sin el puerto pixel-perfect produciria una regresion visual grave.

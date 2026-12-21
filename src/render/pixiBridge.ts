@@ -26,7 +26,7 @@ interface PixiRenderApi {
 }
 
 const NK: any = (window.NK = window.NK || {});
-const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0, lines: 0, drain: 0, capacitor: 0, beams: 0 };
+const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0, player: 0, effects: 0, popups: 0, lines: 0, drain: 0, capacitor: 0, beams: 0 };
 const api: PixiRenderApi = {
   active: false,
   atmosphere: () => null,
@@ -150,11 +150,17 @@ function drawActors(renderer: ArenaRenderer, state: GameState): void {
   const guardian = state.miniboss && helpers.guardianAtlasFrame
     ? helpers.guardianAtlasFrame(state.miniboss)
     : null;
+  const player = helpers.playerShipView ? helpers.playerShipView(state) : null;
+  const effects = helpers.fxViews ? helpers.fxViews(state) : [];
+  const popups = helpers.fxPopupViews ? helpers.fxPopupViews(state) : [];
   lastStats.particles = particles ? particles.items.length : 0;
   lastStats.enemies = enemies.length;
   lastStats.boss = boss ? 1 : 0;
   lastStats.guardian = guardian ? 1 : 0;
-  renderer.renderActors({ particles, enemies, boss, guardian });
+  lastStats.player = player ? 1 : 0;
+  lastStats.effects = effects.length;
+  lastStats.popups = popups.length;
+  renderer.renderActors({ particles, enemies, boss, guardian, player, effects, popups });
 }
 
 function drawHazards(renderer: ArenaRenderer, state: GameState): void {

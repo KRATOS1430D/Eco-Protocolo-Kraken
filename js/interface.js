@@ -1443,6 +1443,71 @@
     c.restore();
   }
 
+  // Descriptor de la nave del jugador para el renderer Pixi: misma fuente de
+  // atlas que drawShip (pintura + MK-II), sin tocar el dibujo 2D.
+  function playerShipView(st) {
+    if (!st.player || !st.ship) return null;
+    const model = st.ship.key;
+    const source = shipFrameSource(model, shipPaintKey(), shipIsMk2(model));
+    const atlas = SPRITE_ATLASES[source.key];
+    if (!atlas || !atlas.complete || !atlas.naturalWidth) return null;
+    const dpr = st.DPR || 1;
+    const integerScale = Math.max(1, Math.round(dpr));
+    const size = SHIP_CELL * integerScale / dpr;
+    const columns = Math.max(1, Math.round(atlas.naturalWidth / SHIP_CELL));
+    const rows = Math.max(1, Math.round(atlas.naturalHeight / SHIP_CELL));
+    return {
+      image: atlas,
+      col: source.sx / SHIP_CELL,
+      row: source.sy / SHIP_CELL,
+      columns,
+      rows,
+      x: st.player.x,
+      y: st.player.y,
+      width: size,
+      height: size,
+      alpha: 1,
+      rotation: 0,
+      shield: st.player.shield || 0,
+      focus: !!st.focus,
+    };
+  }
+
+  // Efectos de sprite (explosiones, impactos) de la capa superior.
+  function fxViews(st) {
+    const out = [];
+    for (const fx of st.effects || []) {
+      if (fx.layer === 'back') continue;
+      const atlas = SPRITE_ATLASES[fx.atlas];
+      if (!atlas || !atlas.complete || !atlas.naturalWidth) continue;
+      const progress = Math.min(1, fx.age / fx.maxLife);
+      const frame = Math.min(3, Math.floor(progress * 4));
+      const fade = progress > .78 ? Math.max(0, 1 - (progress - .78) / .22) : 1;
+      out.push({
+        image: atlas, col: frame, row: fx.row, columns: 4, rows: 4,
+        x: fx.x, y: fx.y, width: fx.size, height: fx.size,
+        alpha: fade, rotation: fx.rotation || 0,
+      });
+    }
+    return out;
+  }
+
+  // Popups de dano del jefe (texto corto reutilizable).
+  function fxPopupViews(st) {
+    const boss = st.boss;
+    if (!boss || !boss.damagePopups) return [];
+    return boss.damagePopups.map((popup) => {
+      const alpha = Math.max(0, popup.life / popup.maxLife);
+      return {
+        x: boss.x + popup.x,
+        y: boss.y - boss.r * .82 + popup.y - (1 - alpha) * 18,
+        text: String(popup.value),
+        alpha,
+        weak: !!popup.weak,
+      };
+    });
+  }
+
   function drawPixelEnemy(c, type, r, hull, flash, phase, pose) {
     const mapping = ENEMY_ATLAS_ROWS[type];
     if (mapping) {
@@ -3987,6 +4052,9 @@
     ambientParticleDataFor,
     bossAtlasFrame,
     guardianAtlasFrame,
+    playerShipView,
+    fxViews,
+    fxPopupViews,
   };
 
   /* ---------------- interfaz ---------------- */

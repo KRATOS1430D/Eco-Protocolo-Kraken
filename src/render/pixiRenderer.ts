@@ -9,7 +9,7 @@
    completo). Hoy solo atmosphere y projectiles reciben contenido;
    las demas se limpian sin dibujar para no alterar el z-order.
    ============================================================ */
-import { Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 
 /** Imagen a pantalla completa con alfa y desplazamiento vertical lento. */
 export interface AtmosphereView {
@@ -81,8 +81,20 @@ export interface AtlasSpriteView {
   width: number;
   height: number;
   alpha: number;
+  rotation?: number;
   enraged?: boolean;
   weakPoint?: boolean;
+  shield?: number;
+  focus?: boolean;
+}
+
+/** Popup corto de texto (dano, puntos, graze). */
+export interface PopupView {
+  x: number;
+  y: number;
+  text: string;
+  alpha: number;
+  weak: boolean;
 }
 
 /** Linea de calibracion de FORJA ya resuelta. */
@@ -141,6 +153,9 @@ export interface ArenaActorsView {
   enemies: EnemyView[];
   boss: AtlasSpriteView | null;
   guardian: AtlasSpriteView | null;
+  player: AtlasSpriteView | null;
+  effects: AtlasSpriteView[];
+  popups: PopupView[];
 }
 
 /** Contrato minimo que expone el renderer al resto del juego. */
@@ -220,6 +235,8 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly enemyPool: Graphics[] = [];
   private readonly furyPool: Graphics[] = [];
   private readonly hazardPool: Graphics[] = [];
+  private readonly playerPool: Graphics[] = [];
+  private readonly texts: Text[] = [];
   private imageIdSeq = 0;
   private width = 1;
   private height = 1;
@@ -293,6 +310,9 @@ class PixiArenaRenderer implements ArenaRenderer {
     this.drawEnemies(view.enemies);
     this.drawAtlas(view.guardian);
     this.drawAtlas(view.boss);
+    this.drawPlayer(view.player);
+    this.drawEffects(view.effects);
+    this.drawPopups(view.popups);
     return this.present();
   }
 
@@ -439,7 +459,7 @@ class PixiArenaRenderer implements ArenaRenderer {
     sprite.width = view.width;
     sprite.height = view.height;
     sprite.alpha = view.alpha;
-    sprite.rotation = 0;
+    sprite.rotation = view.rotation || 0;
     if (view.enraged) {
       const g = this.takeGraphics(layer.container, this.furyPool);
       const radius = view.width * .5 + 13;
@@ -453,6 +473,72 @@ class PixiArenaRenderer implements ArenaRenderer {
       const g = this.takeGraphics(layer.container, this.furyPool);
       g.circle(view.x, view.y + view.height * .18, Math.max(6, view.width * .06));
       g.stroke({ color: '#e8e2d2', width: 2, alpha: .85 });
+    }
+  }
+
+  private drawPlayer(view: AtlasSpriteView | null): void {
+    if (!view) return;
+    const layer = this.layers.playerEco;
+    const sprite = layer.take();
+    sprite.texture = this.cellTexture(view);
+    sprite.anchor.set(.5);
+    sprite.position.set(view.x, view.y);
+    sprite.width = view.width;
+    sprite.height = view.height;
+    sprite.alpha = view.alpha;
+    sprite.rotation = view.rotation || 0;
+    if (view.shield && view.shield > 0) {
+      const g = this.takeGraphics(layer.container, this.playerPool);
+      g.circle(view.x, view.y, view.width * .55);
+      g.stroke({ color: '#78d8c2', width: 2, alpha: .7 });
+    }
+    if (view.focus) {
+      const g = this.takeGraphics(layer.container, this.playerPool);
+      g.circle(view.x, view.y, 6);
+      g.stroke({ color: '#e8e2d2', width: 1.5, alpha: .9 });
+      g.circle(view.x, view.y, 1.8);
+      g.fill({ color: '#e8e2d2', alpha: 1 });
+    }
+  }
+
+  private drawEffects(view: AtlasSpriteView[]): void {
+    const layer = this.layers.fx;
+    for (const fx of view) {
+      const sprite = layer.take();
+      sprite.texture = this.cellTexture(fx);
+      sprite.anchor.set(.5);
+      sprite.position.set(fx.x, fx.y);
+      sprite.width = fx.width;
+      sprite.height = fx.height;
+      sprite.alpha = fx.alpha;
+      sprite.rotation = fx.rotation || 0;
+    }
+  }
+
+  private drawPopups(view: PopupView[]): void {
+    const layer = this.layers.fx;
+    let index = 0;
+    for (const popup of view) {
+      let text = this.texts[index];
+      if (!text) {
+        text = new Text({
+          text: '',
+          style: {
+            fontFamily: 'Cascadia Mono, Consolas, monospace',
+            fontSize: 13,
+            fontWeight: 'bold',
+            fill: 0xe8e2d2,
+            stroke: { color: 0x111728, width: 3 },
+          },
+        });
+        this.texts.push(text);
+      }
+      index += 1;
+      text.text = popup.text;
+      text.position.set(popup.x, popup.y);
+      text.alpha = popup.alpha;
+      text.style.fill = popup.weak ? 0xfff2c4 : 0xe8e2d2;
+      layer.container.addChild(text);
     }
   }
 
