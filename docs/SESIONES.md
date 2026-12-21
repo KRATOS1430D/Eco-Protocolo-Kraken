@@ -878,3 +878,11 @@
 - Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed` (exit 0). `npm --prefix server test` -> exit 0. Artefacto final `dist/Eco_Protocolo_Kraken_v3.0.0.html`: 13.056.534 B, SHA-256 `078732F52E57B2F7EB8E87D7F69A196B28DE8258AB1DF4D4D57599D780665D50`. FPS con `?debug=1` a 1920x1080: PRESAGIO estable 16,67 ms/frame (~60 FPS, p95 17,2 ms) y ESPIRAL ~210 balas 16,75 ms (~59,7 FPS, p95 17,3 ms).
 - Pendiente: el artefacto cambio durante la sesion (12.029.443 B / SHA `7A3C...` al inicio; 13.056.534 B al final), asi que hay que confirmar que no hay build concurrente y re-verificar el hash. No se creo el tag: el arbol esta sucio (71 modificados, 80 sin seguimiento, 2 borrados) y `HEAD` (8dbf263) no representa v3.0.0. Secuencia sugerida en `METRICAS_BASELINE.md` seccion 8.
 - Riesgos: las capturas de combate usan estado inyectado en memoria (jefe/guardian/balas/desbloqueos), no una partida manual; la medicion de FPS es del navegador interno limitado a ~60 Hz; falta validacion en hardware real y movil.
+
+## 2026-12-20 - Relay de produccion Render fijado en el cliente
+
+- Paso: fijar `DEFAULT_RELAY_URL` a `wss://eco-protocolo-kraken.onrender.com` para jugar co-op desde GitHub Pages. Se conserva el override `?relay=` / `?mpServer=` y la normalizacion `https://` -> `wss://`; `qa-coop-client` pasa a comprobar la constante de produccion y la distincion local/remota.
+- Archivos: `js/multiplayer.js`, `tools/qa-coop-client.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `qa-coop-client` -> 30/30.
+- Pendiente: confirmar el servicio real de Render despierto y la partida co-op desde GitHub Pages.
+- Riesgos: el plan gratuito de Render duerme por inactividad (30-50 s de primer arranque); si el servicio cambia de URL hay que actualizar la constante o usar `?relay=`.

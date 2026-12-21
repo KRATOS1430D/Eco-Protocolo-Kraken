@@ -439,9 +439,9 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
 
 /* 16. Relay configurable: constante por defecto y distincion local/remoto. */
 {
-  check('relay: valor por defecto local', mp.defaultRelayUrl === 'ws://127.0.0.1:8787', mp.defaultRelayUrl);
-  const local = mp.isLocalRelay(mp.defaultRelayUrl);
-  const remote = mp.isLocalRelay('wss://eco-kraken-coop.onrender.com');
+  check('relay: valor por defecto de produccion', mp.defaultRelayUrl === 'wss://eco-protocolo-kraken.onrender.com', mp.defaultRelayUrl);
+  const local = mp.isLocalRelay('ws://127.0.0.1:8787');
+  const remote = mp.isLocalRelay(mp.defaultRelayUrl);
   check('relay: distingue local de remoto', local === true && remote === false, 'local=' + local + ' remoto=' + remote);
 }
 

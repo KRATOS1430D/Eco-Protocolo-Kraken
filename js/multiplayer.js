@@ -6,7 +6,7 @@
   const state = NK.state;
   const qp = new URLSearchParams(window.location.search || '');
   /* Unica constante a cambiar cuando Render asigne la URL publica. */
-  const DEFAULT_RELAY_URL = 'ws://127.0.0.1:8787';
+  const DEFAULT_RELAY_URL = 'wss://eco-protocolo-kraken.onrender.com';
   function normalizeRelayUrl(value) {
     const raw = String(value || '').trim();
     if (!raw) return DEFAULT_RELAY_URL;
