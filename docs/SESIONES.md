@@ -910,3 +910,11 @@
 - Bloque 2 robustez: reconexion del invitado con backoff 1/2/4 s (maximo 3 intentos), interpolacion de pilotos remotos con snap a 160 px y recuperacion completa de snapshot (peligro, telegrafia, fase del jefe y furia del guardian).
 - Prueba real exitosa en dos dispositivos a traves de Render.
 - Verificacion final sobre `main`: `check-all` 4/4, `qa-coop-client` 38/38 y `npm --prefix server test` en verde.
+
+## 2026-12-21 - Hangar 3D: Vega procedural en Blender
+
+- Paso: crear `tools/blender/build_vega_glb.py`, script de Blender que modela la mitad +X de la nave Vega (fuselaje pizarra con nariz afilada, lomo y cola recortada entre toberas; cabina facetada hueso; alas delta con borde de ataque fino; capsulas de punta de ala de 12 lados; dos toberas huecas con interior oscuro; tres chevrones de bronce por ala), espeja con Mirror en X, aplica modificadores y transformaciones, une todo en una malla `Vega` y exporta `assets/models/vega.glb` (glTF 2.0, +Y arriba, sin camaras ni luces). Materiales canon con Metallic/Roughness indicados.
+- Archivos: `tools/blender/build_vega_glb.py`, `assets/models/vega.glb`, `docs/SESIONES.md`.
+- Verificacion: Blender 5.2.2 headless -> `vega.glb` 41.268 B (40,3 KB), 740 triangulos, 1388 vertices de glTF, 4 materiales (`Vega_Casco`, `Vega_Cabina`, `Vega_Interior`, `Vega_Acento`) y un solo nodo `Vega`. Vistas de control renderizadas en Blender para revisar la silueta. `node tools/check-all.js` -> `Total: 4/4 passed` (en el worktree limpio habia que restaurar artefactos locales de `scratch/`, fuera de git, que `qa-sprite-atlases` necesita).
+- Pendiente: probar el GLB dentro del Hangar 3D de Three.js y ajustar escala/orientacion si hace falta; validar en movil.
+- Riesgos: el modelo es procedural y estilizado, no una copia pixel a pixel de `vega.png`; el GLB va al repo (40 KB) y debe regenerarse con el script si cambia el diseno.
