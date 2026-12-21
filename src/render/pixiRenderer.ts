@@ -83,9 +83,22 @@ export interface AtlasSpriteView {
   alpha: number;
   rotation?: number;
   enraged?: boolean;
-  weakPoint?: boolean;
+  weakPoint?: { x: number; y: number } | null;
   shield?: number;
   focus?: boolean;
+  tint?: number;
+  tell?: TellView | null;
+}
+
+/** Aviso de jefe/guardian ya resuelto. */
+export interface TellView {
+  type: string;
+  x: number;
+  y: number;
+  progress: number;
+  targetX: number | null;
+  targetY: number | null;
+  points: Array<{ x: number; y: number }> | null;
 }
 
 /** Popup corto de texto (dano, puntos, graze). */
@@ -110,6 +123,10 @@ export interface StarView {
 export interface EnvironmentView {
   stars: StarView[];
   edges: boolean;
+  background: HTMLCanvasElement | null;
+  backgroundKey: string;
+  deniedLanes: number[] | null;
+  deniedPulse: number;
 }
 
 /** Recogible/powerup visible. */
@@ -282,6 +299,9 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly playerPool: Graphics[] = [];
   private readonly envPool: Graphics[] = [];
   private readonly texts: Text[] = [];
+  private readonly hazardTexts: Text[] = [];
+  private bgTexture: Texture | null = null;
+  private bgKey = '';
   private imageIdSeq = 0;
   private width = 1;
   private height = 1;
@@ -380,14 +400,17 @@ class PixiArenaRenderer implements ArenaRenderer {
     const layer = this.layers.hazards;
     if (view.lines.length) {
       const g = this.takeGraphics(layer.container, this.hazardPool);
+      let textIndex = 0;
       for (const line of view.lines) {
-        // Carril seguro: banda menta translucida con bordes.
+        const dx = line.endX - line.x;
+        const dy = line.endY - line.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const px = -uy;
+        const py = ux;
+        // Carril seguro: banda menta, bordes discontinuos, chevron y SEGURO.
         if (!line.willFire && line.time < line.charge) {
-          const dx = line.endX - line.x;
-          const dy = line.endY - line.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const px = -dy / len;
-          const py = dx / len;
           const half = Math.max(66, line.width * 5) / 2;
           g.poly([
             line.x + px * half, line.y + py * half,
@@ -395,23 +418,73 @@ class PixiArenaRenderer implements ArenaRenderer {
             line.endX - px * half, line.endY - py * half,
             line.x - px * half, line.y - py * half,
           ]);
-          g.fill({ color: '#78d8c2', alpha: .16 });
-          g.moveTo(line.x + px * half, line.y + py * half);
-          g.lineTo(line.endX + px * half, line.endY + py * half);
-          g.moveTo(line.x - px * half, line.y - py * half);
-          g.lineTo(line.endX - px * half, line.endY - py * half);
+          g.fill({ color: '#78d8c2', alpha: .14 });
+          for (let d = 0; d < len; d += 16) {
+            const e = Math.min(len, d + 7);
+            g.moveTo(line.x + ux * d + px * half, line.y + uy * d + py * half);
+            g.lineTo(line.x + ux * e + px * half, line.y + uy * e + py * half);
+            g.moveTo(line.x + ux * d - px * half, line.y + uy * d - py * half);
+            g.lineTo(line.x + ux * e - px * half, line.y + uy * e - py * half);
+          }
           g.stroke({ color: '#78d8c2', width: 1.5, alpha: .3 });
+          const cy = Math.min(len - 26, this.height * .72);
+          const bx = line.x + ux * cy;
+          const by = line.y + uy * cy;
+          g.poly([
+            bx - px * 12 + ux * 10, by - py * 12 + uy * 10,
+            bx, by,
+            bx + px * 12 + ux * 10, by + py * 12 + uy * 10,
+          ]);
+          g.stroke({ color: '#78d8c2', width: 3, alpha: .85 });
+          let text = this.hazardTexts[textIndex];
+          if (!text) {
+            text = new Text({
+              text: 'SEGURO',
+              style: {
+                fontFamily: 'Cascadia Mono, Consolas, monospace',
+                fontSize: 11,
+                fontWeight: 'bold',
+                fill: 0x78d8c2,
+              },
+            });
+            this.hazardTexts.push(text);
+          }
+          textIndex += 1;
+          text.text = 'SEGURO';
+          text.anchor.set(.5);
+          text.position.set(bx, by + 28);
+          text.alpha = .85;
+          layer.container.addChild(text);
         }
       }
       for (const line of view.lines) {
+        const dx = line.endX - line.x;
+        const dy = line.endY - line.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
         const charging = line.time < line.charge;
         const firing = !charging && line.time <= line.charge + 0.4 && line.willFire;
         const progress = line.time / Math.max(.01, line.life);
-        const alpha = firing ? .95 : line.willFire ? (charging ? .55 : .25) : (charging ? .35 : Math.max(0, 1 - progress) * .2);
-        const color = line.willFire ? '#c66c68' : '#8e8492';
-        g.moveTo(line.x, line.y);
-        g.lineTo(line.endX, line.endY);
-        g.stroke({ color, width: firing ? 4 : 2, alpha });
+        const blink = Math.abs(Math.sin(line.time * 10));
+        const marked = charging && line.willFire && (line.charge - line.time) <= .45;
+        const alpha = firing ? .95
+          : marked ? .7 + .28 * blink
+            : charging ? (line.willFire ? .4 + .2 * blink : .12)
+              : Math.max(0, 1 - progress) * .22;
+        if (!line.willFire && !charging) {
+          // Senuelo: gris discontinuo.
+          for (let d = 0; d < len; d += 14) {
+            const e = Math.min(len, d + 6);
+            g.moveTo(line.x + ux * d, line.y + uy * d);
+            g.lineTo(line.x + ux * e, line.y + uy * e);
+          }
+          g.stroke({ color: '#8e8492', width: 1.5, alpha });
+        } else {
+          g.moveTo(line.x, line.y);
+          g.lineTo(line.endX, line.endY);
+          g.stroke({ color: line.willFire ? '#c66c68' : '#8e8492', width: firing ? 4 : 2, alpha });
+        }
       }
     }
     if (view.drain) {
@@ -510,6 +583,8 @@ class PixiArenaRenderer implements ArenaRenderer {
     sprite.height = view.height;
     sprite.alpha = view.alpha;
     sprite.rotation = view.rotation || 0;
+    sprite.tint = view.tint === undefined ? 0xffffff : view.tint;
+    if (view.tell) this.drawTell(view.tell);
     if (view.enraged) {
       const g = this.takeGraphics(layer.container, this.furyPool);
       const radius = view.width * .5 + 13;
@@ -521,13 +596,71 @@ class PixiArenaRenderer implements ArenaRenderer {
     }
     if (view.weakPoint) {
       const g = this.takeGraphics(layer.container, this.furyPool);
-      g.circle(view.x, view.y + view.height * .18, Math.max(6, view.width * .06));
+      g.circle(view.x + view.weakPoint.x, view.y + view.weakPoint.y, Math.max(6, view.width * .06));
       g.stroke({ color: '#e8e2d2', width: 2, alpha: .85 });
     }
   }
 
+  private drawTell(tell: TellView): void {
+    const g = this.takeGraphics(this.layers.bossGuardian.container, this.furyPool);
+    const alpha = .3 + .5 * Math.sin(tell.progress * Math.PI);
+    if (tell.points) {
+      for (const point of tell.points) g.rect(point.x - 8, point.y - 8, 16, 16);
+      g.stroke({ color: '#c66c68', width: 2, alpha });
+      return;
+    }
+    if (tell.targetX !== null && tell.targetY !== null) {
+      const dx = tell.targetX - tell.x;
+      const dy = tell.targetY - tell.y;
+      const len = Math.hypot(dx, dy) || 1;
+      for (let d = 0; d < len; d += 16) {
+        const e = Math.min(len, d + 8);
+        g.moveTo(tell.x + dx * (d / len), tell.y + dy * (d / len));
+        g.lineTo(tell.x + dx * (e / len), tell.y + dy * (e / len));
+      }
+      g.stroke({ color: '#c66c68', width: 2, alpha });
+      g.rect(tell.targetX - 8, tell.targetY - 8, 16, 16);
+      g.stroke({ color: '#c66c68', width: 2, alpha });
+      return;
+    }
+    g.circle(tell.x, tell.y, 30 + tell.progress * 30);
+    g.stroke({ color: '#c66c68', width: 2, alpha });
+  }
+
   private drawEnvironment(view: EnvironmentView): void {
     const layer = this.layers.atmosphere;
+    if (view.background) {
+      if (view.backgroundKey !== this.bgKey) {
+        this.bgKey = view.backgroundKey;
+        this.bgTexture = Texture.from(view.background);
+        this.bgTexture.source.scaleMode = 'nearest';
+        // Unica subida por cambio de Nodo/tamano; despues se reutiliza.
+        this.bgTexture.source.update();
+      }
+      if (this.bgTexture) {
+        const sprite = layer.take();
+        sprite.texture = this.bgTexture;
+        sprite.anchor.set(0);
+        sprite.position.set(0, 0);
+        sprite.width = this.width;
+        sprite.height = this.height;
+        sprite.alpha = 1;
+        sprite.rotation = 0;
+      }
+    }
+    if (view.deniedLanes && view.deniedLanes.length) {
+      const g = this.takeGraphics(layer.container, this.envPool);
+      const laneW = this.width / 3;
+      const alpha = .05 + .05 * view.deniedPulse;
+      for (const lane of view.deniedLanes) {
+        const lx = Math.max(0, Math.min(2, Number(lane) || 0)) * laneW;
+        g.rect(lx, 0, laneW, this.height);
+        g.fill({ color: '#c66c68', alpha });
+        g.moveTo(lx, 0); g.lineTo(lx, this.height);
+        g.moveTo(lx + laneW, 0); g.lineTo(lx + laneW, this.height);
+        g.stroke({ color: '#c66c68', width: 1.5, alpha: alpha * 2.4 });
+      }
+    }
     if (view.edges) {
       const g = this.takeGraphics(layer.container, this.envPool);
       g.rect(0, 0, 14, this.height);

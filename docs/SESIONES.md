@@ -934,3 +934,11 @@
 - Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.531.117 B. `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. `NK.pixiRender.stats()`: stars 80, edges 1, pickups 2, player 1, playerBullets 6, effects 2, popups 4, flash 1, boss 1, capacitor 1.
 - Pendiente: telegrafias y estados completos de jefes/guardianes; activar el canvas Pixi visible e hidratar la escena unica. El indicador de jefe (`bossPointer`) no se pudo confirmar en la medicion porque solo existe durante la entrada transitoria del jefe (y<40).
 - Riesgos: el canvas Pixi sigue oculto y cada capa suma un pase WebGL extra; la activacion visible sigue bloqueada hasta que el diff visual sea aceptable.
+
+## 2026-12-21 - Fase 2b etapa: fondo cacheado, hazards exactos y telegrafias
+
+- Paso: completar el fondo de arena con `bgCanvas` como textura cacheada (solo se re-sube al cambiar de Nodo/tamano) y la zona negada; rehacer la calibracion de FORJA con bordes menta discontinuos, chevron y etiqueta `SEGURO`, parpadeo coral rapido y senuelos grises discontinuos; conservar el anillo de drenaje y los arcos del capacitor de CARROÑERO; y anadir telegrafias de jefe/guardian (`tellTimer`/`tellDuration`/`tellType`/`tellSpec`), tinte de impacto (`tint`), estado de colapso por fila del atlas y la marca exacta del punto debil.
+- Archivos: `src/render/pixiRenderer.ts`, `src/render/pixiBridge.ts`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.535.147 B (gzip 1.202,29 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: background 1, denied 1, drain 1, capacitor 1. FORJA: lines 5, safeLines 2, background 1, tells 1, weakPoint 1, player 1, playerBullets 16, enemies 2.
+- Pendiente: activar el canvas Pixi visible y quitar el fallback 2D (siguiente etapa); el indicador de jefe (`bossPointer`) solo existe en la entrada transitoria del jefe y no se confirmo.
+- Riesgos: el canvas Pixi sigue oculto y cada capa suma un pase WebGL extra; el fondo cacheado depende de que `bgCanvas` se regenere al cambiar de Nodo (clave `bgNodeKey:bgNodeIndex:WxH`).

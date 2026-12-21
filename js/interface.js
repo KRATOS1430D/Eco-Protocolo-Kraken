@@ -1487,6 +1487,20 @@
     }));
   }
 
+  // Entorno completo de la arena: fondo pre-renderizado, zona negada, marcos y estrellas.
+  function environmentView(st) {
+    return {
+      stars: starViews(st),
+      edges: true,
+      background: st.bgCanvas || null,
+      backgroundKey: String(st.bgNodeKey || '') + ':' + String(st.bgNodeIndex || 0) + ':' + st.W + 'x' + st.H,
+      deniedLanes: st.deniedZone && st.deniedZone.active && st.mode === 'playing'
+        ? (NK.director && NK.director.deniedLanes ? NK.director.deniedLanes() : [st.deniedZone.lane])
+        : null,
+      deniedPulse: .5 + .5 * Math.sin(st.time * 3.1),
+    };
+  }
+
   // Recogibles/powerups visibles (mismos datos que dibuja drawWorld).
   function pickupViews(st) {
     return (st.powerups || []).map((power) => {
@@ -1733,7 +1747,25 @@
     let alpha = 1;
     if (row === 3 && COLLAPSE_FADE_KEYS[atlasKey]) alpha *= COLLAPSE_FADE[Math.max(0, Math.min(3, col | 0))];
     const size = mini.r * 2.75;
-    return { image: atlas, col, row, columns: 4, rows: 4, x: mini.x, y: mini.y, width: size, height: size, alpha, enraged: !!mini.enraged };
+    return {
+      image: atlas, col, row, columns: 4, rows: 4, x: mini.x, y: mini.y, width: size, height: size,
+      alpha, enraged: !!mini.enraged,
+      tint: mini.flash > 0 ? 0xffb0b0 : 0xffffff,
+      tell: guardianTellView(mini),
+    };
+  }
+
+  function guardianTellView(mini) {
+    const telling = mini.tellTimer > 0;
+    const duet = mini.duetPending > 0;
+    if (!telling && !duet) return null;
+    const duration = Math.max(.01, mini.tellDuration || .82);
+    const progress = telling ? 1 - mini.tellTimer / duration : 1 - mini.duetPending / .55;
+    return {
+      type: mini.tellPattern || mini.def.pattern || 'generic',
+      x: mini.x, y: mini.y, progress,
+      targetX: mini.tellX, targetY: mini.tellY, points: null,
+    };
   }
 
   function drawMiniBoss(mini) {
@@ -1979,7 +2011,36 @@
     }
     const width = radius * (boss.def.id === 10 ? 3.4 : boss.def.id === 4 ? 2.85 : 2.65);
     const height = radius * (boss.def.id === 10 ? 3.0 : 2.55);
-    return { image: atlas, col, row, columns: 4, rows: 4, x: boss.x, y: boss.y, width, height, alpha: 1, healthRatio: health, enraged: health <= .4, weakPoint: !!(boss.weakPoint && !boss.partBroken) };
+    const weak = boss.weakPoint && !boss.partBroken
+      ? { x: boss.weakPoint.x * radius, y: boss.weakPoint.y * radius }
+      : null;
+    return {
+      image: atlas, col, row, columns: 4, rows: 4, x: boss.x, y: boss.y, width, height,
+      alpha: 1, healthRatio: health, enraged: health <= .4,
+      tint: boss.flash > 0 ? 0xffb0b0 : 0xffffff,
+      weakPoint: weak,
+      tell: bossTellView(boss),
+    };
+  }
+
+  // Aviso de jefe ya resuelto: tipo, progreso y punto de impacto.
+  function bossTellView(boss) {
+    if (!(boss.tellTimer > 0) || !boss.tellSpec) return null;
+    const duration = Math.max(.01, boss.tellDuration || boss.tellTimer);
+    const progress = NK.utils.clamp(1 - boss.tellTimer / duration, 0, 1);
+    const spec = boss.tellSpec || {};
+    const type = boss.tellType || spec.type || 'generic';
+    let targetX = null, targetY = null, points = null;
+    if (type === 'volley') {
+      targetX = Number.isFinite(spec.frozenX) ? spec.frozenX : (state.player ? state.player.x : boss.x);
+      targetY = Number.isFinite(spec.frozenY) ? spec.frozenY : (state.player ? state.player.y : boss.y);
+    } else if (type === 'archivo' && Array.isArray(spec.points)) {
+      points = spec.points.map((point) => ({ x: point.x, y: point.y }));
+    } else if (Number.isFinite(spec.plannedX)) {
+      targetX = spec.plannedX;
+      targetY = boss.y;
+    }
+    return { type, x: boss.x, y: boss.y, progress, targetX, targetY, points };
   }
 
   function drawBossAtlasFrame(boss, c, radius) {
@@ -4119,6 +4180,7 @@
     fxViews,
     fxPopupViews,
     starViews,
+    environmentView,
     pickupViews,
     playerBulletViews,
     playerExtraView,
