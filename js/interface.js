@@ -4056,7 +4056,7 @@
       const pilotSrc = line.portrait && NK.scenes ? NK.scenes.portraitUrl(line.portrait, window.innerWidth < 760) : '';
       const speakerKey = pilotSrc ? '' : speakerPortraitKey(line.speaker);
       // Furia del guardian o Fase 2+ del jefe: variante si existe, si no la normal.
-      const fury = !!(state.miniboss && state.miniboss.enraged) || !!(state.boss && Number(state.boss.phase) >= 2);
+      const fury = !!(state.miniboss && state.miniboss.enraged) || !!(state.mpGuardian && state.mpGuardian.enraged) || !!(state.boss && Number(state.boss.phase) >= 2);
       const portraitSrc = pilotSrc || speakerPortraitFor(speakerKey, fury);
       if (portraitSrc) {
         els.portrait.src = portraitSrc;
@@ -6706,7 +6706,7 @@
         else ui.showToast('COPIA MANUAL: ' + link, 'memory');
         break;
       }
-      case 'coop-back': overlay.hidden = true; landing.hidden = false; break;
+      case 'coop-back': if (NK.multiplayer && typeof NK.multiplayer.stop === 'function') NK.multiplayer.stop(); overlay.hidden = true; landing.hidden = false; break;
       case 'menu': openMenu('jugar'); break;
       case 'landing': {
         confirmReturnView = settingsOpen ? 'ajustes' : 'pause';

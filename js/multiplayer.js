@@ -39,6 +39,25 @@
     if (value <= 180) return 'bronze';
     return 'coral';
   }
+  /* Backoff de reconexion del invitado: 1 s, 2 s, 4 s; despues se rinde. */
+  const RECONNECT_DELAYS = [1000, 2000, 4000];
+  function reconnectDelay(attempt) {
+    const index = Math.max(0, Math.round(Number(attempt) || 0));
+    return index < RECONNECT_DELAYS.length ? RECONNECT_DELAYS[index] : null;
+  }
+  /* Interpolacion de posiciones remotas: lerp acotado por dt, con snap si el
+     salto supera 160 px (respawn, teletransporte o correccion fuerte). */
+  const REMOTE_SNAP_DISTANCE = 160;
+  function interpolateRemotePoint(from, to, dt, snapDistance) {
+    const a = from || { x: 0, y: 0 };
+    const b = to || a;
+    const dx = (Number(b.x) || 0) - (Number(a.x) || 0);
+    const dy = (Number(b.y) || 0) - (Number(a.y) || 0);
+    const limit = Number.isFinite(snapDistance) ? snapDistance : REMOTE_SNAP_DISTANCE;
+    if (Math.hypot(dx, dy) > limit) return { x: b.x, y: b.y };
+    const blend = Math.min(1, Math.max(0.08, Math.max(0, Number(dt) || 0) * 12));
+    return { x: a.x + dx * blend, y: a.y + dy * blend };
+  }
   const relayWarmAt = new Map();
   /* Pre-calentamiento silencioso de Render: GET /health con timeout corto.
      No repite en 30 s ni para relays locales. Nunca lanza ni escribe errores. */
@@ -120,6 +139,8 @@
     pauseNotice: null,
     lastFullRequestAt: 0,
     silenceBeat: 0,
+    reconnectAttempt: 0,
+    reconnecting: false,
   };
   const entityIds = new WeakMap();
   let nextEntityId = 1;
@@ -232,6 +253,33 @@
     return true;
   }
 
+  function stopReconnect() {
+    clearTimeout(client.reconnectTimer);
+    client.reconnectTimer = null;
+    client.reconnecting = false;
+  }
+
+  /* Reintentos del invitado con backoff 1/2/4 s. Se cancela al salir o cerrar
+     el panel; el anfitrion no se reconecta solo porque su salida cierra la sala. */
+  function scheduleReconnect() {
+    if (client.role !== 'guest' || !client.room || !client.playerId || !client.resumeToken) return false;
+    const delay = reconnectDelay(client.reconnectAttempt);
+    if (delay == null) {
+      client.reconnecting = false;
+      show('No se pudo reconectar. Vuelve a unirte a la sala.', 'error');
+      return false;
+    }
+    const attempt = client.reconnectAttempt + 1;
+    client.reconnecting = true;
+    show('Reconectando… (intento ' + attempt + '/3)', 'wait');
+    clearTimeout(client.reconnectTimer);
+    client.reconnectTimer = setTimeout(() => {
+      client.reconnectAttempt = attempt;
+      connectResume();
+    }, delay);
+    return true;
+  }
+
   function ensurePauseNotice() {
     if (client.pauseNotice) return client.pauseNotice;
     if (!document || typeof document.createElement !== 'function' || !document.body) return null;
@@ -303,6 +351,7 @@
   function stopWithError(code) {
     client.active = false;
     stopConnectClock();
+    stopReconnect();
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     show('Error: ' + code, 'error');
@@ -541,6 +590,7 @@
     socket.addEventListener('close', () => {
       stopConnectClock();
       if (!client.active) return;
+      if (client.role === 'guest') { scheduleReconnect(); return; }
       show('Red perdida; reintentando 3 s', 'error');
       clearTimeout(client.reconnectTimer);
       client.reconnectTimer = setTimeout(() => {
@@ -563,8 +613,13 @@
         if (packet.payload && packet.payload.buildId && packet.payload.buildId !== client.buildId) return stopWithError('VERSION_MISMATCH');
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
         client.difficulty = packet.payload && packet.payload.difficulty || client.difficulty;
+        client.reconnectAttempt = 0;
+        client.reconnecting = false;
         refreshOverlayTitle();
-        show('Conexion recuperada', 'ok');
+        show('Conexión recuperada', 'ok');
+        // Reingreso confirmado: se pide un estado completo para no arrastrar
+        // hazardStrips, telegrafia ni fase de jefe viejas.
+        requestFullSnapshot();
       }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
       if (packet.type === 'room.pong') applyPong(packet);
@@ -575,8 +630,7 @@
     socket.addEventListener('close', () => {
       stopConnectClock();
       if (!client.active) return;
-      clearTimeout(client.reconnectTimer);
-      client.reconnectTimer = setTimeout(connectResume, 3000);
+      scheduleReconnect();
     });
   }
 
@@ -898,13 +952,13 @@
       if (client.overlay) renderRoster(client.overlay.querySelector('[data-mp-group]'));
       return;
     }
-    const blend = Math.min(1, Math.max(.08, (Number(dt) || 0) * 12));
     for (const player of state.player) {
       if (!player || !player.id) continue;
       const target = client.targets.get(player.id);
       if (!target) continue;
-      player.x += (target.x - player.x) * blend;
-      player.y += (target.y - player.y) * blend;
+      const pos = interpolateRemotePoint(player, target, dt);
+      player.x = pos.x;
+      player.y = pos.y;
       player.vx = target.vx; player.vy = target.vy;
       player.shield = target.shield; player.lives = target.lives; player.invuln = target.invuln || 0; player.alive = target.alive;
     }
@@ -1110,6 +1164,8 @@
     client.statusText = 'Desconectado';
     client.statusTone = '';
     stopConnectClock();
+    stopReconnect();
+    client.reconnectAttempt = 0;
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
@@ -1138,7 +1194,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

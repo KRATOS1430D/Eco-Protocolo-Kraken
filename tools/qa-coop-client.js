@@ -481,6 +481,52 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
     'local=' + localWarm + ' primero=' + firstWarm + ' segundo=' + secondWarm);
 }
 
+/* 18. Robustez de red: backoff, interpolacion y recuperacion de full snapshot. */
+{
+  check('reconexion: backoff 1/2/4 s y maximo 3 intentos',
+    mp.reconnectDelay(0) === 1000 && mp.reconnectDelay(1) === 2000
+      && mp.reconnectDelay(2) === 4000 && mp.reconnectDelay(3) === null
+      && mp.reconnectDelay(9) === null,
+    [0, 1, 2, 3].map((n) => mp.reconnectDelay(n)).join(','));
+  const mid = mp.interpolateRemotePoint({ x: 0, y: 0 }, { x: 100, y: 0 }, 1 / 60);
+  const snap = mp.interpolateRemotePoint({ x: 0, y: 0 }, { x: 300, y: 0 }, 1 / 60);
+  const full = mp.interpolateRemotePoint({ x: 0, y: 0 }, { x: 100, y: 0 }, 1);
+  check('interpolacion remota: lerp acotado y snap >160 px',
+    mid.x > 0 && mid.x < 100 && snap.x === 300 && snap.y === 0 && full.x === 100,
+    'mid=' + mid.x.toFixed(2) + ' snap=' + snap.x + ' dt1=' + full.x);
+}
+{
+  const players = [
+    { id: 'p1', x: 500, y: 500, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+    { id: 'p2', x: 520, y: 560, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+  ];
+  const roomPlayers = [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }];
+  const boss = (extra) => Object.assign({ id: 'n2', defId: 2, name: 'COLMENA', hp: 100, maxHp: 200, phase: 2, phases: 2, x: 500, y: 200, r: 70 }, extra || {});
+  runSnapshot({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion', roomPlayers,
+    snapshot: {
+      players, node: 2, mode: 'playing', difficulty: 'contencion',
+      boss: boss({ phase: 3, tellTimer: .5, tellDuration: .9, tellType: 'aimed', tellSpec: { type: 'aimed' } }),
+      guardian: { id: 'reverso', enraged: true, tell: true },
+      hazardStrips: [{ id: 's1', center: 100, halfWidth: 20, until: 9 }],
+    },
+  });
+  const loaded = NK.state.boss.tellTimer === .5 && NK.state.boss.phase === 3
+    && NK.state.hazard.strips.length === 1 && !!NK.state.mpGuardian && NK.state.mpGuardian.enraged === true;
+  runSnapshot({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion', roomPlayers,
+    snapshot: {
+      players, node: 2, mode: 'playing', difficulty: 'contencion',
+      boss: boss({ phase: 1, tellTimer: 0, tellDuration: 0, tellType: null, tellSpec: null }),
+      guardian: null, hazardStrips: [],
+    },
+  });
+  const cleared = NK.state.boss.tellTimer === 0 && NK.state.boss.tellSpec === null
+    && NK.state.boss.phase === 1 && NK.state.hazard.strips.length === 0 && NK.state.mpGuardian === null;
+  check('full snapshot restaura y limpia telegrafia, peligro, fase y guardian',
+    loaded && cleared, 'loaded=' + loaded + ' cleared=' + cleared);
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));
