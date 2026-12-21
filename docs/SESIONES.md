@@ -918,3 +918,11 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `node tools/qa-coop-client.js` -> `RESULTADO COOP-CLIENT: 41/41` (payload y cooldown de 1.5 s, pulso/estela, cooldown de cabina de 12 s).
 - Pendiente: probar en dos dispositivos reales, con mando y tactil; no se pidieron capturas.
 - Riesgos: la telemetria es un evento efimero (no viaja en snapshots, quien reconecta se pierde pulsos); el retrato p01-p25 requiere que las ilustraciones esten disponibles (el build por defecto usa el emblema IMPRESIÓN como respaldo); el cooldown de cabina es global y puede silenciar un evento distinto si ocurren muy seguidos.
+
+## 2026-12-21 - Atlas interactivo por capas: manifiesto base
+
+- Paso: preparar la base de datos del Atlas que reemplaza el glosario de texto, sin dibujar fondos por codigo ni generar imagenes. Se extrajeron los 10 Nodos desde `NK.BOSSES`, sus biomas desde `VISTA_BIOMES`, sus reliquias desde `NK.RELIC_ORDER`/`NK.RELICS` y su paleta de fondo desde `NK.NODE_BACKGROUNDS`; se definieron los 3 niveles de zoom con rutas `.webp` reservadas (calidad 85, sin texto ni UI quemados).
+- Archivos: `assets/atlas/atlas-manifest.json` (nuevo), `assets/atlas/README.md` (nuevo), `assets/atlas/l1/.gitkeep`, `assets/atlas/l2/.gitkeep`, `assets/atlas/l3/.gitkeep`, `docs/SESIONES.md`.
+- Verificacion: `node -e` sobre el manifiesto -> `manifest OK: 10 hotspots, 10 laminas, reliquias presentes`; `node tools/check-all.js` -> `Total: 4/4 passed` (en un worktree limpio hay que copiar antes los artefactos locales de `scratch/`, ignorados por git, que consume `qa-sprite-atlases`).
+- Pendiente: generar las 14 imagenes `.webp` (3 de L1, 1 de L2 y 10 de L3) y montar la UI interactiva de 3 niveles.
+- Riesgos: las posiciones de los hotspots son una propuesta de composicion (descenso en S) hasta que exista el mapa orbital real; `accent_color` se deriva del fondo dominante y no del color de la reliquia, documentado en `accent_rule`.

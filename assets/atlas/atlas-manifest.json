@@ -1,0 +1,259 @@
+{
+  "id": "atlas-kraken",
+  "version": 1,
+  "description": "Atlas interactivo por capas de Eco - Protocolo Kraken. Reemplaza el glosario de texto sin dibujar fondos por código ni generar imágenes en esta fase.",
+  "source_of_truth": {
+    "nodes_and_bosses": "js/config.js -> NK.BOSSES",
+    "relics": "js/config.js -> NK.RELIC_ORDER / NK.RELICS",
+    "biomes": "js/interface.js -> VISTA_BIOMES",
+    "background_palette": "js/config.js -> NK.NODE_BACKGROUNDS / NK.NODE_AMBIENT_PRESETS",
+    "opening_lines": "js/config.js -> NK.NARRATIVE.open",
+    "relic_icons": "assets/generated-imagery/node-relics/"
+  },
+  "palette": {
+    "menta": "#78d8c2",
+    "bronce": "#d19a62",
+    "coral": "#a84e58"
+  },
+  "accent_rule": "accent_color es el tono canon dominante del fondo del Nodo (NK.NODE_BACKGROUNDS). Los neutros hueso se resuelven hacia bronce por ser tonos cálidos; las partículas abisales del Nodo 10 se resuelven hacia coral.",
+  "image_format": {
+    "extension": "webp",
+    "quality": 85,
+    "quality_range": [82, 88],
+    "no_baked_text": true,
+    "no_baked_ui": true,
+    "note": "Las etiquetas, números y paneles viven en el manifiesto y se dibujan en HTML sobre la imagen."
+  },
+  "levels": {
+    "l1": {
+      "id": "l1",
+      "order": 1,
+      "name": "Aproximación",
+      "description": "Tres lecturas generales antes de entrar a la cámara: espacio profundo, KRAKEN completo y atmósfera.",
+      "images": [
+        {
+          "id": "deep-space",
+          "file": "l1/atlas-l1-deep-space.webp",
+          "role": "base",
+          "optional": false,
+          "status": "pending",
+          "alt": "Espacio profundo alrededor de la Quinta Cámara",
+          "description": "Campo de estrellas lejano, sedimento de la nebulosa y silencio exterior antes de la entrada."
+        },
+        {
+          "id": "kraken-macro",
+          "file": "l1/atlas-l1-kraken-macro.webp",
+          "role": "subject",
+          "optional": false,
+          "status": "pending",
+          "alt": "KRAKEN completo en macro",
+          "description": "El organismo defensivo completo: silueta cefalópoda de placas de contención y raíces de terraformación que contiene los diez Nodos."
+        },
+        {
+          "id": "atmosphere",
+          "file": "l1/atlas-l1-atmosphere.webp",
+          "role": "overlay",
+          "optional": true,
+          "status": "pending",
+          "alt": "Atmósfera de la cámara",
+          "description": "Membrana, partículas en suspensión y la luz tenue que separa el exterior del interior de la Quinta Cámara."
+        }
+      ]
+    },
+    "l2": {
+      "id": "l2",
+      "order": 2,
+      "name": "Mapa orbital",
+      "description": "Mapa de la cámara con los diez Nodos como hotspots en porcentaje y una línea secuencial de descenso.",
+      "image": {
+        "id": "orbital-map",
+        "file": "l2/atlas-l2-orbital-map.webp",
+        "status": "pending",
+        "alt": "Mapa orbital de la Quinta Cámara con diez hotspots",
+        "description": "Vista orbital del interior de KRAKEN: anillos de terraformación, membranas de sector y las diez cámaras de defensa."
+      },
+      "sequence": [
+        "01-vigia",
+        "02-colmena",
+        "03-taladro",
+        "04-espiral",
+        "05-carronero",
+        "06-geminis",
+        "07-forja",
+        "08-cancerbero",
+        "09-oraculo",
+        "10-leviatan"
+      ],
+      "hotspots": [
+        { "node_id": "01-vigia", "order": 1, "x": 50, "y": 8, "label": "VIGÍA", "accent_color": "#78d8c2", "prev": null, "next": "02-colmena" },
+        { "node_id": "02-colmena", "order": 2, "x": 66, "y": 16, "label": "COLMENA", "accent_color": "#d19a62", "prev": "01-vigia", "next": "03-taladro" },
+        { "node_id": "03-taladro", "order": 3, "x": 42, "y": 25, "label": "TALADRO", "accent_color": "#d19a62", "prev": "02-colmena", "next": "04-espiral" },
+        { "node_id": "04-espiral", "order": 4, "x": 62, "y": 34, "label": "ESPIRAL", "accent_color": "#78d8c2", "prev": "03-taladro", "next": "05-carronero" },
+        { "node_id": "05-carronero", "order": 5, "x": 38, "y": 43, "label": "CARROÑERO", "accent_color": "#d19a62", "prev": "04-espiral", "next": "06-geminis" },
+        { "node_id": "06-geminis", "order": 6, "x": 58, "y": 52, "label": "GÉMINIS", "accent_color": "#d19a62", "prev": "05-carronero", "next": "07-forja" },
+        { "node_id": "07-forja", "order": 7, "x": 34, "y": 61, "label": "FORJA", "accent_color": "#a84e58", "prev": "06-geminis", "next": "08-cancerbero" },
+        { "node_id": "08-cancerbero", "order": 8, "x": 54, "y": 70, "label": "CANCERBERO", "accent_color": "#a84e58", "prev": "07-forja", "next": "09-oraculo" },
+        { "node_id": "09-oraculo", "order": 9, "x": 38, "y": 79, "label": "ORÁCULO", "accent_color": "#78d8c2", "prev": "08-cancerbero", "next": "10-leviatan" },
+        { "node_id": "10-leviatan", "order": 10, "x": 50, "y": 91, "label": "KRAKEN - LEVIATÁN", "accent_color": "#a84e58", "prev": "09-oraculo", "next": null }
+      ]
+    },
+    "l3": {
+      "id": "l3",
+      "order": 3,
+      "name": "Lámina de Nodo",
+      "description": "Una lámina por Nodo con su jefe, bioma, lore breve, acento y reliquia para el panel lateral.",
+      "entries": [
+        {
+          "id": "01-vigia",
+          "order": 1,
+          "name": "VIGÍA",
+          "image": "l3/atlas-l3-01-vigia.webp",
+          "status": "pending",
+          "boss": { "name": "VIGÍA", "descriptor": "El ojo que abre el sector" },
+          "biome": "Membrana ocular",
+          "biome_desc": "Membrana ocular translúcida de tono menta sobre un fondo azul noche; esporas flotantes y franjas laterales que parpadean como un párpado.",
+          "lore_snippet": "El primer anillo no tiene ejército: tiene un ojo. VIGÍA decide si una señal merece ser contenida o borrada, y su veredicto siempre es el mismo.",
+          "arrival_line": "Reimpresión parcial. ECO registra la entrada; la cámara aún clasifica.",
+          "accent_color": "#78d8c2",
+          "relic_path": "assets/generated-imagery/node-relics/relic-01-vigia.png",
+          "relic": { "name": "OJO DE VIGÍA", "effect": "En FOCO, el radio de GRAZE aumenta 12%." }
+        },
+        {
+          "id": "02-colmena",
+          "order": 2,
+          "name": "COLMENA",
+          "image": "l3/atlas-l3-02-colmena.webp",
+          "status": "pending",
+          "boss": { "name": "COLMENA", "descriptor": "La nodriza de los zánganos" },
+          "biome": "Panal de cría",
+          "biome_desc": "Panal de cría ámbar con textura hexagonal, motas de luz y bordes que laten como celdas a punto de abrirse.",
+          "lore_snippet": "COLMENA no dispara: pare crías. Cada zángano que destruyes vuelve a nacer de sus panales; si la dejas abrirse, el sector se llena de alas.",
+          "arrival_line": "Cada pérdida enemiga queda pendiente de reposición. El mecanismo es familiar.",
+          "accent_color": "#d19a62",
+          "relic_path": "assets/generated-imagery/node-relics/relic-02-colmena.png",
+          "relic": { "name": "ALVÉOLO DE COLMENA", "effect": "Los poderes temporales duran 15% más." }
+        },
+        {
+          "id": "03-taladro",
+          "order": 3,
+          "name": "TALADRO",
+          "image": "l3/atlas-l3-03-taladro.webp",
+          "status": "pending",
+          "boss": { "name": "TALADRO", "descriptor": "La perforadora del anillo" },
+          "biome": "Conducto de presión",
+          "biome_desc": "Conducto de presión de placas metálicas y polvo abrasivo, atravesado por vetas bronce y chispas de perforación.",
+          "lore_snippet": "TALADRO abrió el sector para que KRAKEN pudiera respirar. Ahora perfora todo lo que se mueve: sus láseres no persiguen, anuncian dónde vas a morir.",
+          "arrival_line": "Conducto de terraformación. La presión del anillo sostiene algo vivo.",
+          "accent_color": "#d19a62",
+          "relic_path": "assets/generated-imagery/node-relics/relic-03-taladro.png",
+          "relic": { "name": "BROCA DE TALADRO", "effect": "PERFORANTE atraviesa un enemigo adicional." }
+        },
+        {
+          "id": "04-espiral",
+          "order": 4,
+          "name": "ESPIRAL",
+          "image": "l3/atlas-l3-04-espiral.webp",
+          "status": "pending",
+          "boss": { "name": "ESPIRAL", "descriptor": "La geometría que no termina" },
+          "biome": "Geometría viva",
+          "biome_desc": "Geometría viva: filamentos menta que se enroscan sobre una membrana oscura, sin un centro fijo al que agarrarse.",
+          "lore_snippet": "ESPIRAL no ataca en líneas: ataca en curvas. Sus patrones parecen hermosos hasta que entiendes que ya estás dentro de ellos; el vacío también gira.",
+          "arrival_line": "Energía repartida entre anillos. El pulso no se detiene.",
+          "accent_color": "#78d8c2",
+          "relic_path": "assets/generated-imagery/node-relics/relic-04-espiral.png",
+          "relic": { "name": "HÉLICE DE ESPIRAL", "effect": "La velocidad de movimiento en FOCO aumenta 10%." }
+        },
+        {
+          "id": "05-carronero",
+          "order": 5,
+          "name": "CARROÑERO",
+          "image": "l3/atlas-l3-05-carronero.webp",
+          "status": "pending",
+          "boss": { "name": "CARROÑERO", "descriptor": "El que recoge lo que dejas" },
+          "biome": "Foso de chatarra",
+          "biome_desc": "Foso de chatarra: placas oxidadas, polvo de restos y una bruma bronce que huele a naves recicladas.",
+          "lore_snippet": "CARROÑERO recicla naves, pilotos y esperanzas. Su campo tractor arranca mejoras del casco y las devuelve al enjambre: cuanto más brillas, más te quiere cerca.",
+          "arrival_line": "Restos de la flota aún con calor. Algo los reutiliza.",
+          "accent_color": "#d19a62",
+          "relic_path": "assets/generated-imagery/node-relics/relic-05-carronero.png",
+          "relic": { "name": "GARRA DE CARROÑERO", "effect": "Cada 8 GRAZE concede 1 chatarra de incursión." }
+        },
+        {
+          "id": "06-geminis",
+          "order": 6,
+          "name": "GÉMINIS",
+          "image": "l3/atlas-l3-06-geminis.webp",
+          "status": "pending",
+          "boss": { "name": "GÉMINIS", "descriptor": "Dos núcleos, una sola voluntad" },
+          "biome": "Cámara doble",
+          "biome_desc": "Cámara doble de textura ósea y motas gemelas; dos lecturas idénticas que se miran desde lados opuestos.",
+          "lore_snippet": "GÉMINIS fue diseñado para no tener un punto débil: dos núcleos, dos campos de tiro, una sola voluntad. La única forma de vencerlo es aceptar que el centro nunca es seguro.",
+          "arrival_line": "ECO compara dos lecturas idénticas. Una debería ser incompleta.",
+          "accent_color": "#d19a62",
+          "relic_path": "assets/generated-imagery/node-relics/relic-06-geminis.png",
+          "relic": { "name": "NÚCLEOS DE GÉMINIS", "effect": "Cada quinta salva se repite con 40% de daño." }
+        },
+        {
+          "id": "07-forja",
+          "order": 7,
+          "name": "FORJA",
+          "image": "l3/atlas-l3-07-forja.webp",
+          "status": "pending",
+          "boss": { "name": "FORJA", "descriptor": "El yunque de los anillos" },
+          "biome": "Yunque de placas",
+          "biome_desc": "Yunque de placas: costuras incandescentes y brasas coral sobre un fondo de herrumbre y blindaje rehecho.",
+          "lore_snippet": "FORJA construye las armas de KRAKEN y repara lo que tú rompes. Su casco está hecho de naves anteriores: cada placa destruida es una tripulación que no escapó.",
+          "arrival_line": "El blindaje nuevo trae marcas de flota. ECO guarda el registro.",
+          "accent_color": "#a84e58",
+          "relic_path": "assets/generated-imagery/node-relics/relic-07-forja.png",
+          "relic": { "name": "CRISOL DE FORJA", "effect": "Recoger un poder añade 1,5 s al poder temporal con menos tiempo." }
+        },
+        {
+          "id": "08-cancerbero",
+          "order": 8,
+          "name": "CANCERBERO",
+          "image": "l3/atlas-l3-08-cancerbero.webp",
+          "status": "pending",
+          "boss": { "name": "CANCERBERO", "descriptor": "El perro que caza señales" },
+          "biome": "Jauría de señales",
+          "biome_desc": "Jauría de señales: ceniza fría, hueso y rastros coral que se cruzan como olores de motor.",
+          "lore_snippet": "CANCERBERO no defiende un anillo: caza lo que intenta escapar. Sus misiles recuerdan el olor de un motor humano; no dispara para matar, dispara para que no te escondas.",
+          "arrival_line": "Cada señal que sale de la cámara es cazada. ECO también emite.",
+          "accent_color": "#a84e58",
+          "relic_path": "assets/generated-imagery/node-relics/relic-08-cancerbero.png",
+          "relic": { "name": "FAUCES DE CANCERBERO", "effect": "DASH limpia proyectiles en un corredor de 36 px." }
+        },
+        {
+          "id": "09-oraculo",
+          "order": 9,
+          "name": "ORÁCULO",
+          "image": "l3/atlas-l3-09-oraculo.webp",
+          "status": "pending",
+          "boss": { "name": "ORÁCULO", "descriptor": "El que ya sabe dónde estarás" },
+          "biome": "Pupila predictiva",
+          "biome_desc": "Pupila predictiva: membrana menta y ojos suspendidos que siguen un punto antes de que exista.",
+          "lore_snippet": "ORÁCULO calcula tu siguiente movimiento antes de que lo hagas. Sus disparos no apuntan a ti: apuntan a la persona en la que te vas a convertir; la única forma de ganarle es ser impredecible.",
+          "arrival_line": "Predicción revisada tras cada pérdida. ECO cuenta las suyas.",
+          "accent_color": "#78d8c2",
+          "relic_path": "assets/generated-imagery/node-relics/relic-09-oraculo.png",
+          "relic": { "name": "PRISMA DE ORÁCULO", "effect": "Los avisos de los jefes empiezan 0,15 s antes." }
+        },
+        {
+          "id": "10-leviatan",
+          "order": 10,
+          "name": "KRAKEN - LEVIATÁN",
+          "image": "l3/atlas-l3-10-leviatan.webp",
+          "status": "pending",
+          "boss": { "name": "KRAKEN - LEVIATÁN", "descriptor": "La forma que guarda la cámara" },
+          "biome": "Manto terminal",
+          "biome_desc": "Manto terminal: una cámara abisal de textura ósea donde esporas coral se hunden hacia una silueta cefalópoda.",
+          "lore_snippet": "En la quinta cámara, KRAKEN reúne placas de contención y raíces de terraformación en una forma colosal. El Leviatán no es el corazón del sistema: es su última defensa, una silueta cefalópoda que cierra sus tentáculos alrededor del mundo.",
+          "arrival_line": "Última cámara registrada. Aquí el mapa exterior termina.",
+          "accent_color": "#a84e58",
+          "relic_path": "assets/generated-imagery/node-relics/relic-10-leviatan.png",
+          "relic": { "name": "TENTÁCULO DE LEVIATÁN", "effect": "Aumenta 8% el efecto de la otra reliquia equipada." }
+        }
+      ]
+    }
+  }
+}
