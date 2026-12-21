@@ -7,7 +7,7 @@
 
 const assert = require('assert');
 const WebSocket = require('ws');
-const { start, shutdown, heartbeat, reapRooms, rooms, metrics, wss } = require('../index');
+const { start, shutdown, heartbeat, reapRooms, rooms, metrics, wss, isOriginAllowed, allowedOrigins } = require('../index');
 const { createRoom, RESUME_MS } = require('../protocol');
 
 function waitOpen(ws) { return new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); }); }
@@ -23,6 +23,15 @@ async function getJson(address, path) {
   const health = await getJson(address, '/healthz');
   assert.strictEqual(health.ok, true);
   assert.ok(health.rooms >= 0 && health.connections >= 0 && health.tick >= 0);
+  // Alias usado por el health check de Render.
+  const healthAlias = await getJson(address, '/health');
+  assert.strictEqual(healthAlias.ok, true);
+  // Origen: GitHub Pages y localhost permitidos; el resto se rechaza.
+  assert.ok(allowedOrigins().includes('https://kratos1430d.github.io'));
+  assert.strictEqual(isOriginAllowed('https://kratos1430d.github.io'), true);
+  assert.strictEqual(isOriginAllowed('http://localhost:8790'), true);
+  assert.strictEqual(isOriginAllowed('http://127.0.0.1:9090'), true);
+  assert.strictEqual(isOriginAllowed('https://evil.example'), false);
 
   const ws = new WebSocket('ws://127.0.0.1:' + address.port);
   await waitOpen(ws);

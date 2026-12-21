@@ -5,7 +5,19 @@
   if (!NK.BUILD) NK.BUILD = { id: 'source-dev', hash: 'source-dev', dirty: true };
   const state = NK.state;
   const qp = new URLSearchParams(window.location.search || '');
-  let remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
+  /* Unica constante a cambiar cuando Render asigne la URL publica. */
+  const DEFAULT_RELAY_URL = 'ws://127.0.0.1:8787';
+  function normalizeRelayUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return DEFAULT_RELAY_URL;
+    if (raw.indexOf('https://') === 0) return 'wss://' + raw.slice(8);
+    if (raw.indexOf('http://') === 0) return 'ws://' + raw.slice(7);
+    return raw;
+  }
+  function isLocalRelay(url) {
+    return /^wss?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?/i.test(String(url || ''));
+  }
+  let remoteUrl = normalizeRelayUrl(qp.get('relay') || qp.get('mpServer') || DEFAULT_RELAY_URL);
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
   const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
   const client = {
@@ -360,7 +372,8 @@
     client.socket = socket;
     client.active = true;
     client.role = kind === 'host' ? 'host' : 'guest';
-    show('Conectando ' + remoteUrl + '...', 'wait');
+    if (isLocalRelay(remoteUrl)) show('Conectando ' + remoteUrl + '...', 'wait');
+    else show('Conectando ' + remoteUrl + ' / el servidor gratuito puede tardar 30-50 s en despertar...', 'wait');
     socket.addEventListener('open', () => {
       if (kind === 'host') socket.send(JSON.stringify(message('room.create', { authority: 'host', buildId: client.buildId, mode: 'coop', difficulty: client.difficulty, maxPlayers: client.maxPlayers, runMode: 'campana', ship: state.shipKey || 'vega', displayName: 'P1' }, '------', 'pending')));
       else {
@@ -987,7 +1000,7 @@
 
   function configure(options) {
     const config = options || {};
-    if (config.server) remoteUrl = String(config.server).trim();
+    if (config.server) remoteUrl = normalizeRelayUrl(config.server);
     if (['contencion', 'cerco', 'cero', 'maximo'].includes(config.difficulty)) client.difficulty = config.difficulty;
     if ([2, 3, 4].includes(Number(config.maxPlayers))) client.maxPlayers = Number(config.maxPlayers);
     if (config.ship && NK.SHIPS && NK.SHIPS[config.ship]) state.shipKey = config.ship;
@@ -1029,7 +1042,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

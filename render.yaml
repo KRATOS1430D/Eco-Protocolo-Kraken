@@ -2,12 +2,16 @@ services:
   - type: web
     name: eco-kraken-coop-relay
     runtime: node
+    plan: free
     rootDir: server
-    plan: starter
-    buildCommand: npm ci --omit=dev
-    startCommand: node index.js
-    healthCheckPath: /healthz
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
     envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://kratos1430d.github.io
       - key: HOST
         value: 0.0.0.0
       - key: MP_MAX_ROOMS

@@ -5,6 +5,9 @@
   "description": "Servidor local F1 de ECO - Protocolo Kraken",
   "main": "index.js",
   "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node index.js",
     "soak": "node test/soak-f3.test.js",

@@ -10,6 +10,25 @@ const { createRelayRoom } = require('./relay');
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 const MAX_ROOMS = Number(process.env.MP_MAX_ROOMS || 200);
 const HEARTBEAT_MS = 30000;
+const DEFAULT_ALLOWED_ORIGINS = ['https://kratos1430d.github.io'];
+
+/* Origen permitido para WebSocket y CORS. ALLOWED_ORIGINS admite una lista
+   separada por comas; localhost/127.0.0.1 se aceptan siempre en desarrollo. */
+function allowedOrigins() {
+  const raw = process.env.ALLOWED_ORIGINS;
+  return (raw ? raw.split(',') : DEFAULT_ALLOWED_ORIGINS).map((entry) => entry.trim()).filter(Boolean);
+}
+function isOriginAllowed(origin) {
+  if (!origin) return true; // clientes no-navegador (tests, CLI)
+  const list = allowedOrigins();
+  if (list.includes('*') || list.includes(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
+    if (local && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) return true;
+  } catch (e) { /* origen opaco: se rechaza */ }
+  return false;
+}
 const startedAt = Date.now();
 const metrics = {
   connectionsTotal: 0,
@@ -54,7 +73,17 @@ function reapRooms(now = Date.now()) {
 
 function requestHandler(req, res) {
   const url = String(req.url || '/');
-  if (url === '/healthz' || url.startsWith('/healthz?')) {
+  const origin = req.headers && req.headers.origin;
+  if (origin && isOriginAllowed(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'content-type' });
+    res.end();
+    return;
+  }
+  if (url === '/health' || url.startsWith('/health?') || url === '/healthz' || url.startsWith('/healthz?')) {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000), rooms: rooms.size, connections: wss.clients.size, tick: metrics.ticks }));
     return;
@@ -87,7 +116,14 @@ function fail(ws, room, playerId, code, related) {
 function broadcast(room, message) { for (const socket of room.connections.values()) send(socket, message); }
 function roster(room) { return [...room.players.values()].filter((p) => !p.disconnectedAt).map((p) => ({ id: p.id, displayName: p.displayName, ship: p.ship, role: p.role, ready: p.ready })); }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  const origin = req && req.headers ? req.headers.origin : null;
+  if (!isOriginAllowed(origin)) {
+    metrics.errorsTotal += 1;
+    count(metrics.errorsByCode, 'ORIGIN_NOT_ALLOWED');
+    try { ws.close(1008, 'origin-not-allowed'); } catch (e) { /* ya cerrado */ }
+    return;
+  }
   let room = null;
   let player = null;
   ws.isAlive = true;
@@ -256,7 +292,7 @@ function shutdown(reason = 'server-shutdown') {
   });
 }
 
-function start(port = Number(process.env.PORT || 8787), host = process.env.HOST || '127.0.0.1') {
+function start(port = Number(process.env.PORT || 8787), host = process.env.HOST || '0.0.0.0') {
   return new Promise((resolve, reject) => {
     const onError = (error) => { server.off('listening', onListening); reject(error); };
     const onListening = () => { server.off('error', onError); resolve(server.address()); };
@@ -269,8 +305,8 @@ function start(port = Number(process.env.PORT || 8787), host = process.env.HOST 
 if (require.main === module) {
   logging = process.env.MP_LOG !== '0';
   const protocol = process.env.TLS_CERT && process.env.TLS_KEY ? 'wss' : 'ws';
-  start().then((address) => console.log('ECO KRAKEN F1 server ' + protocol + '://127.0.0.1:' + address.port));
+  start().then((address) => console.log('ECO KRAKEN server ' + protocol + '://' + (address.address || '0.0.0.0') + ':' + address.port));
   process.on('SIGINT', () => shutdown('sigint').then(() => process.exit(0)));
   process.on('SIGTERM', () => shutdown('sigterm').then(() => process.exit(0)));
 }
-module.exports = { server, wss, rooms, start, shutdown, heartbeat, reapRooms, metrics };
+module.exports = { server, wss, rooms, start, shutdown, heartbeat, reapRooms, metrics, allowedOrigins, isOriginAllowed };

@@ -61,6 +61,8 @@ npm start
 
 Después, en el juego: **Multijugador** → elige dificultad, nave y número de pilotos → **Crear sala (Anfitrión)** o **Unirse con código**. Para jugar entre máquinas distintas, expón el relay con tu propio hosting o túnel y cambia la dirección del servidor en el panel.
 
+Para apuntar a un relay desplegado: abre el juego con `?relay=wss://tu-servicio.onrender.com` o pega la URL en el panel Multijugador. El plan gratuito de Render duerme tras inactividad: el primer arranque puede tardar 30-50 s.
+
 ## Desarrollo
 
 ```bash
