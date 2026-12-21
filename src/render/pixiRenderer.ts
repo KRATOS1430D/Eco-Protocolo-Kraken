@@ -4,6 +4,10 @@
    Fase 2: dibuja solo las capas migradas (atmosfera del Nodo y
    atlas de proyectiles). La logica sigue viviendo en js/ y este
    modulo no la lee ni la modifica: recibe una vista ya resuelta.
+
+   El arbol de 8 capas queda preparado para la Opcion B (puerto
+   completo). Hoy solo atmosphere y projectiles reciben contenido;
+   las demas se limpian sin dibujar para no alterar el z-order.
    ============================================================ */
 import { Application, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 
@@ -49,19 +53,76 @@ export interface ArenaRenderer {
   destroy(): void;
 }
 
+/** Nombres y orden real de las capas de la arena. */
+export type ArenaLayerName =
+  | 'atmosphere'
+  | 'particlesBg'
+  | 'hazards'
+  | 'projectiles'
+  | 'enemies'
+  | 'bossGuardian'
+  | 'playerEco'
+  | 'fx';
+
+const ARENA_LAYER_ORDER: readonly ArenaLayerName[] = [
+  'atmosphere',
+  'particlesBg',
+  'hazards',
+  'projectiles',
+  'enemies',
+  'bossGuardian',
+  'playerEco',
+  'fx',
+];
+
+/** Contenedor con pooling de sprites: no se asigna un Sprite por frame. */
+class SpriteLayer {
+  readonly container = new Container();
+  private readonly pool: Sprite[] = [];
+  private used = 0;
+
+  constructor() {
+    this.container.label = 'layer';
+  }
+
+  begin(): void {
+    this.container.removeChildren();
+    this.used = 0;
+  }
+
+  take(): Sprite {
+    let sprite = this.pool[this.used];
+    if (!sprite) {
+      sprite = new Sprite();
+      this.pool.push(sprite);
+    }
+    this.used += 1;
+    this.container.addChild(sprite);
+    return sprite;
+  }
+
+  get count(): number {
+    return this.used;
+  }
+}
+
 class PixiArenaRenderer implements ArenaRenderer {
   readonly kind = 'webgl' as const;
   private readonly app: Application;
-  private readonly layer = new Container();
+  private readonly layers = {} as Record<ArenaLayerName, SpriteLayer>;
   private readonly images = new Map<HTMLImageElement, Texture>();
   private readonly families = new Map<string, Texture>();
-  private readonly pool: Sprite[] = [];
   private width = 1;
   private height = 1;
 
   constructor(app: Application) {
     this.app = app;
-    app.stage.addChild(this.layer);
+    for (const name of ARENA_LAYER_ORDER) {
+      const layer = new SpriteLayer();
+      layer.container.label = name;
+      this.layers[name] = layer;
+      app.stage.addChild(layer.container);
+    }
   }
 
   get canvas(): HTMLCanvasElement {
@@ -78,29 +139,32 @@ class PixiArenaRenderer implements ArenaRenderer {
   }
 
   renderAtmosphere(view: AtmosphereView | null): HTMLCanvasElement {
-    this.layer.removeChildren();
+    this.clearAll();
+    const layer = this.layers.atmosphere;
+    layer.begin();
     if (view) {
-      const sprite = this.takeSprite();
+      const sprite = layer.take();
       sprite.texture = this.imageTexture(view.image);
       sprite.position.set(view.x, view.y);
       sprite.width = view.width;
       sprite.height = view.height;
       sprite.alpha = view.alpha;
       sprite.rotation = 0;
-      this.layer.addChild(sprite);
     }
     return this.present();
   }
 
   renderProjectiles(view: ProjectileAtlasView | null): HTMLCanvasElement {
-    this.layer.removeChildren();
+    this.clearAll();
+    const layer = this.layers.projectiles;
+    layer.begin();
     if (view) {
       const rotating = new Set(view.rotating);
       const atlas = this.imageTexture(view.image);
       for (const bullet of view.projectiles) {
         const cell = view.cells[bullet.family];
         if (!cell) continue;
-        const sprite = this.takeSprite();
+        const sprite = layer.take();
         sprite.texture = this.familyTexture(atlas, bullet.family, cell, view);
         sprite.anchor.set(0.5);
         sprite.position.set(bullet.x, bullet.y);
@@ -109,7 +173,6 @@ class PixiArenaRenderer implements ArenaRenderer {
         sprite.height = size;
         sprite.alpha = 1;
         sprite.rotation = rotating.has(bullet.family) ? Math.atan2(bullet.vy, bullet.vx) : 0;
-        this.layer.addChild(sprite);
       }
     }
     return this.present();
@@ -119,19 +182,13 @@ class PixiArenaRenderer implements ArenaRenderer {
     this.app.destroy(true, { children: true });
   }
 
+  private clearAll(): void {
+    for (const name of ARENA_LAYER_ORDER) this.layers[name].begin();
+  }
+
   private present(): HTMLCanvasElement {
     this.app.renderer.render(this.app.stage);
     return this.canvas;
-  }
-
-  private takeSprite(): Sprite {
-    let index = this.layer.children.length;
-    let sprite = this.pool[index];
-    if (!sprite) {
-      sprite = new Sprite();
-      this.pool.push(sprite);
-    }
-    return sprite;
   }
 
   private imageTexture(image: HTMLImageElement): Texture {
