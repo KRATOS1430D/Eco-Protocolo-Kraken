@@ -21,7 +21,8 @@ const JS_MODULES = [
   'js/entities.js',
   'js/bosses.js',
   'js/director.js',
-  'js/interface.js'
+  'js/interface.js',
+  'js/hangar3d.js'
 ];
 
 const QA_SCRIPTS = [

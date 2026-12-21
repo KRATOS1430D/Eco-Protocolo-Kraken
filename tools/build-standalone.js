@@ -114,7 +114,7 @@ if (fs.existsSync(portadaWebp)) {
   html = html.replace('src="assets/portada.jpg"', 'src="' + portadaData + '"');
 }
 
-const modules = ['rng.js', 'config.js', 'core.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js'];
+const modules = ['rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'hangar3d.js', 'multiplayer.js'];
 for (const module of modules) {
   const tag = '  <script src="js/' + module + '"></script>';
   const modulePath = path.join(projectRoot, 'js', module);
