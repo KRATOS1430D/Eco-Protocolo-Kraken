@@ -926,3 +926,11 @@
 - Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.527.198 B (gzip 1.199,60 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: particles 10, boss 1, player 1, effects 1, popups 1, drain 1, capacitor 1.
 - Pendiente: orbe ECO (falta su ubicacion/definicion); activar el canvas Pixi visible, ocultar Canvas 2D y eliminar los `drawImage`; verificar FPS y capturas de la pasada unica.
 - Riesgos: el canvas Pixi sigue oculto y cada capa suma un pase WebGL extra; activar la pasada unica sin el puerto pixel-perfect produciria una regresion visual grave.
+
+## 2026-12-21 - Fase 2b etapa: entorno, jugador y flash en Pixi
+
+- Paso: completar las capas de entorno y jugador en la escena Pixi oculta: estrellas del campo de fondo con el mismo brillo/desplazamiento que `drawWorld` (`starViews`), marcos laterales, recogibles/powerups (`pickupViews`), balas del jugador con su forma/color (`playerBulletViews`), propulsores y cicatrices de la nave (`playerExtraView`), halo de FOCO (nucleo + anillo fino), indicador horizontal del jefe cuando entra en cuadro (`bossPointerX`) y overlay de flash (`flashAlphaView`). Todo con descriptores puros en `NK.render`; la logica de juego no se toco.
+- Archivos: `src/render/pixiRenderer.ts`, `src/render/pixiBridge.ts`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.531.117 B. `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. `NK.pixiRender.stats()`: stars 80, edges 1, pickups 2, player 1, playerBullets 6, effects 2, popups 4, flash 1, boss 1, capacitor 1.
+- Pendiente: telegrafias y estados completos de jefes/guardianes; activar el canvas Pixi visible e hidratar la escena unica. El indicador de jefe (`bossPointer`) no se pudo confirmar en la medicion porque solo existe durante la entrada transitoria del jefe (y<40).
+- Riesgos: el canvas Pixi sigue oculto y cada capa suma un pase WebGL extra; la activacion visible sigue bloqueada hasta que el diff visual sea aceptable.

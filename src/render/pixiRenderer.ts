@@ -97,6 +97,43 @@ export interface PopupView {
   weak: boolean;
 }
 
+/** Estrella del campo de fondo. */
+export interface StarView {
+  x: number;
+  y: number;
+  size: number;
+  alpha: number;
+  color: string;
+}
+
+/** Entorno de la arena: estrellas y marcos laterales. */
+export interface EnvironmentView {
+  stars: StarView[];
+  edges: boolean;
+}
+
+/** Recogible/powerup visible. */
+export interface PickupView {
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  kind: string;
+}
+
+/** Bala del jugador. */
+export interface PlayerBulletView {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  color: string;
+  homing: boolean;
+  pierce: number;
+  wide: boolean;
+}
+
 /** Linea de calibracion de FORJA ya resuelta. */
 export interface CalibrationLineView {
   x: number;
@@ -149,13 +186,20 @@ export interface HazardLayerView {
 
 /** Contenido de las capas particlesBg, enemies y bossGuardian. */
 export interface ArenaActorsView {
+  environment: EnvironmentView;
   particles: ParticleLayerView | null;
+  pickups: PickupView[];
   enemies: EnemyView[];
   boss: AtlasSpriteView | null;
   guardian: AtlasSpriteView | null;
   player: AtlasSpriteView | null;
+  playerBullets: PlayerBulletView[];
+  engine: boolean;
+  scars: number;
   effects: AtlasSpriteView[];
   popups: PopupView[];
+  flashAlpha: number;
+  bossPointerX: number | null;
 }
 
 /** Contrato minimo que expone el renderer al resto del juego. */
@@ -236,6 +280,7 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly furyPool: Graphics[] = [];
   private readonly hazardPool: Graphics[] = [];
   private readonly playerPool: Graphics[] = [];
+  private readonly envPool: Graphics[] = [];
   private readonly texts: Text[] = [];
   private imageIdSeq = 0;
   private width = 1;
@@ -306,13 +351,18 @@ class PixiArenaRenderer implements ArenaRenderer {
 
   renderActors(view: ArenaActorsView): HTMLCanvasElement {
     this.clearAll();
+    this.drawEnvironment(view.environment);
     this.drawParticles(view.particles);
+    this.drawPickups(view.pickups);
     this.drawEnemies(view.enemies);
     this.drawAtlas(view.guardian);
     this.drawAtlas(view.boss);
-    this.drawPlayer(view.player);
+    this.drawPlayerBullets(view.playerBullets);
+    this.drawPlayer(view.player, view.engine, view.scars);
     this.drawEffects(view.effects);
     this.drawPopups(view.popups);
+    this.drawFlash(view.flashAlpha);
+    this.drawBossPointer(view.bossPointerX);
     return this.present();
   }
 
@@ -476,9 +526,87 @@ class PixiArenaRenderer implements ArenaRenderer {
     }
   }
 
-  private drawPlayer(view: AtlasSpriteView | null): void {
+  private drawEnvironment(view: EnvironmentView): void {
+    const layer = this.layers.atmosphere;
+    if (view.edges) {
+      const g = this.takeGraphics(layer.container, this.envPool);
+      g.rect(0, 0, 14, this.height);
+      g.rect(this.width - 14, 0, 14, this.height);
+      g.fill({ color: '#080d1a', alpha: .9 });
+      g.rect(14, 0, 1, this.height);
+      g.rect(this.width - 15, 0, 1, this.height);
+      g.fill({ color: '#78d8c2', alpha: .14 });
+    }
+    if (view.stars.length) {
+      const g = this.takeGraphics(layer.container, this.envPool);
+      for (const star of view.stars) {
+        g.rect(star.x, star.y, star.size, star.size);
+        g.fill({ color: star.color, alpha: Math.max(0, Math.min(1, star.alpha)) });
+      }
+    }
+  }
+
+  private drawPickups(view: PickupView[]): void {
+    if (!view.length) return;
+    const g = this.takeGraphics(this.layers.enemies.container, this.enemyPool);
+    for (const pickup of view) {
+      g.circle(pickup.x, pickup.y, pickup.r);
+      g.fill({ color: pickup.color, alpha: .8 });
+      g.circle(pickup.x, pickup.y, pickup.r * .45);
+      g.fill({ color: '#111728', alpha: .9 });
+    }
+  }
+
+  private drawPlayerBullets(view: PlayerBulletView[]): void {
+    if (!view.length) return;
+    const g = this.takeGraphics(this.layers.playerEco.container, this.playerPool);
+    for (const bullet of view) {
+      if (bullet.homing) {
+        g.circle(bullet.x, bullet.y, Math.max(2, bullet.r));
+        g.fill({ color: bullet.color, alpha: .95 });
+      } else {
+        g.poly([
+          bullet.x, bullet.y - bullet.r * 2,
+          bullet.x + bullet.r, bullet.y,
+          bullet.x, bullet.y + bullet.r * 2,
+          bullet.x - bullet.r, bullet.y,
+        ]);
+        g.fill({ color: bullet.color, alpha: .95 });
+      }
+    }
+  }
+
+  private drawFlash(alpha: number): void {
+    if (!(alpha > 0)) return;
+    const g = this.takeGraphics(this.layers.fx.container, this.playerPool);
+    g.rect(0, 0, this.width, this.height);
+    g.fill({ color: '#e8e2d2', alpha });
+  }
+
+  private drawBossPointer(x: number | null): void {
+    if (x === null) return;
+    const g = this.takeGraphics(this.layers.fx.container, this.playerPool);
+    const cx = Math.max(30, Math.min(this.width - 30, x));
+    g.poly([cx, 10, cx + 8, 2, cx - 8, 2]);
+    g.fill({ color: '#c66c68', alpha: .85 });
+    g.rect(cx - 22, 12, 44, 2);
+    g.fill({ color: '#c66c68', alpha: .45 });
+  }
+
+  private drawPlayer(view: AtlasSpriteView | null, engine: boolean, scars: number): void {
     if (!view) return;
     const layer = this.layers.playerEco;
+    if (engine) {
+      const g = this.takeGraphics(layer.container, this.playerPool);
+      const x = view.x;
+      const y = view.y + view.height * .34;
+      g.poly([x - 5, y, x + 5, y, x, y + 14]);
+      g.fill({ color: '#78d8c2', alpha: .55 });
+      g.poly([x - 11, y - 2, x - 6, y - 2, x - 8, y + 10]);
+      g.fill({ color: '#c66c68', alpha: .4 });
+      g.poly([x + 6, y - 2, x + 11, y - 2, x + 8, y + 10]);
+      g.fill({ color: '#c66c68', alpha: .4 });
+    }
     const sprite = layer.take();
     sprite.texture = this.cellTexture(view);
     sprite.anchor.set(.5);
@@ -487,6 +615,19 @@ class PixiArenaRenderer implements ArenaRenderer {
     sprite.height = view.height;
     sprite.alpha = view.alpha;
     sprite.rotation = view.rotation || 0;
+    if (scars > 0) {
+      const g = this.takeGraphics(layer.container, this.playerPool);
+      for (let i = 0; i < scars; i += 1) {
+        const angle = (i / scars) * Math.PI * 2 - Math.PI / (2 * scars);
+        const sx = Math.cos(angle) * view.width * .3;
+        const sy = Math.sin(angle) * view.height * .3;
+        g.moveTo(sx - 3, sy - 3);
+        g.lineTo(sx + 3, sy + 3);
+        g.moveTo(sx + 3, sy - 3);
+        g.lineTo(sx - 3, sy + 3);
+      }
+      g.stroke({ color: '#c66c68', width: 1.5, alpha: .62 });
+    }
     if (view.shield && view.shield > 0) {
       const g = this.takeGraphics(layer.container, this.playerPool);
       g.circle(view.x, view.y, view.width * .55);
@@ -494,6 +635,8 @@ class PixiArenaRenderer implements ArenaRenderer {
     }
     if (view.focus) {
       const g = this.takeGraphics(layer.container, this.playerPool);
+      g.circle(view.x, view.y, 28);
+      g.stroke({ color: '#78d8c2', width: 1, alpha: .45 });
       g.circle(view.x, view.y, 6);
       g.stroke({ color: '#e8e2d2', width: 1.5, alpha: .9 });
       g.circle(view.x, view.y, 1.8);

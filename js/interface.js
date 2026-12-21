@@ -1473,6 +1473,69 @@
     };
   }
 
+  // Estrellas ya resueltas con el mismo brillo/desplazamiento que drawWorld.
+  function starViews(st) {
+    const nodeKey = nodeBackgroundKey(st.nodeIndex);
+    const nodeBg = nodeBackgroundFor(st.nodeIndex, nodeKey) || {};
+    const nodeBoost = nodeBg.starSpeed || 1;
+    return (st.stars || []).map((star) => ({
+      x: star.x,
+      y: (star.y + st.time * star.speed * nodeBoost) % st.H,
+      size: star.z,
+      alpha: star.alpha * (nodeBg.starAlpha || 1) * (.55 + .45 * (.5 + .5 * Math.sin(st.time * (1 + star.z) + star.phase))),
+      color: star.color,
+    }));
+  }
+
+  // Recogibles/powerups visibles (mismos datos que dibuja drawWorld).
+  function pickupViews(st) {
+    return (st.powerups || []).map((power) => {
+      const def = NK.POWERUPS[power.type] || {};
+      return {
+        x: power.x,
+        y: power.y + Math.sin((power.t || 0) * 3) * 2,
+        r: 12,
+        color: def.color || '#78d8c2',
+        kind: String(power.type || (power.relicKey ? 'relic' : 'drop')),
+      };
+    });
+  }
+
+  // Balas del jugador con la forma que usa el juego.
+  function playerBulletViews(st) {
+    return (st.bullets || []).map((bullet) => ({
+      x: bullet.x,
+      y: bullet.y,
+      vx: bullet.vx || 0,
+      vy: bullet.vy || 0,
+      r: bullet.r || 3,
+      color: bullet.color || (st.ship ? st.ship.color : '#78d8c2'),
+      homing: !!bullet.homing,
+      pierce: bullet.pierce || 0,
+      wide: !!bullet.wide,
+    }));
+  }
+
+  // Detalles de la nave: propulsores y cicatrices de la incursion.
+  function playerExtraView(st) {
+    const abismo = maxBossVariantActive();
+    return {
+      engine: !!st.player,
+      scars: (!abismo && st.incursionDeaths > 0) ? Math.min(5, Number(st.incursionDeaths)) : 0,
+    };
+  }
+
+  // Flash breve de pantalla (impacto, fase, furia), respetando reducir movimiento.
+  function flashAlphaView(st) {
+    const reduce = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
+    return (!reduce && st.flash > 0) ? Math.min(.32, st.flash * .32) : 0;
+  }
+
+  // Indicador horizontal del jefe en el borde superior cuando entra en cuadro.
+  function bossPointerX(st) {
+    return st.boss && st.boss.y < 40 ? st.boss.x : null;
+  }
+
   // Efectos de sprite (explosiones, impactos) de la capa superior.
   function fxViews(st) {
     const out = [];
@@ -4055,6 +4118,12 @@
     playerShipView,
     fxViews,
     fxPopupViews,
+    starViews,
+    pickupViews,
+    playerBulletViews,
+    playerExtraView,
+    flashAlphaView,
+    bossPointerX,
   };
 
   /* ---------------- interfaz ---------------- */

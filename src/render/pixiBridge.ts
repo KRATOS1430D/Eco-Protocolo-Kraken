@@ -26,7 +26,11 @@ interface PixiRenderApi {
 }
 
 const NK: any = (window.NK = window.NK || {});
-const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0, player: 0, effects: 0, popups: 0, lines: 0, drain: 0, capacitor: 0, beams: 0 };
+const lastStats: Record<string, number> = {
+  stars: 0, edges: 0, particles: 0, pickups: 0, enemies: 0, boss: 0, guardian: 0,
+  player: 0, playerBullets: 0, effects: 0, popups: 0, flash: 0, bossPointer: 0,
+  lines: 0, drain: 0, capacitor: 0, beams: 0,
+};
 const api: PixiRenderApi = {
   active: false,
   atmosphere: () => null,
@@ -153,14 +157,35 @@ function drawActors(renderer: ArenaRenderer, state: GameState): void {
   const player = helpers.playerShipView ? helpers.playerShipView(state) : null;
   const effects = helpers.fxViews ? helpers.fxViews(state) : [];
   const popups = helpers.fxPopupViews ? helpers.fxPopupViews(state) : [];
+  const environment = {
+    stars: helpers.starViews ? helpers.starViews(state) : [],
+    edges: true,
+  };
+  const pickups = helpers.pickupViews ? helpers.pickupViews(state) : [];
+  const playerBullets = helpers.playerBulletViews ? helpers.playerBulletViews(state) : [];
+  const extra = helpers.playerExtraView
+    ? helpers.playerExtraView(state)
+    : { engine: false, scars: 0 };
+  const flashAlpha = helpers.flashAlphaView ? helpers.flashAlphaView(state) : 0;
+  const bossPointerX = helpers.bossPointerX ? helpers.bossPointerX(state) : null;
+  lastStats.stars = environment.stars.length;
+  lastStats.edges = environment.edges ? 1 : 0;
   lastStats.particles = particles ? particles.items.length : 0;
+  lastStats.pickups = pickups.length;
   lastStats.enemies = enemies.length;
   lastStats.boss = boss ? 1 : 0;
   lastStats.guardian = guardian ? 1 : 0;
   lastStats.player = player ? 1 : 0;
+  lastStats.playerBullets = playerBullets.length;
   lastStats.effects = effects.length;
   lastStats.popups = popups.length;
-  renderer.renderActors({ particles, enemies, boss, guardian, player, effects, popups });
+  lastStats.flash = flashAlpha > 0 ? 1 : 0;
+  lastStats.bossPointer = bossPointerX !== null ? 1 : 0;
+  renderer.renderActors({
+    environment, particles, pickups, enemies, boss, guardian, player,
+    playerBullets, engine: extra.engine, scars: extra.scars,
+    effects, popups, flashAlpha, bossPointerX,
+  });
 }
 
 function drawHazards(renderer: ArenaRenderer, state: GameState): void {
