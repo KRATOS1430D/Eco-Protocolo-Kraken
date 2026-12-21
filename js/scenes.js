@@ -108,12 +108,13 @@
       }
       panels.push(panel(id, lines, { label: (comic.title || endingKey).toUpperCase() + ' - ' + (i + 1) + '/' + comic.panels.length }));
     });
-    // PROVISIONAL: el Leviatán aún no tiene sus 3 recuerdos reales para esta
-    // escena. Cuando lleguen los textos definitivos, se reemplaza esta línea y
-    // se reordena el panel. No inventar lore aquí.
+    // Tres memorias definitivas del Leviatán: ruta evitada, presión cruzada y
+    // fractura conservada. ECO las observa sin corregirlas.
     if (endingKey === 'echo' && firstTime('leviathan-extra-6')) {
       panels.push(panel('leviathan-extra-6', [
-        { text: 'Las tres memorias del Leviatán se ordenan en el registro silencioso.', italic: true },
+        { text: 'La primera memoria no guarda una voz: guarda una ruta. El Leviatán recuerda el corredor que evitamos, y en él dibuja una salida que ya no conduce a ninguna parte…', italic: true },
+        { text: 'La segunda memoria pesa como una cámara a presión. Recuerda el nervio que atravesamos y el pulso que respondió desde el otro lado, sin saber aún si era defensa o súplica…', italic: true },
+        { text: 'La tercera memoria es una fractura que respira. ECO la observa como esfera cian, sin rostro, y no la corrige: solo la conserva… lo que KRAKEN perdió también merece ser archivado.', italic: true },
       ], { label: 'MEMORIAS DEL LEVIATÁN' }));
     }
     return panels.length ? panels : null;

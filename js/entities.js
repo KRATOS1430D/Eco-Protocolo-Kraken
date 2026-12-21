@@ -1199,6 +1199,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     presagio: 'aguja_presagio',
     crisol: 'pulso_crisol',
     antifona: 'malla_antifona',
+    sincro: 'pulso_crisol',
+    vestigial: 'orbe_oraculo',
   };
 
   function fireMiniBossPattern(mini) {
@@ -1216,7 +1218,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       : (Array.isArray(state.player) ? state.player[0] : state.player);
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
-      r: 5, tone: 2, color: def.color, family: GUARDIAN_PROJECTILES[def.key] || null,
+      r: 5, tone: 2, color: def.color,
+      // VESTIGIAL alterna memoria: orbe en la ventana de lente, anillo en la espiral.
+      family: def.key === 'vestigial'
+        ? (mini.vestigialWindow === 1 ? 'orbe_oraculo' : 'anillo_reverso')
+        : (GUARDIAN_PROJECTILES[def.key] || null),
     });
     if (pattern === 'hatch') {
       const gap = mini.hatchGapAngle;
