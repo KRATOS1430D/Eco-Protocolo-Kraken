@@ -166,6 +166,7 @@
         guardianDownTone: { wave: 'triangle', f0: 180, f1: 44, dur: .75, vol: .055, sub: .6, priority: 2 },
         lowHull: { wave: 'sine', f0: 118, f1: 74, dur: .18, vol: .020, sub: .35, priority: 1 },
         voiceBlip: { wave: 'triangle', f0: 420, f1: 360, dur: .045, vol: .010, priority: 0 },
+        telemetry: { wave: 'square', f0: 520, f1: 300, dur: .06, vol: .008, noise: .08, cutoff: 2400, cutoffEnd: 900, priority: 0 },
       },
     },
   };

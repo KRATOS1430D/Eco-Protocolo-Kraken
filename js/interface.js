@@ -1077,6 +1077,66 @@
     c.restore();
   }
 
+  /* Pulsos de radar del co-op: anillos discontinuos que se expanden y
+     desvanecen en 1.2 s, dibujados bajo balas y naves. */
+  function drawTelemetryPulses(c, st) {
+    const mpClient = NK.multiplayer && NK.multiplayer.client;
+    const pulses = mpClient && mpClient.telemetryPulses;
+    if (!Array.isArray(pulses) || !pulses.length) return;
+    const now = Number(st.time) || 0;
+    for (const pulse of pulses) {
+      const duration = pulse.duration || 1.2;
+      const age = (now - pulse.born) / duration;
+      if (!(age >= 0 && age < 1)) continue;
+      const color = pulse.kind === 'safe' ? '#78d8c2' : '#a84e58';
+      const radius = 20 + age * 240;
+      c.save();
+      c.globalAlpha = (1 - age) * .55;
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.setLineDash([6, 10]);
+      c.beginPath(); c.arc(pulse.x, pulse.y, radius, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha *= .55;
+      c.beginPath(); c.arc(pulse.x, pulse.y, radius * .72, 0, Math.PI * 2); c.stroke();
+      c.setLineDash([]);
+      c.globalAlpha = (1 - age) * .8;
+      c.fillStyle = color;
+      c.beginPath(); c.arc(pulse.x, pulse.y, 3, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }
+
+  /* Estela de bengala: dos trazos largos tras la tobera, en coral (alerta) o
+     bronce (seguro). Es solo dibujo: no toca hitboxes ni proyectiles. */
+  function drawPilotWake(c, player) {
+    if (!player) return;
+    const mpClient = NK.multiplayer && NK.multiplayer.client;
+    const trails = mpClient && mpClient.wakeTrails;
+    if (!trails || typeof trails.get !== 'function') return;
+    const local = NK.players && NK.players.local ? NK.players.local() : null;
+    const id = player.id || (local === player ? local.id : null) || (player === state.player && local ? local.id : null);
+    const wake = id ? trails.get(id) : null;
+    if (!wake) return;
+    const remain = Math.max(0, Math.min(1, (wake.until - NK.utils.now()) / 600));
+    if (remain <= 0) return;
+    const color = wake.kind === 'safe' ? '#d19a62' : '#a84e58';
+    const baseY = player.y + (player.r || 14) * .75;
+    const length = (player.r || 14) * (2.6 + 3.4 * remain);
+    c.save();
+    c.globalAlpha = .22 + .38 * remain;
+    c.strokeStyle = color;
+    c.lineCap = 'round';
+    c.lineWidth = Math.max(2, (player.r || 14) * .28);
+    c.beginPath();
+    c.moveTo(player.x - 4, baseY); c.lineTo(player.x - 2, baseY + length);
+    c.moveTo(player.x + 4, baseY); c.lineTo(player.x + 2, baseY + length);
+    c.stroke();
+    c.globalAlpha *= .45;
+    c.lineWidth *= 2.2;
+    c.stroke();
+    c.restore();
+  }
+
   /* Particulas ambientales procedurales: sin colision, sin dano y sin pool de
      gameplay. Se dibujan bajo balas y naves. Sin RNG de gameplay. */
   function drawAmbientParticles(c, st, nodeBg, nodeKey) {
@@ -3514,6 +3574,7 @@
       }
     }
     const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
+    drawTelemetryPulses(c, st);
     for (const b of st.enemyBullets) {
       c.save();
       c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
@@ -3705,6 +3766,7 @@
           c.restore();
         }
         const remoteShip = NK.SHIPS[remote.shipKey] || NK.SHIPS.vega;
+        drawPilotWake(c, remote);
         drawShip(remote.x, remote.y, remote.r || 14, remoteShip.color || '#78d8c2', remoteShip.color2 || '#d19a62', 0, remoteShip.scale || .86, remoteShip.key);
         if (remote.shield > 0) {
           c.save(); c.strokeStyle = '#78d8c2'; c.globalAlpha = .55; c.lineWidth = 1.5;
@@ -3844,6 +3906,7 @@
           c.restore();
         }
       }
+      drawPilotWake(c, st.player);
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
       c.restore();
       }
@@ -4372,6 +4435,12 @@
       byId('dodge-button').hidden = !show;
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.hidden = !show;
+      // Radar táctil: solo en co-op.
+      const radarVisible = !!(show && state.multiplayerActive);
+      const radarAlert = byId('radar-alert-button');
+      const radarSafe = byId('radar-safe-button');
+      if (radarAlert) radarAlert.hidden = !radarVisible;
+      if (radarSafe) radarSafe.hidden = !radarVisible;
       const pcKeys = byId('pc-keys');
       if (pcKeys) pcKeys.hidden = !show;
       if (show) showTouchHint();
@@ -6377,7 +6446,7 @@
     if (view === 'coop') {
       const defaultRelay = (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787';
       if (NK.multiplayer && NK.multiplayer.warmRelay) NK.multiplayer.warmRelay(defaultRelay);
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><div class="mp-room-tools"><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span><button class="secondary-button" data-action="coop-copy">Copiar código</button><button class="secondary-button" data-action="coop-copy-link">Copiar enlace de invitación</button></div></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><p class="ship-desc">RADAR EN COMBATE: Q alerta · MAYÚS+Q seguro.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><div class="mp-room-tools"><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span><button class="secondary-button" data-action="coop-copy">Copiar código</button><button class="secondary-button" data-action="coop-copy-link">Copiar enlace de invitación</button></div></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
       if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
     }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
@@ -6802,6 +6871,16 @@
     NK.audio.ensure();
     state.dodgeTap = true;
   });
+  /* Radar táctil del co-op: alerta (coral) y seguro (menta). */
+  const sendRadar = (kind) => {
+    if (state.mode !== 'playing' || !state.multiplayerActive || !NK.multiplayer || !NK.multiplayer.sendTelemetry) return;
+    const pilot = NK.players && NK.players.local ? NK.players.local() : state.player;
+    if (pilot) NK.multiplayer.sendTelemetry(kind, pilot.x, pilot.y);
+  };
+  const radarAlertButton = byId('radar-alert-button');
+  const radarSafeButton = byId('radar-safe-button');
+  if (radarAlertButton) radarAlertButton.addEventListener('pointerdown', (event) => { event.preventDefault(); sendRadar('alert'); });
+  if (radarSafeButton) radarSafeButton.addEventListener('pointerdown', (event) => { event.preventDefault(); sendRadar('safe'); });
   byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
   byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
   byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
@@ -6861,6 +6940,13 @@
     if (!event.repeat && (key === 'ShiftLeft' || key === 'ShiftRight' || key === 'KeyX') && NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
       toggleFocusLatch();
       event.preventDefault();
+      return;
+    }
+    // Pulso de radar en co-op: Q = alerta, MAYÚS+Q = seguro.
+    if (!event.repeat && key === 'KeyQ' && state.mode === 'playing' && state.multiplayerActive
+      && NK.multiplayer && NK.multiplayer.sendTelemetry) {
+      const pilot = NK.players && NK.players.local ? NK.players.local() : state.player;
+      if (pilot) NK.multiplayer.sendTelemetry(event.shiftKey ? 'safe' : 'alert', pilot.x, pilot.y);
       return;
     }
     state.keys[key] = true;

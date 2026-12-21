@@ -82,6 +82,7 @@ class RelayRoom {
     // o reconectados): el siguiente snapshot debe ser completo para ellos.
     this.fullSnapshotPending = new Set();
     this.inputWindows = new Map();
+    this.telemetryAt = new Map();
     this.createdAt = Date.now();
   }
 
@@ -131,6 +132,7 @@ class RelayRoom {
       this.players.delete(playerId);
       this.fullSnapshotPending.delete(playerId);
       this.inputWindows.delete(playerId);
+      this.telemetryAt.delete(playerId);
       removed += 1;
     }
     return removed;
@@ -180,6 +182,23 @@ class RelayRoom {
       focus: message.payload && message.payload.focus,
       dash: message.payload && message.payload.dash,
     });
+  }
+
+  /* Pulso de radar del co-op: evento ligero, no entra en snapshots. El relay
+     valida tipo, coordenadas finitas y un cooldown de 1.5 s por piloto. */
+  forwardTelemetry(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    const payload = (message && message.payload) || {};
+    const kind = payload.kind === 'safe' ? 'safe' : payload.kind === 'alert' ? 'alert' : null;
+    if (!kind) throw new Error('BAD_TELEMETRY');
+    const x = Number(payload.x);
+    const y = Number(payload.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('BAD_TELEMETRY');
+    const now = Date.now();
+    if (now - (this.telemetryAt.get(playerId) || 0) < 1500) throw new Error('TELEMETRY_RATE_LIMIT');
+    this.telemetryAt.set(playerId, now);
+    return packet('telemetry', this.code, playerId, message.clientTick, { kind, x: Math.round(x), y: Math.round(y) });
   }
 
   /* Bifurcacion de ruta pedida por un invitado: el anfitrion es quien simula

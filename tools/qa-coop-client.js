@@ -527,6 +527,46 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
     loaded && cleared, 'loaded=' + loaded + ' cleared=' + cleared);
 }
 
+/* 19. Telemetria: payload ligero, cooldown 1.5 s y pulso/estela locales. */
+{
+  const c = mp.client;
+  const sent = [];
+  c.socket = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
+  c.playerId = 'p2';
+  c.lastTelemetryAt = 0;
+  c.telemetryPulses = [];
+  c.wakeTrails.clear();
+  NK.state.time = 100;
+  const first = mp.sendTelemetry('safe', 12.4, 30.6);
+  const second = mp.sendTelemetry('alert', 50, 60);
+  c.lastTelemetryAt = Date.now() - 1501;
+  const third = mp.sendTelemetry('alert', 70, 80);
+  check('telemetria: payload y cooldown de 1.5 s',
+    first === true && second === false && third === true
+      && sent.length === 2
+      && sent[0].type === 'telemetry' && sent[0].payload.kind === 'safe'
+      && sent[0].payload.x === 12 && sent[0].payload.y === 31
+      && sent[1].payload.kind === 'alert',
+    JSON.stringify(sent.map((m) => m.payload)));
+  check('telemetria: pulso y estela locales',
+    c.telemetryPulses.length === 2 && c.wakeTrails.has('p2'),
+    'pulsos=' + c.telemetryPulses.length + ' estela=' + c.wakeTrails.has('p2'));
+  c.socket = null;
+}
+
+/* 20. Micro-transmisiones: cooldown global de 12 s. */
+{
+  NK.state.multiplayerActive = true;
+  mp.client.lastCabinAt = 0;
+  const first = mp.cabinTransmission('revive');
+  const second = mp.cabinTransmission('fury');
+  mp.client.lastCabinAt = Date.now() - 12001;
+  const third = mp.cabinTransmission('lowHull');
+  check('micro-transmisiones: cooldown global de 12 s',
+    first === true && second === false && third === true,
+    'first=' + first + ' second=' + second + ' third=' + third);
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));

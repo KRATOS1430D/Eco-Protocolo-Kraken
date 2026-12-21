@@ -1141,3 +1141,15 @@ body{font-family:var(--font-body);line-height:1.5}
 .mp-ping[data-tone="coral"]{color:#a84e58;border-color:rgba(168,78,88,.6)}
 .mp-room-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 [data-mp-status][data-tone="wait"]{color:#d19a62}
+
+/* --- Radar tactil del co-op --- */
+.radar-button{position:fixed;z-index:4;display:grid;place-content:center;gap:2px;width:64px;height:48px;border:1px solid #2e3e5c;border-radius:8px;background:rgba(17,23,40,.66);color:#9ca9b4;cursor:pointer;font:700 10px var(--font-display);letter-spacing:.04em}
+.radar-button[hidden]{display:none}
+.radar-button small{font:10px var(--font-code)}
+.radar-button.radar-alert{right:22px;bottom:100px;border-color:rgba(168,78,88,.6);color:#e8a6a0}
+.radar-button.radar-safe{left:22px;bottom:100px;border-color:rgba(120,216,194,.5);color:#78d8c2}
+html[data-ui-mode="pc"] .radar-button{display:none}
+@media(max-width:700px){
+  html[data-ui-mode="touch"] .radar-alert{right:calc(var(--safe-r) + 10px);bottom:calc(var(--safe-b) + 84px)}
+  html[data-ui-mode="touch"] .radar-safe{left:calc(var(--safe-l) + 10px);bottom:calc(var(--safe-b) + 84px)}
+}

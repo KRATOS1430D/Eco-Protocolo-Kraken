@@ -1326,6 +1326,7 @@
       // Aviso de casco bajo con cooldown propio (8 s). En CERO, donde se sale
       // con una sola vida, no se dispara desde el primer segundo.
       if (NK.audio.sfxLowHull && ratio <= .34 && slots > 1) NK.audio.sfxLowHull();
+      if (NK.multiplayer && NK.multiplayer.cabinTransmission && ratio <= .34 && slots > 1) NK.multiplayer.cabinTransmission('lowHull');
     }
     NK.entities.updatePowerups(dt);
     if (state.mode !== 'playing') return;

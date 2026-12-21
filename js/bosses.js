@@ -1078,6 +1078,7 @@
     }
     A.sfxPhaseShift();
     if (A.musicPhase) A.musicPhase(boss.phase);
+    if (NK.multiplayer && NK.multiplayer.cabinTransmission) NK.multiplayer.cabinTransmission('fury');
   }
 
   function burstBoss(boss, count, speed) {

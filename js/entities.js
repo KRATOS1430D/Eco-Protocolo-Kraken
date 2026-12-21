@@ -240,6 +240,7 @@
     spawnSpriteEffect('effect-coop-rescue', 0, player.x, player.y, 92, 0.55, 0, 'front');
     burst(player.x, player.y, 20, '#6be6cf', 240, 2.6, 0.55);
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    if (NK.multiplayer && NK.multiplayer.cabinTransmission) NK.multiplayer.cabinTransmission('revive');
     return true;
   }
 
@@ -1509,6 +1510,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         mini.auxTimer = Math.min(mini.auxTimer === undefined ? 1.2 : mini.auxTimer, .45);
         burst(mini.x, mini.y, 14, mini.def.color || '#d19a62', 180, 2.4, .5);
         if (NK.ui && NK.ui.showBanner) NK.ui.showBanner('EL GUARDIAN ACELERA');
+        if (NK.multiplayer && NK.multiplayer.cabinTransmission) NK.multiplayer.cabinTransmission('fury');
       }
       mini.auxTimer = (mini.auxTimer === undefined ? 1.2 : mini.auxTimer) - dt;
       // Presion entre patrones: un proyectil lento y legible, nunca durante el aviso.

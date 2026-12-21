@@ -184,6 +184,12 @@ wss.on('connection', (ws, req) => {
           const hostSocket = room.connections.get(room.hostId);
           if (hostSocket) send(hostSocket, forwarded);
         } else room.applyInput(player.id, message.payload, message.clientTick);
+      } else if (message.type === 'telemetry') {
+        // Evento ligero de radar: el relay valida y lo difunde a toda la sala.
+        if (typeof room.forwardTelemetry === 'function') {
+          const forwarded = room.forwardTelemetry(player.id, message);
+          broadcast(room, forwarded);
+        }
       } else if (message.type === 'host.snapshot' && room.authority === 'host') {
         const snapshot = room.receiveSnapshot(player.id, message.payload);
         if (snapshot) { metrics.snapshotsBroadcast += 1; broadcast(room, snapshot); }

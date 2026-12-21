@@ -1614,6 +1614,10 @@
       const base = pilot ? 500 : boss ? 210 : 340;
       this.sfxr('voiceBlip', { f0: base, f1: base * (pilot ? .86 : boss ? .78 : .92), vol: .010, priority: 0 });
     },
+    /* Blip metalico del radar: mas agudo y claro en 'safe'. */
+    sfxTelemetry(kind) {
+      this.sfxr('telemetry', kind === 'safe' ? { f0: 660, f1: 440 } : { f0: 240, f1: 150 });
+    },
 
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     sfxDash() { this.sfxr('dash'); },

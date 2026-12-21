@@ -58,6 +58,18 @@
     const blend = Math.min(1, Math.max(0.08, Math.max(0, Number(dt) || 0) * 12));
     return { x: a.x + dx * blend, y: a.y + dy * blend };
   }
+
+  /* Telemetria tactica: pulso de radar y micro-transmisiones de cabina. */
+  const TELEMETRY_COOLDOWN_MS = 1500;
+  const TELEMETRY_PULSE_MS = 1200;
+  const WAKE_MS = 600;
+  const CABIN_COOLDOWN_MS = 12000;
+  const CABIN_DURATION_MS = 1600;
+  const CABIN_TRANSMISSIONS = {
+    revive: { portrait: 'p18', text: 'Enlace recuperado. Mantén la línea.' },
+    fury: { portrait: 'p07', text: 'Picos de señal… cuidado con el barrido.' },
+    lowHull: { portrait: 'p10', text: 'Casco al límite. Aguanta.' },
+  };
   const relayWarmAt = new Map();
   /* Pre-calentamiento silencioso de Render: GET /health con timeout corto.
      No repite en 30 s ni para relays locales. Nunca lanza ni escribe errores. */
@@ -91,6 +103,90 @@
       url.hash = '';
       return url.toString();
     } catch (e) { return ''; }
+  }
+
+  function telemetryReady(now) {
+    const at = Number.isFinite(Number(now)) ? Number(now) : nowMs();
+    return at - (client.lastTelemetryAt || 0) >= TELEMETRY_COOLDOWN_MS;
+  }
+
+  function addTelemetryPulse(kind, x, y, owner) {
+    const born = Number(NK.state && NK.state.time) || 0;
+    client.telemetryPulses.push({
+      kind: kind === 'safe' ? 'safe' : 'alert',
+      x: Number(x) || 0, y: Number(y) || 0,
+      owner: owner || null,
+      born,
+      duration: TELEMETRY_PULSE_MS / 1000,
+    });
+    if (client.telemetryPulses.length > 12) client.telemetryPulses.shift();
+  }
+
+  function addWakeTrail(playerId, kind) {
+    if (!playerId) return;
+    client.wakeTrails.set(playerId, { kind: kind === 'safe' ? 'safe' : 'alert', until: nowMs() + WAKE_MS });
+  }
+
+  /* Envia el pulso por WebSocket con cooldown de 1.5 s. Devuelve false si no
+     toca o no hay conexion. */
+  function sendTelemetry(kind, x, y) {
+    if (!client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
+    if (!telemetryReady()) return false;
+    const payload = { kind: kind === 'safe' ? 'safe' : 'alert', x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) };
+    client.lastTelemetryAt = nowMs();
+    client.socket.send(JSON.stringify(message('telemetry', payload)));
+    addTelemetryPulse(payload.kind, payload.x, payload.y, client.playerId);
+    addWakeTrail(client.playerId || 'local', payload.kind);
+    if (NK.audio && NK.audio.sfxTelemetry) NK.audio.sfxTelemetry(payload.kind);
+    return true;
+  }
+
+  function receiveTelemetry(packet) {
+    const payload = (packet && packet.payload) || {};
+    if (packet && packet.playerId && packet.playerId === client.playerId) return; // ya se pinto al enviar
+    const kind = payload.kind === 'safe' ? 'safe' : 'alert';
+    const x = Number(payload.x) || 0;
+    const y = Number(payload.y) || 0;
+    addTelemetryPulse(kind, x, y, packet && packet.playerId);
+    addWakeTrail(packet && packet.playerId, kind);
+    if (NK.audio && NK.audio.sfxTelemetry) NK.audio.sfxTelemetry(kind);
+  }
+
+  function cabinReady(now) {
+    const at = Number.isFinite(Number(now)) ? Number(now) : nowMs();
+    return at - (client.lastCabinAt || 0) >= CABIN_COOLDOWN_MS;
+  }
+
+  function ensureCabinBox() {
+    if (client.cabinBox) return client.cabinBox;
+    if (!document || typeof document.createElement !== 'function' || !document.body) return null;
+    const box = document.createElement('div');
+    box.id = 'cabin-transmission';
+    box.style.cssText = 'position:fixed;right:14px;top:34%;z-index:6;display:flex;align-items:center;gap:8px;max-width:min(320px,46vw);padding:7px 9px;border:1px solid #2e3e5c;border-radius:8px;background:rgba(8,13,26,.92);color:#e8e2d2;font:12px/1.35 "Segoe UI Variable","Inter",system-ui,sans-serif;pointer-events:none;';
+    document.body.appendChild(box);
+    client.cabinBox = box;
+    return box;
+  }
+
+  /* Micro-transmision de cabina: 1.6 s en pantalla, cooldown global de 12 s. */
+  function cabinTransmission(kind) {
+    if (!(NK.state && (NK.state.multiplayerActive || NK.state.multiplayerSession))) return false;
+    const entry = CABIN_TRANSMISSIONS[kind];
+    if (!entry || !cabinReady()) return false;
+    client.lastCabinAt = nowMs();
+    const box = ensureCabinBox();
+    if (box) {
+      const half = typeof window !== 'undefined' && window.innerWidth < 760;
+      const url = NK.scenes && NK.scenes.portraitUrl ? NK.scenes.portraitUrl(entry.portrait, half) : '';
+      const portrait = url || 'assets/portraits/speakers/impresion.webp';
+      box.innerHTML = '<img src="' + portrait + '" alt="" style="width:42px;height:42px;object-fit:cover;border:1px solid #2e3e5c;border-radius:6px;background:#080d1a" onerror="this.onerror=null;this.src=&#39;assets/portraits/speakers/impresion.webp&#39;">'
+        + '<div><span style="display:block;font-size:11px;letter-spacing:.06em;color:#78d8c2">IMPRESIÓN</span><p style="margin:2px 0 0">' + entry.text + '</p></div>';
+      box.hidden = false;
+      clearTimeout(client.cabinTimer);
+      client.cabinTimer = setTimeout(() => { box.hidden = true; }, CABIN_DURATION_MS);
+      if (client.cabinTimer && typeof client.cabinTimer.unref === 'function') client.cabinTimer.unref();
+    }
+    return true;
   }
   let remoteUrl = normalizeRelayUrl(qp.get('relay') || qp.get('mpServer') || DEFAULT_RELAY_URL);
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
@@ -141,6 +237,12 @@
     silenceBeat: 0,
     reconnectAttempt: 0,
     reconnecting: false,
+    telemetryPulses: [],
+    wakeTrails: new Map(),
+    lastTelemetryAt: 0,
+    lastCabinAt: 0,
+    cabinBox: null,
+    cabinTimer: null,
   };
   const entityIds = new WeakMap();
   let nextEntityId = 1;
@@ -566,6 +668,8 @@
         if (client.role !== 'host') applySnapshot(packet.payload);
       } else if (packet.type === 'room.pong') {
         applyPong(packet);
+      } else if (packet.type === 'telemetry') {
+        receiveTelemetry(packet);
       } else if (packet.type === 'room.paused') {
         setPaused(true, packet.payload && packet.payload.reason);
       } else if (packet.type === 'room.resuming') {
@@ -623,6 +727,7 @@
       }
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
       if (packet.type === 'room.pong') applyPong(packet);
+      if (packet.type === 'telemetry') receiveTelemetry(packet);
       if (packet.type === 'room.player-left') removeRemotePlayer(packet.payload && packet.payload.playerId || packet.playerId);
       if (packet.type === 'room.ended') stopWithError((packet.payload && packet.payload.reason) || 'ROOM_ENDED');
       if (packet.type === 'error') stopWithError(packet.payload && packet.payload.code || 'RESUME_FAILED');
@@ -936,6 +1041,10 @@
 
   function update(dt) {
     if (!state.multiplayerActive || !Array.isArray(state.player)) return;
+    if (client.telemetryPulses.length) {
+      const now = Number(state.time) || 0;
+      client.telemetryPulses = client.telemetryPulses.filter((pulse) => now - pulse.born < (pulse.duration || 1.2));
+    }
     // SILENCIO del Leviatan en el invitado: mantiene el latido de 0.9 s aunque
     // su reloj de audio no corra (lo cierra el anfitrion via snapshot).
     if (client.audioSilence && NK.audio && typeof NK.audio.tone === 'function') {
@@ -1166,6 +1275,11 @@
     stopConnectClock();
     stopReconnect();
     client.reconnectAttempt = 0;
+    if (client.cabinTimer) { clearTimeout(client.cabinTimer); client.cabinTimer = null; }
+    if (client.cabinBox && typeof client.cabinBox.remove === 'function') client.cabinBox.remove();
+    client.cabinBox = null;
+    client.telemetryPulses = [];
+    client.wakeTrails.clear();
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
@@ -1194,7 +1308,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint, sendTelemetry, receiveTelemetry, cabinTransmission, telemetryReady, cabinReady, telemetryCooldownMs: TELEMETRY_COOLDOWN_MS, cabinCooldownMs: CABIN_COOLDOWN_MS };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();
