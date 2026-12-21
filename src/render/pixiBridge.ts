@@ -21,16 +21,18 @@ interface PixiRenderApi {
   atmosphere(state: GameState, nodeKey: string): HTMLCanvasElement | null;
   projectiles(state: GameState): HTMLCanvasElement | null;
   actors(state: GameState): void;
+  hazards(state: GameState): void;
   stats(): Record<string, number>;
 }
 
 const NK: any = (window.NK = window.NK || {});
-const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0 };
+const lastStats: Record<string, number> = { particles: 0, enemies: 0, boss: 0, guardian: 0, lines: 0, drain: 0, capacitor: 0, beams: 0 };
 const api: PixiRenderApi = {
   active: false,
   atmosphere: () => null,
   projectiles: () => null,
   actors: () => {},
+  hazards: () => {},
   stats: () => ({ ...lastStats }),
 };
 NK.pixiRender = api;
@@ -53,6 +55,7 @@ async function init(): Promise<void> {
   api.atmosphere = (state, nodeKey) => drawAtmosphere(renderer, state, nodeKey);
   api.projectiles = (state) => drawProjectiles(renderer, state);
   api.actors = (state) => drawActors(renderer, state);
+  api.hazards = (state) => drawHazards(renderer, state);
 }
 
 function drawAtmosphere(renderer: ArenaRenderer, state: GameState, nodeKey: string): HTMLCanvasElement {
@@ -152,4 +155,57 @@ function drawActors(renderer: ArenaRenderer, state: GameState): void {
   lastStats.boss = boss ? 1 : 0;
   lastStats.guardian = guardian ? 1 : 0;
   renderer.renderActors({ particles, enemies, boss, guardian });
+}
+
+function drawHazards(renderer: ArenaRenderer, state: GameState): void {
+  renderer.resize(state.W, state.H);
+  const lines = (state.calibrationLines || []).map((line: any) => ({
+    x: line.x,
+    y: line.y,
+    angle: line.angle,
+    length: line.length,
+    width: line.width,
+    endX: line.endX,
+    endY: line.endY,
+    time: line.time,
+    charge: line.charge,
+    life: line.life,
+    willFire: !!line.willFire,
+  }));
+  const boss = state.boss;
+  const segments = boss && NK.bosses && NK.bosses.capacitorSegments
+    ? NK.bosses.capacitorSegments(boss)
+    : null;
+  const drain = boss && boss.drainTimer > 0
+    ? {
+      x: boss.x,
+      y: boss.y,
+      radius: NK.bosses && NK.bosses.carroneroFieldRadius
+        ? NK.bosses.carroneroFieldRadius(boss)
+        : 480,
+    }
+    : null;
+  const capacitor = boss && segments && segments.count
+    ? {
+      x: boss.x,
+      y: boss.y,
+      radius: (boss.r || 60) + 16,
+      count: segments.count,
+      lit: segments.lit,
+      exposed: !!segments.exposed,
+    }
+    : null;
+  const beams = (state.bossBeams || []).map((beam: any) => ({
+    x: beam.x,
+    width: beam.width,
+    time: beam.time,
+    charge: beam.charge,
+    active: beam.active,
+    life: beam.life,
+  }));
+  lastStats.lines = lines.length;
+  lastStats.drain = drain ? 1 : 0;
+  lastStats.capacitor = capacitor ? 1 : 0;
+  lastStats.beams = beams.length;
+  renderer.renderHazards({ lines, drain, capacitor, beams });
 }

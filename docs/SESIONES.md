@@ -910,3 +910,11 @@
 - Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.486.668 B (gzip 1.187,31 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: particles 24, enemies 3, boss 1, guardian 0. PRESAGIO: particles 14, enemies 0, boss 0, guardian 1.
 - Pendiente: capas `hazards`, `playerEco` y `fx`; activar el canvas Pixi visible y eliminar los `drawImage` (Entrega 2). El punto debil del jefe no se dibuja aun en Pixi. Los enemigos usan respaldo geometrico, no el pixel-art exacto.
 - Riesgos: el render de actores es un pase WebGL extra sobre un canvas oculto y baja los FPS; la capa de enemigos no es visualmente identica al pixel-art; la paridad de particulas conserva la matematica pero no se re-diffeo pixel a pixel.
+
+## 2026-12-21 - Fase 2b Entrega 2 (parcial): capa hazards y punto debil
+
+- Paso: portar a `layerHazards` las franjas de calibracion de FORJA (banda menta de carril seguro, lineas coral activas y senuelos grises), el campo de drenaje y los arcos del capacitor de CARROÑERO y los haces de jefe/guardian; anadir la marca del punto debil en `layerBossGuardian`. NO se activo la pasada unica WebGL ni el canvas visible, y NO se portaron `playerEco` ni `fx`: hacerlo ahora romperia la paridad porque la nave, los efectos y parte del dibujo de jefes siguen en Canvas 2D.
+- Archivos: `src/render/pixiRenderer.ts`, `src/render/pixiBridge.ts`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.489.574 B (gzip 1.188,16 kB). `node tools/check-all.js` -> `Total: 4/4 passed`. Navegador 1920x1080 con `?renderer=webgl&debug=1`: 0 errores de consola. CARROÑERO: drain 1, capacitor 1. FORJA: lines 5, boss 1, particles 26.
+- Pendiente: `playerEco` y `fx`; activar el canvas Pixi visible, ocultar Canvas 2D y eliminar los `drawImage`; verificar FPS de la pasada unica.
+- Riesgos: el canvas Pixi sigue oculto y cada capa portada suma un pase WebGL extra (los FPS bajan mientras dure el hibrido); la activacion visible debe esperar al puerto completo y a una comparacion pixel a pixel.

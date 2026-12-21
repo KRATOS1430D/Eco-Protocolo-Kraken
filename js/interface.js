@@ -1851,7 +1851,7 @@
     }
     const width = radius * (boss.def.id === 10 ? 3.4 : boss.def.id === 4 ? 2.85 : 2.65);
     const height = radius * (boss.def.id === 10 ? 3.0 : 2.55);
-    return { image: atlas, col, row, columns: 4, rows: 4, x: boss.x, y: boss.y, width, height, alpha: 1, healthRatio: health, enraged: health <= .4 };
+    return { image: atlas, col, row, columns: 4, rows: 4, x: boss.x, y: boss.y, width, height, alpha: 1, healthRatio: health, enraged: health <= .4, weakPoint: !!(boss.weakPoint && !boss.partBroken) };
   }
 
   function drawBossAtlasFrame(boss, c, radius) {
@@ -3933,6 +3933,7 @@
     // Capas Pixi de actores (particulas, enemigos, jefes/guardianes). Se dibujan
     // en su canvas oculto; el cambio a canvas visible llega en la Entrega 2.
     if (NK.pixiRender && NK.pixiRender.active && NK.pixiRender.actors) NK.pixiRender.actors(state);
+    if (NK.pixiRender && NK.pixiRender.active && NK.pixiRender.hazards) NK.pixiRender.hazards(state);
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
     drawBossPointer(c, sceneWidth, sceneHeight);

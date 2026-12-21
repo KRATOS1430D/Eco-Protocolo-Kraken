@@ -82,6 +82,57 @@ export interface AtlasSpriteView {
   height: number;
   alpha: number;
   enraged?: boolean;
+  weakPoint?: boolean;
+}
+
+/** Linea de calibracion de FORJA ya resuelta. */
+export interface CalibrationLineView {
+  x: number;
+  y: number;
+  angle: number;
+  length: number;
+  width: number;
+  endX: number;
+  endY: number;
+  time: number;
+  charge: number;
+  life: number;
+  willFire: boolean;
+}
+
+/** Campo de drenaje de CARROÑERO. */
+export interface DrainView {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** Anillo/arcos del capacitor de CARROÑERO. */
+export interface CapacitorView {
+  x: number;
+  y: number;
+  radius: number;
+  count: number;
+  lit: number;
+  exposed: boolean;
+}
+
+/** Haz activo de jefe o guardian. */
+export interface BossBeamView {
+  x: number;
+  width: number;
+  time: number;
+  charge: number;
+  active: number;
+  life: number;
+}
+
+/** Contenido de la capa hazards. */
+export interface HazardLayerView {
+  lines: CalibrationLineView[];
+  drain: DrainView | null;
+  capacitor: CapacitorView | null;
+  beams: BossBeamView[];
 }
 
 /** Contenido de las capas particlesBg, enemies y bossGuardian. */
@@ -100,6 +151,7 @@ export interface ArenaRenderer {
   renderAtmosphere(view: AtmosphereView | null): HTMLCanvasElement;
   renderProjectiles(view: ProjectileAtlasView | null): HTMLCanvasElement;
   renderActors(view: ArenaActorsView): HTMLCanvasElement;
+  renderHazards(view: HazardLayerView): HTMLCanvasElement;
   destroy(): void;
 }
 
@@ -167,6 +219,7 @@ class PixiArenaRenderer implements ArenaRenderer {
   private readonly particlePool: Graphics[] = [];
   private readonly enemyPool: Graphics[] = [];
   private readonly furyPool: Graphics[] = [];
+  private readonly hazardPool: Graphics[] = [];
   private imageIdSeq = 0;
   private width = 1;
   private height = 1;
@@ -243,8 +296,89 @@ class PixiArenaRenderer implements ArenaRenderer {
     return this.present();
   }
 
+  renderHazards(view: HazardLayerView): HTMLCanvasElement {
+    this.clearAll();
+    this.drawHazards(view);
+    return this.present();
+  }
+
   destroy(): void {
     this.app.destroy(true, { children: true });
+  }
+
+  private drawHazards(view: HazardLayerView): void {
+    const layer = this.layers.hazards;
+    if (view.lines.length) {
+      const g = this.takeGraphics(layer.container, this.hazardPool);
+      for (const line of view.lines) {
+        // Carril seguro: banda menta translucida con bordes.
+        if (!line.willFire && line.time < line.charge) {
+          const dx = line.endX - line.x;
+          const dy = line.endY - line.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const px = -dy / len;
+          const py = dx / len;
+          const half = Math.max(66, line.width * 5) / 2;
+          g.poly([
+            line.x + px * half, line.y + py * half,
+            line.endX + px * half, line.endY + py * half,
+            line.endX - px * half, line.endY - py * half,
+            line.x - px * half, line.y - py * half,
+          ]);
+          g.fill({ color: '#78d8c2', alpha: .16 });
+          g.moveTo(line.x + px * half, line.y + py * half);
+          g.lineTo(line.endX + px * half, line.endY + py * half);
+          g.moveTo(line.x - px * half, line.y - py * half);
+          g.lineTo(line.endX - px * half, line.endY - py * half);
+          g.stroke({ color: '#78d8c2', width: 1.5, alpha: .3 });
+        }
+      }
+      for (const line of view.lines) {
+        const charging = line.time < line.charge;
+        const firing = !charging && line.time <= line.charge + 0.4 && line.willFire;
+        const progress = line.time / Math.max(.01, line.life);
+        const alpha = firing ? .95 : line.willFire ? (charging ? .55 : .25) : (charging ? .35 : Math.max(0, 1 - progress) * .2);
+        const color = line.willFire ? '#c66c68' : '#8e8492';
+        g.moveTo(line.x, line.y);
+        g.lineTo(line.endX, line.endY);
+        g.stroke({ color, width: firing ? 4 : 2, alpha });
+      }
+    }
+    if (view.drain) {
+      const g = this.takeGraphics(layer.container, this.hazardPool);
+      const r = view.drain.radius;
+      for (let i = 0; i < 40; i++) {
+        const a0 = (i / 40) * Math.PI * 2;
+        g.arc(view.drain.x, view.drain.y, r, a0, a0 + 0.1);
+      }
+      g.stroke({ color: '#d19a62', width: 1.5, alpha: .45 });
+    }
+    if (view.capacitor) {
+      const cap = view.capacitor;
+      const g = this.takeGraphics(layer.container, this.hazardPool);
+      const step = (Math.PI * 2) / Math.max(1, cap.count);
+      for (let i = 0; i < cap.count; i++) {
+        const a0 = -Math.PI / 2 + i * step + 0.12;
+        g.arc(cap.x, cap.y, cap.radius, a0, a0 + step - 0.24);
+      }
+      g.stroke({ color: cap.exposed ? '#e8e2d2' : '#d19a62', width: cap.exposed ? 5 : 3, alpha: .85 });
+      if (cap.lit > 0) {
+        for (let i = 0; i < cap.lit; i++) {
+          const a0 = -Math.PI / 2 + i * step + 0.12;
+          g.arc(cap.x, cap.y, cap.radius + 4, a0, a0 + step - 0.24);
+        }
+        g.stroke({ color: '#78d8c2', width: 3, alpha: .9 });
+      }
+    }
+    if (view.beams.length) {
+      const g = this.takeGraphics(layer.container, this.hazardPool);
+      for (const beam of view.beams) {
+        const firing = beam.active > 0 && beam.time >= beam.charge;
+        const alpha = firing ? .55 : .18;
+        g.rect(beam.x - beam.width / 2, 0, beam.width, this.height);
+        g.fill({ color: firing ? '#c66c68' : '#78d8c2', alpha });
+      }
+    }
   }
 
   private drawParticles(view: ParticleLayerView | null): void {
@@ -314,6 +448,11 @@ class PixiArenaRenderer implements ArenaRenderer {
       g.stroke({ color: '#c66c68', width: 2, alpha: .6 });
       g.arc(view.x, view.y, radius, angle + Math.PI, angle + Math.PI * 1.55);
       g.stroke({ color: '#c66c68', width: 2, alpha: .6 });
+    }
+    if (view.weakPoint) {
+      const g = this.takeGraphics(layer.container, this.furyPool);
+      g.circle(view.x, view.y + view.height * .18, Math.max(6, view.width * .06));
+      g.stroke({ color: '#e8e2d2', width: 2, alpha: .85 });
     }
   }
 
