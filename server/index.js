@@ -175,6 +175,8 @@ wss.on('connection', (ws, req) => {
         throw new Error('ROOM_NOT_FOUND');
       } else if (message.type === 'room.ready') {
         const status = room.setReady(player.id, message.payload && message.payload.ready);
+        // El roster lleva el estado LISTO / EN ESPERA de cada piloto.
+        broadcast(room, { v: 1, type: 'room.players', id: 's-players', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { buildId: room.buildId, players: roster(room) } });
         if (status === 'playing') {
           broadcast(room, { v: 1, type: 'room.starting', id: 's-starting', room: room.code, playerId: player.id, clientTick: room.serverTick || 0, payload: { authority: room.authority || 'server', startAtServerTick: (room.serverTick || 0) + 90, countdownMs: 1500 } });
         }

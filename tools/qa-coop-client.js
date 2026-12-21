@@ -567,6 +567,35 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
     'first=' + first + ' second=' + second + ' third=' + third);
 }
 
+/* 21. Sala de espera: ready por piloto, catalogo de 6 emotes y cooldown de 2 s. */
+{
+  const players = [{ id: 'p1', ready: true }, { id: 'p2', ready: false }];
+  check('sala: LISTO / EN ESPERA por piloto',
+    mp.readyLabel(players, 'p1') === 'LISTO'
+      && mp.readyLabel(players, 'p2') === 'EN ESPERA'
+      && mp.readyLabel(players, 'p3') === 'EN ESPERA',
+    mp.readyLabel(players, 'p1') + ',' + mp.readyLabel(players, 'p2'));
+  const catalog = mp.emoteCatalog();
+  const ids = catalog.map((entry) => entry.id).join(',');
+  check('sala: 6 emotes con IDs canonicos',
+    catalog.length === 6 && ids === 'water,trust,lag,skill,serious,carry' && mp.emoteCooldownMs === 2000,
+    ids + ' cooldown=' + mp.emoteCooldownMs);
+  const c = mp.client;
+  const sent = [];
+  c.socket = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
+  c.playerId = 'p2';
+  c.lastEmoteAt = 0;
+  const first = mp.sendTelemetry('emote', 10, 20, { emote: 'water' });
+  const second = mp.sendTelemetry('emote', 10, 20, { emote: 'carry' });
+  c.lastEmoteAt = Date.now() - 2001;
+  const third = mp.sendTelemetry('emote', 10, 20, { emote: 'lag' });
+  check('sala: cooldown de emotes de 2 s',
+    first === true && second === false && third === true
+      && sent.length === 2 && sent[0].payload.kind === 'emote' && sent[0].payload.emote === 'water',
+    JSON.stringify(sent.map((m) => m.payload)));
+  c.socket = null;
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));

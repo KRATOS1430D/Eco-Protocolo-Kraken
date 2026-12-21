@@ -1137,8 +1137,93 @@
     c.restore();
   }
 
-  /* Particulas ambientales procedurales: sin colision, sin dano y sin pool de
-     gameplay. Se dibujan bajo balas y naves. Sin RNG de gameplay. */
+  /* Colores de FX por pintura: menta, bronce o coral. */
+  const FX_PAINT_COLORS = {
+    standard: '#78d8c2', copper: '#d19a62', spore: '#78d8c2',
+    bone: '#d19a62', echoTrace: '#a84e58', leviathan: '#a84e58',
+  };
+
+  function paintFxColor() {
+    const key = NK.save && NK.save.data && NK.save.data.settings ? NK.save.data.settings.paint : 'standard';
+    return FX_PAINT_COLORS[key] || '#78d8c2';
+  }
+
+  function pilotLowHull(player) {
+    const lives = Number.isFinite(Number(player && player.lives)) ? Number(player.lives) : (Number(NK.state.lives) || 0);
+    const shield = Number(player && player.shield) || 0;
+    return lives <= 1 && shield <= 0;
+  }
+
+  /* FX universales pixel art sobre cualquier nave: pluma de 3 frames, dash de
+     4 frames, chispas/brasas/humo a bajo casco, luces de punta de ala.
+     No modifica posicion, hitbox ni fisica.
+     Cuando exista assets/effects/ship_fx_sheet.png, sustituir estos rects por
+     las celdas del atlas (3 plumas / 4 dash / 3 chispas) con el mismo anclaje. */
+  function drawPilotFx(c, player, paintColor) {
+    if (!c || !player) return;
+    const t = Number(NK.state.time) || 0;
+    const r = Number(player.r) || 14;
+    const color = paintColor || '#78d8c2';
+    const low = pilotLowHull(player);
+    const frame = Math.floor(t * 12) % 3;
+    const plume = [8, 14, 20][frame];
+    const baseY = player.y + r * .78;
+    c.save();
+    // Pluma de 3 frames.
+    c.fillStyle = color;
+    c.fillRect(Math.round(player.x - 6), Math.round(baseY), 3, plume);
+    c.fillRect(Math.round(player.x + 3), Math.round(baseY), 3, plume);
+    c.fillStyle = '#e8e2d2'; c.globalAlpha = .72;
+    c.fillRect(Math.round(player.x - 1), Math.round(baseY), 2, Math.max(4, plume - 4));
+    c.globalAlpha = 1;
+    // Dash: ignite -> expand -> disperse -> fade.
+    const dodge = Number(player.dodgeTime) || 0;
+    if (dodge > 0) {
+      const phase = Math.min(3, Math.floor((.24 - dodge) / .06));
+      c.globalAlpha = .8 - phase * .17;
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.strokeRect(Math.round(player.x - 16 - phase * 6), Math.round(player.y - 12 - phase * 4), 32 + phase * 12, 24 + phase * 8);
+      c.globalAlpha = 1;
+    }
+    // Casco bajo: chispas, brasas coral, humo oscuro y micro-fuego.
+    if (low) {
+      for (let i = 0; i < 3; i++) {
+        const sx = player.x + Math.sin(t * 17 + i * 2.1) * (r * .7);
+        const sy = player.y + Math.cos(t * 13 + i * 1.7) * (r * .55);
+        c.fillStyle = i === 1 ? '#a84e58' : '#d19a62';
+        c.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+      }
+      c.globalAlpha = .35;
+      c.fillStyle = '#302733';
+      c.beginPath(); c.arc(player.x + Math.sin(t * 5) * 3, player.y - r * .9, 5 + Math.sin(t * 2) * 2, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = .75;
+      c.fillStyle = '#a84e58';
+      c.fillRect(Math.round(player.x + Math.cos(t * 9) * 4), Math.round(player.y - r * 1.15), 2, 4);
+      c.globalAlpha = 1;
+    }
+    // Luces de punta de ala: menta si hay evasion; coral si el casco esta bajo.
+    if (Math.sin(t * 9) > 0) {
+      c.fillStyle = low ? '#a84e58' : '#78d8c2';
+      c.fillRect(Math.round(player.x - r - 3), Math.round(player.y - 2), 3, 3);
+      c.fillRect(Math.round(player.x + r), Math.round(player.y - 2), 3, 3);
+    }
+    c.restore();
+  }
+
+  /* Cuerpo de la nave con banking visual (0.92x al desplazarse en horizontal). */
+  function drawPilotShip(c, player, color, color2, scale, model) {
+    if (!player) return;
+    const banking = Math.abs(Number(player.vx) || 0) > 20;
+    drawPilotFx(c, player, color);
+    c.save();
+    c.translate(player.x, player.y);
+    if (banking) c.scale(.92, 1);
+    drawShip(0, 0, player.r || 14, color, color2, 0, scale || 1, model, c);
+    c.restore();
+  }
+
+
   function drawAmbientParticles(c, st, nodeBg, nodeKey) {
     if (!nodeBg) return;
     const preset = atmosphereParticlePreset(atmosphereEntry(nodeKey))
@@ -3767,7 +3852,7 @@
         }
         const remoteShip = NK.SHIPS[remote.shipKey] || NK.SHIPS.vega;
         drawPilotWake(c, remote);
-        drawShip(remote.x, remote.y, remote.r || 14, remoteShip.color || '#78d8c2', remoteShip.color2 || '#d19a62', 0, remoteShip.scale || .86, remoteShip.key);
+        drawPilotShip(c, remote, remoteShip.color || '#78d8c2', remoteShip.color2 || '#d19a62', remoteShip.scale || .86, remoteShip.key);
         if (remote.shield > 0) {
           c.save(); c.strokeStyle = '#78d8c2'; c.globalAlpha = .55; c.lineWidth = 1.5;
           c.beginPath(); c.arc(remote.x, remote.y, (remote.r || 14) + 8, 0, Math.PI * 2); c.stroke(); c.restore();
@@ -3907,12 +3992,81 @@
         }
       }
       drawPilotWake(c, st.player);
-      drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
+      drawPilotShip(c, st.player, st.ship.color, st.ship.color2, st.ship.scale || 1, st.ship.key);
       c.restore();
       }
     }
     // Un solo cambio de composite para todos los resplandores del frame.
     flushGlow(c);
+    drawCoopLobby();
+  }
+
+  /* Bahía de despegue: rejilla táctica, nave local con pluma y dash, pilotos
+     remotos atracados y pulsos de telemetría. Solo dibujo. */
+  function drawCoopLobby() {
+    const canvas = typeof document !== 'undefined' ? document.getElementById('coop-lobby') : null;
+    if (!canvas || typeof canvas.getContext !== 'function') return;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    const W = canvas.width, H = canvas.height;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#080d1a'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(46,62,92,.75)'; c.lineWidth = 1;
+    for (let x = 0; x <= W; x += 48) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, H); c.stroke(); }
+    for (let y = 0; y <= H; y += 40) { c.beginPath(); c.moveTo(0, y + .5); c.lineTo(W, y + .5); c.stroke(); }
+    c.strokeStyle = 'rgba(120,216,194,.30)'; c.setLineDash([8, 10]);
+    c.strokeRect(16.5, 16.5, W - 33, H - 33); c.setLineDash([]);
+    const mp = NK.multiplayer && NK.multiplayer.client;
+    if (!mp || !mp.waiting) {
+      c.fillStyle = '#9ca9b4'; c.font = '12px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center';
+      c.fillText('BAHÍA EN ESPERA DE CONEXIÓN', W / 2, H / 2);
+      return;
+    }
+    const keys = NK.state.keys || {};
+    const left = keys.ArrowLeft || keys.KeyA, right = keys.ArrowRight || keys.KeyD;
+    const up = keys.ArrowUp || keys.KeyW, down = keys.ArrowDown || keys.KeyS;
+    const dx = (right ? 1 : 0) - (left ? 1 : 0);
+    const dy = (down ? 1 : 0) - (up ? 1 : 0);
+    mp.lobby.x = Math.max(.08, Math.min(.92, mp.lobby.x + dx * 3.4 / W));
+    mp.lobby.y = Math.max(.14, Math.min(.86, mp.lobby.y + dy * 3.4 / H));
+    if (mp.lobby.dash > 0) mp.lobby.dash -= 1;
+    drawTelemetryPulses(c, NK.state);
+    const paint = (NK.SCRAP_PAINTS && NK.SCRAP_PAINTS[NK.save.data.settings.paint])
+      || (NK.SCRAP_PAINTS && NK.SCRAP_PAINTS.standard) || { color: '#78d8c2', color2: '#d19a62' };
+    const others = (mp.roomPlayers || []).filter((entry) => entry && entry.id !== mp.playerId).slice(0, 3);
+    others.forEach((entry, index) => {
+      const ox = W * (.22 + index * .28), oy = H * .26;
+      c.save(); c.globalAlpha = .55;
+      drawShip(ox, oy, 11, paint.color, paint.color2, 0, .8, entry.ship || 'vega', c, 1);
+      c.globalAlpha = .8; c.fillStyle = entry.ready ? '#78d8c2' : '#9ca9b4';
+      c.font = '10px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center';
+      c.fillText((entry.displayName || 'PILOTO') + (entry.ready ? ' · LISTO' : ' · ESPERA'), ox, oy + 28);
+      c.restore();
+    });
+    const x = mp.lobby.x * W, y = mp.lobby.y * H;
+    const frame = Math.floor((NK.state.time || 0) * 12) % 3;
+    const plume = [9, 15, 22][frame];
+    c.save();
+    c.fillStyle = paint.color; c.fillRect(x - 6, y + 13, 4, plume);
+    c.fillStyle = paint.color2; c.fillRect(x + 2, y + 13, 4, plume);
+    c.fillStyle = '#e8e2d2'; c.globalAlpha = .8; c.fillRect(x - 2, y + 13, 4, Math.max(4, plume - 5));
+    c.restore();
+    if (mp.lobby.dash > 0) {
+      const phase = Math.min(3, Math.floor((12 - mp.lobby.dash) / 3));
+      c.save(); c.globalAlpha = .75 - phase * .16; c.strokeStyle = paint.color; c.lineWidth = 2;
+      c.beginPath(); c.arc(x, y, 16 + phase * 9, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+    c.save();
+    c.translate(x, y);
+    c.scale(dx ? .92 : 1, 1);
+    drawShip(0, 0, 14, paint.color, paint.color2, 0, 1, NK.save.data.settings.ship, c, 1.4);
+    c.restore();
+    if (Math.sin((NK.state.time || 0) * 8) > 0) {
+      c.fillStyle = '#78d8c2';
+      c.fillRect(x - 17, y - 2, 3, 3);
+      c.fillRect(x + 14, y - 2, 3, 3);
+    }
   }
 
   function drawFrame() {
@@ -4926,6 +5080,7 @@
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
+    refreshCoop() { if (activeTab === 'coop' && !overlay.hidden) renderScreen('coop'); },
     showGameOver(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     showWin(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
@@ -6391,6 +6546,20 @@
     return !VISTA_RUN_VIEWS.has(view);
   }
 
+  /* Sala de Espera / Bahía de Despegue: vuelo libre, listos por piloto y
+     emotes de cultura gamer (solo antes de iniciar la incursión). */
+  function coopLobbyMarkup() {
+    const mp = NK.multiplayer && NK.multiplayer.client;
+    const waiting = !!(mp && mp.waiting);
+    const emotes = NK.multiplayer && NK.multiplayer.emoteCatalog ? NK.multiplayer.emoteCatalog() : [];
+    const emoteButtons = emotes.map((entry) => '<button type="button" class="mp-emote-btn" data-action="coop-emote" data-emote="' + entry.id + '" ' + (waiting ? '' : 'disabled') + '>' + escapeHtml(entry.text) + '</button>').join('');
+    return '<div class="coop-lobby-wrap"><div class="coop-lobby-head"><span class="eyebrow">BAHÍA DE DESPEGUE</span><h3>' + (waiting ? 'EN ESPERA' : 'CONECTA UNA SALA') + '</h3><p>' + (waiting ? 'Vuela libre, prueba propulsores, dash y radar. La incursión empieza cuando el anfitrión la lanza.' : 'Crea o únete a una sala para entrar a la bahía.') + '</p></div>'
+      + '<div class="coop-lobby-grid"><canvas id="coop-lobby" width="640" height="240" aria-label="Bahía de despegue co-op"></canvas>'
+      + '<aside class="mp-lobby-side"><div class="mp-ready-head"><span class="eyebrow">ESCUADRÓN</span><button type="button" class="secondary-button" data-action="coop-ready" ' + (waiting ? '' : 'disabled') + '>ESTOY LISTO</button></div><div data-mp-ready-list class="mp-ready-list"></div>'
+      + '<div class="mp-emote-grid">' + emoteButtons + '</div><div data-mp-emotes class="mp-emote-feed"></div></aside></div>'
+      + '<div class="mp-lobby-help"><span><b>WASD/Flechas</b> volar</span><span><b>ESPACIO</b> dash</span><span><b>Q</b> alerta</span><span><b>MAYÚS+Q</b> seguro</span><button type="button" class="secondary-button" data-action="lobby-dash">DASH</button></div></div>';
+  }
+
   function renderScreen(view, run) {
     const menuWorld = isMenuBackdropView(view);
     overlay.classList.toggle('world-view', menuWorld);
@@ -6446,7 +6615,7 @@
     if (view === 'coop') {
       const defaultRelay = (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787';
       if (NK.multiplayer && NK.multiplayer.warmRelay) NK.multiplayer.warmRelay(defaultRelay);
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><p class="ship-desc">RADAR EN COMBATE: Q alerta · MAYÚS+Q seguro.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><div class="mp-room-tools"><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span><button class="secondary-button" data-action="coop-copy">Copiar código</button><button class="secondary-button" data-action="coop-copy-link">Copiar enlace de invitación</button></div></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="' + defaultRelay + '"></label><p class="ship-desc">En Render gratis, el primer arranque tras inactividad tarda 30-50 s.</p><p class="ship-desc">RADAR EN COMBATE: Q alerta · MAYÚS+Q seguro.</p><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><div class="mp-room-tools"><span data-mp-ping class="mp-ping" data-tone="unknown">PING --</span><button class="secondary-button" data-action="coop-copy">Copiar código</button><button class="secondary-button" data-action="coop-copy-link">Copiar enlace de invitación</button></div></div></div>' + coopLobbyMarkup() + '<div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
       if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
     }
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
@@ -6589,6 +6758,18 @@
     // El relay devuelve room.resuming (1.5 s) antes de reanudar a ambos.
     if (NK.multiplayer && NK.multiplayer.hostPause) NK.multiplayer.hostPause(false, 'host-resume');
   }
+
+  /* Vuelo tactil en la Bahía: arrastrar sobre el canvas mueve la nave. */
+  const moveLobbyFromPointer = (event) => {
+    const canvas = event.target && event.target.closest ? event.target.closest('#coop-lobby') : null;
+    const c = NK.multiplayer && NK.multiplayer.client;
+    if (!canvas || !c || !c.waiting) return;
+    const rect = canvas.getBoundingClientRect();
+    c.lobby.x = Math.max(.08, Math.min(.92, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    c.lobby.y = Math.max(.14, Math.min(.86, (event.clientY - rect.top) / Math.max(1, rect.height)));
+  };
+  panel.addEventListener('pointermove', moveLobbyFromPointer);
+  panel.addEventListener('pointerdown', moveLobbyFromPointer);
 
   panel.addEventListener('click', (event) => {
     const relicChoice = event.target.closest('[data-relic-choice]');
@@ -6750,12 +6931,12 @@
       }
       case 'coop-host': {
         const val = (id, fallback) => byId(id) ? byId(id).value : fallback;
-        NK.multiplayer.startHost({ difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), maxPlayers: Number(val('coop-max-players', 4)), server: val('coop-server', defaultRelay) });
+        NK.multiplayer.startHost({ difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), maxPlayers: Number(val('coop-max-players', 4)), server: val('coop-server', (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787') });
         break;
       }
       case 'coop-join': {
         const val = (id, fallback) => byId(id) ? byId(id).value : fallback;
-        NK.multiplayer.join(val('coop-code', ''), { difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), server: val('coop-server', defaultRelay) });
+        NK.multiplayer.join(val('coop-code', ''), { difficulty: val('coop-difficulty', 'contencion'), ship: val('coop-ship', 'vega'), server: val('coop-server', (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787') });
         break;
       }
       case 'coop-start': if (NK.multiplayer && NK.multiplayer.client && NK.multiplayer.client.socket) NK.multiplayer.client.socket.send(JSON.stringify({ v: 1, type: 'room.ready', id: 'ui-ready', room: NK.multiplayer.client.room, playerId: NK.multiplayer.client.playerId, clientTick: 0, payload: { ready: true } })); break;
@@ -6773,6 +6954,32 @@
         if (!link) { ui.showToast('No se pudo construir el enlace', 'error'); break; }
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => ui.showToast('Enlace copiado', 'loot'), () => ui.showToast('COPIA MANUAL: ' + link, 'memory'));
         else ui.showToast('COPIA MANUAL: ' + link, 'memory');
+        break;
+      }
+      case 'coop-ready': {
+        const c = NK.multiplayer && NK.multiplayer.client;
+        if (!c || !c.socket || c.socket.readyState !== 1) { ui.showToast('Conecta una sala primero', 'memory'); break; }
+        const me = (c.roomPlayers || []).find((p) => p && p.id === c.playerId);
+        const next = !(me && me.ready);
+        c.socket.send(JSON.stringify({ v: 1, type: 'room.ready', id: 'ui-ready-' + Date.now(), room: c.room, playerId: c.playerId, clientTick: 0, payload: { ready: next } }));
+        // Reflejo inmediato; el roster del relay confirma o corrige despues.
+        if (me) me.ready = next;
+        if (NK.multiplayer.syncLobbyUI) NK.multiplayer.syncLobbyUI();
+        break;
+      }
+      case 'coop-emote': {
+        const c = NK.multiplayer && NK.multiplayer.client;
+        const emote = event.target.closest('[data-emote]');
+        if (!c || !c.waiting) { ui.showToast('Los emotes solo están en la Sala de Espera', 'memory'); break; }
+        const lobbyCanvas = byId('coop-lobby');
+        const x = lobbyCanvas ? c.lobby.x * lobbyCanvas.width : 0;
+        const y = lobbyCanvas ? c.lobby.y * lobbyCanvas.height : 0;
+        if (emote && NK.multiplayer.sendTelemetry) NK.multiplayer.sendTelemetry('emote', x, y, { emote: emote.dataset.emote });
+        break;
+      }
+      case 'lobby-dash': {
+        const c = NK.multiplayer && NK.multiplayer.client;
+        if (c && c.waiting) c.lobby.dash = 12;
         break;
       }
       case 'coop-back': if (NK.multiplayer && typeof NK.multiplayer.stop === 'function') NK.multiplayer.stop(); overlay.hidden = true; landing.hidden = false; break;
@@ -6884,7 +7091,7 @@
   byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
   byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
   byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
-  byId('landing-multiplayer').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; renderScreen('coop'); overlay.hidden = false; });
+  byId('landing-multiplayer').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('coop'); });
   const landingAudio = byId('landing-audio');
   if (landingAudio) {
     landingAudio.addEventListener('click', () => {
@@ -6921,6 +7128,7 @@
     const key = event.code;
     const target = event.target;
     const typing = !!(target && (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName || '') || target.isContentEditable));
+    const lobbyActive = !!(NK.multiplayer && NK.multiplayer.lobbyActive && NK.multiplayer.lobbyActive());
     if (!typing && ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space'].includes(key)) setInputMode('kbd');
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
     if (key === 'Escape' || key === 'KeyP') {
@@ -6933,7 +7141,7 @@
       return;
     }
     // Flechas en menus: misma navegacion que el mando, solo con teclado.
-    if (!typing && !event.repeat && state.mode !== 'playing' && !overlay.hidden && landing.hidden
+    if (!typing && !event.repeat && state.mode !== 'playing' && !overlay.hidden && landing.hidden && !lobbyActive
       && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
       moveMenuFocus((key === 'ArrowDown' || key === 'ArrowRight') ? 1 : -1);
     }
@@ -6943,13 +7151,20 @@
       return;
     }
     // Pulso de radar en co-op: Q = alerta, MAYÚS+Q = seguro.
-    if (!event.repeat && key === 'KeyQ' && state.mode === 'playing' && state.multiplayerActive
+    if (!event.repeat && key === 'KeyQ' && (state.mode === 'playing' || lobbyActive) && (state.multiplayerActive || lobbyActive)
       && NK.multiplayer && NK.multiplayer.sendTelemetry) {
-      const pilot = NK.players && NK.players.local ? NK.players.local() : state.player;
-      if (pilot) NK.multiplayer.sendTelemetry(event.shiftKey ? 'safe' : 'alert', pilot.x, pilot.y);
+      const mpClient = NK.multiplayer.client;
+      const lobbyCanvas = byId('coop-lobby');
+      if (lobbyActive && mpClient && lobbyCanvas) {
+        NK.multiplayer.sendTelemetry(event.shiftKey ? 'safe' : 'alert', mpClient.lobby.x * lobbyCanvas.width, mpClient.lobby.y * lobbyCanvas.height);
+      } else {
+        const pilot = NK.players && NK.players.local ? NK.players.local() : state.player;
+        if (pilot) NK.multiplayer.sendTelemetry(event.shiftKey ? 'safe' : 'alert', pilot.x, pilot.y);
+      }
       return;
     }
     state.keys[key] = true;
+    if (lobbyActive && key === 'Space' && !event.repeat && NK.multiplayer.client) NK.multiplayer.client.lobby.dash = 12;
     if (!event.repeat && key === 'Space' && state.mode === 'playing') {
       const now = NK.utils.now();
       if (now - lastSpaceTap <= 285) { state.dodgeTap = true; lastSpaceTap = -Infinity; }

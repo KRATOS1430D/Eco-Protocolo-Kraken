@@ -11,6 +11,7 @@ const SNAPSHOT_MIN_INTERVAL_MS = 35;
 const RESUME_MS = 30000;
 const PAUSE_COUNTDOWN_TICKS = 90;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const EMOTE_IDS = ['water', 'trust', 'lag', 'skill', 'serious', 'carry'];
 
 function quantizeSnapshot(value, key) {
   if (typeof value === 'number' && Number.isFinite(value) && /^(x|y|vx|vy)$/.test(key || '')) return Math.round(value);
@@ -190,15 +191,22 @@ class RelayRoom {
     const player = this.players.get(playerId);
     if (!player) throw new Error('PLAYER_NOT_FOUND');
     const payload = (message && message.payload) || {};
-    const kind = payload.kind === 'safe' ? 'safe' : payload.kind === 'alert' ? 'alert' : null;
+    const kind = payload.kind === 'safe' ? 'safe'
+      : payload.kind === 'alert' ? 'alert'
+      : payload.kind === 'emote' ? 'emote' : null;
     if (!kind) throw new Error('BAD_TELEMETRY');
+    const emote = kind === 'emote' ? String(payload.emote || '') : null;
+    if (kind === 'emote' && !EMOTE_IDS.includes(emote)) throw new Error('BAD_TELEMETRY');
     const x = Number(payload.x);
     const y = Number(payload.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('BAD_TELEMETRY');
     const now = Date.now();
-    if (now - (this.telemetryAt.get(playerId) || 0) < 1500) throw new Error('TELEMETRY_RATE_LIMIT');
+    const cooldown = kind === 'emote' ? 2000 : 1500;
+    if (now - (this.telemetryAt.get(playerId) || 0) < cooldown) throw new Error('TELEMETRY_RATE_LIMIT');
     this.telemetryAt.set(playerId, now);
-    return packet('telemetry', this.code, playerId, message.clientTick, { kind, x: Math.round(x), y: Math.round(y) });
+    const out = { kind, x: Math.round(x), y: Math.round(y) };
+    if (emote) out.emote = emote;
+    return packet('telemetry', this.code, playerId, message.clientTick, out);
   }
 
   /* Bifurcacion de ruta pedida por un invitado: el anfitrion es quien simula

@@ -70,6 +70,24 @@
     fury: { portrait: 'p07', text: 'Picos de señal… cuidado con el barrido.' },
     lowHull: { portrait: 'p10', text: 'Casco al límite. Aguanta.' },
   };
+  /* Emotes de Sala de Espera: solo se envian por telemetria mientras se espera. */
+  const EMOTE_CATALOG = [
+    { id: 'water', text: 'Me voy a por agua, no le den a Iniciar.', portrait: 'p21' },
+    { id: 'trust', text: 'Confío en ti (mentira).', portrait: 'p20' },
+    { id: 'lag', text: 'Si morimos es lag del server.', portrait: 'p08' },
+    { id: 'skill', text: 'Skill issue detectado.', portrait: 'p24' },
+    { id: 'serious', text: 'Modo serio: ON.', portrait: 'p22' },
+    { id: 'carry', text: 'Carry me, pls.', portrait: 'p16' },
+  ];
+  const EMOTE_COOLDOWN_MS = 2000;
+  function emoteCatalog() { return EMOTE_CATALOG.map((entry) => ({ id: entry.id, text: entry.text })); }
+  function readyLabel(players, id) {
+    const entry = (players || []).find((item) => item && item.id === id);
+    return entry && entry.ready ? 'LISTO' : 'EN ESPERA';
+  }
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
   const relayWarmAt = new Map();
   /* Pre-calentamiento silencioso de Render: GET /health con timeout corto.
      No repite en 30 s ni para relays locales. Nunca lanza ni escribe errores. */
@@ -129,21 +147,57 @@
 
   /* Envia el pulso por WebSocket con cooldown de 1.5 s. Devuelve false si no
      toca o no hay conexion. */
-  function sendTelemetry(kind, x, y) {
+  function sendTelemetry(kind, x, y, extra) {
     if (!client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
-    if (!telemetryReady()) return false;
-    const payload = { kind: kind === 'safe' ? 'safe' : 'alert', x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) };
-    client.lastTelemetryAt = nowMs();
+    const emote = kind === 'emote' ? String((extra && extra.emote) || '') : '';
+    if (kind === 'emote' && !EMOTE_CATALOG.some((entry) => entry.id === emote)) return false;
+    const now = nowMs();
+    const cooldown = emote ? EMOTE_COOLDOWN_MS : TELEMETRY_COOLDOWN_MS;
+    const last = emote ? client.lastEmoteAt : client.lastTelemetryAt;
+    if (now - last < cooldown) return false;
+    const payload = { kind: emote ? 'emote' : (kind === 'safe' ? 'safe' : 'alert'), x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) };
+    if (emote) payload.emote = emote;
+    if (emote) client.lastEmoteAt = now; else client.lastTelemetryAt = now;
     client.socket.send(JSON.stringify(message('telemetry', payload)));
-    addTelemetryPulse(payload.kind, payload.x, payload.y, client.playerId);
-    addWakeTrail(client.playerId || 'local', payload.kind);
+    if (emote) {
+      addEmoteFeed(emote, client.playerId);
+    } else {
+      addTelemetryPulse(payload.kind, payload.x, payload.y, client.playerId);
+      addWakeTrail(client.playerId || 'local', payload.kind);
+    }
     if (NK.audio && NK.audio.sfxTelemetry) NK.audio.sfxTelemetry(payload.kind);
     return true;
+  }
+
+  function addEmoteFeed(id, playerId) {
+    const entry = EMOTE_CATALOG.find((item) => item.id === id);
+    if (!entry) return;
+    client.emoteFeed.push({ id, playerId, text: entry.text, portrait: entry.portrait, until: nowMs() + 3000 });
+    if (client.emoteFeed.length > 6) client.emoteFeed.shift();
+    renderEmoteFeed();
+  }
+
+  function renderEmoteFeed() {
+    const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-mp-emotes]') : null;
+    const now = nowMs();
+    client.emoteFeed = client.emoteFeed.filter((entry) => entry.until > now);
+    if (!el) return;
+    el.innerHTML = client.emoteFeed.map((entry) => {
+      const who = (client.roomPlayers || []).find((pilot) => pilot && pilot.id === entry.playerId);
+      const name = (who && who.displayName) || 'PILOTO';
+      const url = NK.scenes && NK.scenes.portraitUrl ? NK.scenes.portraitUrl(entry.portrait, false) : '';
+      return '<div class="mp-emote"><img src="' + (url || 'assets/portraits/speakers/impresion.webp') + '" alt="" onerror="this.onerror=null;this.src=&#39;assets/portraits/speakers/impresion.webp&#39;"><span><b>' + esc(name) + '</b> ' + entry.text + '</span></div>';
+    }).join('');
   }
 
   function receiveTelemetry(packet) {
     const payload = (packet && packet.payload) || {};
     if (packet && packet.playerId && packet.playerId === client.playerId) return; // ya se pinto al enviar
+    if (payload.kind === 'emote') {
+      addEmoteFeed(String(payload.emote || ''), packet && packet.playerId);
+      if (NK.audio && NK.audio.sfxTelemetry) NK.audio.sfxTelemetry('emote');
+      return;
+    }
     const kind = payload.kind === 'safe' ? 'safe' : 'alert';
     const x = Number(payload.x) || 0;
     const y = Number(payload.y) || 0;
@@ -243,6 +297,10 @@
     lastCabinAt: 0,
     cabinBox: null,
     cabinTimer: null,
+    waiting: false,
+    lastEmoteAt: 0,
+    emoteFeed: [],
+    lobby: { x: .5, y: .72, dash: 0 },
   };
   const entityIds = new WeakMap();
   let nextEntityId = 1;
@@ -329,6 +387,15 @@
     }
     const codeInput = document.getElementById('coop-code');
     if (codeInput && client.room) codeInput.value = client.room;
+    const readyList = panel.querySelector('[data-mp-ready-list]');
+    if (readyList) {
+      readyList.innerHTML = (client.roomPlayers.length
+        ? client.roomPlayers.map((entry) => '<div class="mp-ready"><b>' + esc(entry.displayName || entry.id) + '</b><span class="' + (entry.ready ? 'ready' : 'wait') + '">' + (entry.ready ? 'LISTO' : 'EN ESPERA') + '</span></div>').join('')
+        : '<div class="mp-ready"><span class="wait">Sin pilotos</span></div>');
+    }
+    const readyButton = panel.querySelector('[data-action="coop-ready"]');
+    if (readyButton) readyButton.textContent = readyLabel(client.roomPlayers, client.playerId) === 'LISTO' ? 'CANCELAR LISTO' : 'ESTOY LISTO';
+    renderEmoteFeed();
     updatePingUI();
   }
 
@@ -452,6 +519,7 @@
 
   function stopWithError(code) {
     client.active = false;
+    client.waiting = false;
     stopConnectClock();
     stopReconnect();
     clearInterval(client.inputTimer); client.inputTimer = null;
@@ -630,6 +698,8 @@
       try { packet = JSON.parse(event.data); } catch (e) { return; }
       if (packet.type === 'room.created') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken;
+        client.waiting = true;
+        if (NK.ui && NK.ui.refreshCoop) NK.ui.refreshCoop();
         client.role = 'host';
         client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
         client.difficulty = packet.payload.difficulty || client.difficulty;
@@ -639,6 +709,8 @@
         socket.send(JSON.stringify(message('room.ready', { ready: true })));
       } else if (packet.type === 'room.joined') {
         client.room = packet.room; client.playerId = packet.playerId; client.resumeToken = packet.payload.resumeToken || client.resumeToken;
+        client.waiting = true;
+        if (NK.ui && NK.ui.refreshCoop) NK.ui.refreshCoop();
         client.maxPlayers = packet.payload.maxPlayers || client.maxPlayers;
         client.difficulty = packet.payload.difficulty || client.difficulty;
         const selfEntry = (packet.payload.players || []).find((entry) => entry.id === client.playerId);
@@ -655,6 +727,13 @@
         removeRemotePlayer(packet.payload && packet.payload.playerId || packet.playerId);
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
       } else if (packet.type === 'room.starting') {
+        // Fin de la Bahía: se limpian pulsos, estelas y emotes de espera; las
+        // micro-transmisiones serias siguen siendo las unicas del combate.
+        client.waiting = false;
+        client.emoteFeed = [];
+        client.telemetryPulses = [];
+        client.wakeTrails.clear();
+        renderEmoteFeed();
         beginPresentation();
         startCountdown((packet.payload && packet.payload.countdownMs) || 1500);
         show('Nodo 1 sincronizado / ' + Math.max(2, client.roomPlayers.length) + ' pilotos', 'ok');
@@ -1267,6 +1346,7 @@
   function join(code, options) { configure(options); if (code) connect('join', code); }
   function stop() {
     client.active = false;
+    client.waiting = false;
     client.room = null;
     client.playerId = null;
     client.roomPlayers = [];
@@ -1280,6 +1360,9 @@
     client.cabinBox = null;
     client.telemetryPulses = [];
     client.wakeTrails.clear();
+    client.emoteFeed = [];
+    client.lastEmoteAt = 0;
+    client.lobby = { x: .5, y: .72, dash: 0 };
     clearInterval(client.inputTimer); client.inputTimer = null;
     clearInterval(client.pingTimer); client.pingTimer = null;
     clearTimeout(client.reconnectTimer);
@@ -1308,7 +1391,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint, sendTelemetry, receiveTelemetry, cabinTransmission, telemetryReady, cabinReady, telemetryCooldownMs: TELEMETRY_COOLDOWN_MS, cabinCooldownMs: CABIN_COOLDOWN_MS };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint, sendTelemetry, receiveTelemetry, cabinTransmission, telemetryReady, cabinReady, telemetryCooldownMs: TELEMETRY_COOLDOWN_MS, cabinCooldownMs: CABIN_COOLDOWN_MS, emoteCatalog, readyLabel, emoteCooldownMs: EMOTE_COOLDOWN_MS, lobbyActive: () => !!(client.waiting && client.room) };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();
