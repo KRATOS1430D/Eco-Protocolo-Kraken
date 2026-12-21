@@ -180,6 +180,8 @@ export async function createPixiArenaRenderer(): Promise<ArenaRenderer | null> {
       autoDensity: false,
       preference: 'webgl',
       powerPreference: 'high-performance',
+      // El juego controla el ritmo: sin ticker propio no hay renders de mas.
+      autoStart: false,
     });
     return new PixiArenaRenderer(app);
   } catch (error) {

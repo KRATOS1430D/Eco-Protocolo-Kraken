@@ -91,6 +91,8 @@ function drawProjectiles(renderer: ArenaRenderer, state: GameState): HTMLCanvasE
   const projectiles: ProjectileView[] = [];
   for (const bullet of state.enemyBullets || []) {
     if (!bullet || !bullet.family || !cells[bullet.family]) continue;
+    // Fuera de pantalla no se dibuja: mismo resultado, menos sprites.
+    if (bullet.x < -32 || bullet.x > state.W + 32 || bullet.y < -32 || bullet.y > state.H + 32) continue;
     projectiles.push({
       x: bullet.x,
       y: bullet.y,
