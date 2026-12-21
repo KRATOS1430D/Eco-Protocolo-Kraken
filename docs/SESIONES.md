@@ -918,3 +918,11 @@
 - Verificacion: Blender 5.2.2 headless -> `vega.glb` 41.268 B (40,3 KB), 740 triangulos, 1388 vertices de glTF, 4 materiales (`Vega_Casco`, `Vega_Cabina`, `Vega_Interior`, `Vega_Acento`) y un solo nodo `Vega`. Vistas de control renderizadas en Blender para revisar la silueta. `node tools/check-all.js` -> `Total: 4/4 passed` (en el worktree limpio habia que restaurar artefactos locales de `scratch/`, fuera de git, que `qa-sprite-atlases` necesita).
 - Pendiente: probar el GLB dentro del Hangar 3D de Three.js y ajustar escala/orientacion si hace falta; validar en movil.
 - Riesgos: el modelo es procedural y estilizado, no una copia pixel a pixel de `vega.png`; el GLB va al repo (40 KB) y debe regenerarse con el script si cambia el diseno.
+
+## 2026-12-21 - Hangar 3D: Vega hard-surface con volumen (segunda pasada)
+
+- Paso: reescribir `tools/blender/build_vega_glb.py` tomando como referencia la lamina de 4 vistas. Fuselaje mas corto y robusto, con panza profunda; hombros/nacelles elevados con tomas de aire frontales rectangulares hundidas; cabina mas corta, ancha y abombada con marco oscuro; alas delta de espesor trapezoidal y punta extendida que aloja las capsulas; capsulas con tapas biseladas y anillo bronce; toberas cortas y robustas con labio exterior ancho e interior hueco; chevrones mas gruesos siguiendo el barrido; Bevel de 1 segmento + Weighted Normal sobre caras suaves.
+- Archivos: `tools/blender/build_vega_glb.py`, `tools/blender/vega_preview.py` (nuevo), `assets/models/vega.glb`, `docs/SESIONES.md`.
+- Verificacion: Blender 5.2.2 headless -> `vega.glb` 92.396 B (90,2 KB), 3040 triangulos, 2943 vertices glTF, 4 materiales, 1 nodo `Vega`; render de 4 vistas con `vega_preview.py` (fondo `#080d1a`, key fria y rim menta) revisado a ojo; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: montarlo en el Hangar 3D de Three.js y validar escala/orientacion en movil.
+- Riesgos: sigue siendo una interpretacion low-poly de la lamina, no una copia exacta; el GLB (90 KB) debe regenerarse con el script si cambia el diseno.
