@@ -533,6 +533,7 @@
   let confirmReturn = false;
   let confirmReturnView = 'pause';
   let hangarPreviewToken = 0;
+  let hangarViewMode = '2d';
   let bannerTimer = 0;
   let lastSpaceTap = -Infinity;
   let scoreAnimFrame = 0;
@@ -5382,6 +5383,37 @@
     });
   }
 
+  /* Visor 3D opcional del Hangar: solo Vega y solo al pedirlo. Si Three.js,
+     WebGL o el GLB fallan, se vuelve al sprite 2D sin avisar al jugador. */
+  function hangar3dEnabled() {
+    const shipKey = NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega';
+    return !!(NK.hangar3d && hangarViewMode === '3d' && shipKey === 'vega');
+  }
+
+  function showHangar2D() {
+    hangarViewMode = '2d';
+    if (NK.hangar3d) NK.hangar3d.dispose();
+    const wrap = panel.querySelector('.hangar-preview-wrap');
+    if (!wrap) return;
+    wrap.classList.remove('view-3d');
+    wrap.querySelectorAll('[data-hangar-view]').forEach((button) => {
+      const active = button.dataset.hangarView === '2d';
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    drawHangarPreview();
+  }
+
+  function syncHangar3D() {
+    const stage = panel.querySelector('.hangar-3d-stage');
+    if (!stage || !hangar3dEnabled()) return;
+    NK.hangar3d.mount(stage).then((ok) => {
+      if (!ok && stage.isConnected && hangar3dEnabled()) showHangar2D();
+    }).catch(() => {
+      if (stage.isConnected && hangar3dEnabled()) showHangar2D();
+    });
+  }
+
   /* Insignias por desenlace: los cinco frames de ui-skin-final-badges.webp
      se muestran apagados hasta que el Archivo registra ese final. */
   function finalSkinBadgesMarkup() {
@@ -5442,11 +5474,21 @@
         + ' title="' + escapeHtml(def.name + ' - ' + hint) + '"><i style="--paint-main:' + def.color + ';--paint-shadow:' + def.color2 + '"></i><span>' + escapeHtml(def.name) + '</span><small>' + escapeHtml(hint) + '</small></button>';
     }).join('');
     const stats = ship.stats || [3, 3, 3];
+    const view3dAvailable = shipKey === 'vega' && !!NK.hangar3d;
+    const viewMode = view3dAvailable ? hangarViewMode : '2d';
+    const viewSwitch = view3dAvailable
+      ? '<div class="hangar-view-switch" role="group" aria-label="Vista de ' + escapeHtml(ship.name) + '">'
+        + '<button type="button" class="' + (viewMode === '2d' ? 'active' : '') + '" data-hangar-view="2d" aria-pressed="' + (viewMode === '2d') + '">2D</button>'
+        + '<button type="button" class="' + (viewMode === '3d' ? 'active' : '') + '" data-hangar-view="3d" aria-pressed="' + (viewMode === '3d') + '">3D</button>'
+        + '</div>'
+      : '';
     return tabsMarkup()
       + '<div class="section-head"><div><span class="eyebrow">HANGAR - FLOTA DE ECO</span><h2>Naves, cascos y pinturas</h2><p>Elige nave, casco MK-II y acabado. La seleccion se guarda al instante.</p></div><span class="tag">' + escapeHtml(ship.name) + '</span></div>'
       + '<div class="hangar-layout">'
       +   '<div class="hangar-left"><div class="hangar-ships">' + shipCards + '</div>'
-      +     '<div class="hangar-preview-wrap"><canvas class="ship-preview" width="240" height="160" aria-label="Previsualizacion de ' + escapeHtml(ship.name) + '"></canvas>'
+      +     '<div class="hangar-preview-wrap' + (viewMode === '3d' ? ' view-3d' : '') + '">' + viewSwitch
+      +     '<canvas class="ship-preview" width="240" height="160" aria-label="Previsualizacion de ' + escapeHtml(ship.name) + '"></canvas>'
+      +     (view3dAvailable ? '<div class="hangar-3d-stage" data-ready="0"><span class="hangar-3d-loading">CARGANDO 3D</span></div>' : '')
       +     '<div class="hangar-equipped"><span class="status-label done">EQUIPADA</span><b>' + escapeHtml(ship.name) + '</b><small>' + escapeHtml(equippedSkin ? equippedSkin.name : paint.name) + '</small></div></div></div>'
       +   '<div class="hangar-right">' + variantMarkup
       +     '<div class="paint-samples">' + paintSamples + '</div>'
@@ -6561,6 +6603,9 @@
   }
 
   function renderScreen(view, run) {
+    if (NK.hangar3d) NK.hangar3d.dispose();
+    if (view !== 'hangar') hangarViewMode = '2d';
+    else if ((NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega') !== 'vega') hangarViewMode = '2d';
     const menuWorld = isMenuBackdropView(view);
     overlay.classList.toggle('world-view', menuWorld);
     if (view !== 'fondos') fondosPreviewNode = 0;
@@ -6610,7 +6655,7 @@
       panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return;
     }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
-    if (view === 'hangar') { panel.innerHTML = hangarMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); }
+    if (view === 'hangar') { panel.innerHTML = hangarMarkup(); drawHangarPreview(); syncHangar3D(); ui.syncVolume(); ui.syncSoundButton(); }
     if (view === 'fondos') { panel.innerHTML = fondosMarkup(); }
     if (view === 'coop') {
       const defaultRelay = (NK.multiplayer && NK.multiplayer.defaultRelayUrl) || 'ws://127.0.0.1:8787';
@@ -6668,6 +6713,8 @@
     ui.showHUD(false);
     ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
     clearRunOverlays();
+    if (NK.hangar3d) NK.hangar3d.dispose();
+    hangarViewMode = '2d';
     overlay.hidden = true;
     landing.hidden = false;
     // El panel queda vacio: no debe conservar la confirmacion ni la pausa
@@ -6685,6 +6732,8 @@
   function startRun(options) {
     // Cierra las dos capas de menu antes de inicializar audio y simulacion.
     // Asi el estado visual cambia en el mismo gesto que inicia la incursion.
+    if (NK.hangar3d) NK.hangar3d.dispose();
+    hangarViewMode = '2d';
     overlay.hidden = true;
     landing.hidden = true;
     // Una incursion nueva siempre parte de un lienzo sano.
@@ -6845,6 +6894,15 @@
     if (vistaFix) { fondosPreviewNode = Number(vistaFix.dataset.vistaFix) || 0; setSetting('fixedVista', fondosPreviewNode); return; }
     const vistaAuto = event.target.closest('[data-vista-auto]');
     if (vistaAuto) { fondosPreviewNode = 0; setSetting('fixedVista', 0); return; }
+    const hangarView = event.target.closest('[data-hangar-view]');
+    if (hangarView) {
+      const mode = hangarView.dataset.hangarView;
+      if ((mode === '2d' || mode === '3d') && mode !== hangarViewMode) {
+        hangarViewMode = mode;
+        renderScreen('hangar');
+      }
+      return;
+    }
     const ship = event.target.closest('[data-ship]');
     if (ship && NK.save.hasShip(ship.dataset.ship)) { setSetting('ship', ship.dataset.ship); return; }
     const imprint = event.target.closest('[data-pilot-imprint]');

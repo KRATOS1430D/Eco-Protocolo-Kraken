@@ -173,7 +173,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
+$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'hangar3d.js', 'multiplayer.js')
 foreach ($module in $modules) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
