@@ -294,6 +294,149 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
     JSON.stringify(calls));
 }
 
+/* 10. Jefe: telegrafia compacta, capacitor, silencio y franjas de peligro. */
+{
+  const players = [
+    { id: 'p1', x: 500, y: 500, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+    { id: 'p2', x: 520, y: 560, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+  ];
+  const bossSnap = (extra) => Object.assign({
+    id: 'n5', defId: 5, name: 'CARROÑERO', hp: 100, maxHp: 200, phase: 1, phases: 2,
+    x: 500, y: 200, r: 70, scale: 1, t: 3, dying: 0, flash: 0,
+    tellTimer: .42, tellDuration: .9, tellType: 'beam',
+    tellSpec: { type: 'beam', plannedX: 480, plannedWidth: 46 },
+    capacitorCharge: 2, capacitorMax: 3, capacitorExposed: true,
+  }, extra || {});
+  const roomPlayers = [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }];
+  runSnapshot({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion', roomPlayers,
+    snapshot: { players, node: 5, boss: bossSnap(), hazardStrips: [{ id: 'hazard-strip:1', center: 300, halfWidth: 40, until: 9 }] },
+  });
+  const b = NK.state.boss;
+  check('guest: hidrata tellTimer/tellSpec/tellDuration/capacitor',
+    !!b && b.tellTimer === .42 && b.tellSpec && b.tellSpec.plannedX === 480 && b.tellDuration === .9 && b.capacitorCharge === 2,
+    JSON.stringify(b && { tellTimer: b.tellTimer, tellSpec: b.tellSpec, charge: b.capacitorCharge }));
+  check('guest: recibe hazard.strips',
+    NK.state.hazard.strips.length === 1 && NK.state.hazard.strips[0].center === 300,
+    JSON.stringify(NK.state.hazard.strips));
+  runSnapshot({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion', roomPlayers,
+    snapshot: { players, node: 5, boss: bossSnap({ silence: { active: true, safe: 1, timer: .4, audioRemaining: 8, audioTotal: 12 } }) },
+  });
+  check('guest: recibe silence del jefe',
+    !!(NK.state.boss && NK.state.boss.silence) && NK.state.boss.silence.safe === 1,
+    JSON.stringify(NK.state.boss && NK.state.boss.silence));
+}
+
+/* 11. El archivo de reliquias del anfitrion no contamina el guardado del invitado. */
+{
+  const registered = [];
+  const original = NK.save.registerRelic;
+  NK.save.registerRelic = (key) => { registered.push(key); };
+  runSnapshot({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion',
+    roomPlayers: [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }],
+    snapshot: { players: [], relicArchive: ['eco-espejo', 'nudo'] },
+  });
+  check('guest: relicArchive del host queda solo en memoria',
+    registered.length === 0 && Array.isArray(NK.state.mpRelicArchive) && NK.state.mpRelicArchive.length === 2,
+    'guardado=' + JSON.stringify(registered) + ' memoria=' + JSON.stringify(NK.state.mpRelicArchive));
+  NK.save.registerRelic = original;
+}
+
+/* 12. Delta sin base comun: se pide un snapshot completo. */
+{
+  const c = mp.client;
+  const sent = [];
+  c.socket = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
+  c.snapshot = { serverTick: 5 };
+  c.lastFullRequestAt = 0;
+  mp.applySnapshot({ mode: 'delta', baseTick: 4, serverTick: 6, changes: {} });
+  check('guest: delta sin base pide snapshot completo',
+    sent.length === 1 && sent[0].type === 'snapshot.request',
+    JSON.stringify(sent));
+  c.socket = null;
+  c.snapshot = null;
+}
+
+/* 13. Cuenta atras visual de 1.5 s: congela y libera. */
+{
+  NK.state.multiplayerActive = true;
+  NK.state.multiplayerPaused = false;
+  const total = mp.beginCountdown(1500);
+  const pausedAtStart = NK.state.multiplayerPaused;
+  mp.tickCountdown(0.6);
+  const mid = mp.client.countdownRemaining;
+  mp.tickCountdown(1.0);
+  check('co-op: cuenta atras 1.5 s congela y libera',
+    total === 1.5 && pausedAtStart === true && mid > 0 && mp.client.countdownRemaining === 0 && NK.state.multiplayerPaused === false,
+    JSON.stringify({ total, pausedAtStart, mid, end: mp.client.countdownRemaining, paused: NK.state.multiplayerPaused }));
+}
+
+/* 14. Pausa manual del anfitrion y aviso de estado en el invitado. */
+{
+  const c = mp.client;
+  const sent = [];
+  c.role = 'host';
+  c.socket = { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) };
+  const ok = mp.hostPause(true, 'host-menu');
+  check('host: pausa manual viaja como room.pause',
+    ok === true && sent.length === 1 && sent[0].type === 'room.pause' && sent[0].payload.paused === true,
+    JSON.stringify(sent[0] || null));
+  c.socket = null;
+  c.role = 'guest';
+  mp.setPaused(true, 'host-menu');
+  const paused = NK.state.multiplayerPaused;
+  mp.setPaused(false);
+  check('guest: pausa del anfitrion marca y limpia el estado',
+    paused === true && NK.state.multiplayerPaused === false,
+    'paused=' + paused + ' final=' + NK.state.multiplayerPaused);
+}
+
+/* 15. Audio del invitado: tema, fase, cambio de fase, SILENCIO y guardian. */
+{
+  const calls = [];
+  const realAudio = NK.audio;
+  NK.audio = {
+    music: { scene: 'jefe-5' },
+    musicScene: (s) => calls.push(['scene', s]),
+    musicPhase: (p) => calls.push(['phase', p]),
+    sfxPhaseShift: () => calls.push(['shift']),
+    musicSilence: (d) => calls.push(['silence', d]),
+    cancelSilence: () => calls.push(['cancel']),
+    sfxGuardianTell: () => calls.push(['tell']),
+    sfxGuardianDown: () => calls.push(['down']),
+  };
+  const c = mp.client;
+  c.audioScene = null; c.audioPhase = 0; c.audioSilence = false;
+  c.lastBossPhase = null; c.guardianTell = false; c.guardianId = null;
+  const players = [
+    { id: 'p1', x: 500, y: 500, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+    { id: 'p2', x: 520, y: 560, vx: 0, vy: 0, shield: 0, lives: 4, invuln: 0, alive: true, ship: 'vega' },
+  ];
+  const boss = (phase, extra) => Object.assign({ id: 'n5', defId: 5, phase, phases: 2, x: 500, y: 200, r: 70, hp: 100, maxHp: 200 }, extra || {});
+  const send = (extra) => runSnapshot(Object.assign({
+    role: 'guest', selfId: 'p2', difficulty: 'contencion',
+    roomPlayers: [{ id: 'p1', ship: 'vega' }, { id: 'p2', ship: 'vega' }],
+    snapshot: Object.assign({ players, node: 5, mode: 'playing', difficulty: 'contencion' }, extra),
+  }));
+  send({ boss: boss(1) });
+  send({ boss: boss(2) });
+  send({ boss: boss(2, { silence: { active: true, safe: 1, audioRemaining: 8, audioTotal: 12 } }), guardian: { id: 'crisol', tell: false } });
+  send({ boss: boss(2, { silence: { active: true, safe: 1, audioRemaining: 7, audioTotal: 12 } }), guardian: { id: 'crisol', tell: true } });
+  send({ boss: boss(2, { silence: { active: true, safe: 1, audioRemaining: 6, audioTotal: 12 } }), guardian: { id: 'crisol', tell: true } });
+  send({ boss: boss(2), guardian: null });
+  check('guest: audio sigue tema/fase/faseShift/SILENCIO/guardian',
+    calls.some((x) => x[0] === 'scene' && x[1] === 'jefe-5')
+      && calls.filter((x) => x[0] === 'phase').map((x) => x[1]).join(',') === '1,2'
+      && calls.filter((x) => x[0] === 'shift').length === 1
+      && calls.filter((x) => x[0] === 'silence').length === 1
+      && calls.filter((x) => x[0] === 'tell').length === 1
+      && calls.filter((x) => x[0] === 'down').length === 1,
+    JSON.stringify(calls));
+  NK.audio = realAudio;
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));

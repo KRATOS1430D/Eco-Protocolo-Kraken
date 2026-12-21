@@ -134,10 +134,14 @@ check('desenlace registra y desbloquea librea',
   nuevo === true && !!NK.save.lastFinalSkinUnlock && NK.save.data.settings.shipSkins.vega === 'seamless-hull',
   'librea=' + (NK.save.lastFinalSkinUnlock && NK.save.lastFinalSkinUnlock.name));
 
-/* 8. Fix de rueda: el scroll nativo gana sobre el salto de foco. */
+/* 8. Rueda: scroll nativo libre, sin salto de foco; el panel de titulo puede desplazarse. */
 const ui = fs.readFileSync(path.join(root, 'js', 'interface.js'), 'utf8');
-check('handler de rueda con deteccion de scroll',
-  /wheelScrollableAncestor/.test(ui) && /if \(wheelScrollableAncestor\(event\.target, horizontal\)\) return;/.test(ui));
+const cssText = fs.readFileSync(path.join(root, 'css', 'game.css'), 'utf8');
+check('rueda: modo pointer y scroll nativo sin preventDefault',
+  /document\.addEventListener\('wheel', \(\) => setInputMode\('pointer'\), \{ passive: true \}\)/.test(ui)
+  && !/wheelScrollableAncestor/.test(ui));
+check('panel de titulo con scroll vertical en escritorio',
+  /\.title-shell\{[^}]*overflow-y:auto/.test(cssText));
 
 let passed = 0;
 for (const r of results) {

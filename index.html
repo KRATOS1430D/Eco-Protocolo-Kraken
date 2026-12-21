@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100e15">
   <title>Eco - Protocolo Kraken</title>
-  <link rel="icon" id="favicon">
+  <link rel="icon" id="favicon" href="assets/ui/logo_eco_protocolo_kraken.png">
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -31,8 +31,43 @@
   <div class="banner" id="banner" aria-live="polite"></div>
   <div class="farewell" id="farewell" aria-live="polite" hidden></div>
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
+  <div class="dialogue-layer" id="dialogue" hidden aria-live="polite">
+    <section class="dialogue-box" id="dialogue-box" role="dialog" aria-modal="false" aria-label="Dialogo narrativo">
+      <div class="dialogue-head"><span class="dialogue-speaker" id="dialogue-speaker"></span><span class="dialogue-progress" id="dialogue-progress"></span></div>
+      <img class="dialogue-portrait" id="dialogue-portrait" alt="" hidden>
+      <img class="dialogue-image" id="dialogue-image" alt="" hidden>
+      <p class="dialogue-text" id="dialogue-text"></p>
+      <div class="dialogue-actions"><button type="button" class="dialogue-skip" id="dialogue-skip">SALTAR</button><button type="button" class="dialogue-next" id="dialogue-next">SIGUIENTE</button></div>
+    </section>
+  </div>
+  <div class="scene-layer" id="scene-viewer" hidden aria-live="polite">
+    <section class="scene-stage" id="scene-stage" role="dialog" aria-modal="true" aria-label="Escena narrativa">
+      <figure class="scene-frame">
+        <img class="scene-image" id="scene-image" alt="">
+        <figcaption class="scene-copy" id="scene-copy">
+          <div class="scene-head"><span class="scene-label" id="scene-label"></span><span class="scene-progress" id="scene-progress"></span></div>
+          <div class="scene-body">
+            <img class="scene-portrait" id="scene-portrait" alt="" hidden>
+            <div class="scene-lines" id="scene-lines"></div>
+          </div>
+          <div class="scene-actions"><button type="button" class="scene-skip" id="scene-skip">SALTAR</button><button type="button" class="scene-next" id="scene-next">CONTINUAR</button></div>
+        </figcaption>
+      </figure>
+    </section>
+  </div>
 
   <main class="overlay" id="overlay">
+    <div class="world-backdrop" id="world-backdrop" aria-hidden="true">
+      <div class="world-backdrop-depth world-backdrop-bg" id="world-backdrop-bg">
+        <div class="world-backdrop-layer"></div>
+        <div class="world-backdrop-layer"></div>
+      </div>
+      <div class="world-backdrop-depth world-backdrop-fg" id="world-backdrop-fg">
+        <div class="world-backdrop-layer"></div>
+        <div class="world-backdrop-layer"></div>
+      </div>
+      <div class="world-backdrop-vignette"></div>
+    </div>
     <section class="panel-shell" id="panel-shell" role="dialog" aria-modal="true" aria-label="Panel de Eco - Protocolo Kraken">
       <div class="brand-row"><div class="brand-mark" aria-hidden="true">E</div><div><p class="eyebrow">SECTOR 5 - SISTEMA DE CONTENCIÓN</p><h1>Eco <span>-</span> Protocolo Kraken</h1></div></div>
       <div id="panel-content"></div>
@@ -57,7 +92,7 @@
     </aside>
     <div class="landing-copy">
       <div class="landing-kicker"><span class="signal-dot"></span> SECTOR 5 <i>//</i> CONTENCIÓN ACTIVA</div>
-      <div class="landing-logo" aria-hidden="true"></div>
+      <img class="landing-logo" id="landing-logo" src="assets/ui/logo_eco_protocolo_kraken.png" alt="" aria-hidden="true">
       <h1>ECO <span>-</span><br>PROTOCOLO<br>KRAKEN</h1>
       <p>Una señal no debería volver.<br><b>Tú sí.</b></p>
       <div class="landing-actions">
@@ -81,8 +116,11 @@
 
   <script src="js/rng.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/narrative-data.js"></script>
+  <script src="js/scenes-data.js"></script>
   <script src="js/core.js"></script>
   <script src="js/narrative.js"></script>
+  <script src="js/scenes.js"></script>
   <script src="js/relics.js"></script>
   <script src="js/assets.js"></script>
   <script src="js/entities.js"></script>

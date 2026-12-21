@@ -154,6 +154,13 @@ wss.on('connection', (ws) => {
       } else if (message.type === 'room.pause' && room.authority === 'host') {
         const event = room.setPaused(player.id, !!(message.payload && message.payload.paused), message.payload && message.payload.reason);
         if (event) broadcast(room, event);
+      } else if (message.type === 'snapshot.request') {
+        const accepted = typeof room.requestFullSnapshot === 'function'
+          ? room.requestFullSnapshot(player.id) : false;
+        if (accepted && typeof room.snapshotFor === 'function') {
+          const full = room.snapshotFor(player.id);
+          if (full) send(ws, full);
+        }
       } else if (message.type === 'route.choose') {
         if (room.authority !== 'host') room.chooseRoute(message.payload && message.payload.choice);
         else {

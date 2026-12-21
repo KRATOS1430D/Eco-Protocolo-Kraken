@@ -270,7 +270,10 @@
     if (NK.narrative) {
       NK.narrative.reset();
       // El prologo de LA SEMILLA va antes del Nodo 1: su apertura espera.
-      if (!state.seedPending) NK.narrative.open(1);
+      if (!state.seedPending) {
+        if (state.cycle === 1 && !multiplayerHost) NK.narrative.playOpening();
+        NK.narrative.open(1);
+      }
     }
     A.sfxLevel();
   }
@@ -357,6 +360,7 @@
     state.bossCooldown = 0;
     NK.entities.spawnMiniBoss(def);
     if (NK.ui) NK.ui.showBanner('GUARDIAN DE CAMARA - ' + def.name);
+    if (NK.narrative && typeof NK.narrative.playGuardianScene === 'function') NK.narrative.playGuardianScene(def.key, def);
   }
 
   function onMiniBossDefeated(def) {
@@ -381,6 +385,7 @@
       NK.ui.updateThreat();
       if (first) NK.ui.showToast('ECO ARCHIVA - ' + def.name + ' - ' + def.memory, 'memory');
     }
+    if (NK.narrative && NK.narrative.playGuardianResult) NK.narrative.playGuardianResult(def.key, 'victory');
     checkThreshold();
   }
 
@@ -572,11 +577,13 @@
   function startBoss() {
     if (state.mode !== 'playing' || state.boss || state.bossActive || state.nodeIndex >= NK.BOSSES.length) return;
     state.bossCooldown = 0;
-    if (NK.ui) {
-      NK.ui.hideThreat(true);
-      NK.ui.showBossIntro(NK.bosses && NK.bosses.currentDef ? NK.bosses.currentDef() : NK.BOSSES[state.nodeIndex]);
-    }
+    if (NK.ui) NK.ui.hideThreat(true);
     NK.bosses.spawn();
+    const bossId = state.boss && state.boss.def ? state.boss.def.id : (NK.BOSSES[state.nodeIndex] ? NK.BOSSES[state.nodeIndex].id : state.nodeIndex + 1);
+    const def = state.boss && state.boss.def ? state.boss.def : NK.BOSSES[state.nodeIndex];
+    // Escena: Primera Impresion -> llegada -> conversacion -> intro del jefe.
+    if (NK.narrative && typeof NK.narrative.playBossScene === 'function') NK.narrative.playBossScene(bossId, def);
+    else if (NK.ui) NK.ui.showBossIntro(def);
   }
 
   /* ---------------- KRAKEN RELEE ---------------- */
@@ -755,6 +762,7 @@
       NK.ui.hideBossBar();
       NK.ui.hideThreat(false);
     }
+    if (NK.narrative && NK.narrative.playBossDefeat) NK.narrative.playBossDefeat(def.id);
     if (state.runMode === 'descarga') {
       // El escudo vuelve, la vida no: la cadena es de una sola oportunidad.
       if (state.player && state.player.shield < state.maxShield) state.player.shield += 1;
@@ -1051,13 +1059,24 @@
       NK.ui.showHUD(false);
       NK.ui.hideBossBar();
       NK.ui.hideThreat(true);
-      NK.ui.showWin(state.lastRun);
-      if (state.lastRun.newAchievements.length) {
-        NK.ui.showToast('LOGROS NUEVOS - ' + state.lastRun.newAchievements.length, 'memory');
+      const showResult = function () {
+        NK.ui.showWin(state.lastRun);
+        if (state.lastRun.newAchievements.length) {
+          NK.ui.showToast('LOGROS NUEVOS - ' + state.lastRun.newAchievements.length, 'memory');
+        }
+        if (state.lastRun.maxProtocolUnlocked) NK.ui.showToast('PROTOCOLO ABISMO DISPONIBLE', 'loot');
+        if (unlockedSkin) NK.ui.showToast('LIBREA DE DESENLACE - ' + unlockedSkin.name, 'loot');
+        if (firstEnding) NK.ui.showToast('MODO ESPEJO DISPONIBLE EN AJUSTES', 'memory');
+      };
+      // El comic ilustrado del final se lee antes de la pantalla de resultado.
+      const endingScenes = (!state.multiplayerSession && NK.scenes && NK.narrative
+        && typeof NK.narrative.playScene === 'function') ? NK.scenes.endingPanels(endingKey) : null;
+      if (endingScenes) {
+        // Se encola: si queda una escena de derrota del jefe abierta, se lee antes.
+        NK.narrative.playScene(endingScenes, showResult);
+      } else {
+        showResult();
       }
-      if (state.lastRun.maxProtocolUnlocked) NK.ui.showToast('PROTOCOLO ABISMO DISPONIBLE', 'loot');
-      if (unlockedSkin) NK.ui.showToast('LIBREA DE DESENLACE - ' + unlockedSkin.name, 'loot');
-      if (firstEnding) NK.ui.showToast('MODO ESPEJO DISPONIBLE EN AJUSTES', 'memory');
     }
     // Debug: log final de partida (victoria)
     if (NK.gradeDebugLog) NK.gradeDebugLog({ victory: true, node: NK.BOSSES.length, endOfNode: true });
@@ -1299,7 +1318,15 @@
     NK.entities.updateBuffs(dt);
     NK.entities.updatePlayer(dt);
     if (state.multiplayerActive && state.multiplayerRole === 'host' && NK.entities.updateRemotePlayers) NK.entities.updateRemotePlayers(dt);
-     if (state.player && NK.audio && NK.audio.musicShipLow) { const ratio = state.player.maxHp ? state.player.hp / state.player.maxHp : 1; NK.audio.musicShipLow(ratio < 0.35); }
+    if (state.player && NK.audio) {
+      // El piloto no tiene HP: la salud de la incursion son las vidas restantes.
+      const slots = Math.max(1, Number(state.lifeSlots) || Number(state.player.lives) || 1);
+      const ratio = Math.max(0, Number(state.lives) || 0) / slots;
+      if (NK.audio.musicShipLow) NK.audio.musicShipLow(ratio <= .34);
+      // Aviso de casco bajo con cooldown propio (8 s). En CERO, donde se sale
+      // con una sola vida, no se dispara desde el primer segundo.
+      if (NK.audio.sfxLowHull && ratio <= .34 && slots > 1) NK.audio.sfxLowHull();
+    }
     NK.entities.updatePowerups(dt);
     if (state.mode !== 'playing') return;
     NK.entities.updateEnemies(dt);

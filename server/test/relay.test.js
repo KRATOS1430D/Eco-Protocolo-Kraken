@@ -54,6 +54,17 @@ try {
   assert.ok(lateRoom.resume(lateGuest.id, lateGuest.resumeToken, 'build-a'));
   fakeNow += 40;
   assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 5, players: [] }).payload.mode, 'full');
+  // Recuperacion de un delta perdido: el invitado pide completo y el relay le
+  // sirve el ultimo payload sin esperar reconexion.
+  fakeNow += 40;
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 6, players: [] }).payload.mode, 'delta');
+  assert.strictEqual(lateRoom.requestFullSnapshot(lateGuest.id), true);
+  assert.strictEqual(lateRoom.requestFullSnapshot(lateGuest.id), false, 'rate limit de 1 s');
+  const recovered = lateRoom.snapshotFor(lateGuest.id);
+  assert.strictEqual(recovered.payload.mode, 'full');
+  assert.strictEqual(recovered.payload.snapshot.serverTick, 6);
+  fakeNow += 40;
+  assert.strictEqual(lateRoom.receiveSnapshot(lateHost.id, { serverTick: 7, players: [] }).payload.mode, 'full');
 } finally {
   Date.now = realNow;
 }

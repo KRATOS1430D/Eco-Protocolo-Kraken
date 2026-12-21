@@ -79,9 +79,9 @@
   const SEAM_REVERSE_WARN = 0.9; // aviso del nudo inverso
   const SEAM_WEAK_TIME = 0.35;   // brillo residual del nucleo
   const BOSS_WEAKPOINTS = {
-    1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 0 },
-    2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 0 },
-    3: { x: 0, y: -.2, radius: .17, name: 'CAMARA DE PRESION', desc: 'El nucleo caliente queda expuesto entre las placas del taladro.', breakHits: 0 },
+    1: { x: 0, y: 0, radius: .19, name: 'PUPILA', desc: 'El centro del ojo se abre al cargar el disparo dirigido.', breakHits: 3 },
+    2: { x: 0, y: 0, radius: .18, name: 'NUCLEO OOTECARIO', desc: 'El saco central late entre las celdas de larvas.', breakHits: 3 },
+    3: { x: 0, y: -.2, radius: .17, name: 'CAMARA DE PRESION', desc: 'El nucleo caliente queda expuesto entre las placas del taladro.', breakHits: 4 },
     4: { x: 0, y: 0, radius: .19, name: 'EJE CENTRAL', desc: 'El nucleo queda expuesto cuando las espirales se cruzan.', effect: 'Pierde un brazo de su patron espiral.', breakHits: 4 },
     5: { x: 0, y: 0, radius: .18, name: 'ANILLO MAGNETICO', desc: 'El campo tractor pulsa alrededor del nucleo.', effect: 'Succion mas corta y un misil menos.', breakHits: 4 },
     6: { x: -.62, y: 0, radius: .2, name: 'GEMELO IZQUIERDO', desc: 'El nucleo izquierdo alterna su brillo antes del fuego cruzado.', effect: 'El gemelo izquierdo deja de disparar y se acaba el fuego cruzado.', breakHits: 4 },
@@ -341,6 +341,13 @@
     }
     NK.entities.burst(boss.x, boss.y + 12, 10, boss.def.palette.accent, 150, 2, 0.4);
     A.sfxEnemyShoot();
+    // Parpadeo de dos pulsos: el segundo sale sin un aviso largo nuevo.
+    if (spec.pulses > 1) {
+      boss.pendingBlink = {
+        timer: Math.max(.12, Number(spec.pulseGap) || .30),
+        spec: Object.assign({}, spec, { pulses: 1 }),
+      };
+    }
   }
 
   /* CURVA CERRADA (ESPIRAL): el giro se acelera y la ventana entre brazos se
@@ -403,7 +410,8 @@
       const ox = boss.x + side * 46 * boss.scale;
       const oy = boss.y + 30 * boss.scale;
       const base = Math.atan2(ty - oy, tx - ox);
-      const count = boss.partBroken && boss.def.id === 9 ? Math.max(2, spec.count - 2) : spec.count;
+      const baseShots = boss.partBroken && boss.def.id === 9 ? Math.max(2, (spec.count || 1) - 2) : (spec.count || 1);
+      const count = baseShots + (U.arenaDensity() >= 1.5 && baseShots >= 3 ? 1 : 0);
       for (let i = 0; i < count; i++) {
         const a = base + (i - (count - 1) / 2) * (spec.spread || 0.1);
         addBullet(ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 2, 5.5);
@@ -968,6 +976,7 @@
     A.sfxBossAlert();
     // Cada Nodo tiene su propio tema: el organo suena a si mismo.
     if (A.musicScene) A.musicScene('jefe-' + (def.id === 0 ? 1 : def.id));
+    if (A.musicPhase) A.musicPhase(1);
     if (NK.ui) {
       NK.ui.showBossBar(boss);
       NK.ui.showBossIntro(def);
@@ -1003,6 +1012,9 @@
     boss.tellTimer = 0;
     boss.tellSpec = null;
     boss.pendingAimed = null;
+    boss.pendingBlink = null;
+    boss.pendingHoming = [];
+    boss.pendingEdgeSlag = null;
     // Despedidas: dos por jefe, una al 50 % y otra al 25 % de vida.
     boss.farewells = (NK.FAREWELLS[boss.def.id] || []).map((item) => ({ item: item, done: false }));
     boss.farewell = null;
@@ -1064,7 +1076,8 @@
       }
       NK.ui.updateBossBar(boss);
     }
-    A.sfxLevel();
+    A.sfxPhaseShift();
+    if (A.musicPhase) A.musicPhase(boss.phase);
   }
 
   function burstBoss(boss, count, speed) {
@@ -1083,6 +1096,9 @@
     boss.secondaryTimer = 0;
     boss.pendingSecondaryPulse = null;
     boss.pendingAimed = null;
+    boss.pendingBlink = null;
+    boss.pendingHoming = [];
+    boss.pendingEdgeSlag = null;
     boss.spiralSeam = null;
     // CARRONERO: al morir no queda capacitor pendiente ni referencia colgante.
     if (boss.def && boss.def.id === 5) {
@@ -1113,8 +1129,8 @@
     const boss = state.boss;
     const weakHit = !!(projectile && projectile.weakHit);
     // Sin redondeo: con la escala x10 los porcentajes de dano son reales.
-    // QUASAR: el canon de asedio hace un 50 % mas contra los organos.
-    // QUASAR: el asedio solo duele el doble cuando el piloto se concentra.
+    // ARIETE: el canon de asedio hace un 50 % mas contra los organos.
+    // ARIETE: el asedio solo duele el doble cuando el piloto se concentra.
     const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
     const armorMult = (boss.def.armor && !boss.partBroken) ? (1 - boss.def.armor) : 1;
     const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio * armorMult);
@@ -1207,11 +1223,27 @@
     return true;
   }
 
+  const BOSS_PROJECTILES = {
+    1: 'dardo_vigia',
+    2: 'hex_colmena',
+    5: 'drenaje_carronero',
+    6: 'capsula_geminis_cyan',
+    7: 'escoria_forja',
+    8: 'esquirla_cancerbero',
+    9: 'orbe_oraculo',
+    10: 'perseguidor_leviatan',
+  };
+  function bossProjectileFamily() {
+    const boss = state.boss;
+    return boss && boss.def ? (BOSS_PROJECTILES[boss.def.id] || null) : null;
+  }
+
   function addBullet(x, y, vx, vy, tone, r) {
     state.enemyBullets.push({
       x, y, vx, vy,
       tone: tone || 1,
       r: r || 5.5,
+      family: bossProjectileFamily(),
     });
   }
 
@@ -1288,7 +1320,7 @@
     const boss = state.boss;
     let baseCount = spec.count || 12;
     if (boss.partBroken && (boss.def.id === 7 || boss.def.id === 10)) baseCount = Math.max(8, baseCount - 3);
-    const count = Math.ceil(baseCount * (1 + Math.min(9, state.nodeIndex) * 0.035));
+    const count = Math.ceil(baseCount * (1 + Math.min(9, state.nodeIndex) * 0.035) * Math.pow(U.arenaDensity(), .8));
     const speed = bulletSpeed(spec.speed || 180);
     const offset = spec.alternateOffset
       ? (boss.secondaryPulseIndex || 0) * (Math.PI / Math.max(count, 1))
@@ -1342,7 +1374,7 @@
       emitSeamCurtains(boss, spec);
       return;
     }
-    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4));
+    let arms = Math.min(5, (spec.arms || 2) + Math.floor(Math.min(9, state.nodeIndex) / 4) + Math.floor((U.arenaDensity() - 1) * 2));
     if (boss.partBroken && (boss.def.id === 4 || boss.def.id === 10)) arms = Math.max(1, arms - 1);
     const speed = bulletSpeed(spec.speed || 175);
     const angle = boss.t * 2.1;
@@ -1377,7 +1409,7 @@
     const rawCount = spec.count || 4;
     // Salva REAL ya escalada: restar uno despues del redondeo garantiza que
     // romper la pieza quite exactamente un misil emitido.
-    const baseCount = Math.max(1, Math.round(rawCount * homingCount));
+    const baseCount = Math.max(1, Math.round(rawCount * homingCount * Math.min(1.5, U.arenaDensity())));
     let count = baseCount;
     if (boss.partBroken && (boss.def.id === 5 || boss.def.id === 8)) {
       count = Math.max(1, baseCount - 1);
@@ -1405,6 +1437,68 @@
     if (spec.echoSalvo) {
       boss.pendingMissiles = { timer: spec.echoSalvo, spec };
     }
+    // Perseguidores escalonados: cada onda sale con retraso y menos carga,
+    // para que el piloto las lea una a una en vez de esquivar una pared.
+    if (spec.stagger) {
+      if (!Array.isArray(boss.pendingHoming)) boss.pendingHoming = [];
+      const waves = Math.max(1, Math.min(3, spec.staggerWaves || 2));
+      for (let w = 1; w <= waves; w++) {
+        boss.pendingHoming.push({
+          timer: (Number(spec.stagger) || .4) * w,
+          spec: Object.assign({}, spec, {
+            stagger: 0, staggerWaves: 0, echoSalvo: 0,
+            count: Math.max(1, Math.round((spec.count || 4) * .5)),
+          }),
+        });
+      }
+    }
+  }
+
+  /* CAPSULA DE DIVISION: proyectil lento y visible que se abre en abanico o
+     anillo pequeno tras splitAt. La apertura la resuelve el motor de balas
+     (entities.updateEnemyBullets), no el jefe. */
+  function fireCapsule(spec) {
+    const boss = state.boss;
+    const count = spec.count || 1;
+    const speed = bulletSpeed(spec.speed || 88);
+    const target = aimedTarget();
+    const lead = spec.lead != null ? spec.lead : (spec.predictAim ? .55 : 0);
+    const tx = target.x + (target.vx || 0) * lead;
+    const ty = target.y + (target.vy || 0) * lead;
+    const base = Math.atan2(ty - boss.y, tx - boss.x);
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * (spec.spread || .35);
+      state.enemyBullets.push({
+        x: boss.x, y: boss.y + 20 * boss.scale,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        r: 7.5, tone: spec.tone || 2, color: '#c8bda9', capsule: true,
+        splitAt: Number(spec.splitAt) || 1.1,
+        splitTotal: Number(spec.splitAt) || 1.1,
+        splitCount: spec.splitCount || 7,
+        splitArc: spec.splitArc || 1.5,
+        splitSpeed: bulletSpeed(spec.splitSpeed || 150),
+        splitMode: spec.splitMode || 'fan',
+        splitBase: base,
+        tag: 'capsula',
+        family: 'capsula_fragmento',
+      });
+    }
+    NK.entities.burst(boss.x, boss.y + 20, 6, '#c8bda9', 100, 1.8, .35);
+    A.sfxEnemyShoot();
+  }
+
+  /* Decide la columna ANTES de mostrar el aviso del jefe. Si no deja
+     corredor, el scheduler reintenta en vez de telegrafiar un haz vacio. */
+  function planBossBeam(spec) {
+    if (!NK.entities || !state.hazard) return null;
+    if (state.hazard.strips.length >= 2) return null;
+    const atX = spec.mirror && Number.isFinite(spec.atX) ? state.W - spec.atX : spec.atX;
+    const target = aimedTarget();
+    const x = Number.isFinite(atX) ? atX
+      : (spec.atPlayer ? target.x : (state.boss ? state.boss.x : state.W / 2));
+    const width = Math.min(spec.width || 52, NK.entities.hazardMaxStripWidth());
+    if (!NK.entities.hazardAllowsStrip(x, width / 2)) return null;
+    return { plannedX: x, plannedWidth: width };
   }
 
   function fireBeam(spec) {
@@ -1412,9 +1506,11 @@
     // repite la muerte, disparando justo donde cayo el piloto.
     const atX = spec.mirror && Number.isFinite(spec.atX) ? state.W - spec.atX : spec.atX;
     const target = aimedTarget();
-    const x = Number.isFinite(atX) ? atX : (spec.atPlayer ? target.x : state.boss.x);
+    const x = Number.isFinite(spec.plannedX) ? spec.plannedX
+      : Number.isFinite(atX) ? atX : (spec.atPlayer ? target.x : state.boss.x);
     // Techo de cobertura: la franja deja siempre el corredor minimo.
-    const width = Math.min(spec.width || 52, NK.entities.hazardMaxStripWidth());
+    const width = Math.min(Number.isFinite(spec.plannedWidth) ? spec.plannedWidth : (spec.width || 52),
+      NK.entities.hazardMaxStripWidth());
     // TALADRO no acumula mas de dos cicatrices vivas: la tercera se descarta.
     if (state.hazard.strips.length >= 2) return;
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
@@ -1422,7 +1518,8 @@
     const active = spec.active || 0.42;
     const sweep = spec.sweep || 0;
     const scarDuration = spec.scarDuration == null ? 2.4 : spec.scarDuration;
-    NK.entities.spawnBossBeam(x, width, charge, active, sweep, scarDuration);
+    const widthEnd = Number.isFinite(spec.widthEnd) ? Math.min(width, spec.widthEnd) : undefined;
+    NK.entities.spawnBossBeam(x, width, charge, active, sweep, scarDuration, widthEnd);
     // El haz que barre ocupa todo su recorrido: nadie se mete debajo.
     const end = x + sweep * active;
     const center = (x + end) / 2;
@@ -1457,10 +1554,11 @@
   /* ABANICO: una cortina ancha que solo deja una franja, y esa franja se mueve. */
   function fireFan(spec) {
     const boss = state.boss;
-    const count = spec.count || 11;
+    const density = U.arenaDensity();
+    const count = Math.round((spec.count || 11) * density);
     const speed = bulletSpeed(spec.speed || 240);
-    const gap = spec.gap === undefined ? 2 : spec.gap;
-    const shift = spec.shift === undefined ? 2 : spec.shift;
+    const gap = Math.max(2, Math.round((spec.gap === undefined ? 2 : spec.gap) * density));
+    const shift = Math.max(1, Math.round((spec.shift === undefined ? 2 : spec.shift) * density));
     const offset = (boss.fanStep || 0) % count;
     for (let i = 0; i < count; i++) {
       const slot = (i + offset) % count;
@@ -1667,7 +1765,7 @@
         y: boss.y + 30 * boss.scale,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
-        r: 5, tone: 3, color: '#d1745a',
+        r: 5, tone: 3, color: '#d1745a', family: bossProjectileFamily(),
       });
     }
     NK.entities.burst(boss.x, boss.y + 30, 8, '#d1745a', 150, 2, 0.35);
@@ -1682,7 +1780,7 @@
         y: geo.y,
         vx: Math.cos(a) * geo.speed,
         vy: Math.sin(a) * geo.speed,
-        r: 4, tone: 3, color: '#d19a62', capacitor: true,
+        r: 4, tone: 3, color: '#d19a62', capacitor: true, family: 'drenaje_carronero',
       });
     }
     NK.entities.burst(geo.x, geo.y + 8, 8, '#d19a62', 150, 2, 0.35);
@@ -1734,7 +1832,7 @@
     else if (spec.type === 'missiles') fireMissiles(spec);
     else if (spec.type === 'fan') fireFan(spec);
     else if (spec.type === 'signal') fireSignal(spec);
-    else if (spec.type === 'spiral') fireSpiral(spec);
+    else if (spec.type === 'capsule') fireCapsule(spec);
     else if (spec.type === 'beam') fireBeam(spec);
     else if (spec.type === 'beam_calibration') fireCalibration(spec);
     else if (spec.type === 'cysts') fireCysts(spec);
@@ -1942,7 +2040,7 @@
         shatterTimer: 0, flash: 0, color: '#ad7150',
       });
     }
-    if (NK.ui) NK.ui.showBanner('TALADRO - ESCORIA');
+    if (NK.ui && !spec.quiet) NK.ui.showBanner('TALADRO - ESCORIA');
   }
 
   function fireReverseSpiral(spec) {
@@ -2105,7 +2203,7 @@
       const base = Math.atan2(pv.frozenY - oy, pv.frozenX - ox);
       for (let i = 0; i < pv.count; i++) {
         const a = base + (i - (pv.count - 1) / 2) * pv.spread;
-        const bullet = { x: ox, y: oy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, tone: pv.tone, r: 5.5, tag: 'rafaga' };
+        const bullet = { x: ox, y: oy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, tone: pv.tone, r: 5.5, tag: 'rafaga', family: bossProjectileFamily() };
         state.enemyBullets.push(bullet);
       }
       NK.entities.burst(ox, oy, 2, boss.def.palette.accent, 80, 1.5, 0.25);
@@ -2137,31 +2235,47 @@
   function fireEdgeSweep(spec) {
     const boss = state.boss;
     if (!boss) return;
+    const s = spec || {};
     const visibleW = NK.visibleWidth();
     const zone = boss.genomeVector
       ? Math.min(8, Math.max(0, Math.round(Number(boss.genomeVector[1]) || 0)))
       : 4;
     const row = Math.floor(zone / 3);
     const col = zone % 3;
-    let side = (col === 0) ? 'left' : (col === 2 ? 'right' : 'bottom');
-    if (col === 1 && row >= 1) side = 'bottom';
+    let side;
+    if (s.side === 'left' || s.side === 'right' || s.side === 'bottom') {
+      side = s.side;
+    } else if (s.alternate) {
+      // Coreografia alterna: cada barrido entra por el lado opuesto al anterior.
+      side = boss.edgeSide === 'right' ? 'right' : 'left';
+      boss.edgeSide = side === 'left' ? 'right' : 'left';
+    } else {
+      side = (col === 0) ? 'left' : (col === 2 ? 'right' : 'bottom');
+      if (col === 1 && row >= 1) side = 'bottom';
+    }
+    const tell = Math.max(0.6, Number(s.tell) || 0.6);
+    const life = Math.max(0.8, Number(s.duration) || 1.4);
     const width = Math.round(visibleW * 0.18);
     const halfW = Math.round(width / 2);
-    // Aviso: contorno en el borde (0.6 s)
+    // Aviso: contorno en el borde.
     state.bossWalls.push({
       kind: 'edge',
       side,
-      hatch: 0.6,
-      hatchTotal: 0.6,
-      tell: 0.6,
-      tellTotal: 0.6,
+      hatch: tell,
+      hatchTotal: tell,
+      tell,
+      tellTotal: tell,
       width,
       halfW,
       active: false,
       fade: 0,
-      life: 1.4,
+      life,
       gapX: -9999,
     });
+    // Esquirlas de escoria: salen cuando la cortina ya se retiro.
+    if (s.shards) {
+      boss.pendingEdgeSlag = { timer: tell + life + .18, count: Math.max(2, Math.min(8, Math.round(s.shards))) };
+    }
     if (NK.ui) NK.ui.showBanner('BARRIDO - CONTORNO EN EL BORDE');
   }
 
@@ -2541,7 +2655,7 @@
         boss.spiralTimer -= sdt;
         if (boss.spiralTimer <= 0) {
           const spec = boss.continuous;
-          boss.spiralTimer = spec.rate || 0.5;
+          boss.spiralTimer = (spec.rate || 0.5) / U.arenaDensity();
           const inverted = boss.reverseWindow > 0;
           // CURVA CERRADA: el giro se acelera y el corredor entre brazos se
           // estrecha hasta ser casi ilegible.
@@ -2553,6 +2667,37 @@
     }
     if (boss.reverseWindow > 0) boss.reverseWindow = Math.max(0, boss.reverseWindow - sdt);
     if (boss.curveClosed > 0) boss.curveClosed = Math.max(0, boss.curveClosed - sdt);
+
+    // Parpadeo en dos pulsos: el segundo sale sin volver a telegrafiar.
+    if (boss.pendingBlink) {
+      boss.pendingBlink.timer -= sdt;
+      if (boss.pendingBlink.timer <= 0) {
+        const spec = boss.pendingBlink.spec;
+        boss.pendingBlink = null;
+        fireBlinkFan(spec);
+      }
+    }
+
+    // Perseguidores escalonados de CANCERBERO: una onda cada 0.4 s.
+    if (Array.isArray(boss.pendingHoming) && boss.pendingHoming.length) {
+      for (let i = boss.pendingHoming.length - 1; i >= 0; i--) {
+        const pending = boss.pendingHoming[i];
+        pending.timer -= sdt;
+        if (pending.timer > 0) continue;
+        boss.pendingHoming.splice(i, 1);
+        fireHoming(pending.spec);
+      }
+    }
+
+    // Esquirlas tras el barrido de borde de TALADRO.
+    if (boss.pendingEdgeSlag) {
+      boss.pendingEdgeSlag.timer -= sdt;
+      if (boss.pendingEdgeSlag.timer <= 0) {
+        const count = boss.pendingEdgeSlag.count || 4;
+        boss.pendingEdgeSlag = null;
+        fireSlag({ count, hp: 2, timer: 4.0, shards: 3, shardSpeed: 160, expireShards: 3, expireSpeed: 130, quiet: true });
+      }
+    }
 
     // Segunda salva de misiles: CARRONERO y CANCERBERO no gastan el campo de
     // olor con el primer envio.
@@ -2616,13 +2761,19 @@
       }
       if (best >= 0 && boss.attackGap <= 0 && !boss.farewell) {
         const spec = boss.attacks[best];
+        // Un haz sin corredor no muestra aviso: se reintenta en 0,4 s.
+        const planned = spec.type === 'beam' ? planBossBeam(spec) : null;
+        if (spec.type === 'beam' && !planned) {
+          boss.timers[best] = 0.4;
+          boss.attackGap = BOSS_MIN_GAP;
+        } else {
         boss.timers[best] = (boss.attackInterval || spec.interval || 2) * BOSS_INTERVAL_SCALE;
         // Ocupacion: los demas patrones quedan listos casi enseguida, de modo
         // que no exista un hueco muerto donde el jugador se pueda quedar.
         for (let i = 0; i < boss.timers.length; i++) {
           if (i !== best) boss.timers[i] = Math.min(boss.timers[i], BOSS_REPRESSURE);
         }
-        boss.tellSpec = spec;
+        boss.tellSpec = planned ? Object.assign({}, spec, planned) : spec;
         if (spec && spec.type === 'volley') {
           spec.frozenX = state.player ? state.player.x : state.W / 2;
           spec.frozenY = state.player ? state.player.y : state.H / 2;
@@ -2637,6 +2788,7 @@
         if (boss.habitCount % 3 === 0
           && state.diff && state.diff.habitShot && !boss.blind && (state.dodgeHabitRun || 0) >= 1.6) {
           boss.habitShot = true;
+        }
         }
       }
       }
@@ -2684,6 +2836,14 @@
 
     if (boss.drainTimer > 0) {
       boss.drainTimer -= dt;
+      // Mientras succiona, el campo no esta vacio: cortinas en abanico o
+      // perseguidores escalonados acompanan la carga del capacitor.
+      boss.drainVolleyTimer = (boss.drainVolleyTimer || 0) - dt;
+      if (boss.drainVolleyTimer <= 0) {
+        boss.drainVolleyTimer = boss.phase >= 2 ? .95 : 1.25;
+        if (boss.phase >= 2) fireHoming({ count: 2, speed: 205, homing: 3.0, tone: 3 });
+        else fireFan({ count: 11, gap: 2, shift: 2, speed: 235, tone: 1 });
+      }
       NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
       if (state.player.dodgeTime <= 0) {
         const dx = boss.x - state.player.x;
@@ -2737,6 +2897,7 @@
     fireRoots,
     fireEdgeSweep,
     firePunishVolley,
+    fireCapsule,
     // Ganchos de CARRONERO (13.1B): misma geometria/funciones que usa el juego.
     capacitorSegments: function (boss) { return capacitorSegments(boss); },
     carroneroFieldRadius: function (boss) { return carroneroFieldRadius(boss); },

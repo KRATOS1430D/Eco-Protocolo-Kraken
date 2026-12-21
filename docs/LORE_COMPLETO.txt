@@ -1,7 +1,7 @@
 LORE COMPLETO — ECO · PROTOCOLO KRAKEN
 El Sector 5 es la quinta cámara de terraformación dentro de KRAKEN, una inteligencia abandonada que trabaja para devolver un mundo muerto a la vida. El número indica el orden de la cámara dentro del organismo, no un sistema solar ni una región exterior.
-La Navecitas irrumpe en esa cámara. KRAKEN interpreta la flota como una contaminación y activa su sistema defensivo; el jugador es el invasor desde la perspectiva de la inteligencia.
-ECO, el núcleo de impresión de la Navecitas, conserva el patrón del piloto y reconstruye su nave cuando cae. Las reimpresiones explican los intentos repetidos sin cambiar la naturaleza defensiva de KRAKEN.
+La Navis irrumpe en esa cámara. KRAKEN interpreta la flota como una contaminación y activa su sistema defensivo; el jugador es el invasor desde la perspectiva de la inteligencia.
+ECO, el núcleo de impresión de la Navis, conserva el patrón del piloto y reconstruye su nave cuando cae. Las reimpresiones explican los intentos repetidos sin cambiar la naturaleza defensiva de KRAKEN.
 Los 10 Nodos son órganos y procesos de contención de la cámara. Cada uno protege una función distinta y deja tecnología recuperable como mejoras.
 El Nodo 10, KRAKEN · LEVIATÁN, es la defensa terminal de la quinta cámara: una forma cefalópoda colosal, blindada con placas y tentáculos. No es el corazón ni el núcleo vital del organismo; es la entidad que impide que la intrusión alcance los procesos de terraformación.
 ECO registra daños anatómicos propios al debilitarse los Nodos: VIGÍA desarrolla vasos finos sobre la esclerótica seca; COLMENA pierde el brillo de su ooteca reina; TALADRO parte el pico y expone el núcleo caliente; ESPIRAL rompe un brazo y desenrolla otro; CARROÑERO pierde el anillo magnético; GÉMINIS deja un gemelo apagado y al otro sobrecargado; FORJA abre sus placas; CANCERBERO fractura una mandíbula y apaga un ojo; ORÁCULO desajusta sus aros y expone la pupila; el Leviatán abre sus placas y deja ver el núcleo bajo su manto.
@@ -9,7 +9,7 @@ Protocolo Cero: ECO apaga la reimpresión para alimentar un escudo único; una v
 
 JUSTIFICACION DE LAS AMPLIACIONES
 
-Las ampliaciones conservan la premisa: la Navecitas invade el Sector 5; KRAKEN protege su camara de terraformacion; ECO aprende, reconstruye y archiva. Las nuevas criaturas, marcas y recompensas son efectos de esa relacion. No cambian a KRAKEN de organismo defensivo a enemigo malicioso ni convierten al LEVIATAN en el corazon del sistema.
+Las ampliaciones conservan la premisa: la Navis invade el Sector 5; KRAKEN protege su camara de terraformacion; ECO aprende, reconstruye y archiva. Las nuevas criaturas, marcas y recompensas son efectos de esa relacion. No cambian a KRAKEN de organismo defensivo a enemigo malicioso ni convierten al LEVIATAN en el corazon del sistema.
 
 HUELLA DE INVASION Y RESPUESTA ADAPTATIVA
 
@@ -48,3 +48,49 @@ Protocolo Cero sigue siendo una prueba distinta y austera: una vida, escudo maxi
 ESTADO DE ESTAS AMPLIACIONES
 
 Las marcas nuevas de portada, el panel de insignias y las paginas MAPA DE PRESION, ATLAS DE CICATRICES y REGISTRO DE PROTOCOLOS quedan integrados como lectura visual del guardado. Las cinco libreas ya se desbloquean, se equipan solo en su nave y vuelven al acabado original sin borrar las demas; las diez variantes de jefes ya se eligen por dificultad y logro. Este lore justifica su lugar en el mundo. PROTOCOLO ABISMO ya se puede seleccionar cuando el acceso esta ganado; la presion extra y el balance fino siguen pendientes.
+
+================================================================
+DECISIONES NARRATIVAS - 2026-12-19 (ENVIO PARCIAL)
+================================================================
+
+Estas decisiones se tomaron fuera del repositorio y se registran para que el canon escrito no quede desactualizado mientras se sigue escribiendo el resto. No cambian mecanicas ni codigo de combate.
+Marca: [DECIDIDO] decision del propietario; [IMPL] lo que el codigo hace hoy; [CONFLICTO] choque con el codigo o con un documento vigente, pendiente de decision.
+
+PATRON MADRE (motor profundo de la trama)
+
+[DECIDIDO] La exploradora original era el unico patron completo de los Navis. KRAKEN la desmonto y el patron se rompio en las 10 reliquias. Toda la flota desciende de copias degradadas de ese patron. El registro fue borrado a proposito. Sustituye al motivo anterior de "la flota busca un mundo que habitar" como motor de la historia, no solo como lore de fondo.
+[IMPL] El codigo no contiene hoy ese motivo. Las seis naves son cascos de la flota invasora (LORE_COMPLETO, Naves y ECO) y las diez reliquias son tecnologia unica que deja cada Nodo (NK.RELICS, js/config.js:748), con efecto de incursion y registro permanente en el Archivo.
+[RELACION] No es un conflicto mecanico: reinterpreta el origen de las reliquias (fragmentos del patron) y el de la flota (copias degradadas). Queda por revisar la frase "ECO conserva el patron del piloto" (LORE_COMPLETO:4): con el Patron Madre, el patron completo seria el de la exploradora y el del piloto una copia degradada. Es un reencuadre, no una contradiccion comprobada.
+
+LA IMPRESION (protagonista visible)
+
+[DECIDIDO] Nueva protagonista visible llamada "la impresion". No es ECO y no tiene nombre propio. Reglas de voz fijas para cualquier linea suya:
+- compara lo nuevo con lo poco que conoce;
+- le da intencion a lo inerte;
+- insiste una vez de mas ante las evasiones de ECO;
+- su cuerpo se describe desde fuera, nunca en primera persona;
+- le pone apodos fijos a lo que ECO evade.
+Nunca afirma en voz alta que es el origen del linaje: solo pregunta. ECO se resiste al menos una vez antes de ceder informacion.
+[RIESGO DE NOMBRE] "la impresion" choca con textos existentes que llaman "IMPRESION DE ECO" a la personalizacion del casco (js/interface.js:4590 y 4618) y con PILOT_IMPRINTS ("impresiones de piloto"). El brief de diseno del 2026-12-19 propone convertir PILOT_IMPRINTS en Doctrinas de ECO (docs/superpowers/specs/2026-12-19-rediseno-campana-naves-reliquias-forja-lasers-guardianes-design.md, seccion 5); eso resolveria parte del choque, pero no el rotulo "IMPRESION DE ECO" del Hangar.
+
+PRIMERAS IMPRESIONES (sistema de contenido)
+
+[DECIDIDO] Dialogo corto (4-6 lineas) con ECO la primera vez que se toca cada nave del Hangar, cada objeto de tienda, cada tipo de enemigo (primer encuentro) y cada jefe (primer vistazo, antes del combate). Se guarda en el Archivo.
+[IMPL - flags existentes] El guardado v14 tiene listas de "visto" por categoria: codex (jefes), minibosses, echoes, milestones, relics, ships, endings, leviathanMemories y loreLogs. NK.NARRATIVE (js/config.js:1623) usa un registro en memoria por incursion (js/narrative.js), no persistente. El bestiario muestra todos los ENEMY_TYPES sin marca de encontrado (js/interface.js:4921) y la tienda no tiene marca de visto.
+[EVALUACION] No existe un flag generico por objeto, enemigo o nave. Se puede anadir una entrada nueva al guardado (por ejemplo firstImpressions: []) en la proxima version compatible de v14, o reutilizar loreLogs si se acepta mezclar registros de ECO con impresiones (no recomendado). Es un cambio de datos y de UI, no de combate.
+
+ABISMO
+
+[DECIDIDO] Se desbloquea al completar la campana una vez, con cualquiera de los 4 finales; no depende de cual. No tiene conversaciones propias. Usa el contador historico de copias perdidas (no el de la incursion) para que KRAKEN relea con mas frecuencia y dureza.
+[CONFLICTO] Hoy ABISMO se desbloquea con una campana de CERCO vencida (bestNode 10) y tres logros de dominio (NK.save.evaluateMaxProtocolUnlock, js/core.js:547; la UI lo repite en js/interface.js:4567 y este documento en la linea 44). La regla nueva ("una campana completada, cualquier final") es mas amplia y cambia la progresion; no se aplico en esta pasada de documentacion.
+[IMPL] No hay conversaciones propias de ABISMO: reutiliza la campana y sube presion, adaptacion y lectura (fullGenome parte del genoma historico, js/bosses.js:683). El "contador de copias perdidas" no existe con ese nombre (ver el punto siguiente).
+
+CONTADORES DE COPIAS PERDIDAS
+
+[DECIDIDO] Distinguir dos: uno por incursion (lo usa Cancerbero) y uno historico total (lo usan Oraculo, KRAKEN y Abismo).
+[IMPL] No existen hoy como contadores con nombre. Por incursion solo hay vidas restantes (state.lives) y, en CO-OP, state.coopNodeDeaths por Nodo; en CERCO, state.reopenedNodes registra las reaperturas. El historico parcial existe en save.deaths[nodo] (muertes acumuladas por Nodo, con ataque y posicion; js/core.js:582) y en stats (runs, victories, bossesKilled, scrapEarned, scoreArchive; js/core.js:207), pero no hay un total de copias perdidas. Se puede anadir: contador de incursion en state y total historico en el guardado.
+
+ESTADO DEL ENVIO (19 dic 2026)
+
+Ya hay texto final (no plantilla) para: espina argumental; comic de apertura; 4 comics de final; 10 escenas de llegada; 10 intro/derrota de jefe; 8 guardianes (reto, victoria y retirada); 3 de las 18 conversaciones largas (Vigia, Colmena, Taladro); Primeras Impresiones de las 6 naves; y los textos de ECO explicador (tutorial, nacimiento de copia, 10 reliquias). Estan en archivos .md generados fuera del repo, listos para pegar.
+Pendiente para un lote posterior: 15 conversaciones, Primeras Impresiones de enemigos, jefes y tienda, y los nombres reales de las Doctrinas. El silencio sobre una pieza no significa que no exista en el canon.

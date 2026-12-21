@@ -1,0 +1,153 @@
+﻿ M assets/ships/aurora.png
+ M assets/ships/aurora.webp
+ M assets/ships/nova.png
+ M assets/ships/nova.webp
+ M assets/ships/quasar.png
+ M assets/ships/quasar.webp
+ M assets/ships/specter.png
+ M assets/ships/specter.webp
+ M assets/ships/titan.png
+ M assets/ships/titan.webp
+ M assets/ships/vega.png
+ M assets/ships/vega.webp
+ M assets/sprites/atlases/boss-cancerbero.png
+ M assets/sprites/atlases/boss-cancerbero.webp
+ M assets/sprites/atlases/boss-carronero.png
+ M assets/sprites/atlases/boss-carronero.webp
+ M assets/sprites/atlases/boss-colmena.png
+ M assets/sprites/atlases/boss-colmena.webp
+ M assets/sprites/atlases/boss-forja.png
+ M assets/sprites/atlases/boss-forja.webp
+ M assets/sprites/atlases/boss-geminis.png
+ M assets/sprites/atlases/boss-geminis.webp
+ M assets/sprites/atlases/boss-oraculo.png
+ M assets/sprites/atlases/boss-oraculo.webp
+ M assets/sprites/atlases/guardian-alveolo.png
+ M assets/sprites/atlases/guardian-alveolo.webp
+ M assets/sprites/atlases/guardian-bastion.png
+ M assets/sprites/atlases/guardian-bastion.webp
+ M assets/sprites/atlases/guardian-presagio.png
+ M assets/sprites/atlases/guardian-presagio.webp
+ M assets/sprites/atlases/guardian-reverso.png
+ M assets/sprites/atlases/guardian-reverso.webp
+ M assets/sprites/atlases/guardian-sincro.png
+ M assets/sprites/atlases/guardian-sincro.webp
+ M assets/sprites/atlases/guardian-vestigial.png
+ M assets/sprites/atlases/guardian-vestigial.webp
+ D assets/sprites/atlases/ship-skins.png
+ D assets/sprites/atlases/ship-skins.webp
+ M assets/sprites/atlases/ships.png
+ M assets/sprites/atlases/ships.webp
+ M assets/sprites/atlases/ui-ending-cards.webp
+ M assets/sprites/atlases/ui-pilot-imprints.webp
+ M css/game.css
+ M docs/LORE_COMPLETO.txt
+ M docs/SESIONES.md
+ M docs/direccion/CAMPANA_Y_NARRATIVA_KRAKEN.md
+ M docs/direccion/REGISTRO_DECISIONES_KRAKEN.md
+ M index.html
+ M js/assets.js
+ M js/bosses.js
+ M js/config.js
+ M js/core.js
+ M js/director.js
+ M js/entities.js
+ M js/interface.js
+ M js/multiplayer.js
+ M js/narrative.js
+ M server/index.js
+ M server/relay.js
+ M server/test/relay.test.js
+ M tools/build-standalone.ps1
+ M tools/check-all.js
+ M tools/process-guardian-atlases.py
+ M tools/process-sprite-atlases.py
+ M tools/qa-audio-review.js
+ M tools/qa-carronero.js
+ M tools/qa-colmena.js
+ M tools/qa-coop-client.js
+ M tools/qa-expansion.js
+ M tools/qa-narrative.js
+ M tools/qa-pressure.js
+ M tools/qa-sfxr.js
+ M tools/qa-vigia.js
+?? INFORME_INTEGRAL_KRAKEN_trabajo.zip
+?? _archivo/arte-2026-12/
+?? _archivo/limpieza-2026-12/
+?? assets/assets/
+?? assets/atmosfera_combate_10_nodos.json
+?? assets/backgrounds/
+?? assets/hojas-revision/
+?? assets/portraits/
+?? assets/scaled-4x/
+?? assets/scenes/
+?? assets/ships/paints/
+?? assets/ships/palettes.json
+?? assets/ships/pinturas_casco_paletas.json
+?? assets/ships/ship-skins.png
+?? assets/ships/ship-skins.webp
+?? assets/ships/ships-mk2-6.png
+?? assets/ships/ships-mk2-6.webp
+?? assets/sprites/atlases/eco-kraken-laseres-y-forja.zip
+?? assets/sprites/atlases/guardian-antifona.png
+?? assets/sprites/atlases/guardian-antifona.webp
+?? assets/sprites/atlases/guardian-crisol.png
+?? assets/sprites/atlases/guardian-crisol.webp
+?? assets/sprites/atlases/laser-beam-crimson-4f.png
+?? assets/sprites/atlases/laser-scar-thermal-4f.png
+?? assets/sprites/atlases/laser-telegraph-rail-4f.png
+?? assets/sprites/atlases/laser-thin-4f.png
+?? assets/sprites/atlases/laser-wall-hazard-4f.png
+?? assets/sprites/projectiles/
+?? assets/ui/
+?? assets/vistas/
+?? carronero-1920.png
+?? carronero-atlas-atmosfera-1920.png
+?? dialogo-eco-1920.png
+?? dialogo-furia-reverso-1920.png
+?? dialogo-impresion-1920.png
+?? dialogo-reverso-1920.png
+?? dialogo-reverso-390.png
+?? dialogo-vigia-1920.png
+?? docs/PRUEBAS_MANUALES_NARRATIVA.md
+?? docs/baseline-v3/
+?? docs/laboratorio/arte/
+?? docs/superpowers/specs/2026-12-19-rediseno-campana-naves-reliquias-forja-lasers-guardianes-design.md
+?? forja-calibracion-1920.png
+?? js/narrative-data.js
+?? js/scenes-data.js
+?? js/scenes.js
+?? notebooklm_fuentes_eco_kraken.zip
+?? notebooklm_fuentes_eco_kraken/
+?? presagio-1920.png
+?? refs_guardianes_8.zip
+?? reverso-1920.png
+?? titulo-logo-1920.png
+?? tools/build-atlas-from-generated.py
+?? tools/import-narrative.js
+?? tools/import-scenes-2026-12.py
+?? tools/import-ship-mk2-paints-2026-12.py
+?? tools/import-ships-2026-12.py
+?? tools/process-boss-redesigns-2026-12.py
+?? tools/process-guardian-redesigns-2026-12.py
+?? tools/qa-audio-phase.js
+?? tools/qa-dialogue-portraits.js
+?? tools/qa-lasers.js
+?? tools/qa-pattern-identity.js
+?? tools/sprite_sheet_lib.py
+?? ux-fondos-1280.png
+?? ux-fondos-1920.png
+?? ux-hangar-1280.png
+?? ux-hangar-1920.png
+?? ux-menu-1280.png
+?? ux-menu-1920.png
+?? ux-tutorial-1280.png
+?? ux-tutorial-1920.png
+?? ux2-ajustes-1280.png
+?? ux2-archivo-1280.png
+?? ux2-codice-1280.png
+?? ux2-hangar-1280.png
+?? ux2-logros-1280.png
+?? ux2-pausa-1280.png
+?? ux2-taller-1280.png
+?? ux2-tutorial-1280.png

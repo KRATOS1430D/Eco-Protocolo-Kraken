@@ -106,9 +106,26 @@ check('genoma dominante desplaza el tono', nk2.audio.tonalShift() === 2,
 nk2.audio.musicScene('jefe-1');
 check('el tema de jefe toma el desplazamiento', nk2.audio.music.transpose === 2,
   'transpose=' + nk2.audio.music.transpose);
+
+/* 4. Intensidad por fase y SILENCIO. */
+nk2.audio.musicPhase(1);
+const p1 = nk2.audio.music.phaseIntensity;
+nk2.audio.musicPhase(2);
+const p2 = nk2.audio.music.phaseIntensity;
+nk2.audio.musicPhase(3);
+const p3 = nk2.audio.music.phaseIntensity;
+check('intensidad de fase F1/F2/F3', p1 === 1 && p2 === 2 && p3 === 3, `${p1}/${p2}/${p3}`);
+nk2.audio.musicSilence(12);
+const stepBefore = nk2.audio.music.step;
+nk2.audio.musicTick();
+check('SILENCIO detiene la musica', nk2.audio.music.silenceActive && nk2.audio.music.step === stepBefore,
+  'silencio=' + nk2.audio.music.silenceActive + ' step=' + stepBefore + '->' + nk2.audio.music.step);
+
 nk2.audio.musicScene('portada');
 check('portada no se transpone', nk2.audio.music.transpose === 0,
   'transpose=' + nk2.audio.music.transpose);
+check('portada reinicia la intensidad', nk2.audio.music.phaseIntensity === 1,
+  'intensity=' + nk2.audio.music.phaseIntensity);
 nk2.save.data.genomeArchive = { runs: [], active: null, summary: { total: 0, victories: 0, zones: Array(9).fill(0), causes: {} } };
 check('sin historial no hay desplazamiento', nk2.audio.tonalShift() === 0,
   'shift=' + nk2.audio.tonalShift());

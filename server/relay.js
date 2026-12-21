@@ -24,7 +24,7 @@ function quantizeSnapshot(value, key) {
 function deltaSnapshot(previous, current) {
   if (!previous) return { mode: 'full', snapshot: current };
   const changes = {};
-  const entityArrays = new Set(['players', 'enemies', 'enemyBullets', 'playerBullets', 'items', 'powerups', 'hazards', 'bossBeams', 'calibrationLines', 'bossCysts', 'signalMarks', 'bossRocks', 'bossHooks', 'bossWalls', 'bossTentacles', 'bossScars']);
+  const entityArrays = new Set(['players', 'enemies', 'enemyBullets', 'playerBullets', 'items', 'powerups', 'hazards', 'hazardStrips', 'bossBeams', 'calibrationLines', 'bossCysts', 'signalMarks', 'bossRocks', 'bossHooks', 'bossWalls', 'bossTentacles', 'bossScars']);
   const entityDelta = (before, after) => {
     const beforeMap = new Map((Array.isArray(before) ? before : []).map((entry, index) => [String(entry && (entry.id != null ? entry.id : index)), entry]));
     const afterMap = new Map((Array.isArray(after) ? after : []).map((entry, index) => [String(entry && (entry.id != null ? entry.id : index)), entry]));
@@ -148,6 +148,18 @@ class RelayRoom {
   snapshotFor(playerId) {
     if (!this.lastSnapshotPayload) return null;
     return packet('snapshot', this.code, this.hostId || playerId, this.lastSnapshotTick, { mode: 'full', serverTick: this.lastSnapshotTick, snapshot: this.lastSnapshotPayload });
+  }
+
+  /* El invitado perdio la base de un delta: el proximo snapshot se emite
+     completo (y se le sirve ya el ultimo si existe), sin forzar reconexion. */
+  requestFullSnapshot(playerId) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    const now = Date.now();
+    if (player.lastFullRequestAt && now - player.lastFullRequestAt < 1000) return false;
+    player.lastFullRequestAt = now;
+    this.fullSnapshotPending.add(playerId);
+    return true;
   }
 
   forwardInput(playerId, message) {

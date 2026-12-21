@@ -125,7 +125,7 @@ function simMini(def, seconds) {
     }
     if (!sawFire && prevTell > 0 && mini.tellTimer <= 0 && !mini.entering) {
       sawFire = true;
-      const expected = (def.sequence[0].recovery || 1.3) * .85;
+      const expected = (def.sequence[0].recovery || 1.3) * .74;
       recoveryOk = Math.abs(mini.attackTimer - expected) < .05;
     }
     prevTell = mini.tellTimer;
@@ -170,7 +170,7 @@ for (const def of NK.MINIBOSSES) {
   check('D ' + def.key + ': disparo auxiliar', r && r.aux >= 3, r ? 'aux=' + r.aux : 'sin guardian');
   check('D ' + def.key + ': sin auxiliar durante el aviso', r && r.tellViolations === 0, r ? 'viol=' + r.tellViolations : 'sin guardian');
   check('D ' + def.key + ': auxiliar legible (<= 223)', r && r.auxTop <= 223, r ? 'speed=' + r.auxTop.toFixed(0) : 'sin guardian');
-  check('D ' + def.key + ': recuperacion -15%', r && r.sawFire && r.recoveryOk, r ? 'fire=' + r.sawFire + ' ok=' + r.recoveryOk : 'sin guardian');
+  check('D ' + def.key + ': recuperacion -26%', r && r.sawFire && r.recoveryOk, r ? 'fire=' + r.sawFire + ' ok=' + r.recoveryOk : 'sin guardian');
 }
 
 /* E. Guardian herido: se acelera y mantiene el auxiliar. */

@@ -54,8 +54,21 @@
     'guardian-bastion': 'assets/sprites/atlases/guardian-bastion.webp',
     'guardian-presagio': 'assets/sprites/atlases/guardian-presagio.webp',
     'guardian-vestigial': 'assets/sprites/atlases/guardian-vestigial.webp',
+    'guardian-crisol': 'assets/sprites/atlases/guardian-crisol.webp',
+    'guardian-antifona': 'assets/sprites/atlases/guardian-antifona.webp',
     ships: 'assets/sprites/atlases/ships.webp',
-    'ship-skins': 'assets/sprites/atlases/ship-skins.webp',
+    'ships-mk2-6': 'assets/ships/ships-mk2-6.webp',
+    'ship-skins': 'assets/ships/ship-skins.webp',
+    'ships-paint-copper': 'assets/ships/paints/ships-cobre_salvamento.webp',
+    'ships-paint-spore': 'assets/ships/paints/ships-espora_eco.webp',
+    'ships-paint-bone': 'assets/ships/paints/ships-marfil_ooteca.webp',
+    'ships-paint-echoTrace': 'assets/ships/paints/ships-traza_eco.webp',
+    'ships-paint-leviathan': 'assets/ships/paints/ships-manto_terminal.webp',
+    'ships-mk2-paint-copper': 'assets/ships/paints/ships-mk2-cobre_salvamento.webp',
+    'ships-mk2-paint-spore': 'assets/ships/paints/ships-mk2-espora_eco.webp',
+    'ships-mk2-paint-bone': 'assets/ships/paints/ships-mk2-marfil_ooteca.webp',
+    'ships-mk2-paint-echoTrace': 'assets/ships/paints/ships-mk2-traza_eco.webp',
+    'ships-mk2-paint-leviathan': 'assets/ships/paints/ships-mk2-manto_terminal.webp',
     'effects-explosions': 'assets/sprites/atlases/effects-explosions.webp',
     'effects-energy': 'assets/sprites/atlases/effects-energy.webp',
     'effect-purge': 'assets/sprites/effects/purge.webp',
@@ -65,6 +78,7 @@
     'effect-seal-break': 'assets/sprites/effects/seal-break.webp',
     'effect-silence-pulse': 'assets/sprites/effects/silence-pulse.webp',
     'effect-coop-rescue': 'assets/sprites/effects/coop-rescue.webp',
+    projectiles: 'assets/sprites/projectiles/proyectiles_canon_atlas.webp',
     'ship-vega': 'assets/ships/vega.webp',
     'ship-titan': 'assets/ships/titan.webp',
     'ship-specter': 'assets/ships/specter.webp',
@@ -90,6 +104,11 @@
     'fx-graft-phase': 'assets/sprites/atlases/fx-graft-phase.webp',
     'fx-laser-column': 'assets/sprites/atlases/fx-laser-column.webp',
     'fx-laser-hostile': 'assets/sprites/atlases/fx-laser-hostile.webp',
+    'laser-thin': 'assets/sprites/atlases/laser-thin-4f.png',
+    'laser-beam-crimson': 'assets/sprites/atlases/laser-beam-crimson-4f.png',
+    'laser-wall-hazard': 'assets/sprites/atlases/laser-wall-hazard-4f.png',
+    'laser-telegraph-rail': 'assets/sprites/atlases/laser-telegraph-rail-4f.png',
+    'laser-scar-thermal': 'assets/sprites/atlases/laser-scar-thermal-4f.png',
     'fx-synergy-badges': 'assets/sprites/atlases/fx-synergy-badges.webp',
     'fx-phase-shockwave': 'assets/sprites/atlases/fx-phase-shockwave.webp',
     'fx-graze-spark': 'assets/sprites/atlases/fx-graze-spark.webp',
@@ -117,6 +136,7 @@
     'ui-parasito-icon': 'assets/sprites/atlases/ui-parasito-icon.webp',
     'ui-skin-final-badges': 'assets/sprites/atlases/ui-skin-final-badges.webp',
     'ui-node-relics': 'assets/sprites/atlases/ui-node-relics.webp',
+    'ui-pilot-imprints': 'assets/sprites/atlases/ui-pilot-imprints.webp',
     'ui-ending-cards': 'assets/sprites/atlases/ui-ending-cards.webp',
     'ui-fusion-icons': 'assets/sprites/atlases/ui-fusion-icons.webp',
     'ui-icons': 'assets/sprites/atlases/ui-icons.webp',
@@ -137,10 +157,43 @@
     'boss-organs-fx': 'assets/sprites/atlases/boss-organs-fx.webp',
     'fx-telegraphs': 'assets/sprites/atlases/fx-telegraphs.webp',
   };
+  /* Atlas canon de proyectiles (8x2 celdas de 32 px). Solo dibujo: el hitbox
+     sigue siendo b.r. La rotacion se aplica a las familias direccionales. */
+  const PROJECTILE_CELLS = {
+    aguja_presagio: { col: 0, row: 0 },
+    hex_colmena: { col: 1, row: 0 },
+    escoria_forja: { col: 2, row: 0 },
+    esquirla_cancerbero: { col: 3, row: 0 },
+    capsula_geminis_coral: { col: 4, row: 0 },
+    capsula_geminis_cyan: { col: 5, row: 0 },
+    anillo_reverso: { col: 6, row: 0 },
+    dardo_vigia: { col: 7, row: 0 },
+    orbe_oraculo: { col: 0, row: 1 },
+    pulso_crisol: { col: 1, row: 1 },
+    malla_antifona: { col: 2, row: 1 },
+    barrera_bastion: { col: 3, row: 1 },
+    perseguidor_leviatan: { col: 4, row: 1 },
+    capsula_fragmento: { col: 5, row: 1 },
+    espora_alveolo: { col: 6, row: 1 },
+    drenaje_carronero: { col: 7, row: 1 },
+  };
+  const PROJECTILE_ROTATING = new Set(['aguja_presagio', 'dardo_vigia', 'esquirla_cancerbero', 'pulso_crisol']);
+  /* Rutas literales de las naves: el build autonomo solo puede incrustar
+     rutas que aparecen completas en el codigo. */
+  const SHIP_IMAGE_FILES = {
+    vega: 'assets/ships/vega.webp',
+    titan: 'assets/ships/titan.webp',
+    specter: 'assets/ships/specter.webp',
+    aurora: 'assets/ships/aurora.webp',
+    quasar: 'assets/ships/quasar.webp',
+    nova: 'assets/ships/nova.webp',
+  };
   const SPRITE_STRIP_FRAMES = { 'effect-purge': 8, 'effect-graze': 3, 'effect-dash': 4, 'effect-emp': 6,
     'effect-seal-break': 6, 'effect-silence-pulse': 6, 'effect-coop-rescue': 6,
     'fx-graze-spark': 3, 'fx-emp-pulse': 4, 'fx-seal-break': 4, 'fx-phase-shockwave': 4,
     'fx-laser-column': 4, 'fx-laser-hostile': 4,
+    'laser-thin': 4, 'laser-beam-crimson': 4, 'laser-wall-hazard': 4,
+    'laser-telegraph-rail': 4, 'laser-scar-thermal': 4,
     'fx-singularity': 6, 'fx-reprint-burst': 4, 'fx-prism-aura': 4, 'fx-nacre-shards': 4,
     'fx-graft-phase': 2, 'ui-weakpoint-reticle': 2, 'ui-power-edge-arrow': 4, 'ui-contract-stamp': 2,
     'ui-mirror-mode-badge': 2, 'fx-mirror-echo': 4, 'fx-mirror-boss-aura': 4, 'fx-fusion-aura': 4,
@@ -264,6 +317,11 @@
   const LAZY_SPRITE_ATLASES = new Set(Object.keys(SPRITE_FILES).filter((key) => key === 'ship-skins' || key.endsWith('-max') || key.includes('boss-') && !key.includes('hud') && !key.includes('ui') && !key.includes('cover') && !key.includes('effects') && !key.includes('achievement') && !key.includes('grade') && !key.includes('buff') && !key.includes('echo') && !key.includes('ui-powers') && !key.includes('ui-icons') && !key.includes('ui-cursor')));
   UNIVERSAL_ATLAS_KEYS.forEach((key) => LAZY_SPRITE_ATLASES.add(key));
   LAZY_SPRITE_ATLASES.add('ui-node-relics');
+  LAZY_SPRITE_ATLASES.add('ui-pilot-imprints');
+  // Cascos MK-II y pinturas completas: se cargan solo cuando se equipan o se
+  // miran en el Hangar.
+  ['ships-mk2-6', 'ship-skins'].forEach((key) => LAZY_SPRITE_ATLASES.add(key));
+  Object.keys(SPRITE_FILES).filter((key) => key.indexOf('ships-paint-') === 0 || key.indexOf('ships-mk2-paint-') === 0).forEach((key) => LAZY_SPRITE_ATLASES.add(key));
 // Boss atlases se cargan bajo demanda para reducir memoria inicial (Paso 5)
 // Solo se decodifican cuando se necesita un jefe, no al iniciar el juego.
   function ensureSpriteAtlas(key) {
@@ -276,6 +334,10 @@
     trackSpriteImage(image, path);
     SPRITE_ATLASES[key] = image;
     return image;
+  }
+  // Un atlas se puede dibujar cuando termino de cargar y decodificar.
+  function isAtlasDrawable(image) {
+    return !!(image && image.complete && image.naturalWidth && image.__krakenDecoded !== false);
   }
   Object.entries(SPRITE_FILES).forEach(([key, path]) => {
     if (LAZY_SPRITE_ATLASES.has(key)) { SPRITE_ATLASES[key] = null; return; }
@@ -318,6 +380,125 @@
     c.restore();
     return true;
   }
+  /* ---------- kit modular de laseres (sin estiramiento) ---------- */
+  /* Cada atlas nuevo es una tira horizontal de 4 fotogramas de 64 px de alto.
+     El dibujo usa 3 cortes en X (borde, centro repetible, borde) y repite el
+     fotograma en Y a escala 1:1. Nunca se escala el pixel. */
+  const LASER_ATLAS_KEYS = {
+    thin: 'laser-thin',
+    beam: 'laser-beam-crimson',
+    wall: 'laser-wall-hazard',
+    rail: 'laser-telegraph-rail',
+    scar: 'laser-scar-thermal',
+  };
+  const LASER_CAP_WIDTH = { thin: 4, beam: 8, wall: 16, rail: 4, scar: 8 };
+
+  function reduceMotionOn() {
+    return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
+  }
+  function highContrastOn() {
+    return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.highContrast);
+  }
+  function laserAtlas(family) {
+    return ensureSpriteAtlas(LASER_ATLAS_KEYS[family] || LASER_ATLAS_KEYS.beam);
+  }
+  function laserFamilyForWidth(width) {
+    return width > 100 ? 'wall' : 'beam';
+  }
+  function laserFrame(time, span, reduceMotion) {
+    if (reduceMotion) return 1;
+    return Math.max(0, Math.min(3, Math.floor((time / Math.max(.01, span)) * 4)));
+  }
+
+  /* Dibuja una tira vertical de atlas en 3 cortes horizontales y repeticion
+     vertical exacta. Si el ancho no es multiplo del centro, se recorta. */
+  function drawTiledBeam3Slice(c, atlas, frame, x, y, width, height, capW) {
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
+    if (!(width > 0) || !(height > 0)) return false;
+    const frameW = Math.floor(atlas.naturalWidth / 4);
+    const frameH = atlas.naturalHeight;
+    if (frameW <= 0 || frameH <= 0) return false;
+    const sx = Math.max(0, Math.min(3, frame | 0)) * frameW;
+    const cap = Math.max(1, Math.min(Math.floor(capW || 4), Math.floor(frameW / 2), Math.floor(width / 2) || 1));
+    const middleW = Math.max(1, frameW - cap * 2);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.beginPath();
+    c.rect(x, y, width, height);
+    c.clip();
+    for (let ty = y; ty < y + height; ty += frameH) {
+      const rowsH = Math.min(frameH, y + height - ty);
+      c.drawImage(atlas, sx, 0, cap, rowsH, x, ty, cap, rowsH);
+      for (let tx = x + cap; tx < x + width - cap; tx += middleW) {
+        const colW = Math.min(middleW, x + width - cap - tx);
+        if (colW <= 0) break;
+        c.drawImage(atlas, sx + cap, 0, colW, rowsH, tx, ty, colW, rowsH);
+      }
+      c.drawImage(atlas, sx + frameW - cap, 0, cap, rowsH,
+        x + width - cap, ty, cap, rowsH);
+    }
+    c.restore();
+    return true;
+  }
+
+  /* Telegrafia: rail limpio en los dos bordes exactos de la hitbox. */
+  function drawLaserRails(c, x, width, frame, alpha, height, highContrast) {
+    const atlas = laserAtlas('rail');
+    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
+    const railW = Math.min(16, Math.max(2, width));
+    c.save();
+    c.globalAlpha = alpha;
+    drawTiledBeam3Slice(c, atlas, frame, x, 0, railW, height, 4);
+    if (width > railW) drawTiledBeam3Slice(c, atlas, frame, x + width - railW, 0, railW, height, 4);
+    if (highContrast) {
+      c.globalAlpha = Math.min(1, alpha + .2);
+      c.fillStyle = '#ffffff';
+      c.fillRect(x, 0, 1, height);
+      c.fillRect(x + Math.max(0, width - 1), 0, 1, height);
+    }
+    c.restore();
+    return true;
+  }
+
+  function drawBossBeamSprite(c, beam, st, alphaScale) {
+    const reduce = reduceMotionOn();
+    const contrast = highContrastOn();
+    const active = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+    const tail = beam.time > beam.charge + beam.active;
+    const left = beam.x - beam.width / 2;
+    const scale = alphaScale == null ? 1 : alphaScale;
+    if (!active && !tail) {
+      const frame = laserFrame(beam.time, Math.max(.05, beam.charge), reduce);
+      if (!drawLaserRails(c, left, beam.width, frame, .78 * scale, st.H, contrast)) {
+        c.save(); c.globalAlpha = .85 * scale; c.strokeStyle = '#a84e58'; c.lineWidth = 2;
+        c.strokeRect(left + 1, 0, Math.max(1, beam.width - 2), st.H); c.restore();
+      }
+      return;
+    }
+    // Cola de 0,08 s: el mismo haz activo se apaga. Nunca vuelve al contorno.
+    const fade = tail ? Math.max(0, 1 - (beam.time - beam.charge - beam.active) / 0.08) : 1;
+    const family = laserFamilyForWidth(beam.width);
+    const frame = reduce ? 2 : laserFrame(beam.time - beam.charge, beam.active, false);
+    c.save();
+    c.globalAlpha = .9 * fade * scale;
+    const drawn = drawTiledBeam3Slice(c, laserAtlas(family), frame, left, 0, beam.width, st.H, LASER_CAP_WIDTH[family]);
+    if (!drawn) {
+      c.fillStyle = '#a84e58';
+      c.fillRect(left, 0, beam.width, st.H);
+    }
+    if (active) {
+      c.globalAlpha = .92 * fade * scale;
+      c.fillStyle = '#fff8ea';
+      c.fillRect(beam.x - 1, 0, 2, st.H);
+    }
+    if (contrast) {
+      c.globalAlpha = fade * scale;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+      c.strokeRect(left + .5, .5, Math.max(1, beam.width - 1), st.H - 1);
+    }
+    c.restore();
+  }
+
   const ENEMY_ATLAS_ROWS = {
     grunt: ['common', 0], shooter: ['common', 1], weaver: ['common', 2], kamikaze: ['common', 3],
     tank: ['resistant', 0], cyst: ['resistant', 1], needle: ['resistant', 2], mantle: ['resistant', 3],
@@ -338,8 +519,12 @@
     bastion: 'guardian-bastion',
     presagio: 'guardian-presagio',
     vestigial: 'guardian-vestigial',
+    crisol: 'guardian-crisol',
+    antifona: 'guardian-antifona',
   };
   let activeTab = 'jugar';
+  let tutorialMode = 'kbd';
+  let fondosPreviewNode = 0;
   let activeArchivePage = 'overview';
   let activeBossAtlasTab = 'base';
   let settingsReturnView = 'jugar';
@@ -352,6 +537,12 @@
   let lastSpaceTap = -Infinity;
   let scoreAnimFrame = 0;
   let scoreShown = 0;
+  // Caja de dialogo narrativa: modal (pausa) o tira (no bloquea el combate).
+  let dialogueState = null;
+  let dialoguePrevMode = null;
+  let dialogueTimer = 0;
+  let dialogueBound = false;
+  let dialogueReturnFocus = null;
 
   // Primer descenso: los controles aparecen en contexto, una sola vez.
   const onboardingHint = byId('onboarding-hint');
@@ -489,11 +680,99 @@
   const format = (n) => NK.utils.formatNumber(n);
 
   /* ---------------- render ---------------- */
+  /* Las claves de NK.NODE_BACKGROUNDS 1..10 son los Nodos 1..10; state.nodeIndex
+     es 0-based. El prologo (semilla) y la victoria usan la clave 0 por defecto. */
+  function nodeBackgroundKey(nodeIndex) {
+    if (state.seedEncounter) return 0;
+    const total = (NK.BOSSES && NK.BOSSES.length) || 10;
+    const index = Number(nodeIndex);
+    if (!Number.isFinite(index) || index < 0) return 0;
+    return Math.max(1, Math.min(total, Math.floor(index) + 1));
+  }
+  function nodeBackgroundFor(nodeIndex, key) {
+    const map = NK.NODE_BACKGROUNDS || {};
+    const resolved = key != null ? key : nodeBackgroundKey(nodeIndex);
+    return map[resolved] || map[nodeIndex] || NK.NODE_BACKGROUND_DEFAULT || {};
+  }
+  function environmentSettings() {
+    const settings = (NK.save && NK.save.data && NK.save.data.settings) || {};
+    const decoration = settings.decoration === 'reducido' || settings.decoration === 'apagado' ? settings.decoration : 'completo';
+    return {
+      decoration,
+      reduceMotion: !!settings.reduceMotion,
+      highContrast: !!settings.highContrast,
+    };
+  }
+  /* Decorado efectivo: el ajuste del jugador se combina con la degradacion
+     automatica de rendimiento (state.particleCap reducido en trackJuicePerf).
+     - reducido: sin particulas ambientales; franjas y relieve de textura al 50%.
+     - apagado: sin franjas laterales ni particulas. */
+  function environmentDecor(st) {
+    const prefs = environmentSettings();
+    const cap = (NK.JUICE && NK.JUICE.particleCap) || 520;
+    const autoReduced = (st && st.particleCap ? st.particleCap : cap) < cap;
+    const reduced = prefs.decoration === 'reducido' || (prefs.decoration === 'completo' && autoReduced);
+    const off = prefs.decoration === 'apagado';
+    const contrastScale = prefs.highContrast ? .55 : 1;
+    return {
+      decoration: prefs.decoration,
+      reduceMotion: prefs.reduceMotion,
+      highContrast: prefs.highContrast,
+      reduced,
+      off,
+      edges: !off,
+      particles: !off && !reduced,
+      edgeScale: (reduced ? .5 : 1) * contrastScale,
+      textureScale: prefs.highContrast ? .65 : 1,
+      textureEdgeScale: reduced ? .5 : 1,
+      particleAlphaScale: (off || reduced ? 0 : 1) * contrastScale,
+    };
+  }
+  function ambientHash(i, seed) {
+    const x = Math.sin((i + 1) * 127.1 + seed * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function nodeTransitionFade(st) {
+    if (!st || !(st.bgFadeEnd > 0) || st.time >= st.bgFadeEnd) return 1;
+    return Math.max(0, Math.min(1, (st.time - (st.bgFadeStart || 0)) / 1.2));
+  }
+  function resetNodeEnvironment() {
+    state.bgNodeIndex = -1;
+    state.bgNodeKey = null;
+    state.bgFadeStart = 0;
+    state.bgFadeEnd = 0;
+    state.bgFadeCanvas = null;
+    state.envEvent = null;
+    state.envEventNode = null;
+    state.bossPhaseRef = null;
+    state.bossPhaseLast = 0;
+    state.bossPulseStart = -999;
+    state.phasePulse = 0;
+  }
+
   function buildBackground() {
     const st = state;
     if (!st.bgCanvas) return;
+    const nodeKey = nodeBackgroundKey(st.nodeIndex);
+    const prevKey = st.bgNodeKey;
+    // Fundido breve (~1.2 s) al cambiar de Nodo: se conserva el fondo anterior
+    // en un lienzo auxiliar y se desvanece sobre el nuevo.
+    if (prevKey != null && prevKey !== nodeKey && st.bgCanvas.width > 1 && st.bgCanvas.height > 1
+      && typeof document !== 'undefined' && document.createElement) {
+      if (!st.bgFadeCanvas) st.bgFadeCanvas = document.createElement('canvas');
+      st.bgFadeCanvas.width = Math.max(1, st.W);
+      st.bgFadeCanvas.height = Math.max(1, st.H);
+      const fadeCtx = st.bgFadeCanvas.getContext('2d');
+      if (fadeCtx) {
+        fadeCtx.clearRect(0, 0, st.W, st.H);
+        fadeCtx.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
+        st.bgFadeStart = st.time || 0;
+        st.bgFadeEnd = st.bgFadeStart + 1.2;
+      }
+    }
     st.bgNodeIndex = st.nodeIndex;
-    const nodeBg = (NK.NODE_BACKGROUNDS && NK.NODE_BACKGROUNDS[st.nodeIndex]) || NK.NODE_BACKGROUND_DEFAULT || {};
+    st.bgNodeKey = nodeKey;
+    const nodeBg = nodeBackgroundFor(st.nodeIndex, nodeKey);
     const scarCount = Math.min(3, NK.save.data.milestones.length);
     st.bgCanvas.width = Math.max(1, st.W);
     st.bgCanvas.height = Math.max(1, st.H);
@@ -591,15 +870,354 @@
     if (!nodeBg || !nodeBg.texture || !(nodeBg.textureAlpha > 0)) return;
     const pattern = nodeTexturePattern(c, nodeBg.texture, nodeBg.textureTint);
     if (!pattern) return;
-    const alpha = Math.max(0, Math.min(.08, Number(nodeBg.textureAlpha) || 0));
+    const decor = environmentDecor(st);
+    const alpha = Math.max(0, Math.min(.08, Number(nodeBg.textureAlpha) || 0)) * decor.textureScale * nodeTransitionFade(st);
+    if (!(alpha > 0)) return;
     const speed = Number(nodeBg.textureSpeed) || 1;
-    const ox = (st.time * speed * 8) % 256;
-    const oy = (st.time * speed * 4) % 256;
+    // Desplazamiento vertical de 22-38 px/s multiplicado por la velocidad del Nodo.
+    const baseScroll = Math.max(22, Math.min(38, Number(nodeBg.textureScroll) || 28));
+    const motionScale = decor.reduceMotion ? 0 : 1;
+    const oy = ((st.time * baseScroll * speed * motionScale) % 256 + 256) % 256;
     c.save();
     c.globalAlpha = alpha;
-    c.translate(ox, oy);
+    c.translate(0, oy);
     c.fillStyle = pattern;
-    c.fillRect(-ox, -oy, st.W, st.H);
+    c.fillRect(0, -oy, st.W, st.H);
+    // El relieve de textura sube en los bordes laterales sin tocar el centro.
+    const boost = Math.max(0, Number(nodeBg.textureEdgeBoost) || 0) * decor.textureEdgeScale;
+    if (boost > 0) {
+      const edgeW = Math.max(36, Math.min(96, st.W * (Number(nodeBg.edgeWidthFrac) || .14)));
+      const bandW = Math.min(st.W * .3, edgeW * 1.8);
+      const bands = 3;
+      for (const side of [0, 1]) {
+        for (let i = 0; i < bands; i++) {
+          const w = bandW * (1 - i / bands);
+          const x = side === 0 ? 0 : st.W - w;
+          const extra = alpha * boost * (.18 + i * .16);
+          c.globalAlpha = Math.min(.15, alpha + extra);
+          c.fillRect(x, -oy, w, st.H);
+        }
+      }
+    }
+    c.restore();
+  }
+
+  const nodeEdgeCache = new Map();
+  function nodeEdgeSource(key) {
+    const src = key && NK.NODE_EDGE_SOURCES && NK.NODE_EDGE_SOURCES[key];
+    if (!src) return null;
+    if (!nodeEdgeCache.has(key)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      nodeEdgeCache.set(key, img);
+    }
+    const img = nodeEdgeCache.get(key);
+    return img && img.complete && img.naturalWidth ? img : null;
+  }
+  /* Pulso lateral breve al cambiar de fase del jefe. Se detecta en la interfaz
+     comparando boss.phase; no modifica la simulacion de js/bosses.js. */
+  function updateBossPhasePulse(st) {
+    const boss = st.boss;
+    if (!boss) {
+      st.bossPhaseRef = null;
+      st.bossPhaseLast = 0;
+      return 0;
+    }
+    if (st.bossPhaseRef !== boss) {
+      st.bossPhaseRef = boss;
+      st.bossPhaseLast = Number(boss.phase) || 1;
+      st.bossPulseStart = -999;
+      return 0;
+    }
+    const phase = Number(boss.phase) || 1;
+    if (phase !== st.bossPhaseLast) {
+      if (phase > st.bossPhaseLast) st.bossPulseStart = st.time;
+      st.bossPhaseLast = phase;
+    }
+    const age = st.time - (Number(st.bossPulseStart) || -999);
+    const duration = 1.0;
+    if (age >= 0 && age < duration) return Math.sin((age / duration) * Math.PI);
+    return 0;
+  }
+  function drawEdgeColumn(c, img, x, width, height, scroll, alpha, mirror) {
+    if (!img) return;
+    const segH = Math.max(1, width * (img.naturalHeight / Math.max(1, img.naturalWidth)));
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(mirror ? x + width : x, 0);
+    if (mirror) c.scale(-1, 1);
+    let y = -(scroll % segH);
+    if (y > 0) y -= segH;
+    while (y < height) {
+      c.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, y, width, segH + 1);
+      y += segH;
+    }
+    c.restore();
+  }
+  function drawEdgeFallback(c, st, side, width, alpha, nodeBg) {
+    const rgb = nodeBg.nebula || '120,216,194';
+    const grad = side === 0
+      ? c.createLinearGradient(0, 0, width, 0)
+      : c.createLinearGradient(st.W, 0, st.W - width, 0);
+    grad.addColorStop(0, 'rgba(' + rgb + ',' + (alpha * .16).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+    c.save();
+    c.fillStyle = grad;
+    c.fillRect(side === 0 ? 0 : st.W - width, 0, width, st.H);
+    c.restore();
+  }
+  function drawPhasePulse(c, st, nodeBg, decor, edgeW, pulse) {
+    if (!(pulse > 0) || decor.reduceMotion || !decor.edges) return;
+    const rgb = nodeBg.nebula || '120,216,194';
+    const strength = pulse * (decor.highContrast ? .55 : 1) * (decor.reduced ? .6 : 1);
+    if (!(strength > 0)) return;
+    const width = Math.min(st.W * .3, Math.max(edgeW * 1.6, 56));
+    c.save();
+    for (const side of [0, 1]) {
+      const grad = side === 0
+        ? c.createLinearGradient(0, 0, width, 0)
+        : c.createLinearGradient(st.W, 0, st.W - width, 0);
+      grad.addColorStop(0, 'rgba(' + rgb + ',' + (.22 * strength).toFixed(3) + ')');
+      grad.addColorStop(.55, 'rgba(' + rgb + ',' + (.08 * strength).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      c.fillStyle = grad;
+      c.fillRect(side === 0 ? 0 : st.W - width, 0, width, st.H);
+    }
+    c.restore();
+  }
+  function drawNodeEdges(c, st, nodeBg, pulse) {
+    if (!nodeBg) return;
+    const decor = environmentDecor(st);
+    if (!decor.edges || !nodeBg.edge) return;
+    const baseAlpha = Math.max(0, Math.min(1, Number(nodeBg.edgeAlpha) || 0));
+    if (!(baseAlpha > 0)) return;
+    const edgeW = Math.round(Math.max(36, Math.min(96, st.W * (Number(nodeBg.edgeWidthFrac) || .14))));
+    if (edgeW <= 0) return;
+    // Parpadeo de VIGIA: solo ~0,14 s cada ~3,8 s, congelado en reducir movimiento.
+    const blinkOn = !!nodeBg.edgeBlink && !decor.reduceMotion && ((st.time % 3.8) < .14);
+    let leftKey = null;
+    let rightKey = null;
+    if (typeof nodeBg.edge === 'string') { leftKey = rightKey = nodeBg.edge; }
+    else if (nodeBg.edge && typeof nodeBg.edge === 'object') {
+      leftKey = nodeBg.edge.left || nodeBg.edge.right || null;
+      rightKey = nodeBg.edge.right || nodeBg.edge.left || null;
+    }
+    if (blinkOn) { leftKey = nodeBg.edgeBlink; rightKey = nodeBg.edgeBlink; }
+    const srcLeft = nodeEdgeSource(leftKey);
+    const srcRight = nodeEdgeSource(rightKey);
+    const speed = Number(nodeBg.edgeScroll) || 48;
+    const nodeSpeed = Math.max(.5, Number(nodeBg.starSpeed) || 1);
+    const motionScale = decor.reduceMotion ? 0 : 1;
+    const segH = edgeW * 4;
+    const scrollPx = ((st.time * speed * nodeSpeed * motionScale) % segH + segH) % segH;
+    const alphaBase = Math.max(0, Math.min(.86, baseAlpha * decor.edgeScale * (1 + (pulse || 0) * .22) * nodeTransitionFade(st)));
+    c.save();
+    c.imageSmoothingEnabled = false;
+    if (srcLeft) drawEdgeColumn(c, srcLeft, 0, edgeW, st.H, scrollPx, alphaBase, false);
+    else drawEdgeFallback(c, st, 0, edgeW, alphaBase, nodeBg);
+    if (srcRight) drawEdgeColumn(c, srcRight, st.W - edgeW, edgeW, st.H, scrollPx, alphaBase, true);
+    else drawEdgeFallback(c, st, 1, edgeW, alphaBase, nodeBg);
+    c.restore();
+    drawPhasePulse(c, st, nodeBg, decor, edgeW, pulse || 0);
+  }
+
+  /* Atmosfera de combate: telon de la vista del Nodo a opacidad 0.06-0.10 con
+     deriva vertical lenta. Se dibuja bajo balas y naves; nunca tapa nada. */
+  const combatVistaCache = new Map();
+  function atmosphereEntry(nodeKey) {
+    const atmo = NK.ATMOSFERA_COMBATE;
+    return atmo && atmo.nodes ? atmo.nodes[nodeKey] : null;
+  }
+  function atmosphereParticlePreset(entry) {
+    if (!entry) return null;
+    const type = String(entry.particleType || '');
+    const shape = /ember|spark|bronze/.test(type) ? 'ember'
+      : /grit|ash|flake/.test(type) ? 'flake'
+      : /streak|spiral/.test(type) ? 'streak' : 'mote';
+    return {
+      count: Math.max(0, Number(entry.density) || 0),
+      color: entry.particleColor || '#78d8c2',
+      alpha: .12,
+      size: 1.6,
+      speed: Number(entry.speed) || 10,
+      drift: Math.max(2, (Number(entry.speed) || 10) * .35),
+      dir: -1,
+      shape,
+    };
+  }
+  function combatVistaImage(nodeKey) {
+    if (!atmosphereEntry(nodeKey)) return null;
+    if (!combatVistaCache.has(nodeKey)) {
+      const vista = VISTA_NODES && VISTA_NODES[nodeKey];
+      if (!vista) return null;
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = vistaAsset(nodeKey, 'bg');
+      combatVistaCache.set(nodeKey, image);
+    }
+    return combatVistaCache.get(nodeKey);
+  }
+  function drawCombatAtmosphere(c, st, nodeKey) {
+    if (!atmosphereEntry(nodeKey)) return;
+    const image = combatVistaImage(nodeKey);
+    if (!image || !image.complete || !image.naturalWidth) return;
+    const decor = environmentDecor(st);
+    if (decor.off || decor.reduced) return;
+    const atmo = NK.ATMOSFERA_COMBATE;
+    const alpha = Math.max(.06, Math.min(.10, Number(atmo.opacity) || .08)) * (decor.textureScale || 1);
+    const driftSpeed = (Number(atmo.scrollSpeedPxPerSec) || 12) * .25;
+    const drift = ((st.time || 0) * driftSpeed) % Math.max(1, st.H * .08);
+    const scale = Math.max(st.W / image.naturalWidth, st.H / image.naturalHeight) * 1.08;
+    const dw = image.naturalWidth * scale;
+    const dh = image.naturalHeight * scale;
+    c.save();
+    c.globalAlpha = alpha;
+    c.drawImage(image, (st.W - dw) / 2, (st.H - dh) / 2 - drift, dw, dh);
+    c.restore();
+  }
+
+  /* Particulas ambientales procedurales: sin colision, sin dano y sin pool de
+     gameplay. Se dibujan bajo balas y naves. Sin RNG de gameplay. */
+  function drawAmbientParticles(c, st, nodeBg, nodeKey) {
+    if (!nodeBg) return;
+    const preset = atmosphereParticlePreset(atmosphereEntry(nodeKey))
+      || (nodeBg.particles && NK.NODE_AMBIENT_PRESETS ? NK.NODE_AMBIENT_PRESETS[nodeBg.particles] : null);
+    if (!preset) return;
+    const decor = environmentDecor(st);
+    if (!decor.particles || decor.off || decor.reduced) return;
+    const alphaBase = (Number(preset.alpha) || .1) * decor.particleAlphaScale * nodeTransitionFade(st);
+    if (!(alphaBase > 0)) return;
+    const count = Math.max(0, Math.min(36, Math.round(Number(preset.count) || 0)));
+    const motion = decor.reduceMotion ? .2 : 1;
+    const nodeSpeed = Math.max(.5, Number(nodeBg.starSpeed) || 1);
+    const speed = (Number(preset.speed) || 8) * motion * nodeSpeed;
+    const drift = (Number(preset.drift) || 4) * motion;
+    const dir = preset.dir < 0 ? -1 : 1;
+    const W = st.W;
+    const H = st.H;
+    const t = st.time;
+    const key = nodeKey || 1;
+    c.save();
+    for (let i = 0; i < count; i++) {
+      const h1 = ambientHash(i, 1.7 + key * .37);
+      const h2 = ambientHash(i, 5.3 + key * .53);
+      const h3 = ambientHash(i, 9.1 + key * .19);
+      const y = ((h2 * H + t * speed * dir) % H + H) % H;
+      const x = ((h1 * W + Math.sin(t * .27 * motion + i * 1.9) * drift) % W + W) % W;
+      const twinkle = decor.reduceMotion ? .85 : (.62 + .38 * Math.sin(t * (1.1 + h3) + i * 2.3));
+      const a = alphaBase * twinkle;
+      if (a <= .01) continue;
+      const size = Math.max(.8, (Number(preset.size) || 1.4) * (.75 + h3 * .5));
+      c.globalAlpha = a;
+      c.fillStyle = preset.color || '#78d8c2';
+      if (preset.shape === 'streak') {
+        c.fillRect(x, y, Math.max(1, size * .55), size * 4.5);
+      } else if (preset.shape === 'flake') {
+        c.fillRect(x, y, size, size);
+        c.globalAlpha = a * .55;
+        c.fillRect(x - size * .45, y + size * .25, size * .9, Math.max(.7, size * .35));
+      } else if (preset.shape === 'ember') {
+        c.fillRect(x, y, size, size);
+        c.globalAlpha = a * .35;
+        c.fillRect(x - size, y, size, size);
+        c.fillRect(x + size, y, size * .5, size);
+      } else {
+        c.beginPath();
+        c.arc(x, y, size * .55, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  /* Profundidades del sector: 1 evento cada 18-35 s, muy oscuro y bajo balas.
+     Usa el tiempo de render y hashes deterministas, nunca NK.rng. */
+  function environmentEventFor(st, nodeKey) {
+    if (!st.envEvent || st.envEventNode !== nodeKey) {
+      const base = st.time || 0;
+      const first = 18 + ((nodeKey * 7 + 4) % 18);
+      st.envEventNode = nodeKey;
+      st.envEvent = { index: 0, start: base + first, duration: 5.6, next: 0 };
+      st.envEvent.next = st.envEvent.start + 18 + ((nodeKey * 5 + 3) % 18);
+    }
+    const ev = st.envEvent;
+    while (st.time >= ev.next) {
+      ev.index += 1;
+      ev.start = ev.next;
+      ev.next = ev.start + 18 + ((ev.index * 11 + nodeKey * 5 + 3) % 18);
+      ev.duration = 5.2 + ((ev.index * 3 + nodeKey) % 3) * .4;
+    }
+    return (st.time >= ev.start && st.time < ev.start + ev.duration) ? ev : null;
+  }
+  function drawEnvironmentEvent(c, st, nodeBg, nodeKey) {
+    // En ABISMO los recuerdos se apagan: KRAKEN usa todo lo leido, no ecos.
+    if (st.difficulty === 'maximo' || (st.diff && st.diff.key === 'maximo')) return;
+    const ev = environmentEventFor(st, nodeKey);
+    if (!ev) return;
+    const decor = environmentDecor(st);
+    const p = Math.max(0, Math.min(1, (st.time - ev.start) / ev.duration));
+    const envelope = Math.sin(p * Math.PI);
+    const alphaScale = envelope * (decor.highContrast ? .5 : 1);
+    if (!(alphaScale > .01)) return;
+    const W = st.W;
+    const H = st.H;
+    const flicker = decor.reduceMotion ? 1 : (.9 + .1 * Math.sin(st.time * .8 + ev.index));
+    const baseAlpha = .14 * alphaScale * flicker * nodeTransitionFade(st);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    if (nodeKey === 5) {
+      // Nodo 5 CARRONERO: casco olvidado de un piloto anterior.
+      const atlas = ensureSpriteAtlas('ui-pilot-imprints');
+      if (atlas && atlas.complete && atlas.naturalWidth && atlas.__krakenDecoded !== false) {
+        const imprints = NK.PILOT_IMPRINTS ? Object.values(NK.PILOT_IMPRINTS) : [];
+        const selected = imprints.length ? imprints[ev.index % imprints.length] : null;
+        const col = Math.max(0, Math.min(3, selected && selected.frame != null ? Number(selected.frame) || 0 : 0));
+        const size = Math.max(48, Math.min(92, W * .16));
+        const side = ev.index % 2 === 0 ? 0 : 1;
+        const drift = decor.reduceMotion ? 0 : Math.sin(st.time * .18 + ev.index) * 5;
+        const x = side === 0 ? W * .07 : W - W * .07 - size;
+        const y = H * .62 + (decor.reduceMotion ? 0 : Math.sin(st.time * .25 + ev.index) * 6);
+        drawAtlasCell(c, atlas, 4, 1, col, 0, x + drift, y, size, size, baseAlpha * 1.15);
+      }
+    } else if (nodeKey === 9) {
+      // Nodo 9 ORACULO: helices genomicas tenues en las esquinas.
+      const atlas = ensureSpriteAtlas('ui-genome-helix');
+      if (atlas && atlas.complete && atlas.naturalWidth && atlas.__krakenDecoded !== false) {
+        const size = Math.max(40, Math.min(72, W * .12));
+        const margin = Math.max(10, Math.min(24, W * .04));
+        const corners = [
+          { col: 0, x: margin, y: margin },
+          { col: 1, x: W - margin - size, y: H - margin - size },
+        ];
+        if (ev.index % 2) corners.push({ col: 1, x: W - margin - size, y: margin });
+        corners.forEach((corner, i) => {
+          const drift = decor.reduceMotion ? 0 : Math.sin(st.time * .3 + i * 1.7) * 3;
+          drawAtlasCell(c, atlas, 2, 1, corner.col, 0, corner.x, corner.y + drift, size, size, baseAlpha * .95);
+        });
+      }
+    } else {
+      // Reliquias desbloqueadas como fosiles lejanos en los margenes.
+      const unlocked = (NK.save && NK.save.data && Array.isArray(NK.save.data.relics)) ? NK.save.data.relics : [];
+      const relics = unlocked.filter((key) => NK.RELICS && NK.RELICS[key]);
+      if (!relics.length) { c.restore(); return; }
+      const atlas = ensureSpriteAtlas('ui-node-relics');
+      if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) { c.restore(); return; }
+      const count = Math.min(3, relics.length);
+      const size = Math.max(34, Math.min(64, W * .095));
+      for (let i = 0; i < count; i++) {
+        const key = relics[(ev.index * 3 + i * 2 + nodeKey) % relics.length];
+        const def = NK.RELICS[key];
+        const frame = Math.max(0, Math.min(9, Number(def.frame) || 0));
+        const hx = ambientHash(ev.index * 5 + i, 2.3 + nodeKey * .41);
+        const hy = ambientHash(ev.index * 5 + i, 7.9 + nodeKey * .29);
+        const side = hx > .5 ? 1 : 0;
+        const x = side === 0 ? W * (.05 + .13 * hx) : W * (.95 - .13 * (hx - .5) * 2);
+        const y = H * (.14 + .7 * hy);
+        const driftY = decor.reduceMotion ? 0 : Math.sin(st.time * .22 + i * 2.1) * 4;
+        drawAtlasCell(c, atlas, 10, 1, frame, 0, x, y - size / 2 + driftY, size, size, baseAlpha * (.9 - i * .1));
+      }
+    }
     c.restore();
   }
 
@@ -635,49 +1253,6 @@
     c.closePath();
   }
 
-  const shipPaintCache = new Map();
-  function parseShipColor(value) {
-    let hex = String(value || '').replace('#', '');
-    if (hex.length === 3) hex = hex.split('').map((part) => part + part).join('');
-    if (!/^[0-9a-f]{6}$/i.test(hex)) return { r: 120, g: 134, b: 154 };
-    const n = parseInt(hex, 16);
-    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-  }
-
-  function paintedShipFrame(frameIndex, color, color2) {
-    const cacheKey = frameIndex + '|' + color + '|' + color2;
-    if (shipPaintCache.has(cacheKey)) return shipPaintCache.get(cacheKey);
-    const atlas = SPRITE_ATLASES.ships;
-    if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = 160; canvas.height = 160;
-    const paint = canvas.getContext('2d');
-    paint.imageSmoothingEnabled = false;
-    paint.drawImage(atlas, (frameIndex % 3) * 160, Math.floor(frameIndex / 3) * 160, 160, 160, 0, 0, 160, 160);
-    let image;
-    try {
-      image = paint.getImageData(0, 0, 160, 160);
-    } catch (error) {
-      // Si el navegador considera opaca la imagen local, se conserva el atlas sin pintar.
-      shipPaintCache.set(cacheKey, null);
-      return null;
-    }
-    const data = image.data;
-    const low = parseShipColor(color2);
-    const high = parseShipColor(color);
-    for (let i = 0; i < data.length; i += 4) {
-      if (!data[i + 3]) continue;
-      const lum = (data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114) / 255;
-      const ramp = lum < .5 ? .55 * (lum / .5) : .55 + .45 * ((lum - .5) / .5);
-      data[i] = Math.round(low.r + (high.r - low.r) * ramp);
-      data[i + 1] = Math.round(low.g + (high.g - low.g) * ramp);
-      data[i + 2] = Math.round(low.b + (high.b - low.b) * ramp);
-    }
-    paint.putImageData(image, 0, 0);
-    shipPaintCache.set(cacheKey, canvas);
-    return canvas;
-  }
-
   function drawShipScars(c, r, count) {
     if (!count) return;
     c.save();
@@ -696,49 +1271,39 @@
     c.restore();
   }
 
-  function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext) {
+  function drawShip(x, y, r, color, color2, rotation, scale, model, targetContext, zoom) {
     const c = targetContext || ctx;
-    const equippedSkin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(model) : null;
     // Modo ABISMO: memoria apagada (la clave interna de ABISMO es 'maximo').
     const isAbismo = maxBossVariantActive();
     // Cicatrices de nave (Paso 4: ECO recuerda) - hasta 5 marcas por muerte en la incursion.
     // Solo visibles fuera de ABISMO y nunca se guardan.
     const scarCount = (!isAbismo && state.incursionDeaths > 0) ? Math.min(5, Number(state.incursionDeaths)) : 0;
-    const skinAtlas = equippedSkin ? ensureSpriteAtlas('ship-skins') : null;
-    if (skinAtlas && skinAtlas.complete && skinAtlas.naturalWidth && skinAtlas.__krakenDecoded !== false) {
-      const cellWidth = skinAtlas.naturalWidth / 5;
-      const cellHeight = skinAtlas.naturalHeight;
-      const size = r * 3 * (scale || 1);
-      c.save();
-      c.translate(x, y);
-      c.rotate(rotation || 0);
-      c.imageSmoothingEnabled = false;
-      c.shadowColor = color;
-      c.shadowBlur = 7;
-      c.drawImage(skinAtlas, equippedSkin.frame * cellWidth, 0, cellWidth, cellHeight, -size / 2, -size / 2, size, size);
-      drawShipScars(c, r, scarCount);
-      c.restore();
-      return;
-    }
     const shipFrame = SHIP_ATLAS_INDEX[model];
-    const shipAtlas = SPRITE_ATLASES.ships;
-    if (shipAtlas && shipAtlas.complete && shipAtlas.naturalWidth && shipAtlas.__krakenDecoded !== false && shipFrame !== undefined) {
-      const size = r * 3 * (scale || 1);
-      // El casco de servicio conserva la librea original del sprite; las pinturas
-      // compradas si repintan la nave con su rampa de color.
-      const standardLivery = String(color).toLowerCase() === '#78869a' && String(color2).toLowerCase() === '#394355';
-      const painted = standardLivery ? null : paintedShipFrame(shipFrame, color, color2);
-      const source = painted || shipAtlas;
-      const sx = painted ? 0 : (shipFrame % 3) * 160;
-      const sy = painted ? 0 : Math.floor(shipFrame / 3) * 160;
+    if (shipFrame !== undefined && SPRITE_ATLASES.ships && isAtlasDrawable(SPRITE_ATLASES.ships)) {
+      // Escala entera en pixeles de dispositivo: el pixel art nunca se estira
+      // a fracciones. zoom = 1 en partida, 2 en el Hangar.
+      const dpr = (state && state.DPR) || 1;
+      const integerScale = Math.max(1, Math.round(dpr * (zoom || 1)));
+      const size = SHIP_CELL * integerScale / dpr;
+      // El casco completo sustituye el tinte: cada combinacion (MK-II, pintura)
+      // tiene su propia hoja de 72 px por celda.
+      const source = shipFrameSource(model, shipPaintKey(), shipIsMk2(model));
+      const atlas = ensureSpriteAtlas(source.key);
+      const usable = atlas && isAtlasDrawable(atlas);
       c.save();
       c.translate(x, y);
       c.rotate(rotation || 0);
       c.imageSmoothingEnabled = false;
       c.shadowColor = color;
       c.shadowBlur = 7;
-      c.drawImage(source, sx, sy, 160, 160, -size / 2, -size / 2, size, size);
-      drawShipScars(c, r, scarCount);
+      // Mientras la hoja de la pintura carga se usa el casco base: nunca un hueco.
+      if (usable) c.drawImage(atlas, source.sx, source.sy, SHIP_CELL, SHIP_CELL, -size / 2, -size / 2, size, size);
+      else if (SPRITE_ATLASES.ships && isAtlasDrawable(SPRITE_ATLASES.ships)) {
+        const fallback = SHIP_ATLAS_INDEX[model];
+        c.drawImage(SPRITE_ATLASES.ships, (fallback % 3) * SHIP_CELL, Math.floor(fallback / 3) * SHIP_CELL, SHIP_CELL, SHIP_CELL, -size / 2, -size / 2, size, size);
+      }
+      // Las cicatrices acompañan el tamaño visible del sprite, no la hitbox.
+      drawShipScars(c, Math.max(r, shipVisualRadius(model) * size / SHIP_CELL), scarCount);
       c.restore();
       return;
     }
@@ -985,6 +1550,12 @@
     }
   }
 
+  // Fundido de colapso: en PRESAGIO y ANTÍFONA el arte de la fila 3 no se apaga
+  // por sí solo, así que la opacidad baja por frame hasta ~0.15. No se toca el
+  // atlas: solo cómo se dibuja.
+  const COLLAPSE_FADE_KEYS = { 'guardian-presagio': true, 'guardian-antifona': true };
+  const COLLAPSE_FADE = [.72, .5, .3, .15];
+
   // El atlas del guardian ya trae los cuatro estados en filas y cuatro frames
   // de animacion en columnas. Devuelve true si pudo dibujarlo.
   function drawGuardianAtlas(key, c, x, y, size, row, col, alpha) {
@@ -992,7 +1563,9 @@
     if (!atlasKey) return false;
     const atlas = SPRITE_ATLASES[atlasKey];
     if (!atlas || !atlas.complete || !atlas.naturalWidth || atlas.__krakenDecoded === false) return false;
-    return drawAtlasCell(c, atlas, 4, 4, col, row, x - size / 2, y - size / 2, size, size, alpha);
+    let face = alpha === undefined || alpha === null ? 1 : alpha;
+    if (row === 3 && COLLAPSE_FADE_KEYS[atlasKey]) face *= COLLAPSE_FADE[Math.max(0, Math.min(3, col | 0))];
+    return drawAtlasCell(c, atlas, 4, 4, col, row, x - size / 2, y - size / 2, size, size, face);
   }
 
   function guardianStateRow(mini) {
@@ -1006,13 +1579,14 @@
   function drawMiniBoss(mini) {
     if (!mini) return;
     const c = ctx, def = mini.def, r = mini.r;
+    const fury = !!mini.enraged;
     const tellDuration = Math.max(.01, mini.tellDuration || .82);
     const tellPattern = mini.tellPattern || def.pattern;
     c.save(); c.translate(Math.round(mini.x), Math.round(mini.y));
-    const pulse = .65 + .28 * Math.sin(mini.t * 4.2);
+    const pulse = .65 + .28 * Math.sin(mini.t * (fury ? 7 : 4.2));
     c.globalAlpha = mini.flash > 0 ? 1 : .36 + pulse * .42;
-    c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([4, 5]);
-    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / tellDuration) * 8 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = fury ? '#c66c68' : def.color; c.lineWidth = fury ? 3 : 2; c.setLineDash([4, 5]);
+    c.beginPath(); c.arc(0, 0, r + 7 + (mini.tellTimer > 0 ? (1 - mini.tellTimer / tellDuration) * 8 : 0) + (fury ? 3 : 0), 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
     c.globalAlpha = 1;
     // Cada guardian usa su atlas 4 x 4: fila = estado, columna = frame animado.
     const stateRow = guardianStateRow(mini);
@@ -1034,23 +1608,34 @@
       drawPixelEnemy(c, def.sprite, r, mini.flash > 0 ? '#fff' : def.color, mini.flash > 0, Math.floor(mini.t * 7), fallbackPose);
     }
     c.restore();
+    if (fury) {
+      // Furia (40 % de vida): dos arcos rojos en contrarrotacion, ademas del
+      // cambio de cadencia. Se lee como estado, no como daño acumulado.
+      c.save();
+      c.strokeStyle = '#c66c68'; c.lineWidth = 2; c.globalAlpha = .60;
+      const a = mini.t * 2.4;
+      c.beginPath(); c.arc(mini.x, mini.y, r + 13, a, a + Math.PI * .55); c.stroke();
+      c.beginPath(); c.arc(mini.x, mini.y, r + 13, a + Math.PI, a + Math.PI * 1.55); c.stroke();
+      c.restore();
+    }
     if (mini.tellTimer > 0 || mini.duetPending > 0) {
       const progress = mini.tellTimer > 0
         ? 1 - mini.tellTimer / tellDuration
         : 1 - mini.duetPending / 0.55;
-      c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = def.color; c.lineWidth = 2; c.setLineDash([5, 6]);
+      c.save(); c.globalAlpha = .28 + .44 * Math.sin(progress * Math.PI); c.strokeStyle = fury ? '#c66c68' : def.color; c.lineWidth = fury ? 3 : 2; c.setLineDash([5, 6]);
       if (tellPattern === 'gate') { c.beginPath(); c.moveTo(mini.tellX, mini.y + mini.r); c.lineTo(mini.tellX, state.H); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 26, state.H * .68, 52, 7); }
       else if (tellPattern === 'predict') { c.beginPath(); c.moveTo(mini.x, mini.y + mini.r); c.lineTo(mini.tellX, mini.tellY); c.stroke(); c.setLineDash([]); c.strokeRect(mini.tellX - 8, mini.tellY - 8, 16, 16); }
       else if (tellPattern === 'duet') {
-        // Linea horizontal de once posiciones con el hueco marcado en menta.
-        const count = 11;
+        // Linea horizontal con el hueco marcado en menta.
+        const count = mini.duetCount || 11;
         const gap = mini.duetGap === undefined ? 5 : mini.duetGap;
+        const gapWidth = mini.duetGapWidth || 2;
         const step = (state.W - 40) / (count - 1);
         c.beginPath(); c.moveTo(20, mini.y); c.lineTo(20 + step * (count - 1), mini.y); c.stroke();
         c.setLineDash([]);
         c.fillStyle = '#78d8c2';
         c.globalAlpha = .55 + .35 * Math.sin(progress * Math.PI);
-        c.fillRect(20 + step * gap - 2, mini.y - 7, step * 2 + 4, 14);
+        c.fillRect(20 + step * gap - 2, mini.y - 7, step * gapWidth + 4, 14);
         c.globalAlpha = 1;
       }
       else if (tellPattern === 'hatch') {
@@ -1073,6 +1658,41 @@
         c.strokeStyle = lens ? '#78d8c2' : '#d19a62';
         c.strokeRect(mini.x + r + 13, mini.y - 8, 12, 16);
         c.globalAlpha = 1;
+      }
+      else if (tellPattern === 'net') {
+        // RED: dos aros en contrarrotacion; el hueco se cierra con el aviso.
+        c.setLineDash([]); c.lineWidth = 3;
+        c.strokeStyle = mini.activeVariant === 'close' ? '#c66c68' : '#78d8c2';
+        for (let k = 0; k < 2; k++) {
+          const a = mini.t * (k ? -1.8 : 1.8) + progress * Math.PI;
+          c.beginPath(); c.arc(mini.x, mini.y, r + 16 + k * 6, a, a + Math.PI * 1.15); c.stroke();
+        }
+      }
+      else if (tellPattern === 'swarm') {
+        // ENJAMBRE: tres arcos rapidos que giran al reves del proyectil.
+        c.setLineDash([]); c.lineWidth = 2;
+        c.strokeStyle = mini.activeVariant === 'fast' ? '#c66c68' : '#78d8c2';
+        for (let k = 0; k < 3; k++) {
+          const a = -mini.t * 3.0 + k * Math.PI * 2 / 3;
+          c.beginPath(); c.arc(mini.x, mini.y, r + 14 + k * 4, a, a + .55); c.stroke();
+        }
+      }
+      else if (tellPattern === 'lance') {
+        // LANZA: linea de intencion hasta el punto leido y mira en el destino.
+        c.strokeStyle = '#d19a62'; c.lineWidth = 2; c.setLineDash([4, 5]);
+        c.beginPath(); c.moveTo(mini.x, mini.y + r); c.lineTo(mini.tellX, mini.tellY); c.stroke();
+        c.setLineDash([]);
+        c.strokeRect(mini.tellX - 6, mini.tellY - 6, 12, 12);
+      }
+      else if (tellPattern === 'pulse') {
+        // ONDA: frente que crece con un hueco orientado al piloto.
+        const target = NK.players && NK.players.target ? NK.players.target()
+          : (Array.isArray(state.player) ? state.player[0] : state.player);
+        const gap = target ? Math.atan2(target.y - mini.y, target.x - mini.x) : Math.PI / 2;
+        const radius = r + 14 + progress * 26;
+        c.setLineDash([]); c.lineWidth = 4;
+        c.strokeStyle = mini.activeVariant === 'tight' ? '#c66c68' : '#78d8c2';
+        c.beginPath(); c.arc(mini.x, mini.y, radius, gap + .35, gap + Math.PI * 2 - .35); c.stroke();
       }
       else { c.setLineDash([]); c.beginPath(); c.arc(mini.x, mini.y, r + 15 + progress * 8, 0, Math.PI * 2); c.stroke(); }
       c.restore();
@@ -1105,6 +1725,59 @@
   const BOSS_ATLAS_KEYS = { 0: 'boss-semilla', 2: 'boss-colmena', 3: 'boss-taladro', 4: 'boss-espiral', 5: 'boss-carronero', 6: 'boss-geminis', 7: 'boss-forja', 8: 'boss-cancerbero', 9: 'boss-oraculo', 10: 'boss-leviatan' };
   const MAX_BOSS_ATLAS_KEYS = { 0: 'boss-semilla-max', 1: 'boss-vigia-max', 2: 'boss-colmena-max', 3: 'boss-taladro-max', 4: 'boss-espiral-max', 5: 'boss-carronero-max', 6: 'boss-geminis-max', 7: 'boss-forja-max', 8: 'boss-cancerbero-max', 9: 'boss-oraculo-max', 10: 'boss-leviatan-max' };
   const SHIP_ATLAS_INDEX = { vega: 0, titan: 1, specter: 2, aurora: 3, quasar: 4, nova: 5 };
+  // Pixel art 1:1: celda de 72 px, 3 columnas x 2 filas (ships.png 216x144).
+  const SHIP_CELL = 72;
+  // Las libreas de hito ya existen a 72 px (5 celdas de 72 = 360x72) junto con
+  // los cascos MK-II y las pinturas completas.
+  const SHIP_SKINS_ENABLED = true;
+  // Pinturas de casco completas: clave de NK.SCRAP_PAINTS -> nombre de archivo.
+  const SHIP_PAINT_FILES = {
+    copper: 'cobre_salvamento',
+    spore: 'espora_eco',
+    bone: 'marfil_ooteca',
+    echoTrace: 'traza_eco',
+    leviathan: 'manto_terminal',
+  };
+  // Tamano visible del arte dentro de la celda (para que los anillos no queden
+  // dentro de la silueta). El radio es la mitad del lado mayor.
+  const SHIP_VISUAL_SIZES = {
+    vega: [46, 50], titan: [58, 68], specter: [36, 66],
+    aurora: [52, 46], quasar: [30, 65], nova: [44, 37],
+  };
+  function shipVisualRadius(model) {
+    const size = SHIP_VISUAL_SIZES[model];
+    return size ? Math.max(size[0], size[1]) / 2 : 0;
+  }
+  function shipPaintKey() {
+    return (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.paint) || 'standard';
+  }
+  // ¿La nave viste casco MK-II? Las 5 libreas de hito cubren 5 naves; NOVA no
+  // tiene celda en la tira, asi que usa la rejilla MK-II cuando hay una librea
+  // equipada en cualquier nave.
+  function shipIsMk2(model) {
+    if (!SHIP_SKINS_ENABLED) return false;
+    if (!NK.save || !NK.save.data) return false;
+    if (NK.save.equippedShipSkin && NK.save.equippedShipSkin(model)) return true;
+    if (model !== 'nova') return false;
+    const skins = NK.save.data.settings && NK.save.data.settings.shipSkins;
+    return !!(skins && Object.keys(skins).some((key) => skins[key]));
+  }
+  // Fuente del cuadro: atlas elegido por (MK-II, pintura) y coordenadas de celda.
+  function shipFrameSource(model, paintKey, mk2) {
+    const frame = SHIP_ATLAS_INDEX[model];
+    const paintFile = SHIP_PAINT_FILES[paintKey] || null;
+    const grid = (key) => ({ key, sx: (frame % 3) * SHIP_CELL, sy: Math.floor(frame / 3) * SHIP_CELL });
+    // Las claves de atlas usan la clave de NK.SCRAP_PAINTS (spore, bone...);
+    // el nombre de archivo (espora_eco, marfil_ooteca...) solo vive en la ruta.
+    if (!mk2) return paintFile ? grid('ships-paint-' + paintKey) : grid('ships');
+    if (paintFile) return grid('ships-mk2-paint-' + paintKey);
+    // Casco MK-II con la pintura de servicio: la tira de hito si la nave tiene
+    // celda; si no (NOVA), la rejilla 3x2.
+    const skin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(model) : null;
+    // El trofeo maestro no tiene celda en la tira de 5 libreas: usa la rejilla.
+    if (skin && !skin.master) return { key: 'ship-skins', sx: skin.frame * SHIP_CELL, sy: 0 };
+    return grid('ships-mk2-6');
+  }
   const ECHO_ATLAS_ROWS = { drift: 0, volley: 1, 'last-signal': 2 };
 
   // En PROTOCOLO ABISMO los diez Nodos usan siempre su variante terminal
@@ -1558,7 +2231,7 @@
     const profile = vector ? zoneLabels[vector[1]] : 'SIN REGISTRO';
     return '<section class="genome-transfer"><div class="section-head"><div><h2>Genoma de invasor</h2><p>Tu huella de juego: cópiala o importa otra.</p></div><span class="tag">' + activeLabel + '</span></div>' +
       '<div class="genome-summary"><span>INCURSIONES ARCHIVADAS</span><strong>' + format(archive.summary && archive.summary.total || 0) + '</strong><span>ZONA DOMINANTE - ' + profile + '</span></div>' +
-      '<label class="genome-label" for="genome-export-code">HUELLA PARA COPIAR Y PEGAR</label><div class="genome-code-row"><input id="genome-export-code" class="genome-code" type="text" readonly value="' + escapeHtml(text) + '" placeholder="Completa una incursion para crear tu huella"><button class="secondary-button" data-action="copy-genome" ' + (text ? '' : 'disabled') + '>Copiar</button></div>' +
+      '<label class="genome-label" for="genome-export-code">HUELLA PARA COPIAR Y PEGAR</label><div class="genome-code-row"><input id="genome-export-code" class="genome-code" type="text" readonly value="' + escapeHtml(text) + '" placeholder="Completa una incursión para crear tu huella"><button class="secondary-button" data-action="copy-genome" ' + (text ? '' : 'disabled') + '>Copiar</button></div>' +
       '<label class="genome-label" for="genome-import-code">IMPORTAR HUELLA</label><textarea id="genome-import-code" class="genome-code genome-import" rows="2" maxlength="40" spellcheck="false" placeholder="Pega aqui un codigo ECO1 valido"></textarea><div class="genome-actions"><button class="primary-button" data-action="import-genome">Importar al Archivo</button><button class="secondary-button" data-action="download-genome-cover" ' + (text ? '' : 'disabled') + '>Exportar portada PNG</button><span class="genome-count">ULTIMAS ' + runs + ' / 12 MUESTRAS</span></div></section>';
   }
 
@@ -1949,8 +2622,10 @@
         c.textAlign = 'center'; c.textBaseline = 'bottom';
         c.fillText(boss.signatureName || 'ATAQUE FIRMA', 0, -r * .9);
       } else if (tell === 'beam') {
-        c.beginPath(); c.moveTo(0, r * .78); c.lineTo(0, Math.max(r * 1.8, state.H - boss.y)); c.stroke();
-        c.fillRect(-r * .12, r * .72, r * .24, r * .12);
+        // La columna ya esta decidida al empezar el aviso: se dibuja donde va.
+        const plannedX = boss.tellSpec && Number.isFinite(boss.tellSpec.plannedX) ? boss.tellSpec.plannedX - boss.x : 0;
+        c.beginPath(); c.moveTo(plannedX, r * .78); c.lineTo(plannedX, Math.max(r * 1.8, state.H - boss.y)); c.stroke();
+        c.fillRect(plannedX - r * .12, r * .72, r * .24, r * .12);
       } else if (tell === 'aimed' || tell === 'predict' || tell === 'homing' || tell === 'volley') {
         const target = (tell === 'volley' && boss.tellSpec && boss.tellSpec.frozenX != null)
           ? { x: boss.tellSpec.frozenX, y: boss.tellSpec.frozenY }
@@ -2290,31 +2965,36 @@
       if (w.kind === 'edge') {
         const isActive = w.active;
         const side = w.side || 'left';
+        const frame = reduceMotionOn() ? 2 : Math.floor(st.time * 8) % 4;
+        const contrast = highContrastOn();
         c.save();
         if (!isActive) {
-          // Aviso: contorno en el borde (0.6 s), delgado y bajo.
-          c.globalAlpha = 0.35;
-          c.lineWidth = 3;
-          c.strokeStyle = '#78d8c2';
-          c.beginPath();
-          if (side === 'left') {
-            c.moveTo(0, 0); c.lineTo(0, st.H);
-          } else if (side === 'right') {
-            c.moveTo(st.W, 0); c.lineTo(st.W, st.H);
+          // Aviso: rail limpio en el borde interior exacto (0.6 s).
+          const railAlpha = reduceMotionOn() ? .65 : .55 + .2 * Math.abs(Math.sin(st.time * 6));
+          c.globalAlpha = railAlpha;
+          if (side === 'bottom') {
+            c.translate(0, st.H); c.rotate(-Math.PI / 2);
+            drawTiledBeam3Slice(c, laserAtlas('rail'), frame, 0, 0, w.width, st.W, 4);
+            if (contrast) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1, st.W); c.fillRect(w.width - 1, 0, 1, st.W); }
           } else {
-            c.moveTo(0, st.H); c.lineTo(st.W, st.H);
+            drawLaserRails(c, side === 'left' ? 0 : st.W - w.width, w.width, frame, railAlpha, st.H, contrast);
           }
-          c.stroke();
         } else {
           // Cortina activa (1.4 s, 18 % exterior del ancho visible).
-          c.globalAlpha = 0.55;
-          c.fillStyle = '#a84e58';
-          if (side === 'left') {
-            c.fillRect(0, 0, w.width, st.H);
-          } else if (side === 'right') {
-            c.fillRect(st.W - w.width, 0, w.width, st.H);
+          let drawn;
+          if (side === 'bottom') {
+            c.translate(0, st.H); c.rotate(-Math.PI / 2);
+            drawn = drawTiledBeam3Slice(c, laserAtlas('wall'), frame, 0, 0, w.width, st.W, 16);
           } else {
-            c.fillRect(0, st.H - w.width, st.W, w.width);
+            drawn = drawTiledBeam3Slice(c, laserAtlas('wall'), frame,
+              side === 'left' ? 0 : st.W - w.width, 0, w.width, st.H, 16);
+          }
+          if (!drawn) {
+            c.globalAlpha = 0.55;
+            c.fillStyle = '#a84e58';
+            if (side === 'left') c.fillRect(0, 0, w.width, st.H);
+            else if (side === 'right') c.fillRect(st.W - w.width, 0, w.width, st.H);
+            else c.fillRect(0, st.H - w.width, st.W, w.width);
           }
         }
         c.restore();
@@ -2328,10 +3008,20 @@
         const y0 = w.fromBottom ? st.H - height : 0;
         const left = w.x - w.width / 2 + 3;
         const width = Math.max(4, w.width - 6);
+        const frame = reduceMotionOn() ? 2 : Math.floor(st.time * 8) % 4;
         c.save();
-        c.globalAlpha = w.active ? 0.55 : 0.2 + grow * 0.25;
-        c.fillStyle = '#a84e58';
-        c.fillRect(left, y0, width, height);
+        if (height > 0) {
+          c.globalAlpha = w.active ? .8 : .35 + grow * .25;
+          const drawn = drawTiledBeam3Slice(c, laserAtlas('wall'), frame, left, y0, width, height, 16);
+          if (!drawn) { c.fillStyle = '#a84e58'; c.fillRect(left, y0, width, height); }
+        }
+        c.globalAlpha = .55 + grow * .3;
+        c.strokeStyle = highContrastOn() ? '#ffffff' : '#e8e2d2';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(left, y0); c.lineTo(left, y0 + height);
+        c.moveTo(left + width, y0); c.lineTo(left + width, y0 + height);
+        c.stroke();
         c.globalAlpha = Math.min(1, (w.active ? 0.55 : 0.2 + grow * 0.25) + 0.25);
         c.fillStyle = '#d19a62';
         c.fillRect(w.x - 2, y0, 4, height);
@@ -2344,28 +3034,36 @@
       const active = w.active;
       const left = w.x - w.width / 2;
       const right = left + w.width;
-      const gapLeft = w.gapX - w.width / 8;
-      const gapRight = w.gapX + w.width / 8;
+      // El hueco dibujado es el mismo que usa la colision (entities.js:2932).
+      const gapLeft = w.gapX - w.width / 4;
+      const gapRight = w.gapX + w.width / 4;
+      const bandL = Math.max(0, gapLeft - left);
+      const bandR = Math.max(0, right - gapRight);
+      const frame = reduceMotionOn() ? 2 : Math.floor(st.time * 8) % 4;
+      const contrast = highContrastOn();
       c.save();
-      c.strokeStyle = '#c66c68';
-      c.fillStyle = '#c66c68';
-      c.lineWidth = 2;
-      c.globalAlpha = active ? 0.62 : 0.85;
-      const paintSide = (x0, x1) => {
-        const span = x1 - x0;
-        if (span <= 1) return;
-        if (active) c.fillRect(x0, 0, span, st.H);
-        else c.strokeRect(x0 + 1, 0, Math.max(1, span - 2), st.H);
-      };
-      paintSide(left, Math.min(right, gapLeft));
-      paintSide(Math.max(left, gapRight), right);
-      c.globalAlpha = active ? 0.9 : 0.45;
-      c.strokeStyle = '#e8e2d2';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(gapLeft, 0); c.lineTo(gapLeft, st.H);
-      c.moveTo(gapRight, 0); c.lineTo(gapRight, st.H);
-      c.stroke();
+      if (active) {
+        c.globalAlpha = .8;
+        const drawnL = drawTiledBeam3Slice(c, laserAtlas('wall'), frame, left, 0, bandL, st.H, 16);
+        const drawnR = drawTiledBeam3Slice(c, laserAtlas('wall'), frame, gapRight, 0, bandR, st.H, 16);
+        if (!drawnL || !drawnR) {
+          c.fillStyle = '#c66c68';
+          c.fillRect(left, 0, bandL, st.H);
+          c.fillRect(gapRight, 0, bandR, st.H);
+        }
+      } else {
+        // Aviso: railes en los bordes exactos de cada banda de dano.
+        if (bandL > 0) drawLaserRails(c, left, bandL, frame, .8, st.H, contrast);
+        if (bandR > 0) drawLaserRails(c, gapRight, bandR, frame, .8, st.H, contrast);
+      }
+      if (contrast) {
+        c.globalAlpha = .9; c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+        c.strokeRect(left + .5, .5, Math.max(1, w.width - 1), st.H - 1);
+        c.beginPath();
+        c.moveTo(gapLeft, 0); c.lineTo(gapLeft, st.H);
+        c.moveTo(gapRight, 0); c.lineTo(gapRight, st.H);
+        c.stroke();
+      }
       c.restore();
     }
   }
@@ -2390,7 +3088,7 @@
       c.fillStyle = 'rgba(17,23,40,.85)'; c.fillRect(boss.x - 120, boss.y - 108, 240, 8);
       c.fillStyle = boss.phase >= 3 ? '#c66c68' : '#78d8c2'; c.fillRect(boss.x - 120, boss.y - 108, 240 * ratio, 8);
       c.fillStyle = '#e8e2d2'; c.font = '11px Cascadia Mono, Consolas, monospace'; c.textAlign = 'center';
-      c.fillText((boss.name || (st.mpBoss ? 'JEFE' : 'GUARDIAN')) + ' / FASE ' + boss.phase, boss.x, boss.y - 118);
+      c.fillText((boss.name || (st.mpBoss ? 'JEFE' : 'GUARDIÁN')) + ' / FASE ' + boss.phase, boss.x, boss.y - 118);
     }
     for (const hazard of st.mpHazards || []) {
       if (hazard.kind !== 'lane') continue;
@@ -2405,9 +3103,20 @@
   function drawWorld() {
     const st = state;
     const c = ctx;
-    if (st.bgNodeIndex !== st.nodeIndex) buildBackground();
+    const nodeKey = nodeBackgroundKey(st.nodeIndex);
+    if (st.bgNodeIndex !== st.nodeIndex || st.bgNodeKey !== nodeKey) buildBackground();
     if (st.bgCanvas) c.drawImage(st.bgCanvas, 0, 0, st.W, st.H);
-    const nodeBg = (NK.NODE_BACKGROUNDS && NK.NODE_BACKGROUNDS[st.nodeIndex]) || NK.NODE_BACKGROUND_DEFAULT || {};
+    if (st.mode === 'playing' || st.mode === 'paused') drawCombatAtmosphere(c, st, nodeKey);
+    if (st.bgFadeCanvas && st.bgFadeEnd > 0 && st.time < st.bgFadeEnd) {
+      const fade = Math.max(0, Math.min(1, 1 - (st.time - st.bgFadeStart) / 1.2));
+      if (fade > 0) {
+        c.save();
+        c.globalAlpha = fade;
+        c.drawImage(st.bgFadeCanvas, 0, 0, st.W, st.H);
+        c.restore();
+      }
+    }
+    const nodeBg = nodeBackgroundFor(st.nodeIndex, nodeKey);
     drawNodeTexture(c, st, nodeBg);
     const nodeBoost = nodeBg.starSpeed || 1;
     const nebulaBoost = nodeBoost * (nodeBg.nebulaSpeed || 1);
@@ -2424,6 +3133,13 @@
       c.fillRect(star.x, sy, star.z, star.z);
     }
     c.globalAlpha = 1;
+
+    // Decorado de profundidad: franjas laterales, pulso de fase, particulas
+    // ambientales y recuerdos, siempre debajo de balas, naves y avisos.
+    st.phasePulse = updateBossPhasePulse(st);
+    drawNodeEdges(c, st, nodeBg, st.phasePulse);
+    drawAmbientParticles(c, st, nodeBg, nodeKey);
+    drawEnvironmentEvent(c, st, nodeBg, nodeKey);
 
     // Paso 7: ZONA NEGADA de ABISMO. El tercio que el genoma marca como tuyo
     // queda hostil; desde el Nodo 8 se enciende un segundo carril por pulsos.
@@ -2493,80 +3209,124 @@
     }
     drawBossWalls(c, st);
     drawSpiralSeam(c, st);
-    for (const beam of st.bossBeams) {
-      const ready = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
-      const left = beam.x - beam.width / 2;
+    // Cicatrices termicas: mismo dato que hace dano, ahora visible.
+    for (const scar of st.bossScars) {
+      const total = Math.max(.01, scar.until - scar.born);
+      const progress = Math.max(0, Math.min(.999, (st.time - scar.born) / total));
+      const frame = reduceMotionOn() ? 1 : Math.min(3, Math.floor(progress * 4));
+      const x = scar.x - scar.halfWidth;
+      const width = Math.max(2, scar.halfWidth * 2);
       c.save();
-      if (ready) {
-        // Haz activo: tira animada de energia carmesi, mas estrecha que el
-        // rectangulo de aviso para no tapar la lectura del carril.
-        const atlas = ensureSpriteAtlas('fx-laser-hostile');
-        if (atlas && atlas.complete && atlas.naturalWidth && atlas.__krakenDecoded !== false) {
-          c.globalAlpha = .9;
-          c.imageSmoothingEnabled = false;
-          const fw = atlas.naturalWidth / 4;
-          const frame = Math.min(3, Math.floor(((beam.time - beam.charge) / Math.max(.01, beam.active)) * 4));
-          const w = Math.max(beam.width * .5, 18);
-          c.drawImage(atlas, frame * fw, 0, fw, atlas.naturalHeight,
-            beam.x - w / 2, 0, w, st.H);
-        } else {
-          c.globalAlpha = .62;
-          c.fillStyle = '#a84e58';
-          c.fillRect(left, 0, beam.width, st.H);
-        }
-      } else {
-        c.globalAlpha = .85;
-        c.strokeStyle = '#a84e58';
-        c.lineWidth = 2;
-        c.strokeRect(left + 1, 0, Math.max(1, beam.width - 2), st.H);
+      c.globalAlpha = .85 - progress * .45;
+      const drawn = drawTiledBeam3Slice(c, laserAtlas('scar'), frame, x, 0, width, st.H, 8);
+      if (!drawn) {
+        c.globalAlpha = .25;
+        c.fillStyle = progress > .6 ? '#7a6a62' : '#a84e58';
+        c.fillRect(x, 0, width, st.H);
       }
+      if (highContrastOn()) {
+        c.globalAlpha = .9; c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+        c.strokeRect(x + .5, .5, width - 1, st.H - 1);
+      }
+      c.restore();
+    }
+    for (const beam of st.bossBeams) drawBossBeamSprite(c, beam, st, 1);
+    // CALIBRACION: primero las zonas seguras (menta translucida), luego las
+    // lineas. El color codifica la funcion: menta = seguro, coral = dispara,
+    // gris discontinuo = senuelo.
+    for (const line of st.calibrationLines) {
+      if (line.willFire || line.time >= line.charge) continue;
+      const safeAngle = Math.atan2(line.endY - line.y, line.endX - line.x);
+      c.save();
+      c.translate(line.x, line.y);
+      c.rotate(safeAngle - Math.PI / 2);
+      const bandWidth = Math.max(66, line.width * 5);
+      const gradient = c.createLinearGradient(0, 0, 0, line.length);
+      gradient.addColorStop(0, 'rgba(120,216,194,0)');
+      gradient.addColorStop(.22, 'rgba(120,216,194,.14)');
+      gradient.addColorStop(.82, 'rgba(120,216,194,.24)');
+      gradient.addColorStop(1, 'rgba(120,216,194,.05)');
+      c.fillStyle = gradient;
+      c.fillRect(-bandWidth / 2, 0, bandWidth, line.length);
+      // Bordes discontinuos: la zona segura se lee como un carril, no como un
+      // resplandor accidental.
+      c.globalAlpha = .30;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 1.5;
+      c.setLineDash([7, 9]);
+      c.beginPath();
+      c.moveTo(-bandWidth / 2, 0); c.lineTo(-bandWidth / 2, line.length);
+      c.moveTo(bandWidth / 2, 0); c.lineTo(bandWidth / 2, line.length);
+      c.stroke();
+      c.setLineDash([]);
+      const cy = Math.min(line.length - 26, (state.H || 720) * .72);
+      c.globalAlpha = .85;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-12, cy + 10); c.lineTo(0, cy); c.lineTo(12, cy + 10); c.stroke();
+      c.font = 'bold 11px Cascadia Mono, Consolas, monospace';
+      c.textAlign = 'center';
+      c.fillStyle = '#78d8c2';
+      c.fillText('SEGURO', 0, cy + 28);
       c.restore();
     }
     for (const line of st.calibrationLines) {
       const charging = line.time < line.charge;
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire;
       const progress = line.time / line.life;
-      // La linea real se separa del disparo: 0,45 s de ventana real. Antes
-      // eran 0,18 s, que es un aviso, no una decision.
+      // La linea real se separa del disparo: 0,45 s de ventana real.
       const marked = charging && line.willFire && (line.charge - line.time) <= CALIBRATION_MARK;
+      const reduce = reduceMotionOn();
+      const frame = reduce ? 1 : Math.min(3, Math.floor(line.time / 0.07) % 4);
+      const blink = Math.abs(Math.sin(line.time * (marked ? 34 : 10)));
+      const alpha = firing ? .95
+        : marked ? .70 + .28 * blink
+        : charging ? (line.willFire ? .40 + .20 * blink : .12)
+        : Math.max(0, 1 - progress) * .22;
+      const angle = Math.atan2(line.endY - line.y, line.endX - line.x);
       c.save();
-      c.beginPath();
-      c.moveTo(line.x, line.y);
-      c.lineTo(line.endX, line.endY);
-      if (firing) {
-        c.globalAlpha = 0.82;
-        c.strokeStyle = '#c66c68';
-        c.lineWidth = line.width + 2;
-      } else if (marked) {
-        // La real: cobre grueso, latiendo, con la franja interior marcada.
-        c.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(line.time * 20));
-        c.strokeStyle = '#ad7150';
-        c.lineWidth = 6;
-        c.save();
-        c.translate(line.x, line.y);
-        c.rotate(Math.atan2(line.endY - line.y, line.endX - line.x));
-        c.fillStyle = 'rgba(173,113,80,.3)';
-        c.fillRect(0, -line.width * .5, Math.hypot(line.endX - line.x, line.endY - line.y), line.width);
-        c.restore();
-      } else if (charging) {
-        // Antes de la marca, la linea es solo una pista tenue.
-        c.globalAlpha = 0.26 + 0.16 * Math.abs(Math.sin(line.time * 10));
-        c.strokeStyle = '#e8e2d2';
-        c.lineWidth = line.willFire ? 2.5 : 1.5;
-        const t = (line.time % line.charge) / line.charge;
-        const px = line.x + Math.cos(line.angle) * line.length * t;
-        const py = line.y + Math.sin(line.angle) * line.length * t;
-        c.fillStyle = '#ad7150';
-        c.beginPath();
-        c.arc(px, py, 4, 0, Math.PI * 2);
-        c.fill();
+      c.translate(line.x, line.y);
+      c.rotate(angle - Math.PI / 2); // el eje Y local sigue la linea
+      c.globalAlpha = alpha;
+      if (!line.willFire) {
+        // Senuelo: discontinuo y apagado, nunca confundible con el disparo.
+        c.setLineDash([5, 9]);
+        c.strokeStyle = '#6f8791';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(0, line.length); c.stroke();
+        c.setLineDash([]);
       } else {
-        c.globalAlpha = Math.max(0, 1 - progress) * 0.25;
-        c.strokeStyle = '#a99a68';
-        c.lineWidth = 2;
+        const drawn = drawTiledBeam3Slice(c, laserAtlas('thin'), frame,
+          -line.width / 2, 0, line.width, line.length, 4);
+        if (!drawn) {
+          c.strokeStyle = firing || marked ? '#ff5a5a' : '#c66c68';
+          c.lineWidth = firing ? line.width + 3 : marked ? 7 : 2.5;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(0, line.length); c.stroke();
+        }
+        // Tinte coral desde el inicio del aviso: la linea peligrosa nunca se
+        // confunde con la menta segura. Al final de la carga parpadea rapido.
+        c.globalAlpha = firing ? .62 : marked ? .34 + .34 * blink : .16 + .10 * blink;
+        c.fillStyle = '#ff5a5a';
+        c.fillRect(-line.width * .5, 0, line.width, line.length);
       }
-      c.stroke();
+      if (highContrastOn()) {
+        c.globalAlpha = alpha;
+        c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+        c.strokeRect(-line.width / 2 + .5, .5, Math.max(1, line.width - 1), line.length - 1);
+      }
       c.restore();
+      if (charging && line.willFire) {
+        // Nodo que viaja: lectura del aviso sin tapar la linea.
+        const t = (line.time % line.charge) / line.charge;
+        c.save();
+        c.globalAlpha = .7;
+        c.fillStyle = '#ff5a5a';
+        c.beginPath();
+        c.arc(line.x + Math.cos(line.angle) * line.length * t,
+          line.y + Math.sin(line.angle) * line.length * t, 4, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
     }
     for (const mark of st.signalMarks) {
       // La marca real pasa a cobre en el ultimo instante: ese es el aviso.
@@ -2771,6 +3531,18 @@
         c.arc(b.x, b.y, size + 1.5, 0, Math.PI * 2);
         c.stroke();
       }
+      // CAPSULA: el aviso crece mientras corre splitAt; el aro marca el tiempo.
+      if (b.capsule) {
+        const total = Math.max(.01, b.splitTotal || b.splitAt || 1.1);
+        const charge = 1 - Math.max(0, b.splitAt || 0) / total;
+        c.save();
+        c.strokeStyle = '#e8e2d2'; c.lineWidth = 1.8;
+        c.globalAlpha = .45 + .35 * Math.sin(charge * Math.PI);
+        c.beginPath(); c.arc(b.x, b.y, size + 4 + charge * 6, 0, Math.PI * 2); c.stroke();
+        c.globalAlpha = .85; c.strokeStyle = '#c8bda9';
+        c.beginPath(); c.arc(b.x, b.y, size + 2, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2); c.stroke();
+        c.restore();
+      }
       const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
       // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
       if (st.focus && st.player) {
@@ -2799,7 +3571,17 @@
         c.stroke();
         c.restore();
       }
-      if (combatAtlas.complete && combatAtlas.naturalWidth) {
+      const projectileAtlas = SPRITE_ATLASES.projectiles;
+      const projectileCell = b.family ? PROJECTILE_CELLS[b.family] : null;
+      if (projectileCell && isAtlasDrawable(projectileAtlas)) {
+        // Dibujo por familia; el hitbox no cambia (sigue siendo b.r).
+        const psize = Math.max(14, size * 4.2);
+        c.save();
+        c.translate(b.x, b.y);
+        if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
+        drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
+        c.restore();
+      } else if (combatAtlas.complete && combatAtlas.naturalWidth) {
         c.translate(b.x, b.y);
         if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
         drawAtlasCell(c, combatAtlas, 4, 4, enemyCell, 1, -size * 2, -size * 2, size * 4, size * 4);
@@ -2832,6 +3614,20 @@
     drawMiniBoss(st.miniboss);
     drawEchoProjection(st.echoActor);
     drawBoss(st.boss);
+    // FORJA: el haz hiere en toda la altura, tambien detras del sprite. Se
+    // repinta encima del organo para que nunca parezca decorativo.
+    if (st.boss && st.boss.def && st.boss.def.id === 7) {
+      for (const beam of st.bossBeams) {
+        const active = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+        if (!active) continue;
+        drawBossBeamSprite(c, beam, st, .38);
+        c.save();
+        c.globalAlpha = .9;
+        c.fillStyle = '#fff8ea';
+        c.fillRect(beam.x - 1, 0, 2, st.H);
+        c.restore();
+      }
+    }
     drawMultiplayerAuthority(c, st);
     if (st.boss && st.boss.weakPoint && !st.boss.partBroken) {
       const part = st.boss.weakPoint;
@@ -2927,14 +3723,16 @@
       } else {
       c.save();
       if (st.invuln > 0 && Math.floor(st.time * 16) % 2 === 0) c.globalAlpha = .45;
+      // Los anillos rodean el arte visible de la nave, no solo la hitbox.
+      const ringBase = Math.max(st.player.r, shipVisualRadius(st.shipKey || (st.ship && st.ship.key)));
       if (st.player.shield > 0) {
         c.strokeStyle = st.diff && st.diff.oneLife ? '#d19a62' : '#78d8c2'; c.lineWidth = 2;
         c.globalAlpha *= .7; c.shadowColor = c.strokeStyle; c.shadowBlur = 13;
-        c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 10, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(st.player.x, st.player.y, ringBase + 10, 0, Math.PI * 2); c.stroke();
       }
       if (st.buffs.mucus > 0 && st.mucusCooldown <= 0) {
         c.strokeStyle = '#83b9a5'; c.lineWidth = 2; c.globalAlpha *= .72;
-        c.beginPath(); c.arc(st.player.x, st.player.y, st.player.r + 16, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(st.player.x, st.player.y, ringBase + 16, 0, Math.PI * 2); c.stroke();
       }
       const maxLives = (st.diff && st.diff.lives) || 4;
       if (st.lives < maxLives) {
@@ -3098,7 +3896,7 @@
       displayCtx.fillRect(0, 0, canvas.width, canvas.height);
       displayCtx.restore();
     }
-    // FOCO del ESPECTRO (VER): halo de vision espectral cuando el foco esta activo.
+    // FOCO del ESTILETE (VER): halo de vision espectral cuando el foco esta activo.
     if (state.focus && state.ship && state.ship.focusSkill === 'VER' && state.player) {
       const dpr = state.DPR || 1;
       displayCtx.save();
@@ -3118,7 +3916,7 @@
     }
   }
 
-  NK.render = { buildBackground, makeStars };
+  NK.render = { buildBackground, makeStars, resetNodeEnvironment };
 
   /* ---------------- interfaz ---------------- */
   function animateScoreDisplay(target) {
@@ -3149,6 +3947,373 @@
       else { scoreShown = value; scoreAnimFrame = 0; element.textContent = NK.utils.formatScore(value); }
     };
     scoreAnimFrame = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- caja de dialogo narrativa ---------------- */
+  function dialogueEls() {
+    return {
+      layer: byId('dialogue'),
+      box: byId('dialogue-box'),
+      speaker: byId('dialogue-speaker'),
+      text: byId('dialogue-text'),
+      progress: byId('dialogue-progress'),
+      next: byId('dialogue-next'),
+      skip: byId('dialogue-skip'),
+      portrait: byId('dialogue-portrait'),
+      image: byId('dialogue-image'),
+    };
+  }
+
+  function clearDialogueTimer() {
+    if (dialogueTimer) { window.clearTimeout(dialogueTimer); dialogueTimer = 0; }
+  }
+
+  /* Retratos de hablante en combate (assets/portraits/speakers, 19 WebP).
+     Las rutas van literales para que el build autonomo pueda incrustarlas. */
+  const SPEAKER_PORTRAITS = {
+    eco: 'assets/portraits/speakers/eco.webp',
+    impresion: 'assets/portraits/speakers/impresion.webp',
+    vigia: 'assets/portraits/speakers/vigia.webp',
+    colmena: 'assets/portraits/speakers/colmena.webp',
+    taladro: 'assets/portraits/speakers/taladro.webp',
+    espiral: 'assets/portraits/speakers/espiral.webp',
+    carronero: 'assets/portraits/speakers/carronero.webp',
+    geminis: 'assets/portraits/speakers/geminis.webp',
+    forja: 'assets/portraits/speakers/forja.webp',
+    cancerbero: 'assets/portraits/speakers/cancerbero.webp',
+    oraculo: 'assets/portraits/speakers/oraculo.webp',
+    leviatan: 'assets/portraits/speakers/leviatan.webp',
+    alveolo: 'assets/portraits/speakers/alveolo.webp',
+    reverso: 'assets/portraits/speakers/reverso.webp',
+    vestigial: 'assets/portraits/speakers/vestigial.webp',
+    sincro: 'assets/portraits/speakers/sincro.webp',
+    crisol: 'assets/portraits/speakers/crisol.webp',
+    bastion: 'assets/portraits/speakers/bastion.webp',
+    antifona: 'assets/portraits/speakers/antifona.webp',
+    presagio: 'assets/portraits/speakers/presagio.webp',
+  };
+
+  /* Variantes de furia / Fase 2: solo existen para los 14 organos y
+     guardianes del paquete; si falta, se cae al retrato normal. */
+  const SPEAKER_FURY_PORTRAITS = {
+    alveolo: 'assets/portraits/speakers/alveolo_furia.webp',
+    antifona: 'assets/portraits/speakers/antifona_furia.webp',
+    bastion: 'assets/portraits/speakers/bastion_furia.webp',
+    cancerbero: 'assets/portraits/speakers/cancerbero_furia.webp',
+    carronero: 'assets/portraits/speakers/carronero_furia.webp',
+    colmena: 'assets/portraits/speakers/colmena_furia.webp',
+    crisol: 'assets/portraits/speakers/crisol_furia.webp',
+    forja: 'assets/portraits/speakers/forja_furia.webp',
+    geminis: 'assets/portraits/speakers/geminis_furia.webp',
+    oraculo: 'assets/portraits/speakers/oraculo_furia.webp',
+    presagio: 'assets/portraits/speakers/presagio_furia.webp',
+    reverso: 'assets/portraits/speakers/reverso_furia.webp',
+    sincro: 'assets/portraits/speakers/sincro_furia.webp',
+    vestigial: 'assets/portraits/speakers/vestigial_furia.webp',
+  };
+
+  function speakerPortraitFor(key, fury) {
+    if (!key) return '';
+    if (fury && SPEAKER_FURY_PORTRAITS[key]) return SPEAKER_FURY_PORTRAITS[key];
+    return SPEAKER_PORTRAITS[key] || '';
+  }
+
+  function speakerPortraitKey(speaker) {
+    const normalized = String(speaker || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+    if (!normalized) return '';
+    // Nombres compuestos ("KRAKEN - LEVIATÁN") se resuelven por token.
+    const tokens = normalized.split(/[^a-z0-9]+/).filter(Boolean);
+    for (const key of Object.keys(SPEAKER_PORTRAITS)) {
+      if (tokens.includes(key)) return key;
+    }
+    return '';
+  }
+
+  function renderDialogueLine() {
+    if (!dialogueState) return;
+    const els = dialogueEls();
+    const line = dialogueState.lines[dialogueState.index];
+    if (!line) return;
+    // Los rótulos de voz de Géminis son de lectura: en pantalla solo GÉMINIS.
+    const speaker = line.speaker;
+    if (els.speaker) els.speaker.textContent = speaker;
+    if (els.text) {
+      els.text.textContent = line.text;
+      els.text.classList.toggle('dialogue-italic', !!line.italic);
+    }
+    if (els.progress) els.progress.textContent = (dialogueState.index + 1) + ' / ' + dialogueState.lines.length;
+    if (els.next) els.next.textContent = dialogueState.index + 1 >= dialogueState.lines.length ? 'CERRAR' : 'SIGUIENTE';
+    // Voz narrativa sintetizada: un blip corto por linea, con timbre distinto
+    // para piloto, ECO y jefe/guardian. Respeta sfxVolume y muted.
+    if (NK.audio && NK.audio.sfxVoiceBlip) NK.audio.sfxVoiceBlip(line.speaker);
+    if (els.portrait) {
+      // La protagonista conserva su retrato p01-p25; si no hay, se usa el
+      // retrato de hablante (ECO, jefes y guardianes).
+      const pilotSrc = line.portrait && NK.scenes ? NK.scenes.portraitUrl(line.portrait, window.innerWidth < 760) : '';
+      const speakerKey = pilotSrc ? '' : speakerPortraitKey(line.speaker);
+      // Furia del guardian o Fase 2+ del jefe: variante si existe, si no la normal.
+      const fury = !!(state.miniboss && state.miniboss.enraged) || !!(state.boss && Number(state.boss.phase) >= 2);
+      const portraitSrc = pilotSrc || speakerPortraitFor(speakerKey, fury);
+      if (portraitSrc) {
+        els.portrait.src = portraitSrc;
+        els.portrait.hidden = false;
+        els.portrait.classList.toggle('speaker-portrait', !pilotSrc);
+      } else {
+        els.portrait.hidden = true;
+        els.portrait.removeAttribute('src');
+        els.portrait.classList.remove('speaker-portrait');
+      }
+      if (els.box) els.box.classList.toggle('no-portrait', !portraitSrc);
+    }
+    if (els.image) {
+      // Ilustracion opcional de la linea (por ejemplo, armadura de caidos).
+      const imageSrc = line.image && NK.scenes ? NK.scenes.url(line.image, window.innerWidth < 760) : '';
+      if (imageSrc) { els.image.src = imageSrc; els.image.hidden = false; if (NK.scenes.preload) NK.scenes.preload(line.image); }
+      else { els.image.hidden = true; els.image.removeAttribute('src'); }
+    }
+    if (els.layer) els.layer.dataset.speaker = String(line.speaker || '').toLowerCase();
+    clearDialogueTimer();
+    // La tira avanza sola para no bloquear el combate; la modal espera.
+    if (dialogueState.mode === 'strip') dialogueTimer = window.setTimeout(advanceDialogue, 2800);
+  }
+
+  function advanceDialogue() {
+    if (!dialogueState) return;
+    dialogueState.index += 1;
+    if (dialogueState.index >= dialogueState.lines.length) { closeDialogue(); return; }
+    renderDialogueLine();
+  }
+
+  function closeDialogue() {
+    if (!dialogueState) return;
+    const done = dialogueState.onClose;
+    clearDialogueTimer();
+    dialogueState = null;
+    const els = dialogueEls();
+    if (els.layer) { els.layer.hidden = true; els.layer.classList.remove('strip', 'modal'); }
+    if (dialoguePrevMode === 'playing' && state.mode === 'paused') state.mode = 'playing';
+    dialoguePrevMode = null;
+    if (dialogueReturnFocus && dialogueReturnFocus.isConnected && typeof dialogueReturnFocus.focus === 'function') dialogueReturnFocus.focus();
+    dialogueReturnFocus = null;
+    if (typeof done === 'function') done();
+  }
+
+  function closeStripDialogue() {
+    if (dialogueState && dialogueState.mode === 'strip') closeDialogue();
+  }
+
+  function openDialogue(payload) {
+    if (!payload || !Array.isArray(payload.lines) || !payload.lines.length) return false;
+    if (dialogueState) return false;
+    bindDialogue();
+    dialogueState = {
+      id: String(payload.id || ''),
+      kind: String(payload.kind || 'dialogue'),
+      mode: payload.mode === 'strip' ? 'strip' : 'modal',
+      lines: payload.lines,
+      index: 0,
+      onClose: payload.onClose,
+    };
+    dialoguePrevMode = state.mode;
+    dialogueReturnFocus = document.activeElement;
+    if (dialogueState.mode === 'modal' && state.mode === 'playing') state.mode = 'paused';
+    const els = dialogueEls();
+    if (els.layer) {
+      els.layer.hidden = false;
+      els.layer.classList.toggle('strip', dialogueState.mode === 'strip');
+      els.layer.classList.toggle('modal', dialogueState.mode === 'modal');
+    }
+    if (els.box) els.box.setAttribute('aria-modal', dialogueState.mode === 'modal' ? 'true' : 'false');
+    renderDialogueLine();
+    if (dialogueState.mode === 'modal' && els.next) window.setTimeout(() => { if (els.next.isConnected) els.next.focus(); }, 0);
+    return true;
+  }
+
+  function bindDialogue() {
+    if (dialogueBound) return;
+    const els = dialogueEls();
+    if (!els.layer || !els.box) return;
+    dialogueBound = true;
+    if (els.next) els.next.addEventListener('click', (event) => { event.stopPropagation(); advanceDialogue(); });
+    if (els.skip) els.skip.addEventListener('click', (event) => { event.stopPropagation(); closeDialogue(); });
+    els.box.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      advanceDialogue();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!dialogueState || dialogueState.mode !== 'modal') return;
+      if (event.key === 'Tab') {
+        const focusables = Array.from(els.box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((el) => !el.disabled);
+        if (focusables.length) {
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDialogue(); }
+      else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); advanceDialogue(); }
+    }, true);
+  }
+
+  /* ---------------- visor de escenas ----------------
+     Reutilizable: recibe paneles [{ image, lines, label, portrait }] y los
+     reproduce uno a uno sobre el mismo componente. No depende de la cola
+     narrativa; esta la usa a traves de NK.narrative. */
+  let sceneState = null;
+  let sceneBound = false;
+  let scenePrevMode = null;
+  let sceneReturnFocus = null;
+  let sceneFadeTimer = 0;
+
+  function sceneEls() {
+    return {
+      layer: byId('scene-viewer'),
+      stage: byId('scene-stage'),
+      image: byId('scene-image'),
+      label: byId('scene-label'),
+      progress: byId('scene-progress'),
+      lines: byId('scene-lines'),
+      portrait: byId('scene-portrait'),
+      next: byId('scene-next'),
+      skip: byId('scene-skip'),
+    };
+  }
+
+  function sceneUseHalf() {
+    try { return window.innerWidth < 760; } catch (e) { return false; }
+  }
+
+  function renderScenePanel() {
+    if (!sceneState) return;
+    const panel = sceneState.panels[sceneState.index];
+    if (!panel) return;
+    const els = sceneEls();
+    const imageId = panel.image;
+    const src = imageId && NK.scenes ? NK.scenes.url(imageId, sceneState.half) : '';
+    if (els.image) {
+      els.image.onerror = () => {
+        if (els.layer) els.layer.classList.add('no-image');
+        // Si la escena no tiene texto y el arte no carga, no se queda en un panel vacio.
+        const panelNow = sceneState && sceneState.panels[sceneState.index];
+        if (panelNow && (!panelNow.lines || !panelNow.lines.length)) window.setTimeout(() => { if (sceneState) advanceScene(); }, 30);
+      };
+      els.image.onload = () => { if (els.layer) els.layer.classList.remove('no-image'); };
+      if (src) { els.image.src = src; els.image.alt = ''; }
+      else if (els.layer) els.layer.classList.add('no-image');
+    }
+    if (els.label) els.label.textContent = panel.label || '';
+    if (els.progress) els.progress.textContent = (sceneState.index + 1) + ' / ' + sceneState.panels.length;
+    if (els.lines) {
+      clearChildren(els.lines);
+      (panel.lines || []).forEach((line) => {
+        const p = document.createElement('p');
+        if (line.italic) p.className = 'scene-italic';
+        if (line.speaker) {
+          const b = document.createElement('b');
+          b.textContent = line.speaker;
+          p.appendChild(b);
+        }
+        p.appendChild(document.createTextNode(line.text || ''));
+        els.lines.appendChild(p);
+      });
+    }
+    if (els.portrait) {
+      const portraitSrc = panel.portrait && NK.scenes ? NK.scenes.portraitUrl(panel.portrait, sceneState.half) : '';
+      if (portraitSrc) { els.portrait.src = portraitSrc; els.portrait.hidden = false; }
+      else { els.portrait.hidden = true; els.portrait.removeAttribute('src'); }
+    }
+    if (els.next) els.next.textContent = sceneState.index + 1 >= sceneState.panels.length ? 'CERRAR' : 'CONTINUAR';
+    if (imageId && NK.scenes) {
+      NK.scenes.markSeen(imageId);
+      const following = sceneState.panels[sceneState.index + 1];
+      if (following && following.image) NK.scenes.preload(following.image);
+    }
+  }
+
+  function advanceScene() {
+    if (!sceneState) return;
+    if (sceneState.index + 1 >= sceneState.panels.length) { closeSceneViewer(); return; }
+    const reduce = NK.scenes ? NK.scenes.reducedMotion() : false;
+    const els = sceneEls();
+    if (sceneFadeTimer) { window.clearTimeout(sceneFadeTimer); sceneFadeTimer = 0; }
+    if (reduce || !els.layer) {
+      sceneState.index += 1;
+      renderScenePanel();
+      return;
+    }
+    els.layer.classList.add('fading');
+    sceneFadeTimer = window.setTimeout(() => {
+      sceneFadeTimer = 0;
+      if (!sceneState) return;
+      sceneState.index += 1;
+      renderScenePanel();
+      if (els.layer) els.layer.classList.remove('fading');
+    }, 150);
+  }
+
+  function closeSceneViewer() {
+    if (!sceneState) return;
+    const done = sceneState.onClose;
+    if (sceneFadeTimer) { window.clearTimeout(sceneFadeTimer); sceneFadeTimer = 0; }
+    sceneState = null;
+    const els = sceneEls();
+    if (els.layer) { els.layer.hidden = true; els.layer.classList.remove('fading', 'no-image'); }
+    if (scenePrevMode === 'playing' && state.mode === 'paused') state.mode = 'playing';
+    scenePrevMode = null;
+    if (sceneReturnFocus && sceneReturnFocus.isConnected && typeof sceneReturnFocus.focus === 'function') sceneReturnFocus.focus();
+    sceneReturnFocus = null;
+    if (typeof done === 'function') done();
+  }
+
+  function openSceneViewer(payload) {
+    if (!payload || !Array.isArray(payload.panels) || !payload.panels.length) return false;
+    if (sceneState) return false;
+    bindSceneViewer();
+    sceneState = {
+      id: String(payload.id || payload.panels[0].image || 'scene'),
+      panels: payload.panels,
+      index: 0,
+      half: payload.half !== undefined ? !!payload.half : sceneUseHalf(),
+      onClose: payload.onClose,
+    };
+    scenePrevMode = state.mode;
+    sceneReturnFocus = document.activeElement;
+    if (state.mode === 'playing') state.mode = 'paused';
+    const els = sceneEls();
+    if (els.layer) els.layer.hidden = false;
+    renderScenePanel();
+    if (els.next) window.setTimeout(() => { if (els.next.isConnected) els.next.focus(); }, 0);
+    return true;
+  }
+
+  function sceneOpen() { return !!sceneState; }
+
+  function bindSceneViewer() {
+    if (sceneBound) return;
+    const els = sceneEls();
+    if (!els.layer) return;
+    sceneBound = true;
+    if (els.next) els.next.addEventListener('click', (event) => { event.stopPropagation(); advanceScene(); });
+    if (els.skip) els.skip.addEventListener('click', (event) => { event.stopPropagation(); closeSceneViewer(); });
+    els.layer.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      advanceScene();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!sceneState) return;
+      if (event.key === 'Tab') {
+        const focusables = Array.from(els.layer.querySelectorAll('button')).filter((el) => !el.disabled);
+        if (focusables.length) {
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSceneViewer(); }
+      else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); advanceScene(); }
+    }, true);
   }
 
   const ui = {
@@ -3188,7 +4353,7 @@
       const hint = byId('landing-signal-hint');
       if (hint) {
         const live = !!(NK.audio.ctx && NK.audio.ctx.state === 'running');
-        hint.textContent = live ? 'SENAL ACTIVA - LA CAMARA TE ESCUCHA' : 'HAZ UN CLIC PARA ACTIVAR LA SENAL';
+        hint.textContent = live ? 'SEÑAL ACTIVA - LA CÁMARA TE ESCUCHA' : 'HAZ UN CLIC PARA ACTIVAR LA SEÑAL';
         hint.classList.toggle('live', live);
       }
     },
@@ -3234,7 +4399,7 @@
       const pilotPortrait = byId('hud-pilot-imprint');
       if (pilotPortrait) {
         const imprint = NK.PILOT_IMPRINTS[st.pilotImprint || (NK.save.data.settings && NK.save.data.settings.pilotImprint) || 'base'] || NK.PILOT_IMPRINTS.base;
-        pilotPortrait.style.backgroundPosition = '-' + (imprint.frame * 16) + 'px 0';
+        pilotPortrait.style.backgroundPosition = '-' + (imprint.frame * 24) + 'px 0';
         pilotPortrait.title = imprint.name;
         pilotPortrait.setAttribute('aria-label', imprint.name);
       }
@@ -3450,7 +4615,7 @@
       } catch (e) { /* ignorar errores de storage */ }
     }
       byId('hud-node').textContent = (currentUiMode() === 'touch' ? 'NODO ' : 'SECTOR 5 - NODO ') + pad2(Math.min(NK.BOSSES.length, (st.nodeIndex || 0) + 1));
-      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCION';
+      byId('hud-difficulty').textContent = st.diff ? st.diff.label : 'CONTENCIÓN';
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryLabel = byId('hud-memory-label');
       const memoryFill = byId('hud-memory-fill');
@@ -3613,8 +4778,8 @@
     showMiniBossBar(mini) { byId('boss-hud').hidden = false; document.documentElement.dataset.boss = '1'; this.updateMiniBossBar(mini); },
     updateMiniBossBar(mini) {
       if (!mini) return;
-      byId('boss-name').textContent = 'GUARDIAN - ' + mini.def.name;
-      byId('boss-phase').textContent = 'PATRON DE CAMARA';
+      byId('boss-name').textContent = 'GUARDIÁN - ' + mini.def.name;
+      byId('boss-phase').textContent = 'PATRÓN DE CÁMARA';
       const readEl = byId('boss-read');
       if (readEl) readEl.textContent = '';
       byId('boss-fill').style.width = Math.max(0, mini.hp / mini.maxHp * 100) + '%';
@@ -3648,12 +4813,12 @@
         byId('boss-fill').style.width = Math.max(0, Math.min(100, complete * 100)) + '%';
       }
     },
-    showBossIntro(def) {
+    showBossIntro(def, line) {
       this.hideBossIntro();
       const node = document.createElement('div');
       node.className = 'boss-intro';
       const nodeLabel = def.id === 0 ? 'PRÓLOGO - LA SEMILLA' : 'NODO ' + pad2(def.id);
-      node.innerHTML = '<span>' + nodeLabel + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(def.intro) + '</p>';
+      node.innerHTML = '<span>' + nodeLabel + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(line || def.intro) + '</p>';
       document.body.appendChild(node);
       window.setTimeout(() => node.classList.add('visible'), 20);
       window.setTimeout(() => { if (node.isConnected) node.classList.remove('visible'); }, 2550);
@@ -3678,13 +4843,22 @@
       else if (type === 'memory') A.sfxToastMemory();
       else if (type === 'error') A.sfxToastError();
     },
+    openDialogue,
+    speakerPortraitKey,
+    speakerPortraits: SPEAKER_PORTRAITS,
+    speakerFuryPortraits: SPEAKER_FURY_PORTRAITS,
+    speakerPortraitFor,
+    closeDialogue,
+    openSceneViewer,
+    closeSceneViewer,
+    sceneOpen,
     /* La lectura de KRAKEN se queda un poco mas en pantalla que un aviso. */
     showKrakenNote(text) {
       if (text) this.showToast(text, 'memory', 6500);
     },
     refreshWorld() { buildBackground(); },
-    showGameOver(run) { if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
-    showWin(run) { if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
+    showGameOver(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
+    showWin(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
       let full = '';
       try {
@@ -3834,6 +5008,7 @@
   ui.universalAtlases = { keys: UNIVERSAL_ATLAS_KEYS, grids: UNIVERSAL_ATLAS_GRIDS };
   ui.spriteAtlasImage = spriteAtlasImage;
   ui.drawUniversalAtlasCell = drawUniversalAtlasCell;
+  ui.laserKit = { atlases: LASER_ATLAS_KEYS, caps: LASER_CAP_WIDTH, drawTiledBeam3Slice, drawLaserRails, drawBossBeamSprite };
   NK.ui = ui;
 
   // Boton dinamico para copiar resultado de la partida (idea 5, tanda 3)
@@ -3968,18 +5143,18 @@
     c.globalAlpha = .45; c.fillStyle = paint.color;
     c.fillRect(18, 19, 3, 3); c.fillRect(205, 39, 3, 3); c.fillRect(45, 82, 2, 2); c.globalAlpha = 1;
     c.strokeStyle = paint.color2; c.globalAlpha = .55; c.lineWidth = 2;
-    c.beginPath(); c.ellipse(preview.width / 2, 58, 61, 25, 0, .15, Math.PI * 1.8); c.stroke(); c.globalAlpha = 1;
-    drawShip(preview.width / 2, 57, 25, paint.color, paint.color2, 0, ship.scale || 1, ship.key, c);
+    c.beginPath(); c.ellipse(preview.width / 2, 80, 61, 25, 0, .15, Math.PI * 1.8); c.stroke(); c.globalAlpha = 1;
+    drawShip(preview.width / 2, 80, 25, paint.color, paint.color2, 0, ship.scale || 1, ship.key, c, 2);
     c.fillStyle = paint.color; c.globalAlpha = .7;
-    c.fillRect(preview.width / 2 - 3, 91, 2, 8); c.fillRect(preview.width / 2 + 1, 91, 2, 8);
+    c.fillRect(preview.width / 2 - 3, 114, 2, 8); c.fillRect(preview.width / 2 + 1, 114, 2, 8);
     c.globalAlpha = 1;
     const shipAtlas = SPRITE_ATLASES.ships;
-    const shipSkinAtlas = NK.save.equippedShipSkin(ship.key) ? ensureSpriteAtlas('ship-skins') : null;
-    if (shipAtlas && shipAtlas.__krakenDecoded === false) whenSpriteDecoded(shipAtlas, () => {
-      if (token === hangarPreviewToken && panel.contains(preview) && shipAtlas.naturalWidth) drawHangarPreview();
-    });
-    if (shipSkinAtlas && shipSkinAtlas.__krakenDecoded === false) whenSpriteDecoded(shipSkinAtlas, () => {
-      if (token === hangarPreviewToken && panel.contains(preview) && shipSkinAtlas.naturalWidth) drawHangarPreview();
+    const source = shipFrameSource(ship.key, shipPaintKey(), shipIsMk2(ship.key));
+    const shownAtlas = ensureSpriteAtlas(source.key);
+    [shipAtlas, shownAtlas].forEach((atlas) => {
+      if (atlas && atlas.__krakenDecoded === false) whenSpriteDecoded(atlas, () => {
+        if (token === hangarPreviewToken && panel.contains(preview) && atlas.naturalWidth) drawHangarPreview();
+      });
     });
   }
 
@@ -3996,79 +5171,111 @@
     return '<div class="ship-paints" role="list" aria-label="Libreas por desenlace">' + cells + '</div>';
   }
 
-  function menuMarkup() {
+  /* Panel Hangar dedicado: rejilla de 6 naves, vista previa ampliada,
+     selector Base/MK-II y las 6 pinturas de casco. */
+  function hangarMarkup() {
     const save = NK.save.data;
-    const shipKey = save.settings.ship;
-    const ship = NK.SHIPS[shipKey] || NK.SHIPS.vega;
-    const paint = NK.SCRAP_PAINTS[save.settings.paint] || NK.SCRAP_PAINTS.standard;
-    const selectedDiffKey = save.settings.difficulty === 'maximo' && !save.maxProtocolUnlocked ? 'cerco' : save.settings.difficulty;
-    const diff = NK.DIFFICULTIES[selectedDiffKey] || NK.DIFFICULTIES.contencion;
-    const protoIconMap = {
-      contencion: 'assets/sprites/ui/proto-contencion.webp',
-      cerco: 'assets/sprites/ui/proto-cerco.webp',
-      cero: 'assets/sprites/ui/proto-cero.webp',
-      maximo: 'assets/sprites/ui/proto-abismo.webp',
-    };
-    const protoIcon = protoIconMap[diff.key] || protoIconMap.contencion;
-    const difficultyOptions = NK.DIFF_ORDER.map((key) => {
-      const def = NK.DIFFICULTIES[key];
-      const available = key !== 'maximo' || !!save.maxProtocolUnlocked;
-      return '<option value="' + key + '" ' + (key === diff.key ? 'selected ' : '') + (available ? '' : 'disabled ') + '>' + escapeHtml(def.label) + (available ? '' : ' - BLOQUEADO') + '</option>';
-    }).join('');
-    const runMode = NK.RUN_MODES[save.settings.runMode] || NK.RUN_MODES.campana;
-    const chainTier = NK.CHAIN_TIERS[save.settings.chainTier] || NK.CHAIN_TIERS.contenida;
-    const record = NK.save.record(diff.key);
-    const shipButtons = NK.SHIP_ORDER.map((key) => {
+    const settings = save.settings;
+    const shipKey = NK.SHIPS[settings.ship] ? settings.ship : 'vega';
+    const ship = NK.SHIPS[shipKey];
+    const paint = NK.SCRAP_PAINTS[settings.paint] || NK.SCRAP_PAINTS.standard;
+    const equippedSkin = NK.save.equippedShipSkin ? NK.save.equippedShipSkin(shipKey) : null;
+    const shipCards = NK.SHIP_ORDER.map((key) => {
       const def = NK.SHIPS[key];
       const unlocked = NK.save.hasShip(key);
-      return '<button class="ship-pick' + (key === shipKey ? ' active' : '') + '" data-ship="' + key + '" ' + (unlocked ? '' : 'disabled title="Desbloquea esta nave en el Nodo indicado"') + '>' + (unlocked ? escapeHtml(def.name) : '---') + '</button>';
+      const unlockNode = Object.keys(NK.SHIP_UNLOCK_NODE || {}).find((node) => NK.SHIP_UNLOCK_NODE[node] === key);
+      return '<button type="button" class="hangar-ship' + (key === shipKey ? ' active' : '') + '" data-ship="' + key + '" ' + (unlocked ? '' : 'disabled') + '>'
+        + '<img src="' + (SHIP_IMAGE_FILES[key] || SHIP_IMAGE_FILES.vega) + '" alt="" class="hangar-ship-img">'
+        + '<b>' + (unlocked ? escapeHtml(def.name) : 'BLOQUEADA') + '</b>'
+        + '<small>' + (unlocked ? escapeHtml(def.role) : 'Nodo ' + (unlockNode || '?')) + '</small></button>';
     }).join('');
-    const imprintButtons = Object.values(NK.PILOT_IMPRINTS).map((imprint) => {
-      const active = save.settings.pilotImprint === imprint.key;
-      return '<button type="button" class="imprint-pick' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 32) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresión ', '')) + '</b><small>' + escapeHtml(imprint.desc) + '</small></button>';
+    const mk2Skin = shipKey === 'nova'
+      ? (NK.SHIP_SKIN_REWARDS || []).find((entry) => entry.master && entry.ship === 'nova')
+      : (NK.SHIP_SKIN_REWARDS || []).find((entry) => entry.ship === shipKey && !entry.master);
+    const mk2Unlocked = !!(mk2Skin && NK.save.hasShipSkin(mk2Skin.id));
+    const mk2Equipped = !!(mk2Skin && equippedSkin && equippedSkin.id === mk2Skin.id);
+    const mk2Achievement = mk2Skin && mk2Skin.achievement ? NK.ACHIEVEMENTS.find((entry) => entry.id === mk2Skin.achievement) : null;
+    const mk2Requirement = !mk2Skin
+      ? 'Esta nave no tiene casco MK-II.'
+      : mk2Skin.master
+        ? 'NOVA MK-II: requiere las otras cinco libreas MK-II.'
+        : 'Requiere: ' + (mk2Achievement ? mk2Achievement.name : 'logro de dominio') + '.';
+    const variantMarkup = '<div class="variant-selector ' + (mk2Unlocked ? 'unlocked' : 'locked') + '">'
+      + '<div class="variant-head"><span class="eyebrow">CASCO</span><strong>' + (mk2Equipped ? 'MK-II EQUIPADA' : 'BASE EQUIPADA') + '</strong></div>'
+      + '<div class="variant-options">'
+      + '<button type="button" class="variant-pick' + (!mk2Equipped ? ' active' : '') + '" data-equip-ship-skin="standard" ' + (!mk2Equipped ? 'disabled' : '') + '>Base</button>'
+      + '<button type="button" class="variant-pick' + (mk2Equipped ? ' active' : '') + '" data-equip-ship-skin="' + (mk2Skin ? mk2Skin.id : 'standard') + '" ' + (!mk2Unlocked || mk2Equipped ? 'disabled' : '') + '>MK-II</button>'
+      + '</div><p class="variant-req">' + escapeHtml(mk2Requirement) + '</p></div>';
+    const paintOrder = ['standard', 'copper', 'spore', 'bone', 'echoTrace', 'leviathan'].filter((key) => NK.SCRAP_PAINTS[key]);
+    const paintSamples = paintOrder.map((key) => {
+      const def = NK.SCRAP_PAINTS[key];
+      const owned = key === 'standard' || save.paints.includes(key);
+      const selected = settings.paint === key;
+      const hint = owned ? (selected ? 'EQUIPADA' : 'DISPONIBLE')
+        : (def.scoreGate ? 'Archivo ' + NK.utils.formatScore(def.scoreGate) : 'Taller de ECO');
+      return '<button type="button" class="paint-sample' + (selected ? ' active' : '') + (owned ? '' : ' locked') + '" '
+        + (owned ? 'data-equip-paint="' + key + '"' : 'disabled')
+        + ' title="' + escapeHtml(def.name + ' - ' + hint) + '"><i style="--paint-main:' + def.color + ';--paint-shadow:' + def.color2 + '"></i><span>' + escapeHtml(def.name) + '</span><small>' + escapeHtml(hint) + '</small></button>';
     }).join('');
-    const shipSkin = (NK.SHIP_SKIN_REWARDS || []).find((entry) => entry.ship === shipKey);
-    const shipSkinAchievement = shipSkin && NK.ACHIEVEMENTS.find((entry) => entry.id === shipSkin.achievement);
-    const shipSkinUnlocked = !!(shipSkin && NK.save.hasShipSkin(shipSkin.id));
-    const equippedShipSkin = shipSkin ? NK.save.equippedShipSkin(shipKey) : null;
-    const shipSkinEquipped = !!(shipSkin && equippedShipSkin && equippedShipSkin.id === shipSkin.id);
-    const shipLookName = shipSkinEquipped ? shipSkin.name : paint.name;
-    const shipLookDescription = shipSkinEquipped
-      ? 'La librea exclusiva reemplaza la pintura general en esta nave. La pintura sigue disponible para las demas.'
-      : 'El acabado cambia la impresión que ECO devuelve a tu casco; cada color recuperado conserva la memoria de una cámara.';
-    const shipSkinMarkup = shipSkin
-      ? '<div class="ship-skin-control ' + (shipSkinUnlocked ? 'unlocked' : 'locked') + '">' +
-          '<span class="ship-skin-sprite" aria-hidden="true" style="--skin-x:' + (shipSkin.frame * 25) + '%"></span>' +
-          '<div class="ship-skin-copy"><span class="eyebrow">LIBREA EXCLUSIVA</span><strong>' + escapeHtml(shipSkin.name) + '</strong><small>' + (shipSkinUnlocked ? 'Recompensa permanente para ' + escapeHtml(ship.name) + '.' : 'Requiere: ' + escapeHtml(shipSkinAchievement ? shipSkinAchievement.name : 'logro de dominio') + '.') + '</small></div>' +
-          '<div class="ship-skin-actions">' + (shipSkinUnlocked
-            ? '<button type="button" class="secondary-button small-button" data-equip-ship-skin="' + shipSkin.id + '" ' + (shipSkinEquipped ? 'disabled' : '') + '>' + (shipSkinEquipped ? 'EN USO' : 'EQUIPAR') + '</button><button type="button" class="secondary-button small-button" data-equip-ship-skin="standard" ' + (shipSkinEquipped ? '' : 'disabled') + '>ORIGINAL</button>'
-            : '<span class="status-label locked">BLOQUEADA</span>') + '</div>' +
-        '</div>'
-      : '';
     const stats = ship.stats || [3, 3, 3];
-    const ownedPaints = Object.keys(NK.SCRAP_PAINTS).filter((key) => save.paints.includes(key));
-    const paintButtons = ownedPaints.map((key) => {
-      const def = NK.SCRAP_PAINTS[key], selected = key === save.settings.paint;
-      return '<button class="paint-swatch' + (selected ? ' active' : '') + '" data-equip-paint="' + key + '" title="' + escapeHtml(def.name) + '" aria-label="Usar acabado ' + escapeHtml(def.name) + '" style="--paint-main:' + def.color + ';--paint-shadow:' + def.color2 + '"><i></i></button>';
-    }).join('');
-    const scoreArchive = save.stats.scoreArchive || 0;
-    const nextScorePaint = Object.keys(NK.SCRAP_PAINTS).map((key) => ({ key, ...NK.SCRAP_PAINTS[key] })).filter((entry) => entry.scoreGate && !save.paints.includes(entry.key)).sort((a, b) => a.scoreGate - b.scoreGate)[0];
-    const scoreProgress = nextScorePaint ? Math.min(100, scoreArchive / nextScorePaint.scoreGate * 100) : 100;
-    const scoreUnlockHint = !nextScorePaint
-      ? 'Todas las impresiones de ECO recuperadas'
-      : nextScorePaint.requiresBoss && !save.bosses.includes(nextScorePaint.requiresBoss) && scoreArchive >= nextScorePaint.scoreGate
-        ? 'Registro completo - estabiliza la señal al derrotar el Nodo ' + pad2(nextScorePaint.requiresBoss)
-        : 'Siguiente impresión: ' + format(nextScorePaint.scoreGate) + ' puntos';
-    return '<div class="title-scene" aria-hidden="true"><svg viewBox="0 0 720 230" role="presentation" shape-rendering="crispEdges"><rect width="720" height="230" fill="#080d1a"/><path d="M0 180h82v-16h26v16h64v-30h16v-20h16v50h70v-13h22v13h68v-28h18v-21h17v49h67v-15h20v15h62v-36h18v-18h18v54h77v50H0z" fill="#171e30"/><circle cx="516" cy="92" r="72" fill="#111728"/><circle cx="516" cy="92" r="59" fill="#080d1a"/><path d="M462 86h108v12H462zm49-48h12v108h-12z" fill="#384154"/><path d="M475 58h10v10h-10zm61 55h10v10h-10zm-28-69h8v8h-8z" fill="#78869a"/><path d="M180 95h20v-10h30v10h10v10h-10v10h-30v-10h-20z" fill="#c66c68"/><path d="M187 98h24v6h-24zM201 88h8v8h-8zM223 101h12v5h-12z" fill="#e8e2d2"/><path d="M255 124h10v-10h10v-10h10v-10h10V84h10V74h10V64h10V54h10V44h10V34h10V24h10V14h10V4h10v15h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10v10h-10z" fill="#4c4251"/><path d="M280 110h8v8h-8zm22-23h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8zm21-22h8v8h-8z" fill="#beb5ba"/><path d="M0 0h720v230H0z" fill="none" stroke="#4c4e5c" stroke-width="2"/><path d="M58 42h3v3h-3zm93 24h3v3h-3zm205-40h3v3h-3zm270 12h3v3h-3zm44 82h3v3h-3z" fill="#e8e2d2"/></svg><span class="scene-caption">SECTOR 5 // SENAL DE CONTENCION DETECTADA</span></div>' +
-      '<div class="title-heading"><span class="eyebrow">HANGAR Y AJUSTES - SECTOR 5</span><h2>Preparar incursion</h2><p>Elige nave y protocolo antes de descender.</p></div>' +
-      '<div class="menu-grid"><div class="ship-card"><span class="eyebrow">HANGAR - NAVE SELECCIONADA - ' + escapeHtml(shipLookName) + '</span><div class="ship-name" style="color:' + escapeHtml(paint.color) + '">' + escapeHtml(ship.name) + '</div><div class="ship-role">' + escapeHtml(ship.role) + '</div><p class="ship-desc">' + escapeHtml(ship.desc) + '</p><div class="ship-stats">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat">' + label + '<div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div><div class="ship-select-row">' + shipButtons + '</div><span class="field-label">Impresión de Piloto</span><div class="imprint-grid">' + imprintButtons + '</div><div class="record-card"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><br><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + ' - CICLO ' + pad2(record.bestCycle) + '</span></div></div>' +
-      '<div class="settings-card"><div class="mode-row"><div><label><span class="field-label">Modo de incursion</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(runMode.desc) + '</p></div><div><label><span class="field-label">Nivel de descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select><p>' + escapeHtml(chainTier.desc) + '</p></div></div><label><span class="field-label" style="display:inline-flex;align-items:center;gap:6px"><img src="' + protoIcon + '" alt="" width="18" height="18" style="image-rendering:pixelated">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="ship-desc" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' + '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="ship-desc" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p>' + (diff.key === 'cero' ? '<p class="ship-desc">CERO - 1 vida, escudo 1, sin rescate ni Taller. TITAN sin escudo. Score x3. KRAKEN RELEE: la primera muerte reabre el Nodo con el patron letal; la segunda cierra.</p>' : '') + (save.maxProtocolUnlocked ? '' : '<p class="ship-desc">ABISMO se habilita al vencer CERCO y reunir tres logros.</p>') + '</div></div>' +
-      '<div class="hangar-customization"><div class="hangar-preview-copy"><span class="eyebrow">IMPRESION DE ECO - ' + escapeHtml(shipLookName) + '</span><h3>Tu nave en el Sector 5</h3><p>' + escapeHtml(shipLookDescription) + '</p><div class="ship-paints">' + paintButtons + '<button class="paint-workshop-link" data-tab="taller">Recuperar acabados</button></div>' + shipSkinMarkup + '<p class="ship-desc">LIBREAS POR DESENLACE</p>' + finalSkinBadgesMarkup() + '</div><canvas class="ship-preview" width="240" height="112" aria-label="Previsualizacion animada de ' + escapeHtml(ship.name) + '"></canvas><div class="score-unlock-progress"><span>ARCHIVO DE VUELO - ' + format(scoreArchive) + ' PUNTOS</span><i><b style="width:' + scoreProgress + '%"></b></i><small>' + scoreUnlockHint + '</small></div></div>' +
-
-
-      '<div class="action-row"><button type="button" class="primary-button" data-action="start">Iniciar incursion&nbsp; ></button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="daily">Calibracion de ECO (diaria)</button><button class="secondary-button" data-tab="tutorial">Tutorial</button><button class="secondary-button" data-tab="taller">Taller</button><button class="secondary-button" data-tab="codice">Jefes</button><button class="secondary-button" data-tab="bestiario">Enemigos</button><button class="secondary-button" data-tab="logros">Logros</button><button class="secondary-button" data-tab="archivo">Archivo</button></div>';
+    return tabsMarkup()
+      + '<div class="section-head"><div><span class="eyebrow">HANGAR - FLOTA DE ECO</span><h2>Naves, cascos y pinturas</h2><p>Elige nave, casco MK-II y acabado. La seleccion se guarda al instante.</p></div><span class="tag">' + escapeHtml(ship.name) + '</span></div>'
+      + '<div class="hangar-layout">'
+      +   '<div class="hangar-left"><div class="hangar-ships">' + shipCards + '</div>'
+      +     '<div class="hangar-preview-wrap"><canvas class="ship-preview" width="240" height="160" aria-label="Previsualizacion de ' + escapeHtml(ship.name) + '"></canvas>'
+      +     '<div class="hangar-equipped"><span class="status-label done">EQUIPADA</span><b>' + escapeHtml(ship.name) + '</b><small>' + escapeHtml(equippedSkin ? equippedSkin.name : paint.name) + '</small></div></div></div>'
+      +   '<div class="hangar-right">' + variantMarkup
+      +     '<div class="paint-samples">' + paintSamples + '</div>'
+      +     '<div class="ship-stats ship-stats-wide">' + ['VEL', 'CAD', 'AGU'].map((label, i) => '<div class="stat"><span class="stat-label">' + label + ' <b>' + stats[i] + '/5</b></span><div class="stat-bar"><i style="width:' + Math.min(100, stats[i] * 20) + '%"></i></div></div>').join('') + '</div>'
+      +     '<p class="hangar-role">' + escapeHtml(ship.role) + ' · ' + escapeHtml(ship.desc) + '</p>'
+      +     '<p class="variant-req">El acabado y el casco se aplican a la nave equipada. Las libreas por desenlace se consultan en el Codice.</p>'
+      +   '</div>'
+      + '</div>';
   }
 
+
+  function menuMarkup() {
+    const save = NK.save.data;
+    const settings = save.settings;
+    const shipKey = NK.SHIPS[settings.ship] ? settings.ship : 'vega';
+    const ship = NK.SHIPS[shipKey];
+    const paint = NK.SCRAP_PAINTS[settings.paint] || NK.SCRAP_PAINTS.standard;
+    const skin = NK.save.equippedShipSkin ? NK.save.equippedShipSkin(shipKey) : null;
+    const diff = NK.DIFFICULTIES[settings.difficulty] || NK.DIFFICULTIES.contencion;
+    const runMode = NK.RUN_MODES[settings.runMode] || NK.RUN_MODES.campana;
+    const chainTier = NK.CHAIN_TIERS[settings.chainTier] || NK.CHAIN_TIERS.contenida;
+    const record = NK.save.record(diff.key);
+    const difficultyOptions = NK.DIFF_ORDER.map((key) => {
+      const item = NK.DIFFICULTIES[key];
+      const locked = key === 'maximo' && !NK.save.data.maxProtocolUnlocked;
+      return '<option value="' + key + '" ' + (key === diff.key ? 'selected' : '') + (locked ? ' disabled' : '') + '>' + escapeHtml(item.label) + (locked ? ' - BLOQUEADO' : '') + '</option>';
+    }).join('');
+    const imprintButtons = Object.values(NK.PILOT_IMPRINTS).map((imprint) => {
+      const active = settings.pilotImprint === imprint.key;
+      return '<button type="button" class="imprint-pick compact' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '" title="' + escapeHtml(imprint.desc) + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 48) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresión ', '')) + '</b></button>';
+    }).join('');
+    const nav = [
+      ['Iniciar incursión', 'primary-button', 'data-action="start"'],
+      ['Hangar', 'secondary-button', 'data-tab="hangar"'],
+      ['Fondos', 'secondary-button', 'data-tab="fondos"'],
+      ['Tutorial', 'secondary-button', 'data-tab="tutorial"'],
+      ['Taller', 'secondary-button', 'data-tab="taller"'],
+      ['Jefes', 'secondary-button', 'data-tab="codice"'],
+      ['Enemigos', 'secondary-button', 'data-tab="bestiario"'],
+      ['Logros', 'secondary-button', 'data-tab="logros"'],
+      ['Archivo', 'secondary-button', 'data-tab="archivo"'],
+      ['Ajustes', 'secondary-button', 'data-action="open-settings"'],
+    ].map(([label, cls, attr]) => '<button type="button" class="' + cls + '" ' + attr + '>' + label + '</button>').join('');
+    return '<div class="menu-brand"><img class="menu-logo" src="assets/ui/logo_eco_protocolo_kraken.png" alt="ECO - Protocolo Kraken"></div>' +
+      '<div class="menu-ship-summary"><img class="menu-ship-sprite" src="' + (SHIP_IMAGE_FILES[shipKey] || SHIP_IMAGE_FILES.vega) + '" alt=""><div class="menu-ship-copy"><span class="eyebrow">NAVE EQUIPADA</span><strong>' + escapeHtml(ship.name) + '</strong><span class="menu-ship-paint"><i style="background:' + paint.color + '"></i>' + escapeHtml(skin ? skin.name : paint.name) + '</span></div><button type="button" class="secondary-button" data-tab="hangar">Cambiar en Hangar</button></div>' +
+      '<div class="menu-config">' +
+        '<div class="menu-config-main"><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="menu-hint" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' +
+        '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="menu-hint" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p></div>' +
+        '<div class="menu-config-side"><label><span class="field-label">Modo</span><select class="select-control" id="run-mode">' + Object.keys(NK.RUN_MODES).map((key) => '<option value="' + key + '" ' + (key === runMode.key ? 'selected' : '') + '>' + escapeHtml(NK.RUN_MODES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Descarga</span><select class="select-control" id="chain-tier">' + Object.keys(NK.CHAIN_TIERS).map((key) => '<option value="' + key + '" ' + (key === chainTier.key ? 'selected' : '') + '>' + escapeHtml(NK.CHAIN_TIERS[key].label) + '</option>').join('') + '</select></label><div class="record-card compact"><div><span>RECORD - ' + escapeHtml(diff.label) + '</span><strong>' + NK.utils.formatScore(record.bestScore) + '</strong></div><span>NODO ' + pad2(record.bestNode) + '</span></div></div>' +
+      '</div>' +
+      '<div class="menu-imprint"><span class="field-label">Impresión de piloto</span><div class="imprint-grid compact">' + imprintButtons + '</div></div>' +
+      '<div class="menu-nav">' + nav + '</div>';
+  }
 
   function settingsMarkup() {
     const save = NK.save.data.settings;
@@ -4095,10 +5302,17 @@
       pc: 'Resolucion fija 1024x768: escritorio estandar.',
       wide: 'Resolucion fija 1920x1080: pantalla amplia o mando.',
     };
+    const decorPref = ['completo', 'reducido', 'apagado'].includes(save.decoration) ? save.decoration : 'completo';
+    const decorLabels = { completo: 'Completo', reducido: 'Reducido', apagado: 'Apagado' };
+    const decorDescriptions = {
+      completo: 'Texturas, franjas laterales, pulso de fase y partículas ambientales. Si el rendimiento cae, se reduce solo durante la incursión.',
+      reducido: 'Quita las partículas ambientales y suaviza a la mitad las franjas y el relieve de los bordes.',
+      apagado: 'Desactiva franjas laterales y partículas ambientales; conserva el fondo, las estrellas y la textura tenue.',
+    };
     const controlLines = currentUiMode() === 'touch'
       ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
-    return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SENAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
+    return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SEÑAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
       '<div class="settings-card"><span class="field-label">Interfaz</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Modo de interfaz">' +
       NK.layout.MODES.map((key) => '<button type="button" class="ship-pick' + (uiPref === key ? ' active' : '') + '" data-ui-mode="' + key + '" aria-pressed="' + (uiPref === key ? 'true' : 'false') + '">' + uiLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + uiDescriptions[uiPref] + '</p><p class="control-note" id="ui-mode-controls">' + controlLines + '</p></div>' +
@@ -4108,6 +5322,9 @@
       '<div class="settings-card"><span class="field-label">Resolucion fija</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Resolucion fija">' +
       Object.keys(layoutPresetLabels).map((key) => '<button type="button" class="ship-pick' + (layoutPresetPref === key ? ' active' : '') + '" data-layout-preset="' + key + '" aria-pressed="' + (layoutPresetPref === key ? 'true' : 'false') + '">' + layoutPresetLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + layoutPresetDescriptions[layoutPresetPref] + '</p></div>' +
+      '<div class="settings-card"><span class="field-label">Decorado de entorno</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Decorado de entorno">' +
+      Object.keys(decorLabels).map((key) => '<button type="button" class="ship-pick' + (decorPref === key ? ' active' : '') + '" data-decoration="' + key + '" aria-pressed="' + (decorPref === key ? 'true' : 'false') + '">' + decorLabels[key] + '</button>').join('') +
+      '</div><p class="ship-desc">' + decorDescriptions[decorPref] + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
       '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
       '</div><p class="ship-desc">Activa ABISMO sin logros. La galeria esta en Jefes.</p></div>' +
@@ -4156,25 +5373,25 @@
         : key === 'overdrive' ? 'Aumenta daño y cadencia durante 8 s. El duplicado libera placas de FORJA y suma 2,5 s.'
           : def.desc;
       const action = built ? '<span class="status-label done">EQUIPADO</span>' : !known ? '<span class="status-label locked">PLANO SIN RECUPERAR</span>' : '<button class="secondary-button small-button" data-fabricate="' + key + '" ' + (canBuy ? '' : 'disabled') + '>Fabricar</button>';
-      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + (known && !built ? format(def.cost) + ' chatarra' : '') + '</span>' + action + '</div>';
+      return '<div class="module-row" data-impression-id="shop:blueprint:' + key + '"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + (known && !built ? format(def.cost) + ' chatarra' : '') + '</span>' + action + '</div>';
     }).join('');
     const upgrades = Object.keys(NK.SCRAP_UPGRADES).map((key) => {
       const def = NK.SCRAP_UPGRADES[key], level = save.upgrades[key] || 0, cost = def.costs[level];
       const action = cost === undefined ? '<span class="status-label done">COMPLETO</span>' : '<button class="secondary-button small-button" data-scrap-upgrade="' + key + '" ' + (save.scrap >= cost ? '' : 'disabled') + '>Mejorar</button>';
       const desc = String(def.desc || '').replace(/\s*No se aplica en Protocolo Cero\.?/i, '');
-      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + ' - ' + level + '/' + def.costs.length + '</h3><p>' + escapeHtml(desc) + ' - ' + escapeHtml(def.effect) + '</p></div><span class="module-cost">' + (cost === undefined ? 'MAX.' : format(cost) + ' chatarra') + '</span>' + action + '</div>';
+      return '<div class="module-row" data-impression-id="shop:upgrade:' + key + '"><div><h3>' + escapeHtml(def.name) + ' - ' + level + '/' + def.costs.length + '</h3><p>' + escapeHtml(desc) + ' - ' + escapeHtml(def.effect) + '</p></div><span class="module-cost">' + (cost === undefined ? 'MAX.' : format(cost) + ' chatarra') + '</span>' + action + '</div>';
     }).join('');
     const kits = Object.keys(NK.SCRAP_KITS).map((key) => {
       const def = NK.SCRAP_KITS[key], count = save.kits[key] || 0, selected = save.settings.kit === key;
       const action = count ? '<button class="secondary-button small-button" data-equip-kit="' + key + '">' + (selected ? 'Preparado' : 'Preparar') + ' - ' + count + '</button>' : '<button class="secondary-button small-button" data-buy-kit="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Imprimir</button>';
-      return '<div class="module-row"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + (count ? 'STOCK ' + count : format(def.cost) + ' chatarra') + '</span>' + action + '</div>';
+      return '<div class="module-row" data-impression-id="shop:kit:' + key + '"><div><h3>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(def.desc) + '</p></div><span class="module-cost">' + (count ? 'STOCK ' + count : format(def.cost) + ' chatarra') + '</span>' + action + '</div>';
     }).join('');
     const paints = Object.keys(NK.SCRAP_PAINTS).map((key) => {
       const def = NK.SCRAP_PAINTS[key], owned = save.paints.includes(key), selected = save.settings.paint === key;
       const desc = key === 'standard' ? 'Casco original de la flota.' : def.desc;
       const action = owned ? (selected ? '<span class="status-label done">EN USO</span>' : '<button class="secondary-button small-button" data-equip-paint="' + key + '">Equipar</button>') : def.scoreGate ? '<span class="status-label locked">REGISTRO DE VUELO</span>' : '<button class="secondary-button small-button" data-buy-paint="' + key + '" ' + (save.scrap >= def.cost ? '' : 'disabled') + '>Recuperar</button>';
       const costLabel = owned ? '' : def.scoreGate ? format(def.scoreGate) + ' puntos' : format(def.cost) + ' chatarra';
-      return '<div class="module-row"><div><h3><i class="paint-chip" style="--paint:' + def.color + '"></i>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + costLabel + '</span>' + action + '</div>';
+      return '<div class="module-row" data-impression-id="shop:paint:' + key + '"><div><h3><i class="paint-chip" style="--paint:' + def.color + '"></i>' + escapeHtml(def.name) + '</h3><p>' + escapeHtml(desc) + '</p></div><span class="module-cost">' + costLabel + '</span>' + action + '</div>';
     }).join('');
     const logs = NK.ECO_LOGS.map((log) => {
       const owned = save.loreLogs.includes(log.key);
@@ -4186,7 +5403,7 @@
     const __canCM = NK.save.canUseCountermeasures();
     let __cmMarkup = '';
     if (!__canCM) {
-      __cmMarkup = '<h3 class="workshop-section">CONTRAMEDIDAS DE ECO</h3><div class="control-note">PROTOCOLO CERO - LA CAMARA NO SE PUEDE ENGANAR</div>';
+      __cmMarkup = '<h3 class="workshop-section">CONTRAMEDIDAS DE ECO</h3><div class="control-note">PROTOCOLO CERO - LA CÁMARA NO SE PUEDE ENGAÑAR</div>';
     } else {
       const __purgeCost = __cm.purge.cost;
       const __deaths = Object.keys(save.deaths || {}).filter(function (nodeKey) {
@@ -4199,8 +5416,11 @@
         const causeName = (NK.WITNESS_CAUSES[rec.attack] && NK.WITNESS_CAUSES[rec.attack].name) || rec.attack;
         const num = Number(nodeKey.replace('nodo-', '')) || 0;
         const dis = save.scrap >= __purgeCost ? '' : 'disabled';
-        return '<div class="module-row"><div><h3>NODO ' + pad2(num) + ' - ' + escapeHtml(causeName) + '</h3></div><span class="module-cost">' + format(__purgeCost) + ' chatarra</span><button class="secondary-button small-button" data-buy-countermeasure="purge" data-node="' + nodeKey + '" ' + dis + '>Purgar</button></div>';
+        return '<div class="module-row" data-impression-id="shop:counter:purge"><div><h3>NODO ' + pad2(num) + ' - ' + escapeHtml(causeName) + '</h3></div><span class="module-cost">' + format(__purgeCost) + ' chatarra</span><button class="secondary-button small-button" data-buy-countermeasure="purge" data-node="' + nodeKey + '" ' + dis + '>Purgar</button></div>';
       }).join('') : '<div class="empty-state">No hay muestras que purgar.</div>';
+      // Decision del 19 dic: la primera vez que se ve cualquier fila de Purga
+      // se muestra su Primera Impresión (una sola entrada para toda la función).
+      if (__deaths.length && NK.firstImpressions) window.setTimeout(function () { NK.firstImpressions.trigger('shop:counter:purge'); }, 0);
       const __baitCost = __cm.bait.cost;
       const __baitPrepared = !!(save.countermeasures && save.countermeasures.bait);
       const __baitAction = __baitPrepared ? '<span class="status-label done">PREPARADO</span>' : '<button class="secondary-button small-button" data-buy-countermeasure="bait" ' + (save.scrap >= __baitCost ? '' : 'disabled') + '>Comprar</button>';
@@ -4211,8 +5431,8 @@
       const __blindAction = __blindNode ? '<span class="status-label done">' + __blindPrepared + '</span>' : '<select id="blind-node">' + __bossOpts + '</select><button class="secondary-button small-button" data-buy-countermeasure="blind" ' + (save.scrap >= __blindCost ? '' : 'disabled') + '>Preparar</button>';
       __cmMarkup = '<h3 class="workshop-section">CONTRAMEDIDAS DE ECO</h3>' +
         '<h3 class="workshop-section">PURGA DE MUESTRA</h3>' + __purgeRows +
-        '<div class="module-row"><div><h3>' + escapeHtml(__cm.bait.label) + '</h3><p>' + escapeHtml(__cm.bait.desc) + '</p></div><span class="module-cost">' + format(__baitCost) + ' chatarra</span>' + __baitAction + '</div>' +
-        '<div class="module-row"><div><h3>' + escapeHtml(__cm.blind.label) + '</h3><p>' + escapeHtml(__cm.blind.desc) + '</p></div>' + __blindAction + '<span class="module-cost">' + format(__blindCost) + ' chatarra</span></div>';
+        '<div class="module-row" data-impression-id="shop:counter:bait"><div><h3>' + escapeHtml(__cm.bait.label) + '</h3><p>' + escapeHtml(__cm.bait.desc) + '</p></div><span class="module-cost">' + format(__baitCost) + ' chatarra</span>' + __baitAction + '</div>' +
+        '<div class="module-row" data-impression-id="shop:counter:blind"><div><h3>' + escapeHtml(__cm.blind.label) + '</h3><p>' + escapeHtml(__cm.blind.desc) + '</p></div>' + __blindAction + '<span class="module-cost">' + format(__blindCost) + ' chatarra</span></div>';
     }
     return tabsMarkup() + '<div class="section-head"><div><h2>Taller de ECO</h2><p>Planos, mejoras y equipo para la próxima incursión.</p></div><span class="tag">' + format(save.scrap) + ' CHATARRA</span></div><h3 class="workshop-section">PLANOS DE NODO</h3>' + (modules || '<div class="empty-state">Aún no hay módulos registrados en el Taller.</div>') + '<h3 class="workshop-section">MEJORAS PERMANENTES - EXCEPTO EN PROTOCOLO CERO</h3>' + upgrades + '<h3 class="workshop-section">PREPARAR INCURSIÓN - NO DISPONIBLE EN CERO</h3><div class="control-note">Preparado: ' + (save.settings.kit === 'none' ? 'ninguno' : escapeHtml(NK.SCRAP_KITS[save.settings.kit].name)) + '. Se consume al iniciar una incursión compatible.</div>' + kits + __cmMarkup + '<h3 class="workshop-section">PINTURAS DE CASCO</h3>' + paints + '<h3 class="workshop-section">REGISTROS PERDIDOS DE ECO</h3>' + logs;
   }
@@ -4244,7 +5464,12 @@
       const weakCopy = weakPoint ? '<div class="control-note"><b>PUNTO DEBIL - ' + escapeHtml(weakPoint.name) + '</b><br>' + escapeHtml(weakPoint.desc) + (weakPoint.effect ? '<br>PIEZA ROTA - ' + escapeHtml(weakPoint.effect) : '') + '</div>' : '';
       const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta está registrada. Neutraliza este órgano para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
       const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']].map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-pose="' + pose[0] + '" aria-label="' + escapeHtml(boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>').join('');
-      return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
+      // Ficha ilustrada del jefe (registro canon), solo cuando ya se leyo.
+      const registroId = 'boss-' + boss.shape + '-registro';
+      const registro = known && NK.scenes && NK.scenes.isReady(registroId)
+        ? '<img class="boss-codex-scene" src="' + NK.scenes.url(registroId, true) + '" alt="" loading="lazy">'
+        : '';
+      return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + registro + '<div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
     // Lo que KRAKEN sabe de ti: el acumulado del genoma, con su anticuerpo.
     const reading = NK.reading ? NK.reading.accumulated() : { samples: 0, total: 0, traits: [] };
@@ -4332,19 +5557,20 @@
 
   function bestiaryMarkup() {
     const roles = {
-      grunt: 'Cria en bandada: te empuja hacia los tiradores.',
-      shooter: 'Polipo sensor: fija una ruta y dispara tras un aviso.',
+      grunt: 'Zángano: baja ondulando en bandada; desde el Nodo 2 dispara un tiro dirigido.',
+      shooter: 'Pólipo sensor: fija una ruta y dispara tras un aviso.',
       weaver: 'Tejedor: serpentea y corta trayectorias.',
-      kamikaze: 'Linfocito de choque: se lanza a tu posicion.',
-      tank: 'Blindado: lento; dispara al abrir las placas.',
+      kamikaze: 'Linfocito de choque: se lanza a tu posición.',
+      tank: 'Blindado: lento y resistente; dispara tres tiros dirigidos.',
       cyst: 'Quiste: se hincha y suelta una corona radial.',
       needle: 'Aguja: marca un carril y embiste.',
       mantle: 'Manto: se repliega y lanza una salva radial lenta.',
-      mimic: 'Mimica: copia tu vuelo y apunta donde te vio.',
-      valve: 'Valvula: carga y abre una descarga en abanico.',
-      lens: 'Lente: fija una trayectoria y dispara una rafaga.',
-      ootheca: 'Ooteca: anclada; libera crias si no la destruyes.',
+      mimic: 'Mímica: flota en arcos y dispara donde estás; no copia formas.',
+      valve: 'Válvula: carga y abre una descarga en abanico.',
+      lens: 'Lente: predice tu posición y dispara una ráfaga.',
+      ootheca: 'Ooteca: flota; libera crías si no la destruyes.',
       recycler: 'Reciclador: tritura restos y los expulsa en corona.',
+      parasite: 'Parasito de ECO: te roba un poder activo y huye; si cae, lo devuelve.',
     };
     const cards = Object.keys(NK.ENEMY_TYPES).map((key) => {
       const enemy = NK.ENEMY_TYPES[key];
@@ -4386,16 +5612,20 @@
     const miniRows = NK.MINIBOSSES.map((def) => {
       const known = knownMinis.has(def.key);
       const copy = known
-        ? '<h3>' + escapeHtml(def.name + ' - ' + def.title) + '</h3><p>' + escapeHtml(def.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(def.memory) + '</p><div class="control-note">SENAL - ' + escapeHtml(def.tell) + '<br>ANTES DEL NODO ' + pad2(def.targetBoss) + ' - RECOMPENSA: 55 CHATARRA Y RAFAGA</div>'
+        ? '<h3>' + escapeHtml(def.name + ' - ' + def.title) + '</h3><p>' + escapeHtml(def.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(def.memory) + '</p><div class="control-note">SEÑAL - ' + escapeHtml(def.tell) + '<br>ANTES DEL NODO ' + pad2(def.targetBoss) + ' - RECOMPENSA: 55 CHATARRA Y RAFAGA</div>'
         : '<h3>' + escapeHtml(def.name) + ' - GUARDIÁN SIN LEER</h3><p>La silueta está en el registro de cámara. Alcanza el 58% de amenaza del sector y despeja la oleada para encontrarlo antes del Nodo ' + pad2(def.targetBoss) + '.</p><div class="control-note">PATRÓN REGISTRADO - NEUTRALIZA EL ÓRGANO PARA RECUPERAR SU LORE</div>';
-      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('mini', def.key, ['LATIDO', 'AVISO', 'DESCARGA', 'COLAPSO']) + '<span>GUARDIAN - ANTES DEL NODO ' + pad2(def.targetBoss) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
+      const activoId = 'guardian-' + def.key + '-activo';
+      const activo = known && NK.scenes && NK.scenes.isReady(activoId)
+        ? '<img class="boss-codex-scene" src="' + NK.scenes.url(activoId, true) + '" alt="" loading="lazy">'
+        : '';
+      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + activo + encounterPortraits('mini', def.key, ['LATIDO', 'AVISO', 'DESCARGA', 'COLAPSO']) + '<span>GUARDIÁN - ANTES DEL NODO ' + pad2(def.targetBoss) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
     const echoRows = NK.ECHO_RECORDS.map((record) => {
       const known = knownEchoes.has(record.key);
       const copy = known
-        ? '<h3>' + escapeHtml(record.name + ' - ' + record.title) + '</h3><p>' + escapeHtml(record.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(record.memory) + '</p><div class="control-note">REIMPRESION BREVE - DESPUES DEL NODO ' + pad2(record.node) + ' - SOLO CON UNA DERIVA PREVIA GUARDADA</div>'
+        ? '<h3>' + escapeHtml(record.name + ' - ' + record.title) + '</h3><p>' + escapeHtml(record.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(record.memory) + '</p><div class="control-note">REIMPRESIÓN BREVE - DESPUÉS DEL NODO ' + pad2(record.node) + ' - SOLO CON UNA DERIVA PREVIA GUARDADA</div>'
         : '<h3>' + escapeHtml(record.name.toUpperCase()) + ' - ECO SIN REIMPRESIÓN</h3><p>La cámara no conserva todavía una trayectoria anterior. Completa una incursión y vuelve: ECO reproducirá una secuencia de movimiento guardada en este dispositivo.</p><div class="control-note">SEÑAL PREVISTA - DESPUÉS DEL NODO ' + pad2(record.node) + '</div>';
-      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('echo', record.key, ['DERIVA', 'SALVA', 'RUIDO', 'DISOLUCION']) + '<span>REIMPRESION - NODO ' + pad2(record.node) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REIMPRESO' : 'SIN SENAL') + '</span></article>';
+      return '<article class="boss-codex-card encounter-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + encounterPortraits('echo', record.key, ['DERIVA', 'SALVA', 'RUIDO', 'DISOLUCIÓN']) + '<span>REIMPRESIÓN - NODO ' + pad2(record.node) + '</span></div><div class="boss-codex-copy">' + copy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REIMPRESO' : 'SIN SEÑAL') + '</span></article>';
     }).join('');
     const found = knownMinis.size + knownEchoes.size;
     return tabsMarkup() + '<div class="section-head"><div><h2>Memoria de campo</h2><p>Ocho guardianes de cámara anticipan los Nodos. Tres ecos reimprimen, sin cuerpo ni daño, una trayectoria de una incursión anterior. Cada ficha conserva el retrato, la señal y el recuerdo de ECO.</p></div><span class="tag">' + found + ' / ' + (NK.MINIBOSSES.length + NK.ECHO_RECORDS.length) + '</span></div><div class="boss-codex-grid encounter-codex-grid">' + miniRows + echoRows + '</div>';
@@ -4521,8 +5751,8 @@
 
   function archivePressurePage(save) {
     const routes = [
-      { id: 'incubator', name: 'NERVIO INCUBADOR', room: 'CAMARA DE ECLOSION' },
-      { id: 'magnetic-field', name: 'CAMPO MAGNETICO', room: 'CINTURON DE RESTOS' },
+      { id: 'incubator', name: 'NERVIO INCUBADOR', room: 'CÁMARA DE ECLOSIÓN' },
+      { id: 'magnetic-field', name: 'CAMPO MAGNÉTICO', room: 'CINTURON DE RESTOS' },
       { id: 'optic-tunnel', name: 'TUNEL OPTICO', room: 'CONDUCTO RETINAL' },
     ];
     const recorded = new Set(Array.isArray(save.coverRoutes) ? save.coverRoutes : []);
@@ -4574,7 +5804,7 @@
       const effect = weak.effect ? '<span class="control-note">PIEZA ROTA - ' + escapeHtml(weak.effect) + '</span>' : '';
       return '<article class="archive-protocol-boss variant-active"><span aria-hidden="true" class="archive-protocol-sprite" style="background-image:url(\'' + atlas + '\')"></span><div><span class="eyebrow">NODO ' + pad2(boss.id) + ' - ' + escapeHtml(weak.name || 'PUNTO DEBIL') + '</span><h3>' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(weak.desc || '') + '</p>' + effect + '</div></article>';
     }).join('');
-    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE LA CAMARA</span><h2>Anatomia terminal</h2><p>Puntos debiles que KRAKEN cerro en ABISMO.</p></div><span class="tag">' + NK.BOSSES.length + ' / ' + NK.BOSSES.length + ' PIEZAS</span></div><div class="module-row archive-protocol-record"><div><h3>LECTURA COMPLETA</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + cards + '</div>';
+    return '<div class="section-head"><div><span class="eyebrow">REGISTRO DE LA CÁMARA</span><h2>Anatomia terminal</h2><p>Puntos debiles que KRAKEN cerro en ABISMO.</p></div><span class="tag">' + NK.BOSSES.length + ' / ' + NK.BOSSES.length + ' PIEZAS</span></div><div class="module-row archive-protocol-record"><div><h3>LECTURA COMPLETA</h3><p>Nodo ' + pad2(record.bestNode) + ' - Ciclo ' + pad2(record.bestCycle) + '</p></div><strong class="mono">' + NK.utils.formatScore(record.bestScore) + '</strong></div><div class="archive-protocol-grid" role="list">' + cards + '</div>';
   }
 
   function archiveDiaryPage(save) {
@@ -4620,6 +5850,26 @@
     }
     activeArchivePage = 'overview';
     return '';
+  }
+
+  function dialogueLinesMarkup(lines) {
+    return (lines || []).map((line) => '<p class="archive-dialogue-line"><b>' + escapeHtml(line.speaker + (line.voice ? ' · ' + line.voice : '')) + ':</b> ' + escapeHtml(line.text) + '</p>').join('');
+  }
+
+  function firstImpressionsArchive(save) {
+    const entries = NK.firstImpressions ? NK.firstImpressions.list() : [];
+    const seen = entries.filter((entry) => entry.seen).length;
+    const body = entries.map((entry) => '<details class="archive-entry"><summary><span>' + (entry.seen ? escapeHtml(entry.title) : '???') + '</span><small>' + (entry.seen ? 'VISTO' : 'SIN REGISTRAR') + '</small></summary>'
+      + (entry.seen ? dialogueLinesMarkup(entry.lines) : '<p class="archive-section-note">Se registra al verlo por primera vez.</p>')
+      + '</details>').join('');
+    return { count: seen + '/' + entries.length, body };
+  }
+
+  function conversationsArchive() {
+    const rows = NK.conversations ? NK.conversations.list() : [];
+    const seen = rows.filter((row) => row.seen).length;
+    const body = rows.map((row) => '<div class="module-row milestone-row"><div><h3>' + (row.seen ? escapeHtml(row.title) : '???') + '</h3><p>' + (row.seen ? escapeHtml(row.entry) + ' · ' + (row.variant === 'repeat' ? 'Tras caídas previas' : 'Primera llegada') : 'Se registra al llegar por primera vez.') + '</p></div><span class="status-label ' + (row.seen ? 'done' : 'locked') + '">' + (row.seen ? 'VISTA' : 'SIN REGISTRAR') + '</span></div>').join('');
+    return { count: seen + '/' + rows.length, body };
   }
 
   function archiveMarkup() {
@@ -4672,7 +5922,7 @@
     const olderForensic = forensicRows.slice(5).join('');
     const forensic = (visibleForensic ? '<div class="archive-advice-list"><h4>CONSEJOS POR ATAQUE</h4>' + forensicAdvice + '</div>' + visibleForensic : '') + (olderForensic ? '<details class="archive-inline-foldout"><summary>Ver ' + (forensicEntries.length - 5) + ' registros anteriores</summary>' + olderForensic + '</details>' : '');
     const sealCero = (save.milestones || []).includes('cero') || (save.endings || []).includes('cero');
-    const sealMarkup = sealCero ? '<div class="seal-cero"><span class="seal-icon">O</span><div><h3>SELLO DE PROTOCOLO CERO</h3><p>Completaste CERO sin rescate. ECO apaga su núcleo de reimpresión y deja esta señal en tu Archivo.</p></div></div>' : '';
+    const sealMarkup = sealCero ? '<div class="seal-cero"><span class="seal-icon">O</span><div><h3>SELLO DE PROTOCOLO CERO</h3><p>' + escapeHtml(NK.SEAL_CERO_TEXT || 'Completaste CERO sin rescate. ECO apaga su núcleo de reimpresión y deja esta señal en tu Archivo.') + '</p></div></div>' : '';
     const endingCount = (Array.isArray(save.endings) ? save.endings : []).filter((key) => NK.ENDINGS[key]).length;
     const milestones = NK.MILESTONES.map((entry) => {
       const known = save.milestones.includes(entry.key);
@@ -4724,6 +5974,8 @@
        return '<div class="module-row milestone-row"><div><h3>' + escapeHtml(theme.name) + '</h3><p>' + escapeHtml(theme.line) + '</p></div>' + (unlocked ? '<button class="secondary-button" data-play-theme="' + theme.key + '">REPRODUCIR</button>' : '<span class="status-label locked">VELADO</span>') + '</div>';
      }).join('') + '</div>';
     const archiveFold = (title, count, content) => '<details class="archive-foldout"><summary>' + title + '<span>' + count + '</span></summary><div class="archive-foldout-body">' + content + '</div></details>';
+    const impressionsArchive = firstImpressionsArchive(save);
+    const conversations = conversationsArchive();
     const archiveSections = archiveFold('Reliquias de los Nodos', (save.relics || []).length + '/' + (NK.RELIC_ORDER || []).length, relicArchive) +
       archiveFold('Hitos de la cámara', save.milestones.length + '/' + NK.MILESTONES.length, '<p class="archive-section-note">Derrota cada Nodo para recuperar su hito.</p><div class="milestone-list">' + sealMarkup + milestones + '</div>') +
       archiveFold('Memorias del LEVIATÁN', save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length, '<p class="archive-section-note">El LEVIATÁN responde a tus rutas y a los órganos que abriste.</p><div class="milestone-list">' + leviathanMemories + '</div>') +
@@ -4732,30 +5984,73 @@
       archiveFold('Muestras testigo', Object.keys(save.witnesses || {}).length + '/' + NK.BOSSES.length, '<p class="archive-section-note">La muestra se guarda al caer ante un Nodo.</p><div class="milestone-list">' + witnesses + '</div>') +
       archiveFold('Desenlaces vividos', endingCount + '/' + Object.keys(NK.ENDINGS).length, '<p class="archive-section-note">Los dos finales del LEVIATAN requieren sus 3 memorias y el registro del Taller.</p><div class="milestone-list">' + endings + '</div>') +
       archiveFold('Memorias recuperadas', save.loreLogs.length + '/' + NK.ECO_LOGS.length, logs || '<div class="empty-state">Recupera fragmentos en el Taller de ECO.</div>') +
+      archiveFold('Primeras impresiones', impressionsArchive.count, impressionsArchive.body || '<div class="empty-state">Sin registros todavía.</div>') +
+      archiveFold('Conversaciones de la campaña', conversations.count, conversations.body || '<div class="empty-state">Sin registros todavía.</div>') +
       archiveFold('Sala de escucha', listeningThemes.filter((t) => listeningUnlocked(t.key)).length + '/' + listeningThemes.length, listeningRoomHtml);
     return tabsMarkup() + pageNav + '<div class="section-head"><div><h2>Archivo de incursiones</h2><p>Récords, huellas y recuerdos de tus incursiones.</p></div></div>' + genomeTransferMarkup() + '<div class="stats-grid"><div class="stat-box"><strong>' + format(save.stats.runs) + '</strong><span>INCURSIONES</span></div><div class="stat-box"><strong>' + format(save.stats.victories) + '</strong><span>VICTORIAS</span></div><div class="stat-box"><strong>' + format(save.stats.bossesKilled) + '</strong><span>NODOS RECUPERADOS</span></div><div class="stat-box"><strong>' + format(save.stats.scrapEarned) + '</strong><span>CHATARRA OBTENIDA</span></div></div>' + rows + '<div class="archive-sections">' + archiveSections + '</div>';
   }
 
-  function tutorialMarkup() {
-    const scenes = {
-      flight: '<svg viewBox="0 0 220 82" role="img" aria-label="Una nave se mueve y dispara"><path d="M12 65h196" stroke="#30364a" stroke-width="2"/><path d="M33 18h4m38 12h4m93-13h4m20 35h4" stroke="#78869a" stroke-width="3"/><g class="tutorial-shot"><path d="M110 40v-17" stroke="#e8e2d2" stroke-width="3"/><path d="M105 26l5-7 5 7" fill="#d19a62"/></g><g class="tutorial-ship"><path d="M110 47l12 20h-7l-5-5-5 5h-7z" fill="#d19a62" stroke="#e8e2d2" stroke-width="2"/><rect x="108" y="55" width="4" height="6" fill="#78d8c2"/></g><text x="14" y="76" fill="#9ca9b4" font-size="7">A / D O FLECHAS - ESPACIO / Z</text></svg>',
-      dash: '<svg viewBox="0 0 220 82" role="img" aria-label="La nave evade y despeja un corredor"><path d="M22 18l18 7m-18 6l18 7m140-25l18 7m-18 6l18 7" stroke="#c66c68" stroke-width="3"/><circle class="tutorial-pulse" cx="111" cy="45" r="25" fill="none" stroke="#78d8c2" stroke-width="2"/><g class="tutorial-afterimage"><path d="M78 40l10 18h-6l-4-4-4 4h-6z" fill="#78869a" opacity=".55"/></g><g class="tutorial-dashship"><path d="M119 35l10 18h-6l-4-4-4 4h-6z" fill="#e8e2d2" stroke="#d19a62" stroke-width="2"/></g><text x="14" y="76" fill="#9ca9b4" font-size="7">ESPACIO x2 - RECARGA BREVE</text></svg>',
-      threat: '<svg viewBox="0 0 220 82" role="img" aria-label="La Amenaza llama a un jefe y deja un carril libre"><rect x="18" y="16" width="184" height="8" fill="#283044" stroke="#384154"/><rect class="tutorial-threat-fill" x="19" y="17" width="130" height="6" fill="#78d8c2"/><text x="18" y="34" fill="#9ca9b4" font-size="7">AMENAZA - NO ES SCORE</text><path d="M73 42v26m74-26v26" stroke="#c66c68" stroke-width="8" opacity=".75"/><path d="M108 42v26" stroke="#78d8c2" stroke-width="2" stroke-dasharray="3 4"/><path class="tutorial-scan" d="M108 39v31" stroke="#e8e2d2" stroke-width="2"/><text x="84" y="78" fill="#78d8c2" font-size="7">SALIDA</text></svg>',
-      powers: '<svg viewBox="0 0 220 82" role="img" aria-label="Dos poderes se combinan y evolucionan"><g class="tutorial-pickup pickup-a"><rect x="64" y="16" width="24" height="24" fill="#d19a62" stroke="#e8e2d2"/><text x="72" y="32" fill="#111728" font-size="12">R</text></g><g class="tutorial-pickup pickup-b"><rect x="132" y="16" width="24" height="24" fill="#a84e58" stroke="#e8e2d2"/><text x="139" y="32" fill="#e8e2d2" font-size="12">3</text></g><path class="tutorial-link" d="M87 48h46" stroke="#78d8c2" stroke-width="3" stroke-dasharray="4 4"/><circle class="tutorial-core" cx="110" cy="60" r="9" fill="#78d8c2"/><text x="78" y="78" fill="#9ca9b4" font-size="7">DUPLICADOS - EVOLUCIONES - SINERGIAS</text></svg>',
-      route: '<svg viewBox="0 0 220 82" role="img" aria-label="Dos rutas se abren hacia distintos Nodos"><path d="M108 68V44L62 17m46 27l48-27" fill="none" stroke="#78869a" stroke-width="3"/><path class="tutorial-branch-safe" d="M108 68V44L62 17" fill="none" stroke="#78d8c2" stroke-width="3"/><path class="tutorial-branch-risk" d="M108 68l0-24 48-27" fill="none" stroke="#c66c68" stroke-width="3"/><circle cx="62" cy="17" r="7" fill="#78d8c2"/><circle cx="156" cy="17" r="7" fill="#c66c68"/><rect class="tutorial-memory" x="100" y="58" width="16" height="10" fill="#d19a62"/><text x="25" y="34" fill="#9ca9b4" font-size="7">PROTEGIDA</text><text x="153" y="34" fill="#9ca9b4" font-size="7">PRESION</text><text x="68" y="78" fill="#9ca9b4" font-size="7">NODOS - ARCHIVO - FINALES</text></svg>',
-    };
-    const cards = [
-      ['01', 'Pilota y dispara', 'Muevete con WASD o las flechas. Manten ESPACIO o Z para disparar. En movil, arrastra la nave y dispara tocando.', 'flight'],
-      ['02', 'Abre un corredor', 'Pulsa ESPACIO dos veces seguidas para la evasión de ECO. El pulso despeja balas cercanas; tiene una recarga corta.', 'dash'],
-      ['03', 'Lee las señales', 'La AMENAZA llama a los Nodos; el SCORE solo cuenta puntos. Antes de un ataque, el jefe marca el peligro y deja una salida.', 'threat'],
-      ['04', 'Recoge y combina', 'Los poderes duplicados evolucionan y algunas parejas activan sinergias. Encadena bajas antes de que se apague la señal: ECO aprende tu ruta y eleva tus puntos hasta x2. Un impacto rompe la cadena. El Taller guarda mejoras para futuras bajadas.', 'powers'],
-      ['05', 'Elige como entrar', 'Tras ciertos Nodos aparecen rutas protegidas o de presión: cambian oleadas y recompensas. ECO recuerda tus decisiones; el Archivo reune el lore y los finales.', 'route'],
-    ].map(([number, title, text, scene]) => '<article class="tutorial-card"><span class="tutorial-index">' + number + '</span><div class="tutorial-visual tutorial-visual-' + scene + '">' + scenes[scene] + '</div><div class="tutorial-copy"><h3>' + title + '</h3><p>' + text + '</p></div></article>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Primer descenso</h2><p>Cinco señales animadas de ECO. En tu primera incursión los controles aparecen en contexto, sobre la acción; esta guía queda como referencia.</p></div><span class="tag">GUIA ECO - 01-05</span></div><div class="tutorial-grid">' + cards + '</div><div class="control-note">PAUSA - ESC / P &nbsp; SILENCIO - M &nbsp; TUTORIAL - VOLVER AL INICIO</div><div class="action-row"><button class="primary-button" data-action="start-guided">Entendido, descender&nbsp; ></button><button class="secondary-button" data-action="menu">Volver al hangar</button></div>';
+  const VISTA_BIOMES = {
+    1: 'Membrana ocular', 2: 'Panal de cría', 3: 'Conducto de presión', 4: 'Geometría viva',
+    5: 'Foso de chatarra', 6: 'Cámara doble', 7: 'Yunque de placas', 8: 'Jauría de señales',
+    9: 'Pupila predictiva', 10: 'Manto terminal',
+  };
+
+  function fondosMarkup() {
+    const settings = NK.save.data.settings;
+    const fixed = Math.max(0, Math.min(10, Number(settings.fixedVista) || 0));
+    const auto = Math.max(1, Math.min(10, (Number(state.nodeIndex) || 0) + 1));
+    const preview = fondosPreviewNode || fixed || auto;
+    const cards = Object.keys(VISTA_NODES).map(Number).map((node) => {
+      const boss = NK.BOSSES[node - 1];
+      const active = node === preview;
+      const pinned = node === fixed;
+      return '<button type="button" class="vista-card' + (active ? ' preview' : '') + (pinned ? ' fixed' : '') + '" data-vista-preview="' + node + '">'
+        + '<img src="' + VISTA_NODES[node].bg + '" alt="" loading="lazy">'
+        + '<span class="vista-card-title">NODO ' + pad2(node) + ' · ' + escapeHtml(boss ? boss.name : '') + '</span>'
+        + '<small>' + escapeHtml(VISTA_BIOMES[node] || '') + '</small>'
+        + (pinned ? '<b class="vista-pin">FIJADO</b>' : '')
+        + '</button>';
+    }).join('');
+    return tabsMarkup()
+      + '<div class="section-head"><div><span class="eyebrow">FONDOS - GALERIA DE VISTAS</span><h2>Elige el telón de la cámara</h2><p>Previsualiza en vivo y fija tu favorito, o deja que el menú siga tu progreso.</p></div><span class="tag">' + (fixed ? 'FIJADO - NODO ' + pad2(fixed) : 'AUTOMATICO') + '</span></div>'
+      + '<div class="vista-toolbar"><button type="button" class="primary-button" data-vista-fix="' + preview + '">Fijar en menú</button><button type="button" class="secondary-button" data-vista-auto>Automático según nodo</button><span class="vista-toolbar-note">' + (fixed ? 'Fijado: Nodo ' + pad2(fixed) : 'Ahora: Nodo ' + pad2(preview) + ' (automático)') + '</span></div>'
+      + '<div class="vista-grid">' + cards + '</div>';
   }
 
+  function tutorialMarkup() {
+    const modes = [
+      { key: 'kbd', label: 'Teclado / Ratón' },
+      { key: 'gamepad', label: 'Mando' },
+      { key: 'touch', label: 'Táctil' },
+    ];
+    const controls = {
+      kbd: [['WASD / Flechas', 'Mover'], ['ESPACIO / Z', 'Disparar (mantener)'], ['MAYÚS', 'Foco'], ['ESPACIO ×2', 'Evadir (doble toque)'], ['P', 'Pausa'], ['M', 'Silencio']],
+      gamepad: [['Stick / D-pad', 'Mover'], ['A', 'Disparar'], ['B', 'Evadir'], ['FOCO / Gatillo', 'Foco'], ['START', 'Pausa']],
+      touch: [['Arrastrar', 'Mover y disparar'], ['FOCO', 'Botón foco'], ['EVADIR', 'Botón evadir'], ['PAUSA', 'Botón pausa']],
+    };
+    const controlCards = (controls[tutorialMode] || controls.kbd)
+      .map(([key, label]) => '<div class="control-badge"><b>' + escapeHtml(key) + '</b><span>' + escapeHtml(label) + '</span></div>').join('');
+    const mechanics = [
+      { title: 'Foco y hitbox', text: 'En FOCO la nave se concentra: el núcleo de colisión se encoge y esquivas con precisión.', sample: '<div class="mechanic-sample hitbox-sample"><i class="hull"></i><i class="core"></i></div>' },
+      { title: 'Evadir (Dash)', text: 'Doble toque de evasión: invulnerabilidad corta, despeja balas cercanas y entra en recarga.', sample: '<div class="mechanic-sample dash-sample"><i></i><b>INVULN</b><small>RECARGA</small></div>' },
+      { title: 'Graze', text: 'Roza balas sin tocarlas: sube el multiplicador, carga la purga y suma chatarra.', sample: '<div class="mechanic-sample graze-sample"><i></i><i></i><b>x1.8</b></div>' },
+      { title: 'Sello intacto', text: 'Termina sin recibir un solo golpe y conserva el SELLO: los logros de no-hit lo exigen.', sample: '<div class="mechanic-sample seal-sample">SELLO INTACTO</div>' },
+      { title: 'Lectura de peligros', text: 'Menta = zona segura. Coral = línea que dispara. Gris discontinuo = señuelo.', sample: '<div class="mechanic-sample danger-sample"><i class="safe"></i><i class="active"></i><i class="decoy"></i><span><b>SEGURO</b><b>ACTIVA</b><b>SEÑUELO</b></span></div>' },
+      { title: 'Guardianes y Furia', text: 'Al 40 % de vida el guardián enfurece: cambia el ritmo, acelera y muestra su retrato de furia.', sample: '<div class="mechanic-sample fury-sample"><img src="' + SPEAKER_FURY_PORTRAITS.reverso + '" alt=""><b>FURIA AL 40 %</b></div>' },
+    ];
+    const cards = mechanics.map((m, i) => '<article class="tutorial-card mechanic-card"><span class="tutorial-index">' + String(i + 1).padStart(2, '0') + '</span><div class="mechanic-visual">' + m.sample + '</div><div class="tutorial-copy"><h3>' + m.title + '</h3><p>' + m.text + '</p></div></article>').join('');
+    return tabsMarkup()
+      + '<div class="section-head"><div><span class="eyebrow">TUTORIAL - GUIA VISUAL</span><h2>Controles y mecánicas</h2><p>Elige tu dispositivo; cada tarjeta es una lectura corta.</p></div><span class="tag">ECO - GUIA</span></div>'
+      + '<div class="tutorial-modes">' + modes.map((m) => '<button type="button" class="tab-button' + (tutorialMode === m.key ? ' active' : '') + '" data-tutorial-mode="' + m.key + '">' + m.label + '</button>').join('') + '</div>'
+      + '<div class="control-badges">' + controlCards + '</div>'
+      + '<div class="tutorial-grid">' + cards + '</div>'
+      + '<div class="tutorial-cta"><button type="button" class="primary-button" data-action="daily">Practicar en Calibración</button><button type="button" class="secondary-button" data-action="start">Iniciar incursión</button></div>';
+  }
+
+
   function tabsMarkup() {
-    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Hangar</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
+    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
   }
 
   /* ---------------- muestra testigo: forense de la muerte ---------------- */
@@ -4850,7 +6145,7 @@
       else if (!rescueAvailable) rescueCard = '<div class="control-note">El rescate de esta incursion ya fue utilizado.</div>';
       else if (isHost) {
         const cantAfford = NK.save.data.scrap < NK.RESCUE_COST;
-        rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (cantAfford ? 'disabled' : '') + '>Reimprimir al grupo - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (cantAfford ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>';
+        rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (cantAfford ? 'disabled' : '') + '>Reimprimir al grupo - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (cantAfford ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>';
       }
       else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
     }
@@ -4866,13 +6161,13 @@
     const endingLore = ending ? ending.lore : endingKey ? 'ECO apaga su núcleo de reimpresión y deja una señal permanente en el archivo.' : null;
     const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed && state.runMode !== 'descarga';
     const rescueCard = rescueAvailable
-      ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESION DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
+      ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
-    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursion&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
+    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
     const krakenNote = victory ? '' : (state.krakenNote || (NK.reading ? NK.reading.lineNow() : ''));
     const krakenNoteBlock = krakenNote
-      ? '<div class="kraken-note"><span class="eyebrow">LECTURA DE LA CAMARA</span><p>' + escapeHtml(krakenNote) + '</p></div>'
+      ? '<div class="kraken-note"><span class="eyebrow">LECTURA DE LA CÁMARA</span><p>' + escapeHtml(krakenNote) + '</p></div>'
       : '';
     const recitalLine = state.runMode === 'recitados' && state.recital
       ? '<br>RECITADOS SUPERADOS: ' + (state.recital.done || 0) + ' / ' + NK.RECITADOS.length
@@ -4890,11 +6185,22 @@
         endingCardMarkup = '<div class="ending-card" role="img" aria-label="' + escapeHtml(endingName) + '" style="background-image:url(assets/sprites/atlases/ui-ending-cards.webp);background-size:960px 192px;background-position:-' + (idx * 192) + 'px 0;"></div>';
       }
     }
-    const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CAMARA</span>' +
+    // Comic de final: solo texto. El arte todavia no existe.
+    let endingComicMarkup = '';
+    if (victory && data.ending && NK.ENDING_COMICS && NK.ENDING_COMICS[data.ending]) {
+      const comic = NK.ENDING_COMICS[data.ending];
+      endingComicMarkup = '<details class="ending-comic" open><summary>' + escapeHtml('CÓMIC DE FINAL - ' + comic.title) + '</summary>'
+        + comic.panels.map((p) => '<div class="ending-panel"><span class="eyebrow">' + escapeHtml(p.label) + '</span>'
+          + (p.caption ? '<p class="ending-caption">' + escapeHtml(p.caption) + '</p>' : '')
+          + (p.dialogue ? '<p class="ending-dialogue">' + escapeHtml(p.dialogue) + '</p>' : '')
+          + '</div>').join('')
+        + '</details>';
+    }
+    const systemsMarkup = '<div class="settings-card" style="position:relative;overflow:hidden;' + (victory ? 'background-image:url(assets/sprites/atlases/ui-node0-intro.webp);background-repeat:no-repeat;background-position:right center;background-size:160px 80px;' : '') + '"><span class="eyebrow">SISTEMAS DE LA CÁMARA</span>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
       '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR PRÓLOGO' : 'ACTIVAR PRÓLOGO - LA SEMILLA') + '</button></div>' +
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' El PRÓLOGO es un encuentro fuera del índice de la campaña.</p>' + finalSkinBadgesMarkup() + '</div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -4902,7 +6208,127 @@
       '<div class="settings-card"><p class="ship-desc">Si sales ahora, el record de esta incursion no se actualiza.</p><div class="action-row"><button class="primary-button" data-action="landing-confirm">Volver a la portada</button><button class="secondary-button" data-action="landing-cancel">Seguir jugando</button></div></div>';
   }
 
+  /* ---------------- vistas panoramicas de menu ---------------- */
+  /* Solo se listan las versiones @half: el build autonomo las incrusta y en
+     escritorio de desarrollo se deriva la version completa quitando @half. */
+  const VISTA_NODES = {
+    1: { bg: 'assets/vistas/node-01-vigia/bg@half.webp', fg: 'assets/vistas/node-01-vigia/fg@half.webp', bgFull: 'assets/vistas/node-01-vigia/bg.webp', fgFull: 'assets/vistas/node-01-vigia/fg.webp' },
+    2: { bg: 'assets/vistas/node-02-colmena/bg@half.webp', fg: 'assets/vistas/node-02-colmena/fg@half.webp', bgFull: 'assets/vistas/node-02-colmena/bg.webp', fgFull: 'assets/vistas/node-02-colmena/fg.webp' },
+    3: { bg: 'assets/vistas/node-03-taladro/bg@half.webp', fg: 'assets/vistas/node-03-taladro/fg@half.webp', bgFull: 'assets/vistas/node-03-taladro/bg.webp', fgFull: 'assets/vistas/node-03-taladro/fg.webp' },
+    4: { bg: 'assets/vistas/node-04-espiral/bg@half.webp', fg: 'assets/vistas/node-04-espiral/fg@half.webp', bgFull: 'assets/vistas/node-04-espiral/bg.webp', fgFull: 'assets/vistas/node-04-espiral/fg.webp' },
+    5: { bg: 'assets/vistas/node-05-carronero/bg@half.webp', fg: 'assets/vistas/node-05-carronero/fg@half.webp', bgFull: 'assets/vistas/node-05-carronero/bg.webp', fgFull: 'assets/vistas/node-05-carronero/fg.webp' },
+    6: { bg: 'assets/vistas/node-06-geminis/bg@half.webp', fg: 'assets/vistas/node-06-geminis/fg@half.webp', bgFull: 'assets/vistas/node-06-geminis/bg.webp', fgFull: 'assets/vistas/node-06-geminis/fg.webp' },
+    7: { bg: 'assets/vistas/node-07-forja/bg@half.webp', fg: 'assets/vistas/node-07-forja/fg@half.webp', bgFull: 'assets/vistas/node-07-forja/bg.webp', fgFull: 'assets/vistas/node-07-forja/fg.webp' },
+    8: { bg: 'assets/vistas/node-08-cancerbero/bg@half.webp', fg: 'assets/vistas/node-08-cancerbero/fg@half.webp', bgFull: 'assets/vistas/node-08-cancerbero/bg.webp', fgFull: 'assets/vistas/node-08-cancerbero/fg.webp' },
+    9: { bg: 'assets/vistas/node-09-oraculo/bg@half.webp', fg: 'assets/vistas/node-09-oraculo/fg@half.webp', bgFull: 'assets/vistas/node-09-oraculo/bg.webp', fgFull: 'assets/vistas/node-09-oraculo/fg.webp' },
+    10: { bg: 'assets/vistas/node-10-leviatan/bg@half.webp', fg: 'assets/vistas/node-10-leviatan/fg@half.webp', bgFull: 'assets/vistas/node-10-leviatan/bg.webp', fgFull: 'assets/vistas/node-10-leviatan/fg.webp' },
+  };
+  /* En escritorio se usa el arte completo (1344x756); @half queda para movil
+     pequeno. Ambas rutas son literales para que el build incruste las dos. */
+  function vistaAsset(node, kind) {
+    const entry = VISTA_NODES[node] || VISTA_NODES[1];
+    const half = entry[kind];
+    const full = entry[kind + 'Full'];
+    return (typeof window !== 'undefined' && window.innerWidth < 760) ? half : (full || half);
+  }
+  const VISTA_RUN_VIEWS = new Set(['pause', 'over', 'win', 'route', 'relic-choice', 'rescue']);
+
+  const menuBackdrop = (() => {
+    const root = byId('world-backdrop');
+    if (!root) return { setView() {}, update() {} };
+    const depths = {
+      bg: { root: byId('world-backdrop-bg'), layers: [], active: 0, url: '', token: 0 },
+      fg: { root: byId('world-backdrop-fg'), layers: [], active: 0, url: '', token: 0 },
+    };
+    for (const key of ['bg', 'fg']) {
+      const node = depths[key].root;
+      depths[key].layers = node ? Array.from(node.querySelectorAll('.world-backdrop-layer')) : [];
+    }
+    const clamp = (value) => Math.max(-1, Math.min(1, value));
+    const nodeKey = () => Math.max(1, Math.min(10, (Number(state.nodeIndex) || 0) + 1));
+    function vistaUrl(node, kind) { return vistaAsset(node, kind); }
+    function setDepthImage(key, url) {
+      const depth = depths[key];
+      if (!depth || !depth.layers.length || depth.url === url) return;
+      depth.url = url;
+      const token = ++depth.token;
+      const next = depth.layers[1 - depth.active];
+      const previous = depth.layers[depth.active];
+      if (!next) return;
+      const image = new Image();
+      image.decoding = 'async';
+      image.onload = () => {
+        if (depth.token !== token) return;
+        next.style.backgroundImage = 'url("' + url + '")';
+        next.classList.add('is-active');
+        if (previous) previous.classList.remove('is-active');
+        depth.active = 1 - depth.active;
+      };
+      image.src = url;
+    }
+    let visible = false;
+    let currentNode = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let gyroBase = null;
+    function show(node) {
+      const key = Math.max(1, Math.min(10, Math.round(node) || 1));
+      if (key === currentNode) return;
+      currentNode = key;
+      setDepthImage('bg', vistaUrl(key, 'bg'));
+      setDepthImage('fg', vistaUrl(key, 'fg'));
+    }
+    window.addEventListener('pointermove', (event) => {
+      if (!visible) return;
+      targetX = clamp((event.clientX / Math.max(1, window.innerWidth)) * 2 - 1);
+      targetY = clamp((event.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => { targetX = 0; targetY = 0; });
+    window.addEventListener('deviceorientation', (event) => {
+      if (!visible || event.gamma == null || event.beta == null) return;
+      if (!gyroBase) gyroBase = { gamma: event.gamma, beta: event.beta };
+      targetX = clamp((event.gamma - gyroBase.gamma) / 35);
+      targetY = clamp((event.beta - gyroBase.beta) / 35);
+    }, { passive: true });
+    return {
+      setView(on, node) {
+        const wasVisible = visible;
+        visible = !!on;
+        if (!visible) return;
+        if (!wasVisible) {
+          currentX = 0; currentY = 0; targetX = 0; targetY = 0; gyroBase = null;
+        }
+        show(node || nodeKey());
+      },
+      update() {
+        if (!visible) return;
+        currentX += (targetX - currentX) * .08;
+        currentY += (targetY - currentY) * .08;
+        const width = Math.max(1, window.innerWidth);
+        const height = Math.max(1, window.innerHeight);
+        // 0.08x / 0.20x del desplazamiento máximo desde el centro de pantalla.
+        if (depths.bg.root) depths.bg.root.style.transform = 'translate3d(' + (currentX * width * .5 * .08).toFixed(2) + 'px,' + (currentY * height * .5 * .08).toFixed(2) + 'px,0)';
+        if (depths.fg.root) depths.fg.root.style.transform = 'translate3d(' + (currentX * width * .5 * .20).toFixed(2) + 'px,' + (currentY * height * .5 * .20).toFixed(2) + 'px,0)';
+      },
+    };
+  })();
+
+  function isMenuBackdropView(view) {
+    if (!overlay || overlay.hidden) return false;
+    if (landing && !landing.hidden) return false;
+    if (state.mode !== 'menu') return false;
+    return !VISTA_RUN_VIEWS.has(view);
+  }
+
   function renderScreen(view, run) {
+    const menuWorld = isMenuBackdropView(view);
+    overlay.classList.toggle('world-view', menuWorld);
+    if (view !== 'fondos') fondosPreviewNode = 0;
+    const autoVista = Math.max(1, Math.min(10, (Number(state.nodeIndex) || 0) + 1));
+    const fixedVista = Math.max(0, Math.min(10, Number(NK.save.data.settings.fixedVista) || 0));
+    menuBackdrop.setView(menuWorld, fondosPreviewNode || fixedVista || autoVista);
     byId('panel-shell').classList.toggle('title-shell', view === 'jugar');
     overlay.classList.toggle('title-overlay', view === 'jugar');
     if (view === 'win' || view === 'over') {
@@ -4918,7 +6344,7 @@
       if (confirmReturn && confirmReturnView === 'pause') { panel.innerHTML = confirmLandingMarkup(); return; }
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menu</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
       return;
     }
     if (view === 'relic-choice') {
@@ -4937,7 +6363,7 @@
     if (view === 'route') {
       const gate = run || state.pendingRoute;
       if (!gate) { clearChildren(panel); return; }
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SENAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">ECO - ELECCION DE RUTA - NODO ' + pad2(gate.nodeId) + ' > ' + pad2(gate.nextNode) + '</span><h2>' + escapeHtml(gate.title) + '</h2><p>' + escapeHtml(gate.intro) + '</p></div><span class="tag">SEÑAL ESTABLE</span></div><div class="route-options"><article class="route-card route-safe"><span class="eyebrow">' + escapeHtml(gate.safe.room) + '</span><h3>' + escapeHtml(gate.safe.name) + '</h3><p>' + escapeHtml(gate.safe.detail) + '</p><div class="route-reward">' + escapeHtml(gate.safe.reward) + '</div><button class="primary-button" data-route="safe">Tomar ruta protegida&nbsp; ></button></article><article class="route-card route-risk"><span class="eyebrow">' + escapeHtml(gate.risk.room) + '</span><h3>' + escapeHtml(gate.risk.name) + '</h3><p>' + escapeHtml(gate.risk.detail) + '</p><div class="route-reward">' + escapeHtml(gate.risk.reward) + '</div><button class="secondary-button" data-route="risk">Entrar al corredor activo&nbsp; ></button></article></div><div class="control-note">La eleccion afecta el trayecto hasta el siguiente Nodo. ECO registra la ruta; la incursion continua al elegir.</div>';
       return;
     }
     if (view === 'ajustes') {
@@ -4946,6 +6372,8 @@
       panel.innerHTML = settingsMarkup(); ui.syncSoundButton(); return;
     }
     if (view === 'jugar') { panel.innerHTML = menuMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); drawGenomeCover(); }
+    if (view === 'hangar') { panel.innerHTML = hangarMarkup(); drawHangarPreview(); ui.syncVolume(); ui.syncSoundButton(); }
+    if (view === 'fondos') { panel.innerHTML = fondosMarkup(); }
     if (view === 'coop') {
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">MULTIJUGADOR</span><h2>CO-OP (2–4 pilotos)</h2><p>La sala comparte una campaña y sincroniza el avance del grupo.</p></div><span class="tag">SEÑAL DE RED</span></div><div class="menu-grid"><div class="settings-card"><label><span class="field-label">Dificultad</span><select class="select-control" id="coop-difficulty">' + NK.DIFF_ORDER.map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.difficulty ? 'selected' : '') + '>' + escapeHtml(NK.DIFFICULTIES[key].label) + '</option>').join('') + '</select></label><label><span class="field-label">Nave</span><select class="select-control" id="coop-ship">' + NK.SHIP_ORDER.filter((key) => NK.save.hasShip(key)).map((key) => '<option value="' + key + '" ' + (key === NK.save.data.settings.ship ? 'selected' : '') + '>' + escapeHtml(NK.SHIPS[key].name) + '</option>').join('') + '</select></label><label><span class="field-label">Máximo de pilotos</span><select class="select-control" id="coop-max-players">' + [2,3,4].map((count) => '<option>' + count + '</option>').join('') + '</select></label><label><span class="field-label">Servidor</span><input class="select-control" id="coop-server" value="ws://127.0.0.1:8787"></label><div class="action-row"><button class="primary-button" data-action="coop-host">Crear sala (Anfitrión)</button><button class="secondary-button" data-action="coop-join">Unirse con código</button><button class="secondary-button" data-action="coop-start">Iniciar incursión</button><button class="danger-button" data-action="leave-coop">Salir</button></div></div><div class="settings-card"><label><span class="field-label">Código de sala</span><input class="select-control" id="coop-code" maxlength="6" placeholder="CODIGO"></label><p data-mp-status>Desconectado</p><p data-mp-campaign>Esperando sala</p><div data-mp-group>Sin pilotos conectados</div><button class="secondary-button" data-action="coop-copy">Copiar código</button></div></div><div class="action-row"><button class="secondary-button" data-action="coop-back">Volver a la portada</button></div>';
       if (NK.multiplayer && typeof NK.multiplayer.syncLobbyUI === 'function') NK.multiplayer.syncLobbyUI();
@@ -4960,6 +6388,7 @@
   }
 
   function openMenu(tab) {
+    if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue();
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
     applyUiMode();
@@ -5025,7 +6454,14 @@
       const opts = options || {};
       if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
       NK.audio.ensure();
+      // Estado de audio visible: contexto, mute guardado y escena musical.
+      if (NK.audio && NK.audio.diagnose) {
+        const diag = NK.audio.diagnose();
+        console.info('[AUDIO] inicio de partida', diag);
+        if (diag.muted && NK.ui && NK.ui.showToast) NK.ui.showToast('AUDIO SILENCIADO - PULSA AUDIO PARA ACTIVARLO', 'memory');
+      }
       NK.director.startRun();
+      resetNodeEnvironment();
       // El contrato es un pacto de una sola incursion: se lee y se limpia.
       const contractSel = document.getElementById('kraken-contract');
       const chosenContract = contractSel ? contractSel.value : 'none';
@@ -5062,6 +6498,7 @@
 
   function pauseRun() {
     if (state.mode !== 'playing') return;
+    if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue();
     state.mode = 'paused';
     applyUiMode();
     state.focusToggleLatch = false;
@@ -5069,6 +6506,8 @@
     overlay.hidden = false;
     ui.showHUD(false);
     renderScreen('pause');
+    // En co-op, el invitado debe saber que la pausa la pidio el anfitrion.
+    if (NK.multiplayer && NK.multiplayer.hostPause) NK.multiplayer.hostPause(true, 'host-menu');
   }
 
   function resumeRun() {
@@ -5076,6 +6515,8 @@
     state.mode = 'playing';
     overlay.hidden = true;
     ui.showHUD(true);
+    // El relay devuelve room.resuming (1.5 s) antes de reanudar a ambos.
+    if (NK.multiplayer && NK.multiplayer.hostPause) NK.multiplayer.hostPause(false, 'host-resume');
   }
 
   panel.addEventListener('click', (event) => {
@@ -5119,6 +6560,14 @@
       renderScreen('ajustes');
       return;
     }
+    const decorButton = event.target.closest('button[data-decoration]');
+    if (decorButton) {
+      const mode = decorButton.dataset.decoration;
+      if (!['completo', 'reducido', 'apagado'].includes(mode)) return;
+      NK.save.saveSetting('decoration', mode);
+      renderScreen('ajustes');
+      return;
+    }
     const unlockAbismo = event.target.closest('button[data-unlock-abismo]');
     if (unlockAbismo) {
       if (state.mode === 'playing') return;
@@ -5136,6 +6585,14 @@
     if (playTheme) { if (NK.audio && NK.audio.playTheme) NK.audio.playTheme(playTheme.dataset.playTheme); return; }
     const tab = event.target.closest('[data-tab]');
     if (tab) { if (activeTab === 'archivo' && tab.dataset.tab !== 'archivo' && NK.audio && NK.audio.stopTheme) NK.audio.stopTheme(); activeTab = tab.dataset.tab; renderScreen(activeTab); return; }
+    const tutorialTab = event.target.closest('[data-tutorial-mode]');
+    if (tutorialTab) { tutorialMode = tutorialTab.dataset.tutorialMode; renderScreen('tutorial'); return; }
+    const vistaPreview = event.target.closest('[data-vista-preview]');
+    if (vistaPreview) { fondosPreviewNode = Number(vistaPreview.dataset.vistaPreview) || 0; renderScreen('fondos'); return; }
+    const vistaFix = event.target.closest('[data-vista-fix]');
+    if (vistaFix) { fondosPreviewNode = Number(vistaFix.dataset.vistaFix) || 0; setSetting('fixedVista', fondosPreviewNode); return; }
+    const vistaAuto = event.target.closest('[data-vista-auto]');
+    if (vistaAuto) { fondosPreviewNode = 0; setSetting('fixedVista', 0); return; }
     const ship = event.target.closest('[data-ship]');
     if (ship && NK.save.hasShip(ship.dataset.ship)) { setSetting('ship', ship.dataset.ship); return; }
     const imprint = event.target.closest('[data-pilot-imprint]');
@@ -5348,40 +6805,33 @@
     });
   }
 
-  /* Hay un ancestro desplazable en la direccion de la rueda? Entonces el
-     scroll es del contenido (Codice, Bestiario, Archivo, paneles largos) y no
-     debe convertirse en salto de foco. Se mira overflow-inline/block para no
-     depender de prefijos de navegador. */
-  function wheelScrollableAncestor(node, horizontal) {
-    let el = node && node.nodeType === 1 ? node : (node && node.parentElement);
-    while (el && el !== document.body) {
-      const style = window.getComputedStyle(el);
-      const axis = horizontal ? style.overflowX : style.overflowY;
-      if (axis === 'auto' || axis === 'scroll') {
-        const max = horizontal
-          ? el.scrollWidth - el.clientWidth
-          : el.scrollHeight - el.clientHeight;
-        if (max > 1) return el;
-      }
-      el = el.parentElement;
+  /* Modo de entrada activo: decide si el foco de navegacion se dibuja.
+     pointer = raton/rueda/tactil; kbd = teclado; gamepad = mando con
+     movimiento real por encima del deadzone. */
+  function setInputMode(mode) {
+    if (mode !== 'pointer' && mode !== 'kbd' && mode !== 'gamepad') return;
+    const changed = document.body.dataset.inputMode !== mode;
+    document.body.dataset.inputMode = mode;
+    if (mode === 'pointer' && changed) {
+      const active = document.activeElement;
+      if (!active) return;
+      // No se desenfoca un input/select mientras se escribe o elige.
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName || '') || active.isContentEditable) return;
+      const nav = active.closest ? active.closest('button, a') : null;
+      if (nav) nav.blur();
     }
-    return null;
   }
-
-  // Navegacion con la rueda del raton solo donde no hay nada que desplazar.
-  document.addEventListener('wheel', (event) => {
-    const overlayOpen = !overlay.hidden && landing.hidden;
-    if (state.mode !== 'playing' && overlayOpen) {
-      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-      if (wheelScrollableAncestor(event.target, horizontal)) return;
-      event.preventDefault();
-      const dir = (horizontal ? event.deltaX : event.deltaY) > 0 ? 1 : -1;
-      moveMenuFocus(dir);
-    }
-  }, { passive: false });
+  document.body.dataset.inputMode = 'pointer';
+  window.addEventListener('pointermove', () => setInputMode('pointer'), { passive: true });
+  window.addEventListener('pointerdown', () => setInputMode('pointer'), { passive: true });
+  // La rueda nunca mueve el foco: el panel se desplaza con el scroll nativo.
+  document.addEventListener('wheel', () => setInputMode('pointer'), { passive: true });
 
   window.addEventListener('keydown', (event) => {
     const key = event.code;
+    const target = event.target;
+    const typing = !!(target && (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName || '') || target.isContentEditable));
+    if (!typing && ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space'].includes(key)) setInputMode('kbd');
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
     if (key === 'Escape' || key === 'KeyP') {
       if (event.repeat) return;
@@ -5391,6 +6841,11 @@
       else if (state.mode === 'paused' && settingsOpen) renderScreen('pause');
       else if (state.mode === 'paused') resumeRun();
       return;
+    }
+    // Flechas en menus: misma navegacion que el mando, solo con teclado.
+    if (!typing && !event.repeat && state.mode !== 'playing' && !overlay.hidden && landing.hidden
+      && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+      moveMenuFocus((key === 'ArrowDown' || key === 'ArrowRight') ? 1 : -1);
     }
     if (!event.repeat && (key === 'ShiftLeft' || key === 'ShiftRight' || key === 'KeyX') && NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
       toggleFocusLatch();
@@ -5528,20 +6983,26 @@
       const gp = gps[gamepadIndex];
       if (!gp || gp.connected === false) return;
       const mapped = mapGamepad(gp, gamepadIndex);
-      const left = mapped.left;
-      const right = mapped.right;
-      const up = mapped.up;
-      const down = mapped.down;
       const aBtn = gamepadPressed(gp, 0);
       const bBtn = gamepadPressed(gp, 1);
       const startBtn = gamepadPressed(gp, 9);
+      // Entrada real: stick fuera del deadzone de menu o boton/d-pad pulsado.
+      const rawX = gp.axes[0] || 0;
+      const rawY = gp.axes[1] || 0;
+      const stickActive = Math.abs(rawX) > 0.28 || Math.abs(rawY) > 0.28;
+      const dpadActive = gamepadPressed(gp, 12) || gamepadPressed(gp, 13) || gamepadPressed(gp, 14) || gamepadPressed(gp, 15);
+      const realNav = stickActive || dpadActive;
+      const menuDir = (rawY > .28 || gamepadPressed(gp, 13)) ? 1
+        : (rawY < -.28 || gamepadPressed(gp, 12)) ? -1
+        : (rawX > .28 || gamepadPressed(gp, 15)) ? 1
+        : (rawX < -.28 || gamepadPressed(gp, 14)) ? -1 : 0;
+      if (realNav || aBtn || bBtn || startBtn || mapped.focus) setInputMode('gamepad');
       state.gamepad = mapped;
-      const navPressed = left || right || up || down;
       // La navegacion de mando sirve en cualquier panel abierto, no solo en el
       // Hangar: pausa, ajustes, confirmacion, resultados y eleccion de ruta.
       const overlayOpen = !overlay.hidden && landing.hidden;
-      if (state.mode !== 'playing' && overlayOpen) {
-        if (navPressed && !state._gpNavPrev) moveMenuFocus((right || down) ? 1 : -1);
+      if (state.mode !== 'playing' && overlayOpen && document.body.dataset.inputMode === 'gamepad') {
+        if (realNav && !state._gpNavPrev) moveMenuFocus(menuDir || 1);
         if (aBtn && !state._gpAPrev) activateMenuControl();
         if (bBtn && !state._gpBPrev) {
           if (confirmReturn) { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); }
@@ -5557,7 +7018,7 @@
           NK.audio.ensure();
         }
       }
-      state._gpNavPrev = navPressed;
+      state._gpNavPrev = realNav;
       state._gpAPrev = aBtn;
       state._gpBPrev = bBtn;
       state._gpFocusPrev = mapped.focus;
@@ -5696,6 +7157,7 @@
     // dejamos abierto el panel de pausa para que el jugador pueda recuperarse.
     window.requestAnimationFrame(frame);
     coverParallax.update();
+    menuBackdrop.update();
     if (landing && !landing.hidden) updateCoverEcosystemAnimation(now);
     // --- T7: Medicion de rendimiento (?debug=1) ---
     const perfDebug = /(?:^|[?&])debug=1(?:&|$)/.test(location.search || '');
@@ -5766,6 +7228,10 @@
   function clearRenderFault() { frameFault = false; faultRetry = 0; }
 
   NK.save.load();
+  document.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-impression-id]');
+    if (row && NK.firstImpressions) NK.firstImpressions.trigger(row.dataset.impressionId);
+  });
   applyUiMode();
   watchUiMode();
   drawGenomeCover();
@@ -5781,26 +7247,44 @@
   })();
   NK.audio.setVolume(NK.save.data.settings.volume, false);
   NK.canvas.init();
-  // El favicon reutiliza el logo que ya vive en el CSS: un solo blob en el build.
+  // El favicon reutiliza el logo que ya vive en el documento: un solo blob en el build.
   (function syncFaviconFromLogo() {
     const link = document.getElementById('favicon');
     const logo = document.querySelector('.landing-logo');
-    if (!link || !logo || typeof window.getComputedStyle !== 'function') return;
-    const background = window.getComputedStyle(logo).backgroundImage || '';
-    const match = background.match(/url\((['"]?)(.*?)\1\)/);
-    if (match && match[2] && match[2].startsWith('data:')) link.setAttribute('href', match[2]);
+    const logoSrc = logo ? String(logo.currentSrc || logo.src || '') : '';
+    if (!link || !logoSrc || !logoSrc.startsWith('data:')) return;
+    link.setAttribute('href', logoSrc);
   })();
   ui.syncSoundButton();
   ui.updateHUD();
   openMenu('jugar');
+  // Depuracion: ?scene=<id> previsualiza escenas sin jugar. Admite varios ids
+  // separados por coma; ?scene=opening muestra la apertura completa.
+  (function sceneDebugFromUrl() {
+    if (!NK.scenes || !NK.scenes.play) return;
+    let ids = [];
+    try { ids = (new URLSearchParams(location.search).get('scene') || '').split(',').map((value) => value.trim()).filter(Boolean); } catch (e) { return; }
+    if (!ids.length) return;
+    let panels = [];
+    ids.forEach((id) => {
+      if (id === 'opening') { panels = panels.concat(NK.scenes.openingPanels() || []); return; }
+      if (!NK.scenes.isReady(id)) return;
+      panels.push(NK.scenes.panel(id, [], { label: id.toUpperCase() }));
+    });
+    if (panels.length) NK.scenes.play(panels, { id: 'debug' });
+  })();
   // La portada suena desde el principio; el navegador solo deja sonar la musica
   // tras el primer gesto, asi que se desbloquea en la primera interaccion.
   if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
   const unlockAudio = () => {
-    if (NK.audio && NK.audio.unlockAudio) NK.audio.unlockAudio();
+    const ok = NK.audio && NK.audio.unlockAudio ? NK.audio.unlockAudio() : false;
     ui.syncSoundButton();
-    window.removeEventListener('pointerdown', unlockAudio);
-    window.removeEventListener('keydown', unlockAudio);
+    // Si el navegador aun no dejo el contexto en 'running', el proximo gesto
+    // vuelve a intentarlo en vez de quedarse mudo para siempre.
+    if (ok) {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    }
   };
   window.addEventListener('pointerdown', unlockAudio);
   window.addEventListener('keydown', unlockAudio);

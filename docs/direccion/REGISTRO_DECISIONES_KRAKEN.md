@@ -156,3 +156,21 @@ decision, alternativas, motivo y como revertir. Si cambia canon, actualizar
   Distingue aprobado de propuesto y no fija `1080x1920` ni presupuestos como
   limites. Estado: entregado para revision y aprobacion del propietario;
   decisiones C1-C7 pendientes. No implementa codigo ni produce arte final.
+
+## 7. Decisiones narrativas (2026-12-19)
+
+Tomadas fuera del repo (conversacion con Claude) y sincronizadas por un agente.
+El detalle esta en `docs/direccion/CAMPANA_Y_NARRATIVA_KRAKEN.md` (seccion 9)
+y `docs/LORE_COMPLETO.txt`.
+
+| # | Decision | Estado | Nota |
+|---|----------|--------|------|
+| N1 | Patron Madre: la exploradora original era el unico patron completo de los Navis; KRAKEN la desmonto, el patron se rompio en las 10 reliquias y la flota desciende de copias degradadas. El registro se borro a proposito. | Aprobada | Reencuadra el origen de reliquias, naves y piloto; no cambia mecanica. |
+| N2 | "La impresion" como protagonista visible, sin nombre propio y distinta de ECO, con reglas de voz fijas. | Aprobada | Riesgo de nombre contra "IMPRESION DE ECO" y `PILOT_IMPRINTS`; el brief propone Doctrinas de ECO. |
+| N3 | Primeras Impresiones: dialogo de 4-6 lineas al primer contacto con nave, objeto de tienda, tipo de enemigo y jefe; guardado en Archivo. | Aprobada | Requiere un flag persistente nuevo: no existe uno generico por objeto. |
+| N4 | ABISMO se desbloquea al completar una campana con cualquiera de los 4 finales; sin conversaciones propias; usa el historico de copias perdidas. | Aprobada con conflicto | Hoy exige CERCO vencido + 3 logros (`js/core.js:547`). No implementado. |
+| N5 | Dos contadores de copias perdidas: por incursion (Cancerbero) e historico total (Oraculo, KRAKEN, Abismo). | Aprobada | Ninguno existe con ese nombre; se pueden anadir en `state` y en el guardado. |
+
+Revertir: eliminar esta seccion y la seccion 9 del documento de campana. Los
+cambios de progresion (N4) y de guardado (N3, N5) requieren su propia
+aprobacion tecnica antes de tocar `js/core.js`.

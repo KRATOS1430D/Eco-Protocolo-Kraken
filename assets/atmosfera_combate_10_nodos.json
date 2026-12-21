@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "opacityRange": [
+    0.06,
+    0.1
+  ],
+  "scrollSpeedPxPerSec": 12,
+  "nodes": {
+    "1": {
+      "id": "node-01-vigia",
+      "tint": "#12323d",
+      "particleColor": "#78d8c2",
+      "particleType": "ring-dust",
+      "density": 14,
+      "speed": 18
+    },
+    "2": {
+      "id": "node-02-colmena",
+      "tint": "#332615",
+      "particleColor": "#d19a62",
+      "particleType": "hex-spark",
+      "density": 18,
+      "speed": 22
+    },
+    "3": {
+      "id": "node-03-taladro",
+      "tint": "#1f2733",
+      "particleColor": "#a8b2be",
+      "particleType": "grit",
+      "density": 22,
+      "speed": 34
+    },
+    "4": {
+      "id": "node-04-espiral",
+      "tint": "#161e3d",
+      "particleColor": "#78d8c2",
+      "particleType": "spiral-dot",
+      "density": 20,
+      "speed": 26
+    },
+    "5": {
+      "id": "node-05-carronero",
+      "tint": "#2e241b",
+      "particleColor": "#d19a62",
+      "particleType": "bronze-dust",
+      "density": 24,
+      "speed": 16
+    },
+    "6": {
+      "id": "node-06-geminis",
+      "tint": "#232530",
+      "particleColor": "#e8e2d2",
+      "particleType": "twin-mote",
+      "density": 16,
+      "speed": 20
+    },
+    "7": {
+      "id": "node-07-forja",
+      "tint": "#38181c",
+      "particleColor": "#d8623e",
+      "particleType": "ember",
+      "density": 26,
+      "speed": 40
+    },
+    "8": {
+      "id": "node-08-cancerbero",
+      "tint": "#181a21",
+      "particleColor": "#9aa0ab",
+      "particleType": "cold-ash",
+      "density": 24,
+      "speed": 20
+    },
+    "9": {
+      "id": "node-09-oraculo",
+      "tint": "#102833",
+      "particleColor": "#78d8c2",
+      "particleType": "glyph-mote",
+      "density": 18,
+      "speed": 14
+    },
+    "10": {
+      "id": "node-10-leviatan",
+      "tint": "#090d1a",
+      "particleColor": "#8ad4d4",
+      "particleType": "abyss-spore",
+      "density": 20,
+      "speed": 12
+    }
+  }
+}

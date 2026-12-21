@@ -1,6 +1,6 @@
 'use strict';
 /* qa-sfxr.js - Verifica el generador WebAudio sin archivos de sonido.
-   Comprueba que los 34 metodos sfx* llaman al sintetizador sin errores, que
+   Comprueba que los metodos sfx* llaman al sintetizador sin errores, que
    el sub-oscilador se crea, que el tope de voces se respeta y que la tabla
    de parametros sigue completa. */
 
@@ -72,6 +72,9 @@ try {
     catch (e) { errors.push(n + ':' + e.message); }
   }
   check('metodos sfx*', names.length >= 34, 'cantidad=' + names.length);
+  const required = ['sfxPhaseShift', 'sfxBeamCharge', 'sfxGuardianTell', 'sfxGuardianDown', 'sfxLowHull', 'sfxVoiceBlip'];
+  check('metodos nuevos presentes', required.every(n => typeof NK.audio[n] === 'function'),
+    required.filter(n => typeof NK.audio[n] !== 'function').join(',') || 'todos');
   check('sin errores al disparar', errors.length === 0, JSON.stringify(errors));
 
   const before = NK.audio.ctx.osc;
@@ -80,11 +83,24 @@ try {
   check('sub-oscilador en bossDeath', bossVoices === 2, 'osciladores=' + bossVoices);
   check('tope de voces', NK.audio.voices.length <= NK.JUICE.audioMaxVoices,
     NK.audio.voices.length + '/' + NK.JUICE.audioMaxVoices);
+  const fakeNode = () => ({ stop: noop });
+  NK.audio.voices = Array.from({ length: NK.JUICE.audioMaxVoices }, () => ({ node: fakeNode(), priority: 2, start: 0, end: 999 }));
+  const lowAdmitted = NK.audio.reserveVoice(fakeNode(), 999, 0);
+  const highAdmitted = NK.audio.reserveVoice(fakeNode(), 999, 2);
+  check('prioridad: una voz alta no se expulsa', lowAdmitted === false && highAdmitted === true,
+    'low=' + lowAdmitted + ' high=' + highAdmitted);
+  NK.audio.voices = [];
+  NK.audio.lowHullAt = null;
+  NK.audio.muted = true;
+  const oscBefore = NK.audio.ctx.osc;
+  NK.audio.sfxPhaseShift(); NK.audio.sfxGuardianDown(); NK.audio.sfxLowHull(); NK.audio.sfxVoiceBlip('IMPRESIÓN');
+  check('mute silencia los sonidos nuevos', NK.audio.ctx.osc === oscBefore, 'osciladores=' + (NK.audio.ctx.osc - oscBefore));
+  NK.audio.muted = false;
 
   const sfxr = NK.JUICE.sfxr || {};
   const sounds = sfxr.sounds || {};
   const keys = Object.keys(sounds);
-  check('tabla de sonidos', keys.length === 46, 'cantidad=' + keys.length);
+  check('tabla de sonidos', keys.length === 55, 'cantidad=' + keys.length);
   check('envolvente seca', sfxr.attackDefault === .004 && sfxr.sustainDefault === .35,
     'attack=' + sfxr.attackDefault + ' sustain=' + sfxr.sustainDefault);
   check('suavizado de agudos', sfxr.sfxLowpass > 0,

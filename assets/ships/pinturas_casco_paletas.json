@@ -1,0 +1,142 @@
+{
+  "ships": [
+    "vega",
+    "titan",
+    "specter",
+    "aurora",
+    "quasar",
+    "nova"
+  ],
+  "paints": {
+    "cobre_salvamento": {
+      "label": "COBRE DE SALVAMENTO",
+      "slots": {
+        "outline": "#0a0810",
+        "deep": "#2e1e18",
+        "shadow": "#593828",
+        "base": "#8a5a3c",
+        "light": "#c28654",
+        "highlight": "#e6b888",
+        "cream": "#e8d4b4",
+        "creamLo": "#a68a68",
+        "steel": "#6b5848",
+        "steelHi": "#a89078",
+        "glass": "#385652",
+        "glassHi": "#6ea396",
+        "glassLo": "#1c2e2c",
+        "flame": "#f0b264",
+        "flameHi": "#ffe7b8",
+        "flameLo": "#9e5c2a",
+        "glow": "#f5c97a",
+        "glowLo": "#c2783a",
+        "amber": "#f0b264",
+        "red": "#b85438",
+        "redLo": "#6b2c1e"
+      }
+    },
+    "espora_eco": {
+      "label": "ESPORA DE ECO",
+      "slots": {
+        "outline": "#060e16",
+        "deep": "#10282a",
+        "shadow": "#1c484a",
+        "base": "#2c6e6a",
+        "light": "#54a89a",
+        "highlight": "#a4e2d2",
+        "cream": "#c8f0e2",
+        "creamLo": "#78b0a0",
+        "steel": "#385860",
+        "steelHi": "#70a0a8",
+        "glass": "#4cd4b6",
+        "glassHi": "#b8fff0",
+        "glassLo": "#1a6b60",
+        "flame": "#78f0cc",
+        "flameHi": "#e2fff6",
+        "flameLo": "#288068",
+        "glow": "#96ffd8",
+        "glowLo": "#40b898",
+        "amber": "#78e0b8",
+        "red": "#48c29e",
+        "redLo": "#206858"
+      }
+    },
+    "marfil_ooteca": {
+      "label": "MARFIL DE OOTECA",
+      "slots": {
+        "outline": "#100d14",
+        "deep": "#38302c",
+        "shadow": "#665c52",
+        "base": "#9e9384",
+        "light": "#cdc4b2",
+        "highlight": "#f2ecdc",
+        "cream": "#faf5e8",
+        "creamLo": "#bfb49e",
+        "steel": "#7a7066",
+        "steelHi": "#b8ae9e",
+        "glass": "#8a6b54",
+        "glassHi": "#c9a684",
+        "glassLo": "#4a382c",
+        "flame": "#e8c98a",
+        "flameHi": "#fff4d6",
+        "flameLo": "#967442",
+        "glow": "#f5dea8",
+        "glowLo": "#c49c5e",
+        "amber": "#d19a62",
+        "red": "#b07a60",
+        "redLo": "#6b4436"
+      }
+    },
+    "traza_eco": {
+      "label": "TRAZA DE ECO",
+      "slots": {
+        "outline": "#060c18",
+        "deep": "#142038",
+        "shadow": "#243a5e",
+        "base": "#3a5e8c",
+        "light": "#6b9bc4",
+        "highlight": "#c2e4f8",
+        "cream": "#e2f6ff",
+        "creamLo": "#8ebad4",
+        "steel": "#425878",
+        "steelHi": "#8cb0d4",
+        "glass": "#60d8f2",
+        "glassHi": "#d6f9ff",
+        "glassLo": "#1c6e8c",
+        "flame": "#7ef2ff",
+        "flameHi": "#edfdff",
+        "flameLo": "#268aa8",
+        "glow": "#b8f6ff",
+        "glowLo": "#48b8d8",
+        "amber": "#80d8f0",
+        "red": "#58b0e0",
+        "redLo": "#285a82"
+      }
+    },
+    "manto_terminal": {
+      "label": "MANTO TERMINAL",
+      "slots": {
+        "outline": "#0a0610",
+        "deep": "#20121c",
+        "shadow": "#3e202c",
+        "base": "#69303c",
+        "light": "#a84e58",
+        "highlight": "#e09096",
+        "cream": "#f0c4c2",
+        "creamLo": "#a66c6c",
+        "steel": "#4a3846",
+        "steelHi": "#8c7080",
+        "glass": "#c84c5c",
+        "glassHi": "#ffadb4",
+        "glassLo": "#5c1a28",
+        "flame": "#ff7a7a",
+        "flameHi": "#ffe0d8",
+        "flameLo": "#9e2c36",
+        "glow": "#ff9ea2",
+        "glowLo": "#c44652",
+        "amber": "#e07a68",
+        "red": "#d4505c",
+        "redLo": "#6b1c28"
+      }
+    }
+  }
+}

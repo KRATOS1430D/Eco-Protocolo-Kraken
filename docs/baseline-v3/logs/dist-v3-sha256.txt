@@ -1,0 +1,8 @@
+﻿
+
+Algorithm : SHA256
+Hash      : 078732F52E57B2F7EB8E87D7F69A196B28DE8258AB1DF4D4D57599D780665D50
+Path      : C:\dev\Kraken\dist\Eco_Protocolo_Kraken_v3.0.0.html
+
+
+

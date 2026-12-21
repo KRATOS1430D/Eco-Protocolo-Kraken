@@ -38,6 +38,18 @@
     visibilityPaused: false,
     presentedPhase: null,
     presentedRoute: null,
+    audioScene: null,
+    audioPhase: 0,
+    audioSilence: false,
+    guardianTell: false,
+    guardianId: null,
+    lastBossPhase: null,
+    countdownRemaining: 0,
+    countdownTotal: 0,
+    countdownEl: null,
+    pauseNotice: null,
+    lastFullRequestAt: 0,
+    silenceBeat: 0,
   };
   const entityIds = new WeakMap();
   let nextEntityId = 1;
@@ -63,7 +75,7 @@
 
   function syncLobbyUI() {
     const panel = document.getElementById('panel-content');
-    if (!panel) return;
+    if (!panel || typeof panel.querySelector !== 'function') return;
     const statusEl = panel.querySelector('[data-mp-status]');
     if (!statusEl) return;
     statusEl.textContent = client.statusText || 'Desconectado';
@@ -85,7 +97,7 @@
       if (client.roomPlayers.length) {
         groupEl.textContent = client.roomPlayers.map((entry, idx) => {
           const shipDef = NK.SHIPS && NK.SHIPS[entry.ship];
-          const shipName = (shipDef && shipDef.name) || String(entry.ship || 'VEGA').toUpperCase();
+          const shipName = (shipDef && shipDef.name) || String(entry.ship || 'BRÚJULA').toUpperCase();
           const role = entry.role === 'host' ? 'ANFITRION' : 'PILOTO';
           return 'P' + (idx + 1) + ' (' + role + ') · ' + shipName;
         }).join(' | ');
@@ -104,6 +116,88 @@
     if (!client.overlay) return;
     const status = client.overlay.querySelector('[data-mp-status]');
     if (status) { status.textContent = text; status.dataset.tone = tone || ''; }
+  }
+
+  /* Recuperacion de un delta perdido: en vez de quedarse congelado, el
+     invitado pide un snapshot completo. El servidor lo sirve del ultimo
+     payload del anfitrion sin esperar reconexion. */
+  function requestFullSnapshot() {
+    if (!client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
+    const now = nowMs();
+    if (client.lastFullRequestAt && now - client.lastFullRequestAt < 1500) return false;
+    client.lastFullRequestAt = now;
+    client.socket.send(JSON.stringify(message('snapshot.request', {
+      lastServerTick: client.snapshot ? client.snapshot.serverTick : 0,
+    })));
+    return true;
+  }
+
+  function ensurePauseNotice() {
+    if (client.pauseNotice) return client.pauseNotice;
+    if (!document || typeof document.createElement !== 'function' || !document.body) return null;
+    const el = document.createElement('div');
+    el.id = 'mp-pause-notice';
+    el.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:10002;padding:10px 18px;border:1px solid #78d8c2;border-radius:8px;background:rgba(17,23,40,.94);color:#e8e2d2;font:600 14px Cascadia Mono,Consolas,monospace;letter-spacing:.04em;text-align:center;';
+    document.body.appendChild(el);
+    client.pauseNotice = el;
+    return el;
+  }
+
+  function showPauseNotice(paused, reason) {
+    if (!paused) {
+      if (client.pauseNotice && typeof client.pauseNotice.remove === 'function') client.pauseNotice.remove();
+      client.pauseNotice = null;
+      return;
+    }
+    const el = ensurePauseNotice();
+    if (!el) return;
+    el.textContent = reason === 'reanudando' ? 'REANUDANDO LA PARTIDA...' : 'PARTIDA EN PAUSA POR EL ANFITRIÓN';
+    el.hidden = false;
+  }
+
+  /* Cuenta atras visual del inicio: congela la simulacion con
+     state.multiplayerPaused durante countdownMs y la libera al llegar a 0. */
+  function ensureCountdown() {
+    if (client.countdownEl) return client.countdownEl;
+    if (!document || typeof document.createElement !== 'function' || !document.body) return null;
+    const el = document.createElement('div');
+    el.id = 'mp-countdown';
+    el.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10001;pointer-events:none;font:700 72px Cascadia Mono,Consolas,monospace;color:#78d8c2;text-shadow:0 0 24px rgba(120,216,194,.65);';
+    document.body.appendChild(el);
+    client.countdownEl = el;
+    return el;
+  }
+
+  function renderCountdown() {
+    const el = ensureCountdown();
+    if (!el) return;
+    const total = Math.max(.1, client.countdownTotal || 1.5);
+    const beat = total / 3;
+    const value = client.countdownRemaining > 0 ? Math.max(1, Math.ceil(client.countdownRemaining / beat)) : 0;
+    el.textContent = value > 0 ? String(value) : '';
+    el.hidden = value <= 0;
+  }
+
+  function startCountdown(ms) {
+    const total = Math.max(300, Math.min(5000, Number(ms) || 1500)) / 1000;
+    client.countdownTotal = total;
+    client.countdownRemaining = total;
+    state.multiplayerPaused = true;
+    renderCountdown();
+    return total;
+  }
+
+  function tickCountdown(dt) {
+    if (!(client.countdownRemaining > 0)) return false;
+    client.countdownRemaining = Math.max(0, client.countdownRemaining - Math.max(0, Number(dt) || 0));
+    renderCountdown();
+    if (client.countdownRemaining <= 0) {
+      state.multiplayerPaused = false;
+      if (client.countdownEl && typeof client.countdownEl.remove === 'function') client.countdownEl.remove();
+      client.countdownEl = null;
+      return false;
+    }
+    return true;
   }
 
   function stopWithError(code) {
@@ -203,7 +297,20 @@
   function setPaused(paused, reason) {
     state.multiplayerPaused = !!paused;
     state.multiplayerPauseReason = reason || '';
+    if (client.role === 'guest') showPauseNotice(!!paused, reason);
     if (paused) show('Sala pausada' + (reason ? ' / ' + reason : ''), 'wait');
+    else show('Sala sincronizada', 'ok');
+  }
+
+  /* Pausa manual del anfitrion (menu de pausa). Viaja como room.pause y el
+     relay responde room.paused / room.resuming / room.resumed a todos. */
+  function hostPause(paused, reason) {
+    if (client.role !== 'host' || !client.socket || client.socket.readyState !== WebSocket.OPEN) return false;
+    client.socket.send(JSON.stringify(message('room.pause', {
+      paused: !!paused,
+      reason: reason || (paused ? 'host-menu' : 'host-resume'),
+    })));
+    return true;
   }
 
   function overlayTitle() {
@@ -293,7 +400,8 @@
         if (packet.payload && packet.payload.players) syncPlayers(packet.payload.players);
       } else if (packet.type === 'room.starting') {
         beginPresentation();
-        show('Nodo 1 sincronizado / 2 pilotos', 'ok');
+        startCountdown((packet.payload && packet.payload.countdownMs) || 1500);
+        show('Nodo 1 sincronizado / ' + Math.max(2, client.roomPlayers.length) + ' pilotos', 'ok');
       } else if (packet.type === 'host.input' && client.role === 'host') {
         applyRemoteInput(packet);
       } else if (packet.type === 'host.route' && client.role === 'host') {
@@ -415,8 +523,10 @@
 
   function expandSnapshot(packet) {
     if (!packet || packet.mode === 'full') return packet.snapshot || packet;
-    if (packet.mode !== 'delta' || !client.snapshot) return null;
-    if (packet.baseTick != null && Number(packet.baseTick) !== Number(client.snapshot.serverTick)) return null;
+    if (packet.mode !== 'delta' || !client.snapshot) { requestFullSnapshot(); return null; }
+    // Un delta sin base comun no se puede aplicar: pedir el snapshot completo
+    // en vez de quedarse congelado hasta la reconexion.
+    if (packet.baseTick != null && Number(packet.baseTick) !== Number(client.snapshot.serverTick)) { requestFullSnapshot(); return null; }
     const merged = Object.assign({}, client.snapshot, { serverTick: packet.serverTick || client.snapshot.serverTick });
     for (const [key, change] of Object.entries(packet.changes || {})) {
       if (!change || change.entities !== true) { merged[key] = change; continue; }
@@ -521,7 +631,9 @@
     state.pendingRelicKey = NK.RELICS && NK.RELICS[snapshot.pendingRelicKey] ? snapshot.pendingRelicKey : null;
     state.relicVictoryPending = !!snapshot.relicVictoryPending;
     state.relicVictoryTimer = Math.max(0, Number(snapshot.relicVictoryTimer) || 0);
-    (Array.isArray(snapshot.relicArchive) ? snapshot.relicArchive : []).forEach((key) => { if (NK.save && NK.save.registerRelic) NK.save.registerRelic(key); });
+    // El archivo de reliquias del anfitrion se conserva SOLO en memoria de la
+    // sesion co-op: el invitado no escribe recompensas ajenas en su guardado.
+    state.mpRelicArchive = Array.isArray(snapshot.relicArchive) ? snapshot.relicArchive.slice() : [];
     state.bullets = snapshot.playerBullets || [];
     state.enemies = snapshot.enemies || [];
     state.bossBeams = snapshot.bossBeams || [];
@@ -539,7 +651,7 @@
     state.mpBoss = state.boss;
     state.mpGuardian = snapshot.guardian || null;
     state.mpHazards = snapshot.hazards || [];
-    state.hazard = { lanes: snapshot.hazards || [], strips: [] };
+    state.hazard = { lanes: snapshot.hazards || [], strips: snapshot.hazardStrips || [] };
     state.score = snapshot.scoreShared || 0;
     state.nodeIndex = Math.max(0, Number(snapshot.node || 1) - 1);
     state.sealBroken = !!snapshot.sealBroken;
@@ -547,6 +659,7 @@
     state.mpCampaign = snapshot;
     renderCampaign(snapshot);
     presentGuestPhase(snapshot);
+    if (snapshot.mode === 'playing') syncGuestAudio(snapshot);
     if (NK.ui) {
       if (state.boss && NK.ui.showBossBar) NK.ui.showBossBar(state.boss);
       else if (!state.boss && NK.ui.hideBossBar) NK.ui.hideBossBar();
@@ -576,7 +689,63 @@
       partBroken: false,
       weakPoint: null,
       spiralSeam: null,
+      tellTimer: 0,
+      tellDuration: 0,
+      tellSpec: null,
+      tellType: null,
+      capacitorCharge: 0,
+      capacitorMax: 0,
+      capacitorExposed: false,
+      silence: null,
+      signatureTargetX: null,
+      lanePatternStep: 0,
     }, serialized, { def });
+  }
+
+  /* Audio del invitado: sigue el Nodo, la fase, el SILENCIO y los avisos del
+     guardian a partir de los campos compactos del snapshot. */
+  function syncGuestAudio(snapshot) {
+    if (client.role === 'host' || !snapshot || !NK.audio) return;
+    const audio = NK.audio;
+    const boss = snapshot.boss;
+    const guardian = snapshot.guardian;
+    const nodeId = Math.max(1, Number(snapshot.node) || 1);
+    const sceneKey = boss ? 'jefe-' + (Number(boss.defId) || nodeId) : 'combate';
+    const phase = boss ? Math.max(1, Math.min(3, Number(boss.phase) || 1)) : 0;
+    if (client.audioScene !== sceneKey && typeof audio.musicScene === 'function') {
+      client.audioScene = sceneKey;
+      audio.musicScene(sceneKey);
+    }
+    if (boss && typeof audio.musicPhase === 'function' && client.audioPhase !== phase) {
+      client.audioPhase = phase;
+      audio.musicPhase(phase);
+      // Cambio de fase: mismo aviso sonoro que el anfitrion, sin repetirlo en
+      // cada snapshot.
+      if (client.lastBossPhase != null && phase > client.lastBossPhase && typeof audio.sfxPhaseShift === 'function') {
+        audio.sfxPhaseShift();
+      }
+    }
+    if (!boss) client.audioPhase = 0;
+    client.lastBossPhase = boss ? phase : null;
+    const silence = !!(boss && boss.silence);
+    if (silence && !client.audioSilence && typeof audio.musicSilence === 'function') {
+      client.audioSilence = true;
+      audio.musicSilence((boss.silence && boss.silence.audioRemaining) || (boss.silence && boss.silence.audioTotal) || 12);
+    } else if (!silence && client.audioSilence) {
+      client.audioSilence = false;
+    client.silenceBeat = 0;
+      if (typeof audio.cancelSilence === 'function') audio.cancelSilence();
+      // cancelSilence conserva la escena: se limpia para que musicScene vuelva
+      // a arrancar el tema en vez de salir por "misma escena".
+      if (audio.music) audio.music.scene = null;
+      if (typeof audio.musicScene === 'function') audio.musicScene(sceneKey);
+    }
+    const tell = !!(guardian && guardian.tell);
+    if (tell && !client.guardianTell && typeof audio.sfxGuardianTell === 'function') audio.sfxGuardianTell();
+    client.guardianTell = tell;
+    const guardianId = guardian ? guardian.id : null;
+    if (client.guardianId && !guardianId && typeof audio.sfxGuardianDown === 'function') audio.sfxGuardianDown();
+    client.guardianId = guardianId;
   }
 
   function beginPresentation() {
@@ -605,6 +774,17 @@
 
   function update(dt) {
     if (!state.multiplayerActive || !Array.isArray(state.player)) return;
+    // SILENCIO del Leviatan en el invitado: mantiene el latido de 0.9 s aunque
+    // su reloj de audio no corra (lo cierra el anfitrion via snapshot).
+    if (client.audioSilence && NK.audio && typeof NK.audio.tone === 'function') {
+      client.silenceBeat += Math.max(0, Number(dt) || 0);
+      while (client.silenceBeat >= .9) {
+        client.silenceBeat -= .9;
+        NK.audio.tone(42, 40, .18, 'sine', .06);
+      }
+    }
+    // Cuenta atras de inicio: congela la simulacion hasta llegar a 0.
+    if (tickCountdown(dt)) return;
     if (client.role === 'host') {
       // El anfitrion no recibe snapshots: su panel de grupo sale del estado vivo.
       if (client.overlay) renderRoster(client.overlay.querySelector('[data-mp-group]'));
@@ -620,6 +800,31 @@
       player.vx = target.vx; player.vy = target.vy;
       player.shield = target.shield; player.lives = target.lives; player.invuln = target.invuln || 0; player.alive = target.alive;
     }
+  }
+
+  /* Telegrafia compacta: solo lo que el dibujo del invitado necesita para
+     reproducir el aviso. Los specs completos (con delays, intervalos, etc.)
+     no viajan. */
+  function compactTellSpec(spec) {
+    if (!spec || typeof spec !== 'object') return null;
+    const out = { type: spec.type || null };
+    const num = (key, value) => { if (Number.isFinite(Number(value))) out[key] = Math.round(Number(value)); };
+    num('atX', spec.atX);
+    num('plannedX', spec.plannedX);
+    num('plannedWidth', spec.plannedWidth);
+    num('frozenX', spec.frozenX);
+    num('frozenY', spec.frozenY);
+    if (spec.side != null) out.side = spec.side;
+    num('angle', spec.angle);
+    num('lane', spec.lane);
+    if (spec.genomeAntibody) out.genomeAntibody = true;
+    if (Array.isArray(spec.points)) {
+      out.points = spec.points.slice(0, 12).map((point) => ({
+        x: Math.round(Number(point && point.x) || 0),
+        y: Math.round(Number(point && point.y) || 0),
+      }));
+    }
+    return out;
   }
 
   function serializeHostSnapshot() {
@@ -646,6 +851,7 @@
       value.id = stableEntityId(entity, prefix, index);
       return value;
     }).filter(Boolean);
+    const silenceInfo = NK.audio && typeof NK.audio.silenceInfo === 'function' ? NK.audio.silenceInfo() : null;
     const boss = state.boss ? {
       defId: state.boss.def && state.boss.def.id,
       id: state.boss.def && state.boss.def.id,
@@ -656,6 +862,23 @@
       aura: !!state.boss.aura, mirrorAura: !!state.boss.mirrorAura,
       partBroken: !!state.boss.partBroken, weakPoint: state.boss.weakPoint,
       spiralSeam: plain(state.boss.spiralSeam),
+      // Telegrafia compacta y estado del capacitor (solo lo que se dibuja).
+      tellTimer: Math.max(0, Number(state.boss.tellTimer) || 0),
+      tellDuration: Math.max(0, Number(state.boss.tellDuration) || 0),
+      tellType: state.boss.tellType || (state.boss.tellSpec && state.boss.tellSpec.type) || null,
+      tellSpec: compactTellSpec(state.boss.tellSpec),
+      signatureTargetX: Number.isFinite(state.boss.signatureTargetX) ? Math.round(state.boss.signatureTargetX) : null,
+      lanePatternStep: Number(state.boss.lanePatternStep) || 0,
+      capacitorCharge: Math.max(0, Number(state.boss.charge) || 0),
+      capacitorMax: Math.max(0, Number(state.boss.chargeMax) || 0),
+      capacitorExposed: !!state.boss.exposed,
+      silence: state.boss.silence ? {
+        active: true,
+        safe: state.boss.silence.safe,
+        timer: Math.round((Number(state.boss.silence.timer) || 0) * 10) / 10,
+        audioRemaining: silenceInfo && silenceInfo.active ? Math.round((Number(silenceInfo.remaining) || 0) * 10) / 10 : null,
+        audioTotal: silenceInfo && silenceInfo.active ? Math.round((Number(silenceInfo.total) || 0) * 10) / 10 : null,
+      } : null,
     } : null;
     const items = entityList(state.powerups, 'item', (item) => ({ x: item.x, y: item.y, type: item.type || item.key || 'repair', relicKey: item.relicKey || null, t: item.t, life: item.life }));
     const node = state.nodeIndex + 1;
@@ -684,11 +907,12 @@
       scoreShared: Math.floor(state.score || 0),
       players: playerSnapshot,
       boss,
-      guardian: state.miniboss ? { id: state.miniboss.def && state.miniboss.def.key, name: state.miniboss.def && state.miniboss.def.name, hp: state.miniboss.hp, maxHp: state.miniboss.maxHp, phase: state.miniboss.phase || 1, x: state.miniboss.x, y: state.miniboss.y, r: state.miniboss.r } : null,
+      guardian: state.miniboss ? { id: state.miniboss.def && state.miniboss.def.key, name: state.miniboss.def && state.miniboss.def.name, hp: state.miniboss.hp, maxHp: state.miniboss.maxHp, phase: state.miniboss.phase || 1, x: state.miniboss.x, y: state.miniboss.y, r: state.miniboss.r, enraged: !!state.miniboss.enraged, tell: !!(state.miniboss.tellTimer > 0) } : null,
       enemies: entityList(state.enemies, 'enemy', (enemy) => ({ kind: enemy.kind, x: enemy.x, y: enemy.y, r: enemy.r, hp: enemy.hp, maxHp: enemy.maxHp })),
       enemyBullets: entityList(state.enemyBullets, 'enemy-bullet'),
       playerBullets: entityList(state.bullets, 'player-bullet'),
       hazards: state.hazard && Array.isArray(state.hazard.lanes) ? entityList(state.hazard.lanes, 'hazard') : [],
+      hazardStrips: state.hazard && Array.isArray(state.hazard.strips) ? entityList(state.hazard.strips, 'hazard-strip') : [],
       items,
       powerups: items,
       bossBeams: entityList(state.bossBeams, 'boss-beam'),
@@ -789,10 +1013,23 @@
     client.presentedPhase = null;
     client.presentedRoute = null;
     client.snapshot = null;
+    client.countdownRemaining = 0;
+    client.countdownTotal = 0;
+    if (client.countdownEl && typeof client.countdownEl.remove === 'function') client.countdownEl.remove();
+    client.countdownEl = null;
+    showPauseNotice(false);
+    if (NK.audio && typeof NK.audio.cancelSilence === 'function') NK.audio.cancelSilence();
+    client.audioScene = null;
+    client.audioPhase = 0;
+    client.audioSilence = false;
+    client.silenceBeat = 0;
+    client.guardianTell = false;
+    client.guardianId = null;
+    client.lastBossPhase = null;
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

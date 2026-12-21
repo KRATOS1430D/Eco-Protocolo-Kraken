@@ -82,6 +82,14 @@ def process(key: str, filename: str) -> Path:
 
 
 def main() -> None:
+    # Los atlas de guardian ahora salen de las hojas canon de dic-2026.
+    # Este pipeline antiguo se conserva solo como respaldo manual.
+    import os
+    if not os.environ.get("FORCE_LEGACY_GUARDIAN_ATLAS"):
+        raise SystemExit(
+            "Los atlas de guardian se generan con tools/process-guardian-redesigns-2026-12.py.\n"
+            "Para volver al pipeline antiguo: set FORCE_LEGACY_GUARDIAN_ATLAS=1"
+        )
     for key, filename in GUARDIANS.items():
         process(key, filename)
 

@@ -51,3 +51,31 @@ landing/
 # Artefactos intermedios de Archify (se conserva docs/ARQUITECTURA_INTERACTIVA.html)
 .archify/
 docs/arquitectura_interactiva.*.json
+
+# --- Auditoria v3.0.0 para repo publico ---
+# Confidenciales / credenciales (nunca se suben)
+.env
+.env.*
+opencode.json
+*.pem
+*.key
+*.secret*
+
+# Dependencias en la raiz
+node_modules/
+
+# Paquetes y duplicados locales
+/*.zip
+_archivo/
+assets/assets/
+
+# Parches y capturas sueltas de la raiz
+js/*.diff_orig
+/ux-*.png
+/ux2-*.png
+/dialogo-*.png
+/forja-*.png
+/carronero-*.png
+/presagio-*.png
+/reverso-*.png
+/titulo-*.png

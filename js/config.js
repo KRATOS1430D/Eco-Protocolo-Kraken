@@ -88,12 +88,13 @@
     enemyExhaustInterval: .09,
     enemyExhaustLife: .26,
     enemyExhaustSize: 1.6,
-    audioMaxVoices: 8,
+    audioMaxVoices: 10,
     voicePriorityLow: 0,
     voicePriorityNormal: 1,
     voicePriorityHigh: 2,
     musicDuckGain: .45,
     musicDuckDuration: .9,
+    voiceBlips: true,
 
     /* Generador tipo sfxr dentro de WebAudio. Cero archivos de sonido.
        wave: sawtooth|square|sine|triangle|noise; f0 -> f1 en dur segundos.
@@ -104,13 +105,13 @@
       sustainDefault: .35,
       /* Suavizado global de agudos: los efectos mas punzantes (graze, drone,
          clics) molestan en sesiones largas. 0 desactiva el filtro. */
-      sfxLowpass: 5000,
+      sfxLowpass: 5600,
       /* Diseno organico-oscuro: barridos descendentes, ruido filtrado que
          se cierra y cola corta. sub anade un oscilador una octava abajo. */
       sounds: {
         shoot: { wave: 'triangle', f0: 1680, f1: 420, dur: .045, vol: .014, noise: .22, cutoff: 2600, cutoffEnd: 620, priority: 0 },
         enemyShoot: { wave: 'sawtooth', f0: 420, f1: 130, dur: .085, vol: .012, noise: .25, cutoff: 1500, cutoffEnd: 380, priority: 0 },
-        hit: { wave: 'sawtooth', f0: 140, f1: 38, dur: .30, vol: .06, sub: .5, noise: .55, cutoff: 1100, cutoffEnd: 180, priority: 1 },
+        hit: { wave: 'sawtooth', f0: 120, f1: 34, dur: .32, vol: .065, sub: .55, noise: .55, cutoff: 900, cutoffEnd: 150, priority: 2 },
         explosionBass: { wave: 'sine', f0: 92, f1: 32, dur: .45, vol: .075, sub: .45, priority: 2 },
         explosionNoise: { wave: 'noise', dur: .30, vol: .22, cutoff: 2400, cutoffEnd: 260, priority: 2 },
         explosionSpark: { wave: 'triangle', f0: 1600, f1: 620, dur: .085, vol: .018, priority: 2 },
@@ -123,7 +124,7 @@
         emp2: { wave: 'triangle', f0: 440, f1: 120, dur: .38, vol: .032, priority: 1 },
         missile: { wave: 'sawtooth', f0: 940, f1: 260, dur: .085, vol: .014, noise: .2, cutoff: 1900, cutoffEnd: 420, priority: 0 },
         drone: { wave: 'triangle', f0: 900, f1: 460, dur: .05, vol: .007, priority: 0 },
-        beam: { wave: 'sawtooth', f0: 150, f1: 45, dur: .52, vol: .030, noise: .5, cutoff: 1300, cutoffEnd: 200, priority: 1 },
+        beam: { wave: 'sawtooth', f0: 150, f1: 40, dur: .58, vol: .042, sub: .2, noise: .55, cutoff: 1500, cutoffEnd: 180, priority: 1 },
         bossAlert: { wave: 'sawtooth', f0: 150, f1: 105, dur: .24, vol: .040, sub: .4, noise: .25, cutoff: 700, cutoffEnd: 240, priority: 2 },
         bossDeath: { wave: 'triangle', f0: 130, f1: 58, dur: .60, vol: .045, sub: .55, priority: 2 },
         bossDeathNoise: { wave: 'noise', dur: 1.3, vol: .24, cutoff: 1200, cutoffEnd: 180, priority: 2 },
@@ -154,35 +155,126 @@
         toastLoot: { wave: 'triangle', f0: 640, f1: 820, dur: .07, vol: .009, priority: 0 },
         toastMemory: { wave: 'sine', f0: 480, f1: 640, dur: .09, vol: .009, priority: 0 },
         toastError: { wave: 'square', f0: 170, f1: 95, dur: .15, vol: .020, priority: 0 },
+        /* Fase 2 de audio: impacto de casco, cambio de fase, carga de haz,
+           guardianes, vida baja y voz narrativa. Todo sintetizado. */
+        hitHull: { wave: 'sawtooth', f0: 120, f1: 42, dur: .34, vol: .075, sub: .6, noise: .5, cutoff: 900, cutoffEnd: 140, priority: 2 },
+        phaseImpact: { wave: 'sine', f0: 72, f1: 28, dur: .55, vol: .085, sub: .65, noise: .25, cutoff: 520, cutoffEnd: 110, priority: 2 },
+        phaseRise: { wave: 'sawtooth', f0: 180, f1: 760, dur: .50, vol: .035, noise: .15, cutoff: 900, cutoffEnd: 3200, priority: 2 },
+        beamCharge: { wave: 'sine', f0: 280, f1: 840, dur: .50, vol: .013, noise: .06, cutoff: 1100, cutoffEnd: 3200, priority: 0 },
+        guardianTell: { wave: 'triangle', f0: 240, f1: 150, dur: .24, vol: .032, sub: .45, cutoff: 900, cutoffEnd: 300, priority: 1 },
+        guardianDown: { wave: 'noise', dur: .70, vol: .16, cutoff: 1400, cutoffEnd: 160, priority: 2 },
+        guardianDownTone: { wave: 'triangle', f0: 180, f1: 44, dur: .75, vol: .055, sub: .6, priority: 2 },
+        lowHull: { wave: 'sine', f0: 118, f1: 74, dur: .18, vol: .020, sub: .35, priority: 1 },
+        voiceBlip: { wave: 'triangle', f0: 420, f1: 360, dur: .045, vol: .010, priority: 0 },
       },
     },
   };
 
   /* FONDO POR NODO. Solo datos: color base del gradiente, color de nebulosa,
-     multiplicadores de capas y textura opcional. textureAlpha se limita en el
-     render para no tapar el centro del area de juego.
-     Mapa de texturas previsto (sin imagenes asignadas aun):
-       membrana: Nodos 1, 4, 9 · panal: Nodo 2 · placas: Nodos 3, 5, 7 · oseo: Nodos 6, 8, 10 */
+     multiplicadores de capas, textura repetible, franjas laterales y preset de
+     particulas ambientales. Las claves 1..10 corresponden a los Nodos 1..10; la
+     clave 0 es el fondo por defecto (prologo/victoria).
+     textureAlpha se limita en el render a 0.06-0.08 para conservar el contraste
+     central; textureEdgeBoost es el extra relativo de textura en los bordes.
+     Mapa de texturas: membrana: Nodos 1, 4, 9 · panal: Nodo 2 ·
+     placas: Nodos 3, 5, 7 · oseo: Nodos 6, 8, 10. */
+  const nodeTint = (rgb, alpha) => 'rgba(' + rgb + ',' + alpha + ')';
   const nodeBackground = (data) => Object.assign({
-    texture: null, textureAlpha: 0, textureSpeed: 1, textureTint: null,
+    texture: null, textureAlpha: 0, textureSpeed: 1, textureTint: null, textureScroll: 28, textureEdgeBoost: 0,
+    edge: null, edgeBlink: null, edgeAlpha: 0, edgeWidthFrac: .14, edgeScroll: 48,
+    particles: null,
   }, data);
   NK.NODE_BACKGROUNDS = {
     0: nodeBackground({ base: '#111728', baseMid: '#080d1a', baseEnd: '#09090e', nebula: '120,216,194', starSpeed: 1.00, starAlpha: 1.00, nebulaSpeed: 1.00, nebulaAlpha: .12 }),
-    1: nodeBackground({ base: '#0f1b2b', baseMid: '#08121c', baseEnd: '#07090f', nebula: '120,216,194', starSpeed: 1.05, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .073 }),
-    2: nodeBackground({ base: '#1a1613', baseMid: '#0f0d0f', baseEnd: '#0a0808', nebula: '209,154,98', starSpeed: 1.10, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11 }),
-    3: nodeBackground({ base: '#121820', baseMid: '#0a0e14', baseEnd: '#08090c', nebula: '209,154,98', starSpeed: 1.15, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11 }),
-    4: nodeBackground({ base: '#0f1a28', baseMid: '#08111b', baseEnd: '#070a10', nebula: '120,216,194', starSpeed: 1.20, starAlpha: 1.0, nebulaSpeed: 1.15, nebulaAlpha: .077 }),
-    5: nodeBackground({ base: '#1a1814', baseMid: '#100f0d', baseEnd: '#09080a', nebula: '209,154,98', starSpeed: 1.25, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .104 }),
-    6: nodeBackground({ base: '#14171f', baseMid: '#0b0e14', baseEnd: '#08090c', nebula: '232,226,210', starSpeed: 1.30, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .077 }),
-    7: nodeBackground({ base: '#1a1216', baseMid: '#0f0a0e', baseEnd: '#09070a', nebula: '168,78,88', starSpeed: 1.35, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12 }),
-    8: nodeBackground({ base: '#170f13', baseMid: '#0d080b', baseEnd: '#080507', nebula: '168,78,88', starSpeed: 1.54, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12 }),
-    9: nodeBackground({ base: '#11181f', baseMid: '#0a1016', baseEnd: '#07090c', nebula: '120,216,194', starSpeed: 1.31, starAlpha: 0.90, nebulaSpeed: 0.70, nebulaAlpha: .082 }),
-    10: nodeBackground({ base: '#0d1017', baseMid: '#07090e', baseEnd: '#050608', nebula: '232,226,210', starSpeed: 1.20, starAlpha: 0.60, nebulaSpeed: 0.60, nebulaAlpha: .099 }),
+    1: nodeBackground({ base: '#0f1b2b', baseMid: '#08121c', baseEnd: '#07090f', nebula: '120,216,194', starSpeed: 1.05, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .073,
+      texture: 'membrana', textureAlpha: .075, textureSpeed: .92, textureScroll: 26, textureEdgeBoost: .55, textureTint: nodeTint('120,216,194', .24),
+      edge: 'vigia', edgeBlink: 'vigiaBlink', edgeAlpha: .74, edgeWidthFrac: .14, edgeScroll: 42, particles: 'spores' }),
+    2: nodeBackground({ base: '#1a1613', baseMid: '#0f0d0f', baseEnd: '#0a0808', nebula: '209,154,98', starSpeed: 1.10, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11,
+      texture: 'panal', textureAlpha: .072, textureSpeed: .95, textureScroll: 28, textureEdgeBoost: .62, textureTint: nodeTint('209,154,98', .24),
+      edge: 'colmena', edgeAlpha: .70, edgeWidthFrac: .14, edgeScroll: 46, particles: 'amberMotes' }),
+    3: nodeBackground({ base: '#121820', baseMid: '#0a0e14', baseEnd: '#08090c', nebula: '209,154,98', starSpeed: 1.15, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .11,
+      texture: 'placas', textureAlpha: .070, textureSpeed: 1.00, textureScroll: 30, textureEdgeBoost: .58, textureTint: nodeTint('209,154,98', .22),
+      edge: 'taladro', edgeAlpha: .72, edgeWidthFrac: .14, edgeScroll: 50, particles: 'grit' }),
+    4: nodeBackground({ base: '#0f1a28', baseMid: '#08111b', baseEnd: '#070a10', nebula: '120,216,194', starSpeed: 1.20, starAlpha: 1.0, nebulaSpeed: 1.15, nebulaAlpha: .077,
+      texture: 'membrana', textureAlpha: .066, textureSpeed: 1.02, textureScroll: 32, textureEdgeBoost: .54, textureTint: nodeTint('120,216,194', .24),
+      edge: 'espiral', edgeAlpha: .68, edgeWidthFrac: .14, edgeScroll: 54, particles: 'filaments' }),
+    5: nodeBackground({ base: '#1a1814', baseMid: '#100f0d', baseEnd: '#09080a', nebula: '209,154,98', starSpeed: 1.25, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .104,
+      texture: 'placas', textureAlpha: .074, textureSpeed: .98, textureScroll: 29, textureEdgeBoost: .64, textureTint: nodeTint('209,154,98', .24),
+      edge: 'carronero', edgeAlpha: .74, edgeWidthFrac: .14, edgeScroll: 58, particles: 'scrapDust' }),
+    6: nodeBackground({ base: '#14171f', baseMid: '#0b0e14', baseEnd: '#08090c', nebula: '232,226,210', starSpeed: 1.30, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .077,
+      texture: 'oseo', textureAlpha: .070, textureSpeed: 1.04, textureScroll: 33, textureEdgeBoost: .56, textureTint: nodeTint('232,226,210', .20),
+      edge: { left: 'geminisLeft', right: 'geminisRight' }, edgeAlpha: .70, edgeWidthFrac: .14, edgeScroll: 62, particles: 'twinMotes' }),
+    7: nodeBackground({ base: '#1a1216', baseMid: '#0f0a0e', baseEnd: '#09070a', nebula: '168,78,88', starSpeed: 1.35, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12,
+      texture: 'placas', textureAlpha: .078, textureSpeed: 1.06, textureScroll: 34, textureEdgeBoost: .68, textureTint: nodeTint('168,78,88', .22),
+      edge: 'forja', edgeAlpha: .78, edgeWidthFrac: .14, edgeScroll: 66, particles: 'embers' }),
+    8: nodeBackground({ base: '#170f13', baseMid: '#0d080b', baseEnd: '#080507', nebula: '168,78,88', starSpeed: 1.54, starAlpha: 1.0, nebulaSpeed: 1.0, nebulaAlpha: .12,
+      texture: 'oseo', textureAlpha: .072, textureSpeed: 1.08, textureScroll: 35, textureEdgeBoost: .60, textureTint: nodeTint('168,78,88', .20),
+      edge: 'cancerbero', edgeAlpha: .80, edgeWidthFrac: .14, edgeScroll: 68, particles: 'ash' }),
+    9: nodeBackground({ base: '#11181f', baseMid: '#0a1016', baseEnd: '#07090c', nebula: '120,216,194', starSpeed: 1.31, starAlpha: 0.90, nebulaSpeed: 0.70, nebulaAlpha: .082,
+      texture: 'membrana', textureAlpha: .064, textureSpeed: 1.12, textureScroll: 36, textureEdgeBoost: .52, textureTint: nodeTint('120,216,194', .22),
+      edge: 'oraculo', edgeAlpha: .72, edgeWidthFrac: .14, edgeScroll: 70, particles: 'oracleEyes' }),
+    10: nodeBackground({ base: '#0d1017', baseMid: '#07090e', baseEnd: '#050608', nebula: '232,226,210', starSpeed: 1.20, starAlpha: 0.60, nebulaSpeed: 0.60, nebulaAlpha: .099,
+      texture: 'oseo', textureAlpha: .068, textureSpeed: 1.15, textureScroll: 38, textureEdgeBoost: .58, textureTint: nodeTint('232,226,210', .20),
+      edge: 'leviatan', edgeAlpha: .76, edgeWidthFrac: .14, edgeScroll: 72, particles: 'abyss' }),
   };
   NK.NODE_BACKGROUND_DEFAULT = NK.NODE_BACKGROUNDS[0];
-  /* Fuentes de textura por clave. Vacio: la capa no se dibuja hasta asignar
-     imagenes aprobadas (membrana, panal, placas, oseo). */
-  NK.NODE_TEXTURE_SOURCES = {};
+  /* Fuentes de textura repetible y franjas laterales por clave. El render
+     mantiene un respaldo procedural si una imagen no carga. */
+  NK.NODE_TEXTURE_SOURCES = {
+    membrana: 'assets/backgrounds/tex-membrana-b-256.png',
+    panal: 'assets/backgrounds/tex-panal-256.png',
+    placas: 'assets/backgrounds/tex-placas-256.png',
+    oseo: 'assets/backgrounds/tex-oseo-256.png',
+  };
+  NK.NODE_EDGE_SOURCES = {
+    vigia: 'assets/backgrounds/edge-vigia-b-final-64x256.png',
+    vigiaBlink: 'assets/backgrounds/edge-vigia-b-blink-64x256.png',
+    colmena: 'assets/backgrounds/edge-colmena-64x256.png',
+    taladro: 'assets/backgrounds/edge-taladro-64x256.png',
+    espiral: 'assets/backgrounds/edge-espiral-64x256.png',
+    carronero: 'assets/backgrounds/edge-carronero-64x256.png',
+    geminisLeft: 'assets/backgrounds/edge-geminis-l-64x256.png',
+    geminisRight: 'assets/backgrounds/edge-geminis-r-64x256.png',
+    forja: 'assets/backgrounds/edge-forja-64x256.png',
+    cancerbero: 'assets/backgrounds/edge-cancerbero-64x256.png',
+    oraculo: 'assets/backgrounds/edge-oraculo-64x256.png',
+    leviatan: 'assets/backgrounds/edge-leviatan-64x256.png',
+  };
+  /* Particulas ambientales decorativas: no colisionan, no hacen dano y no
+     usan el pool de gameplay. Se dibujan bajo balas y naves. */
+  /* Atmosfera de combate: fuente `atmosfera_combate_10_nodos.json` del paquete
+     de pulido. Es solo presentacion: telon ultra-sutil + particulas ambientales
+     por Nodo, sin colision ni efecto en la dificultad. */
+  NK.ATMOSFERA_COMBATE = {
+    version: 1,
+    opacityRange: [0.06, 0.10],
+    scrollSpeedPxPerSec: 12,
+    nodes: {
+      1: { id: 'node-01-vigia', tint: '#12323d', particleColor: '#78d8c2', particleType: 'ring-dust', density: 14, speed: 18 },
+      2: { id: 'node-02-colmena', tint: '#332615', particleColor: '#d19a62', particleType: 'hex-spark', density: 18, speed: 22 },
+      3: { id: 'node-03-taladro', tint: '#1f2733', particleColor: '#a8b2be', particleType: 'grit', density: 22, speed: 34 },
+      4: { id: 'node-04-espiral', tint: '#161e3d', particleColor: '#78d8c2', particleType: 'spiral-dot', density: 20, speed: 26 },
+      5: { id: 'node-05-carronero', tint: '#2e241b', particleColor: '#d19a62', particleType: 'bronze-dust', density: 24, speed: 16 },
+      6: { id: 'node-06-geminis', tint: '#232530', particleColor: '#e8e2d2', particleType: 'twin-mote', density: 16, speed: 20 },
+      7: { id: 'node-07-forja', tint: '#38181c', particleColor: '#d8623e', particleType: 'ember', density: 26, speed: 40 },
+      8: { id: 'node-08-cancerbero', tint: '#181a21', particleColor: '#9aa0ab', particleType: 'cold-ash', density: 24, speed: 20 },
+      9: { id: 'node-09-oraculo', tint: '#102833', particleColor: '#78d8c2', particleType: 'glyph-mote', density: 18, speed: 14 },
+      10: { id: 'node-10-leviatan', tint: '#090d1a', particleColor: '#8ad4d4', particleType: 'abyss-spore', density: 20, speed: 12 },
+    },
+  };
+
+  NK.NODE_AMBIENT_PRESETS = {
+    spores: { count: 20, color: '#78d8c2', alpha: .14, size: 1.6, speed: 7, drift: 6, dir: -1, shape: 'mote' },
+    amberMotes: { count: 22, color: '#d19a62', alpha: .13, size: 1.5, speed: 9, drift: 5, dir: 1, shape: 'mote' },
+    grit: { count: 18, color: '#9ca9b4', alpha: .11, size: 1.3, speed: 12, drift: 3, dir: 1, shape: 'flake' },
+    filaments: { count: 16, color: '#78d8c2', alpha: .12, size: 1.8, speed: 6, drift: 8, dir: -1, shape: 'streak' },
+    scrapDust: { count: 18, color: '#d19a62', alpha: .12, size: 1.6, speed: 13, drift: 4, dir: 1, shape: 'flake' },
+    twinMotes: { count: 18, color: '#e8e2d2', alpha: .12, size: 1.4, speed: 8, drift: 4, dir: -1, shape: 'mote' },
+    embers: { count: 24, color: '#c66c68', alpha: .15, size: 1.5, speed: 16, drift: 6, dir: -1, shape: 'ember' },
+    ash: { count: 20, color: '#c66c68', alpha: .11, size: 1.5, speed: 12, drift: 5, dir: 1, shape: 'flake' },
+    oracleEyes: { count: 16, color: '#78d8c2', alpha: .13, size: 1.5, speed: 6, drift: 6, dir: -1, shape: 'mote' },
+    abyss: { count: 22, color: '#a84e58', alpha: .13, size: 1.4, speed: 14, drift: 4, dir: -1, shape: 'ember' },
+  };
 
   /* Contratos de KRAKEN: pactos opcionales antes de descender. Se evaluan al
      derrotar cada Nodo; si se cumple la condicion, cae chatarra extra. */
@@ -347,7 +439,7 @@
   NK.SHIPS = {
     vega: {
       key: 'vega',
-      name: 'VEGA',
+      name: 'BRÚJULA',
       role: 'Equilibrada',
       unlockNode: 0,
       color: '#78869a',
@@ -372,7 +464,7 @@
     },
     titan: {
       key: 'titan',
-      name: 'TITAN',
+      name: 'ROMPEOLAS',
       role: 'Fortaleza',
       unlockNode: 2,
       color: '#d19a62',
@@ -396,7 +488,7 @@
     },
     specter: {
       key: 'specter',
-      name: 'ESPECTRO',
+      name: 'ESTILETE',
       role: 'Cazador',
       unlockNode: 4,
       color: '#beb5ba',
@@ -420,7 +512,7 @@
     },
     aurora: {
       key: 'aurora',
-      name: 'AURORA',
+      name: 'FARO',
       role: 'Soporte',
       unlockNode: 3,
       color: '#78d8c2',
@@ -444,7 +536,7 @@
     },
     quasar: {
       key: 'quasar',
-      name: 'QUASAR',
+      name: 'ARIETE',
       role: 'Artilleria',
       unlockNode: 6,
       color: '#ad7150',
@@ -468,7 +560,7 @@
     },
     nova: {
       key: 'nova',
-      name: 'NOVA',
+      name: 'YESCA',
       role: 'Asalto',
       unlockNode: 9,
       color: '#e8e2d2',
@@ -499,13 +591,17 @@
     fractura: { key: 'fractura', name: 'Impresión Fractura', frame: 3, desc: 'Al romper SELLO o perder escudo, limpia balas cercanas y aumenta la cadencia durante 3 s.' },
   };
   // Libreas ganadas por logros. El frame sigue el orden de la hoja 5x1:
-  // TITAN, VEGA, QUASAR, ESPECTRO y AURORA.
+  // ROMPEOLAS, BRÚJULA, ARIETE, ESTILETE y FARO.
   NK.SHIP_SKIN_REWARDS = [
     { id: 'mantle-containment', achievement: 'cerco_sin_rescate', ending: 'repair', ship: 'titan', name: 'MANTO DE CONTENCIÓN', frame: 0 },
     { id: 'seamless-hull', achievement: 'manto_intacto', ending: 'breach', ship: 'vega', name: 'CASCO SIN FISURAS', frame: 1 },
     { id: 'echo-trace', achievement: 'descarga_limpia', ending: 'echo', ship: 'quasar', name: 'TRAZA DE ECO', frame: 2 },
     { id: 'echo-silence', achievement: 'sin_injertos', ending: 'discharge', ship: 'specter', name: 'SILENCIO DE ECO', frame: 3 },
     { id: 'closing-nerve', achievement: 'maximo_presion_total', ending: 'cero', ship: 'aurora', name: 'NERVIO DE CIERRE', frame: 4 },
+    // Trofeo maestro: NOVA no tiene celda en la tira de 5 libreas; su casco
+    // MK-II sale de la rejilla 3x2 y se desbloquea al conseguir las otras cinco.
+    { id: 'master-mk2', ship: 'nova', name: 'MK-II MAESTRA', master: true, frame: 0,
+      requires: ['mantle-containment', 'seamless-hull', 'echo-trace', 'echo-silence', 'closing-nerve'] },
   ];
 
   /* Cinco desenlaces, cinco libreas ya existentes. El orden sigue la tira de
@@ -538,7 +634,7 @@
   NK.SAFE_PATH_FACTOR = 2.5;
 
   /* Nodo que desbloquea cada nave (0 = disponible desde el inicio). */
-  /* Las llaves son el ID del Nodo derrotado. AURORA, QUASAR y NOVA son
+  /* Las llaves son el ID del Nodo derrotado. FARO, ARIETE y YESCA son
      las tres naves nuevas acordadas para los Nodos 3, 6 y 9. */
   NK.SHIP_UNLOCK_NODE = { 2: 'titan', 3: 'aurora', 4: 'specter', 6: 'quasar', 9: 'nova' };
 
@@ -796,7 +892,7 @@
     },
     descarga: {
       key: 'descarga', label: 'SOLO ÓRGANOS',
-      desc: 'Diez Nodos encadenados sin pausa, con el guardián de cada sector en el hueco. Tres vidas para toda la cadena: cada órgano devuelve un escudo, nunca una vida.',
+      desc: 'Diez Nodos encadenados sin pausa, con el guardián de cada sector en el hueco. Usas las vidas de la dificultad elegida (más el modificador de la nave) para toda la cadena: cada órgano devuelve un escudo, nunca una vida.',
     },
     calibration: {
       key: 'calibration', label: 'CALIBRACIÓN',
@@ -888,6 +984,7 @@
   NK.CALIBRATION_CYCLES = {
     1: [[0, 2], [1, 3], [0, 3], [1, 2]],
     6: [[0, 2, 4], [1, 3, 5], [0, 3, 5], [1, 2, 4]],
+    7: [[0, 2, 4], [1, 3], [0, 3], [2, 4], [1, 4]],
     9: [[0, 3, 6], [1, 4], [2, 5], [0, 4, 6]],
   };
   /* El carril seguro no vuelve atras: la secuencia esta fijada por organo. */
@@ -1245,17 +1342,20 @@
       { pattern: 'vestigial', variant: 'spiral', tell: .9, recovery: 1.18 },
       { pattern: 'vestigial', variant: 'lens', tell: .86, recovery: 1.5 },
     ], radius: 26, pattern: 'vestigial', lore: 'Antes de sellar los Nodos, KRAKEN construyó cámaras de archivo para conservar los patrones de defensa de los órganos que iba a perder. Esta es la última que quedó: una bolsa de memoria que ya no defiende un órgano, solo lo recuerda. Confunde al piloto con un patrón que ya murió, porque ECO lo reimprime. No ataca para matar: ataca para archivar. Dentro guarda dos memorias: una espiral de ESPIRAL y una lente de VIGÍA. Solo abre una ventana a la vez; la que se enciende primero anuncia el patrón.', memory: 'ARCHIVO INCOMPLETO. LA SEÑAL NO HA MUERTO.', tell: 'La ventana que se enciende primero anuncia el patrón; la otra permanece cerrada.' },
+    // CRISOL y ANTÍFONA dibujan su atlas 4x4 canon (guardian-crisol /
+    // guardian-antifona). `sprite` es solo respaldo de emergencia si el atlas
+    // no carga: por eso conserva siluetas ya existentes (mantle / mimic).
     { key: 'crisol', name: 'CRISOL', title: 'El molde que se cierra', targetBoss: 7, sprite: 'mantle', color: '#d19a62', hp: 820,
       sequence: [
-        { pattern: 'gate', variant: 'center', tell: 1.00, recovery: 1.40 },
-        { pattern: 'gate', variant: 'left', tell: 0.90, recovery: 1.22 },
-        { pattern: 'gate', variant: 'right', tell: 0.95, recovery: 1.30 },
-      ], radius: 28, pattern: 'gate', lore: 'CRISOL fundía los cascos de naves caídas para templar las placas de FORJA. Ahora funde sin que nadie se lo pida: cierra moldes al azar, con una sola rendija por donde el metal aún no ha cuajado.', memory: 'El molde recuerda la forma de lo que ya no vuelve.', tell: 'La línea marca dónde cierra el molde; la rendija es la única plancha que no ha cuajado.' },
+        { pattern: 'pulse', variant: 'wide', tell: 1.00, recovery: 1.40 },
+        { pattern: 'pulse', variant: 'tight', tell: 0.90, recovery: 1.22 },
+        { pattern: 'pulse', variant: 'wide', tell: 0.95, recovery: 1.30 },
+      ], radius: 28, pattern: 'pulse', lore: 'CRISOL fundía los cascos de naves caídas para templar las placas de FORJA. Ahora funde sin que nadie se lo pida: cierra moldes al azar, con una sola rendija por donde el metal aún no ha cuajado.', memory: 'El molde recuerda la forma de lo que ya no vuelve.', tell: 'El frente del molde se cierra sobre ti; el hueco es la única plancha que no ha cuajado.' },
     { key: 'antifona', name: 'ANTÍFONA', title: 'La respuesta que llega antes', targetBoss: 9, sprite: 'mimic', color: '#78869a', hp: 880, sequence: [
-      { pattern: 'duet', variant: 'cross', tell: .90, recovery: 1.30 },
-      { pattern: 'duet', variant: 'short', tell: .84, recovery: 1.18 },
-      { pattern: 'duet', variant: 'cross', tell: .88, recovery: 1.40 },
-    ], radius: 28, pattern: 'duet', lore: 'ANTÍFONA responde antes de que le preguntes. Descarga un pulso para que te muevas y otro para donde acabas de ir: es el ensayo del ORÁCULO, que no apunta a donde estás sino a donde estarás.', memory: 'Quien sigue el primer pulso ya está en el segundo.', tell: 'El primer pulso abre un hueco; el segundo lo desplaza. Cambiar de rumbo rompe la lectura.' },
+      { pattern: 'net', variant: 'close', tell: .90, recovery: 1.30 },
+      { pattern: 'net', variant: 'open', tell: .84, recovery: 1.18 },
+      { pattern: 'net', variant: 'close', tell: .88, recovery: 1.40 },
+    ], radius: 28, pattern: 'net', lore: 'ANTÍFONA responde antes de que le preguntes. Descarga un pulso para que te muevas y otro para donde acabas de ir: es el ensayo del ORÁCULO, que no apunta a donde estás sino a donde estarás.', memory: 'Quien sigue el primer pulso ya está en el segundo.', tell: 'La red gira alrededor de su eje; el hueco se cierra y se abre antes de que respondas.' },
   ];
 
   NK.ECHO_RECORDS = [
@@ -1284,10 +1384,11 @@
           { type: 'blink', delay: 4.5, interval: 7.5, charge: 0.65, count: 7, spread: 0.24, speed: 225, tone: 1 },
         ],
         [
-          { type: 'predict', delay: 1.0, interval: 2.4, count: 3, spread: 0.13, speed: 235, lead: 0.45, tone: 2, lectura: 0.45 },
+          { type: 'predict', delay: 1.0, interval: 2.8, count: 3, spread: 0.13, speed: 235, lead: 0.45, tone: 2, lectura: 0.45 },
           { type: 'beam_calibration', delay: 1.8, interval: 5.0, lines: 4, shots: 2, width: 14, charge: 0.85, active: 0.38, spread: 1.05, rotate: 0.32, predict: 0.85 },
+          { type: 'beam', delay: 2.2, interval: 6.5, charge: 0.9, active: 0.5, width: 44, widthEnd: 18, atPlayer: true, sweep: 150, scarDuration: 1.8 },
           { type: 'fan', delay: 2.4, interval: 3.4, count: 13, gap: 2, shift: 4, speed: 210, tone: 1 },
-          { type: 'blink', delay: 3.8, interval: 6.5, charge: 0.60, count: 9, spread: 0.21, speed: 235, tone: 2 },
+          { type: 'blink', delay: 3.8, interval: 6.5, charge: 0.45, count: 9, spread: 0.21, speed: 235, tone: 2, pulses: 2, pulseGap: 0.30 },
         ],
       ],
     },
@@ -1309,12 +1410,14 @@
           { type: 'minions', delay: 1.8, interval: 6.5, count: 2, kinds: ['grunt', 'weaver'], maxAlive: 3 },
         ],
         [
-          { type: 'ring', channel: 'secondary', delay: 1.0, interval: 2.8, doublePulse: true, pulseGap: 0.35, count: 12, speed: 150, speed2: 185, tone: 2, noGap: true, alternateOffset: true },
+          { type: 'ring', channel: 'secondary', delay: 1.0, interval: 3.2, doublePulse: true, pulseGap: 0.35, count: 12, speed: 150, speed2: 185, tone: 2, noGap: true, alternateOffset: true },
           { type: 'aimed', delay: 1.1, interval: 2.2, count: 3, spread: 0.13, speed: 235, tone: 1, followUp: { delay: 0.28, count: 4, spread: 0.11, speed: 245, tone: 2 } },
           { type: 'fan', delay: 2.0, interval: 3.4, count: 13, gap: 2, shift: 3, speed: 215, tone: 1 },
           { type: 'cysts', delay: 2.2, interval: 7.0, count: 5, radius: 60, hatch: 1.8, burstCount: 5, burstSpeed: 150, maxAlive: 5 },
           { type: 'signal', delay: 3.8, interval: 7.5, marks: 4, warn: 1.10, effect: 'eruption', count: 12, speed: 185, radius: 48, banner: 'COLMENA - UNA CELDA VA A ECLOSIONAR' },
           { type: 'minions', delay: 1.5, interval: 6.0, count: 2, kinds: ['kamikaze', 'weaver'], flank: true, maxAlive: 4 },
+          { type: 'capsule', delay: 3.2, interval: 8.0, count: 2, spread: 0.40, speed: 90, splitAt: 1.1, splitCount: 7, splitArc: 1.5, splitSpeed: 150, lead: 0.35, tone: 2 },
+          { type: 'roots', delay: 6.0, interval: 11.0, tell: 1.1, duration: 2.2 },
         ],
       ],
     },
@@ -1335,8 +1438,9 @@
         ],
         [
           { type: 'beam', delay: 1.4, interval: 3.2, charge: 0.85, active: 0.6, width: 58, atPlayer: false, sweep: -240, scarDuration: 2.4 },
-          { type: 'ring', delay: 2.0, interval: 3.0, count: 10, speed: 218, tone: 2 },
+          { type: 'ring', delay: 2.0, interval: 3.6, count: 10, speed: 218, tone: 2 },
           { type: 'slag', delay: 3.0, interval: 9.0, count: 8, hp: 4, timer: 5.0, shards: 6, shardSpeed: 190, expireShards: 4, expireSpeed: 150, shardLife: 2.6 },
+          { type: 'edge', delay: 2.4, interval: 9.0, alternate: true, tell: 0.6, duration: 1.4, shards: 4 },
         ],
       ],
     },
@@ -1354,14 +1458,17 @@
       attacks: [
         [
           { type: 'spiral', delay: 1.4, interval: 0.24, speed: 220, tone: 2 },
-          { type: 'seam_sweep', delay: 6.0, interval: 11.0, duration: 2.4 },
+          { type: 'ring', delay: 3.0, interval: 4.6, count: 14, speed: 205, tone: 1 },
+          { type: 'seam_sweep', delay: 6.0, interval: 9.0, duration: 2.4 },
+          { type: 'curva_cerrada', delay: 7.5, interval: 12.0, duration: 1.6 },
         ],
         [
           { type: 'spiral', delay: 1.0, interval: 0.18, speed: 230, tone: 2 },
           { type: 'reverse_spiral', delay: 3.5, interval: 8.0, duration: 3.5 },
-          { type: 'curva_cerrada', delay: 7.0, interval: 12.0, duration: 1.8 },
-          { type: 'split_ring', delay: 4.8, interval: 7.5, count: 26, speed: 195, tone: 1 },
-          { type: 'seam_sweep', delay: 9.5, interval: 13.0, duration: 2.8 },
+          { type: 'curva_cerrada', delay: 7.0, interval: 10.0, duration: 1.8 },
+          { type: 'split_ring', delay: 4.8, interval: 4.8, count: 26, speed: 195, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 4.0, count: 18, speed: 215, tone: 2 },
+          { type: 'seam_sweep', delay: 9.5, interval: 10.0, duration: 2.8 },
         ],
       ],
     },
@@ -1376,17 +1483,17 @@
       move: { pattern: 'hunt', reach: 1, speed: 0.65, vertical: 8, depth: 'avance', depthAmount: 0.2, depthSpeed: 0.34 },
       attacks: [
         [
-          { type: 'drain', delay: 1.6, interval: 5.0, radius: 500 },
-          { type: 'fan', delay: 2.4, interval: 6.5, count: 13, gap: 2, shift: 3, speed: 240, tone: 1 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 10, speed: 200, tone: 1 },
-          { type: 'scent_mark', delay: 4.0, interval: 10.0 },
+          { type: 'drain', delay: 1.6, interval: 4.2, radius: 500 },
+          { type: 'fan', delay: 2.4, interval: 4.8, count: 13, gap: 2, shift: 3, speed: 240, tone: 1 },
+          { type: 'ring', delay: 2.2, interval: 2.3, count: 14, speed: 200, tone: 1 },
+          { type: 'scent_mark', delay: 4.0, interval: 8.0 },
         ],
         [
-          { type: 'homing', delay: 1.4, interval: 4.2, count: 6, speed: 210, homing: 3.2, tone: 3, echoSalvo: 1.1 },
-          { type: 'fan', delay: 3.0, interval: 7.0, count: 13, gap: 2, shift: 3, speed: 250, tone: 1 },
-          { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 240, spread: 0.24 },
-          { type: 'aimed', delay: 1.0, interval: 1.8, count: 4, spread: 0.12, speed: 252, tone: 1 },
-          { type: 'scent_mark', delay: 3.5, interval: 9.0 },
+          { type: 'homing', delay: 1.4, interval: 3.4, count: 6, speed: 210, homing: 3.2, tone: 3, echoSalvo: 1.1 },
+          { type: 'fan', delay: 3.0, interval: 5.2, count: 13, gap: 2, shift: 3, speed: 250, tone: 1 },
+          { type: 'missiles', delay: 2.6, interval: 4.6, count: 3, speed: 240, spread: 0.24 },
+          { type: 'aimed', delay: 1.0, interval: 1.5, count: 4, spread: 0.12, speed: 252, tone: 1 },
+          { type: 'scent_mark', delay: 3.5, interval: 7.5 },
         ],
       ],
     },
@@ -1426,6 +1533,7 @@
           { type: 'ring', delay: 1.8, interval: 2.8, count: 14, speed: 205, tone: 1 },
           { type: 'aimed', delay: 1.2, interval: 1.8, count: 3, spread: 0.12, speed: 258, tone: 1 },
           { type: 'fan', delay: 2.6, interval: 5.0, count: 11, gap: 2, shift: 2, speed: 195, tone: 1 },
+          { type: 'beam_calibration', delay: 3.4, interval: 8.5, lines: 5, shots: 2, width: 14, charge: 0.90, active: 0.40, spread: 0.95, rotate: 0.28 },
           { type: 'plate_wall', delay: 4.0, interval: 11.0 },
           { type: 'signal', delay: 5.2, interval: 11.0, marks: 4, warn: 1.25, effect: 'wall', radius: 58, banner: 'FORJA - UN HAZ VA A CERRARSE' },
         ],
@@ -1451,16 +1559,17 @@
         [
           { type: 'homing', delay: 1.4, interval: 3.8, count: 4, speed: 190, homing: 3.2, tone: 3 },
           { type: 'missiles', delay: 2.8, interval: 6.5, count: 3, speed: 240, spread: 0.24 },
-          { type: 'aimed', delay: 1.2, interval: 1.7, count: 3, spread: 0.14, speed: 258, tone: 1 },
+          { type: 'aimed', delay: 1.2, interval: 2.2, count: 3, spread: 0.14, speed: 258, tone: 1 },
           { type: 'scent_mark', delay: 4.0, interval: 10.0, banner: 'CANCERBERO - OLOR DE MOTOR' },
           { type: 'signal', delay: 5.4, interval: 10.5, marks: 4, warn: 1.1, effect: 'missiles', radius: 46, banner: 'CANCERBERO - UN RASTRO TIENE OLOR' },
         ],
         [
           { type: 'minions', delay: 1.8, interval: 4.0, count: 2, kinds: ['kamikaze', 'mimic', 'lens'] },
           { type: 'missiles', delay: 2.6, interval: 6.0, count: 3, speed: 250, spread: 0.24 },
-          { type: 'homing', delay: 2.2, interval: 3.4, count: 4, speed: 200, homing: 3.4, tone: 3 },
+          { type: 'homing', delay: 2.2, interval: 3.4, count: 4, speed: 200, homing: 3.4, tone: 3, stagger: 0.4, staggerWaves: 2 },
           { type: 'scent_mark', delay: 3.5, interval: 9.0, banner: 'CANCERBERO - OLOR DE MOTOR' },
           { type: 'signal', delay: 4.8, interval: 9.5, marks: 5, warn: 1.1, effect: 'missiles', radius: 44, banner: 'CANCERBERO - UN RASTRO TIENE OLOR' },
+          { type: 'edge', delay: 3.4, interval: 9.5, alternate: true, tell: 0.6, duration: 1.4 },
         ],
       ],
     },
@@ -1484,6 +1593,7 @@
           { type: 'predict', delay: 1.0, interval: 1.4, count: 6, spread: 0.08, speed: 277, lead: 0.75, tone: 1, lectura: 0.5 },
           { type: 'minions', delay: 3.8, interval: 7.2, count: 2, kinds: ['lens', 'mimic', 'ootheca'] },
           { type: 'beam_calibration', delay: 3.0, interval: 7.0, lines: 6, shots: 2, width: 11, charge: 0.80, active: 0.38, spread: 1.20, rotate: 0.55, predict: 1.2 },
+          { type: 'capsule', delay: 4.0, interval: 9.0, count: 2, spread: 0.50, speed: 95, splitAt: 1.0, splitCount: 8, splitArc: 1.8, splitSpeed: 160, predictAim: true, lead: 0.6, tone: 2 },
         ],
       ],
     },
@@ -1561,6 +1671,9 @@
      Textos de apertura y cierre por Nodo. Viven aqui, separados de la logica
      (js/narrative.js), para poder portarlos a otro motor sin reescribirlos.
      Cada linea es PROPUESTA hasta que el propietario la apruebe. */
+  /* Conversaciones largas: el contador persistente de muertes elige variante.
+     Primera llegada por debajo del umbral; "tras caidas previas" desde el. */
+  NK.NARRATIVE_RULES = { convRepeatMin: 2 };
   NK.NARRATIVE = {
     open: {
       1: 'Reimpresión parcial. ECO registra la entrada; la cámara aún clasifica.',

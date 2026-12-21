@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "style": "terraria-panoramic-horizon",
+  "nodes": [
+    {
+      "node": 1,
+      "key": "vigia",
+      "bg": "node-01-vigia/bg.webp",
+      "fg": "node-01-vigia/fg.webp",
+      "bgHalf": "node-01-vigia/bg@half.webp",
+      "fgHalf": "node-01-vigia/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 2,
+      "key": "colmena",
+      "bg": "node-02-colmena/bg.webp",
+      "fg": "node-02-colmena/fg.webp",
+      "bgHalf": "node-02-colmena/bg@half.webp",
+      "fgHalf": "node-02-colmena/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 3,
+      "key": "taladro",
+      "bg": "node-03-taladro/bg.webp",
+      "fg": "node-03-taladro/fg.webp",
+      "bgHalf": "node-03-taladro/bg@half.webp",
+      "fgHalf": "node-03-taladro/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 4,
+      "key": "espiral",
+      "bg": "node-04-espiral/bg.webp",
+      "fg": "node-04-espiral/fg.webp",
+      "bgHalf": "node-04-espiral/bg@half.webp",
+      "fgHalf": "node-04-espiral/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 5,
+      "key": "carronero",
+      "bg": "node-05-carronero/bg.webp",
+      "fg": "node-05-carronero/fg.webp",
+      "bgHalf": "node-05-carronero/bg@half.webp",
+      "fgHalf": "node-05-carronero/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 6,
+      "key": "geminis",
+      "bg": "node-06-geminis/bg.webp",
+      "fg": "node-06-geminis/fg.webp",
+      "bgHalf": "node-06-geminis/bg@half.webp",
+      "fgHalf": "node-06-geminis/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 7,
+      "key": "forja",
+      "bg": "node-07-forja/bg.webp",
+      "fg": "node-07-forja/fg.webp",
+      "bgHalf": "node-07-forja/bg@half.webp",
+      "fgHalf": "node-07-forja/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 8,
+      "key": "cancerbero",
+      "bg": "node-08-cancerbero/bg.webp",
+      "fg": "node-08-cancerbero/fg.webp",
+      "bgHalf": "node-08-cancerbero/bg@half.webp",
+      "fgHalf": "node-08-cancerbero/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 9,
+      "key": "oraculo",
+      "bg": "node-09-oraculo/bg.webp",
+      "fg": "node-09-oraculo/fg.webp",
+      "bgHalf": "node-09-oraculo/bg@half.webp",
+      "fgHalf": "node-09-oraculo/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    },
+    {
+      "node": 10,
+      "key": "leviatan",
+      "bg": "node-10-leviatan/bg.webp",
+      "fg": "node-10-leviatan/fg.webp",
+      "bgHalf": "node-10-leviatan/bg@half.webp",
+      "fgHalf": "node-10-leviatan/fg@half.webp",
+      "parallaxSpeed": {
+        "bg": 0.08,
+        "fg": 0.2
+      }
+    }
+  ]
+}

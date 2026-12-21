@@ -376,3 +376,107 @@ el de navegación y el técnico). No se produce arte definitivo.
 - Datos de Nodos, guardianes, rutas, módulos, HP, fases, hitos y desenlaces
   verificados contra `js/config.js` y `js/director.js` (HEAD `4016bad`).
 - No se ejecutaron pruebas de runtime. No se modificó código ni assets.
+
+---
+
+## 9. Decisiones narrativas del 2026-12-19 (sincronización parcial)
+
+Estas decisiones se tomaron fuera del repo (conversación con Claude) y se
+registran aquí para que la estructura y el canon no queden desactualizados.
+El detalle corto vive también en `docs/LORE_COMPLETO.txt` (sección
+"DECISIONES NARRATIVAS - 2026-12-19"). No cambian mecánicas ni código de
+combate. **[DECIDIDO]** = decisión del propietario; **[CONFLICTO]** = choque con
+el código o un documento vigente, pendiente de decisión.
+
+### 9.1 Patrón Madre
+
+- **[DECIDIDO]** La exploradora original era el único patrón completo de los
+  Navis. KRAKEN la desmontó y el patrón se rompió en las 10 reliquias. Toda la
+  flota desciende de copias degradadas de ese patrón. El registro fue borrado a
+  propósito. Sustituye al motivo "la flota busca un mundo que habitar" como
+  motor profundo de la trama.
+- **[IMPL]** El código no contiene ese motivo. `NK.RELICS` (`js/config.js:748`)
+  describe las diez reliquias como tecnología única de cada Nodo, con efecto de
+  incursión y registro permanente. Las seis naves son cascos de la flota
+  invasora.
+- **Reencuadre, no conflicto mecánico:** las reliquias pasan a ser fragmentos
+  del patrón y la flota copias degradadas. Revisar los textos de reliquia y de
+  nave, y la frase "ECO conserva el patrón del piloto" (`LORE_COMPLETO:4`):
+  con el Patrón Madre, el patrón completo sería el de la exploradora.
+
+### 9.2 La impresión
+
+- **[DECIDIDO]** Protagonista visible nueva, llamada "la impresión". No es ECO y
+  no tiene nombre propio. Reglas de voz fijas para cualquier línea suya:
+  compara lo nuevo con lo poco que conoce; le da intención a lo inerte; insiste
+  una vez de más ante las evasiones de ECO; su cuerpo se describe desde fuera,
+  nunca en primera persona; le pone apodos fijos a lo que ECO evade.
+- Nunca afirma en voz alta que es el origen del linaje: solo pregunta. ECO se
+  resiste al menos una vez antes de ceder información.
+- **[CONFLICTO de nombre]** "la impresión" choca con "IMPRESIÓN DE ECO" (texto
+  de personalización del casco en `js/interface.js:4590` y `4618`) y con
+  `PILOT_IMPRINTS` ("impresiones de piloto"). El brief
+  `docs/superpowers/specs/2026-12-19-rediseno-campana-naves-reliquias-forja-lasers-guardianes-design.md`
+  (§5) ya propone convertir `PILOT_IMPRINTS` en Doctrinas de ECO; eso resuelve
+  parte del choque, no el rótulo del Hangar.
+
+### 9.3 Primeras Impresiones
+
+- **[DECIDIDO]** Diálogo corto (4-6 líneas) con ECO la primera vez que se toca
+  cada nave del Hangar, cada objeto de tienda, cada tipo de enemigo (primer
+  encuentro) y cada jefe (primer vistazo, antes del combate). Se guarda en el
+  Archivo.
+- **[IMPL]** Flags "visto" existentes, todos por categoría: `codex` (jefes),
+  `minibosses`, `echoes`, `milestones`, `relics`, `ships`, `endings`,
+  `leviathanMemories` y `loreLogs` (guardado v14, `js/core.js:152`). El
+  bestiario muestra todos los `ENEMY_TYPES` sin marca de encontrado
+  (`js/interface.js:4921`); la tienda no tiene marca de visto.
+  `NK.NARRATIVE` (`js/config.js:1623`) se registra solo en memoria por incursión
+  (`js/narrative.js`), no se persiste.
+- **Evaluación:** no hay un flag genérico por objeto/enemigo/nave. Opciones:
+  añadir una entrada nueva al guardado (`firstImpressions: []`) en la próxima
+  versión compatible de v14, o reutilizar `loreLogs` (no recomendado: mezcla
+  registros de ECO con impresiones). Es un cambio de datos y de UI, no de
+  combate. La escena puede emitirse por el mismo `NK.narrative` con un evento
+  nuevo y un registro persistente.
+
+### 9.4 Abismo
+
+- **[DECIDIDO]** Se desbloquea al completar la campaña una vez, con cualquiera
+  de los 4 finales; no depende de cuál. No tiene conversaciones propias. Usa el
+  contador histórico de copias perdidas (no el de la incursión) para que KRAKEN
+  relea con más frecuencia y dureza.
+- **[CONFLICTO]** Hoy se desbloquea con una campaña de CERCO vencida
+  (`bestNode 10`) y tres logros de dominio: `evaluateMaxProtocolUnlock`
+  (`js/core.js:547`); la UI lo repite en `js/interface.js:4567` y
+  `LORE_COMPLETO:44`. La regla nueva es más amplia y cambia la progresión. No se
+  aplicó en esta pasada de documentación.
+- **[IMPL]** No hay conversaciones propias de ABISMO; reutiliza la campaña y
+  sube presión, adaptación y lectura (`fullGenome` parte del genoma histórico,
+  `js/bosses.js:683`). El "contador de copias perdidas" no existe con ese nombre.
+
+### 9.5 Contadores de copias perdidas
+
+- **[DECIDIDO]** Distinguir dos: uno por incursión (lo usa Cancerbero) y uno
+  histórico total (lo usan Oráculo, KRAKEN y Abismo).
+- **[IMPL]** No existen hoy como contadores con nombre. Por incursión: vidas
+  restantes (`state.lives`) y, en CO-OP, `state.coopNodeDeaths` por Nodo; en
+  CERCO, `state.reopenedNodes`. Histórico parcial: `save.deaths[nodo]` acumula
+  muertes por Nodo con ataque y posición (`js/core.js:582`), y `stats` guarda
+  `runs`, `victories`, `bossesKilled`, `scrapEarned` y `scoreArchive`
+  (`js/core.js:207`), pero no un total de copias perdidas.
+- **Se puede añadir:** contador de incursión en `state` y total histórico en el
+  guardado; ambos son datos nuevos, sin tocar patrones de combate.
+
+### 9.6 Estado del envío
+
+Ya existe texto final (no plantilla) para: espina argumental, cómic de
+apertura, 4 cómics de final, 10 escenas de llegada, 10 intro/derrota de jefe, 8
+guardianes (reto/victoria/retirada), 3 de las 18 conversaciones largas (Vigía,
+Colmena, Taladro), Primeras Impresiones de las 6 naves y textos de ECO
+explicador (tutorial, nacimiento de copia, 10 reliquias). Están en `.md`
+generados fuera del repo, listos para pegar.
+
+Falta para un lote posterior: 15 conversaciones, Primeras Impresiones de
+enemigos/jefes/tienda y los nombres reales de las Doctrinas. El silencio sobre
+una pieza no significa que no exista en el canon.

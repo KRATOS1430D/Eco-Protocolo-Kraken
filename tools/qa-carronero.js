@@ -357,7 +357,8 @@ test('CARRONERO roto lanza exactamente un misil menos', () => {
   state.enemyBullets = [];
   NK.bosses.executeAttack(spec);
   const normal = state.enemyBullets.length;
-  assert.equal(normal, 5, 'round(6*0.8)=5 misiles normales');
+  const expectedNormal = Math.max(1, Math.round(6 * ((NK.DANMAKU && NK.DANMAKU.homingCount) || 1) * Math.min(1.5, NK.utils.arenaDensity())));
+  assert.equal(normal, expectedNormal, 'misiles normales con homingCount y densidad de arena');
   boss.partBroken = true;
   state.enemyBullets = [];
   NK.bosses.executeAttack(spec);

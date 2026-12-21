@@ -1,0 +1,103 @@
+{
+  "cellSize": 32,
+  "cols": 8,
+  "rows": 2,
+  "sprites": {
+    "aguja_presagio": {
+      "col": 0,
+      "row": 0,
+      "x": 0,
+      "y": 0
+    },
+    "hex_colmena": {
+      "col": 1,
+      "row": 0,
+      "x": 32,
+      "y": 0
+    },
+    "escoria_forja": {
+      "col": 2,
+      "row": 0,
+      "x": 64,
+      "y": 0
+    },
+    "esquirla_cancerbero": {
+      "col": 3,
+      "row": 0,
+      "x": 96,
+      "y": 0
+    },
+    "capsula_geminis_coral": {
+      "col": 4,
+      "row": 0,
+      "x": 128,
+      "y": 0
+    },
+    "capsula_geminis_cyan": {
+      "col": 5,
+      "row": 0,
+      "x": 160,
+      "y": 0
+    },
+    "anillo_reverso": {
+      "col": 6,
+      "row": 0,
+      "x": 192,
+      "y": 0
+    },
+    "dardo_vigia": {
+      "col": 7,
+      "row": 0,
+      "x": 224,
+      "y": 0
+    },
+    "orbe_oraculo": {
+      "col": 0,
+      "row": 1,
+      "x": 0,
+      "y": 32
+    },
+    "pulso_crisol": {
+      "col": 1,
+      "row": 1,
+      "x": 32,
+      "y": 32
+    },
+    "malla_antifona": {
+      "col": 2,
+      "row": 1,
+      "x": 64,
+      "y": 32
+    },
+    "barrera_bastion": {
+      "col": 3,
+      "row": 1,
+      "x": 96,
+      "y": 32
+    },
+    "perseguidor_leviatan": {
+      "col": 4,
+      "row": 1,
+      "x": 128,
+      "y": 32
+    },
+    "capsula_fragmento": {
+      "col": 5,
+      "row": 1,
+      "x": 160,
+      "y": 32
+    },
+    "espora_alveolo": {
+      "col": 6,
+      "row": 1,
+      "x": 192,
+      "y": 32
+    },
+    "drenaje_carronero": {
+      "col": 7,
+      "row": 1,
+      "x": 224,
+      "y": 32
+    }
+  }
+}

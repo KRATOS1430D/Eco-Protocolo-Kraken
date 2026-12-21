@@ -476,11 +476,11 @@
     const lastLife = state.lives === 1 ? 1.4 : 1;
     const fusionDamage = fusionActive('pulso-espejo') ? 1.25 : 1;
     let damage = Math.round((ship.damage + (overdrive ? (overdriveRank >= 2 ? 6 : 3) : 0)) * lastLife * fusionDamage);
-    // ESPECTRO: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
-    // ESPECTRO: sus disparos siempre derivan; en FOCO la curva es certera.
+    // ESTILETE: en FOCO la sombra ve y sus disparos se curvan hacia el enemigo.
+    // ESTILETE: sus disparos siempre derivan; en FOCO la curva es certera.
     const shadow = ship.key === 'specter';
     const sombraCierta = shadow && !!state.focus;
-    // QUASAR: el canon de asedio atraviesa todo lo que finds.
+    // ARIETE: el canon de asedio atraviesa todo lo que finds.
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0)
       + (NK.relics ? NK.relics.pierceBonus() : 0)
@@ -501,9 +501,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         aim: state.buffs.aim > 0,
         pierce,
         hitTargets: pierce > 1 ? new Set() : null,
-        // QUASAR: la bala de asedio no pierde fuerza al atravesar.
+        // ARIETE: la bala de asedio no pierde fuerza al atravesar.
         siege,
-        // ESPECTRO: en FOCO el disparo busca al enemigo.
+        // ESTILETE: en FOCO el disparo busca al enemigo.
         homing: opts.homing || shadow,
         homingLife: opts.homingLife != null ? opts.homingLife : (sombraCierta ? .55 : (shadow ? .3 : undefined)),
         ...opts,
@@ -610,7 +610,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function updateDrone(dt) {
-    // AURORA: su dron no se acaba. Es la nodriza: el dron trabaja mientras ella exista.
+    // FARO: su dron no se acaba. Es la nodriza: el dron trabaja mientras ella exista.
     if (state.ship && state.ship.key === 'aurora') state.buffs.drone = Math.max(state.buffs.drone, 1);
     if (state.buffs.drone <= 0) {
       state.droneFire = 0;
@@ -620,7 +620,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (state.ship && state.ship.key === 'aurora') {
       state.dronePulse = (state.dronePulse || 0) - dt;
       if (state.dronePulse <= 0) {
-        // AURORA: en FOCO el dron vigila el doble.
+        // FARO: en FOCO el dron vigila el doble.
         state.dronePulse = state.focus ? 1.25 : 2.5;
         const pos = dronePosition(0);
         let rozados = 0;
@@ -712,7 +712,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function updateHomingBuffs(dt) {
-    // NOVA: su misil es innato. Lanza uno cada 3,5 s y detona al impactar.
+    // YESCA: su misil es innato. Lanza uno cada 3,5 s y detona al impactar.
     const nova = state.ship && state.ship.key === 'nova';
     if (nova) state.buffs.homing = Math.max(state.buffs.homing, 1);
     if (state.buffs.homing <= 0) {
@@ -721,7 +721,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
     state.missileTimer -= dt;
     if (state.missileTimer <= 0) {
-      // NOVA: en FOCO la prediccion se acelera.
+      // YESCA: en FOCO la prediccion se acelera.
       state.missileTimer = nova ? (state.focus ? 1.6 : 3.5) : 0.72;
       launchMissiles(nova ? 1 : 2, nova ? 26 : undefined, nova ? { blast: true } : null);
     }
@@ -979,7 +979,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     syncLocalPilot(player);
     burst(player.x, player.y, 30, '#c66c68', 350, 3.2, 0.8);
     burst(player.x, player.y, 10, '#ffffff', 190, 2, 0.5);
-    A.sfxShieldBreak();
+    // Impacto de casco: metal grave, distinto del escudo y de la ruptura.
+    A.sfxHit();
+    if (player.lives <= 0) A.sfxShieldBreak();
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     logHit();
 
@@ -1175,6 +1177,30 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     return true;
   }
 
+  /* Muro de compuerta reutilizable: lo usa el aviso de BASTION/CRISOL y su
+     segundo muro escalonado. Deja siempre una rendija de 52 px. */
+  function emitMiniGateWall(mini, gapX, speed, spacing) {
+    const step = Math.max(26, spacing || 42);
+    const count = Math.ceil((state.W - 48) / step);
+    for (let i = 0; i <= count; i++) {
+      const x = 24 + (i / count) * (state.W - 48);
+      if (Math.abs(x - gapX) < 52) continue;
+      state.enemyBullets.push({
+        x, y: mini.y + mini.r * .45, vx: 0, vy: speed,
+        r: 5, tone: 2, color: mini.def.color,
+      });
+    }
+  }
+
+  const GUARDIAN_PROJECTILES = {
+    alveolo: 'espora_alveolo',
+    reverso: 'anillo_reverso',
+    bastion: 'barrera_bastion',
+    presagio: 'aguja_presagio',
+    crisol: 'pulso_crisol',
+    antifona: 'malla_antifona',
+  };
+
   function fireMiniBossPattern(mini) {
     const def = mini.def;
     // El guardian es mas rapido que el resto: su archivo reproduce patrones
@@ -1182,15 +1208,22 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const pattern = mini.activePattern || def.pattern;
     const baseSpeed = pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
     const speed = baseSpeed * state.diff.bullet;
+    // Densidad por ancho activo: en pantallas anchas el patron ocupa el campo
+    // en vez de dejar un desierto alrededor de cinco proyectiles.
+    const density = U.arenaDensity();
+    const pressure = density * (mini.enraged ? 1.12 : 1);
+    const aim = NK.players && NK.players.target ? NK.players.target()
+      : (Array.isArray(state.player) ? state.player[0] : state.player);
     const make = (x, y, angle, velocity) => state.enemyBullets.push({
       x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
-      r: 5, tone: 2, color: def.color,
+      r: 5, tone: 2, color: def.color, family: GUARDIAN_PROJECTILES[def.key] || null,
     });
     if (pattern === 'hatch') {
       const gap = mini.hatchGapAngle;
       const gapWidth = mini.activeVariant === 'tight' ? .24 : mini.activeVariant === 'wide' ? .39 : .31;
-      for (let i = 0; i < 16; i++) {
-        const angle = i * Math.PI * 2 / 16 + mini.t * .08;
+      const count = Math.round(16 * pressure);
+      for (let i = 0; i < count; i++) {
+        const angle = i * Math.PI * 2 / count + mini.t * .08;
         let diff = angle - gap;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1199,28 +1232,35 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       const turn = mini.activeVariant === 'shift' ? 1.18 : .82;
       mini.hatchGapAngle += turn;
     } else if (pattern === 'spiral') {
-      const gap = mini.rotation + Math.PI;
-      for (let i = 0; i < 9; i++) {
-        const angle = mini.rotation + i * Math.PI * 2 / 9;
-        let diff = angle - gap;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > .42) make(mini.x, mini.y, angle, speed * .88);
+      const count = Math.round(9 * pressure);
+      // REVERSO: dos anillos contrarrotantes con huecos desplazados.
+      const layers = mini.def.key === 'reverso' ? 2 : 1;
+      for (let layer = 0; layer < layers; layer++) {
+        const spin = layer ? -mini.rotation * 1.18 : mini.rotation;
+        const gap = spin + Math.PI + layer * Math.PI;
+        for (let i = 0; i < count; i++) {
+          const angle = spin + i * Math.PI * 2 / count;
+          let diff = angle - gap;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) > .42) make(mini.x, mini.y, angle, speed * (layer ? .76 : .92));
+        }
       }
       mini.rotation += mini.activeVariant === 'clockwise' ? .68 : mini.activeVariant === 'reverse-fast' ? -.92 : -.68;
+      if (mini.def.key === 'reverso') mini.rotation += mini.activeVariant === 'reverse-fast' ? -.22 : .14;
     } else if (pattern === 'duet') {
-      // Pulso partido: una linea horizontal de once proyectiles con un hueco de
-      // dos posiciones. La segunda descarga desplaza el hueco, de modo que
-      // seguir el primer pulso lleva al piloto justo donde llega el segundo.
-      const count = 11;
+      // Pulso partido: linea horizontal con hueco. La segunda descarga desplaza
+      // el hueco, de modo que seguir el primer pulso lleva al segundo.
+      const count = Math.max(9, Math.round(11 * pressure));
+      const gapWidth = Math.max(2, Math.round(2 * pressure));
       if (mini.duetStep === undefined) mini.duetStep = 0;
-      // Hueco de una sola posicion: 170 px, alcanzable en el tiempo disponible.
-      // Avanza una posicion por pulso y nunca cae en el borde.
       const gapStep = mini.activeVariant === 'cross' ? 3 : 1;
-      const gap = 1 + ((mini.duetStep * gapStep) % (count - 3));
+      const gap = 1 + ((mini.duetStep * gapStep) % Math.max(1, count - gapWidth - 2));
       mini.duetGap = gap;
+      mini.duetCount = count;
+      mini.duetGapWidth = gapWidth;
       for (let i = 0; i < count; i++) {
-        if (i === gap || i === gap + 1) continue;
+        if (i >= gap && i < gap + gapWidth) continue;
         const x = 20 + (i / (count - 1)) * (state.W - 40);
         make(x, mini.y, Math.PI / 2, speed);
       }
@@ -1230,88 +1270,159 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (mini.duetPhase === 0) {
         mini.duetPhase = 1;
         mini.duetPending = 0.55;
-        mini.duetGap = 2 + ((mini.duetStep * 3) % 8);
+        mini.duetGap = 2 + ((mini.duetStep * 3) % Math.max(1, count - 4));
       } else {
+        // Pulso alterno en abanico para SINCRO / ANTIFONA.
+        if (aim && (mini.def.key === 'sincro' || mini.def.key === 'antifona')) {
+          const angle = Math.atan2(aim.y - mini.y, aim.x - mini.x);
+          for (let i = -2; i <= 2; i++) make(mini.x, mini.y, angle + i * .12, speed * 1.05);
+        }
         mini.duetPhase = 0;
       }
     } else if (pattern === 'gate') {
-      const count = Math.ceil((state.W - 48) / 42);
-      for (let i = 0; i <= count; i++) {
-        const x = 24 + (i / count) * (state.W - 48);
-        if (Math.abs(x - mini.tellX) < 52) continue;
-        make(x, mini.y + mini.r * .45, Math.PI / 2, speed * .92);
+      const spacing = Math.max(26, Math.round(42 / density));
+      emitMiniGateWall(mini, mini.tellX, speed * .92, spacing);
+      // BASTION: segundo muro escalonado que obliga a cruzar de carril.
+      if (mini.def.key === 'bastion') {
+        const offset = (mini.activeVariant === 'left' ? 1 : mini.activeVariant === 'right' ? -1 : .5) * (state.W * .18);
+        mini.gateEcho = { timer: .42, gapX: Math.max(52, Math.min(state.W - 52, mini.tellX + offset)), spacing, speed: speed * .92 };
       }
     } else if (pattern === 'predict') {
-      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      for (let i = -2; i <= 2; i++) make(mini.x, mini.y + mini.r * .35, angle + i * .075, speed * (1.24 - Math.abs(i) * .035));
-    } else if (pattern !== 'vestigial') {
+      if (mini.def.key === 'presagio') {
+        // Minijefe epico: triple salva predictiva cruzada + anillo de cierre
+        // + capsula que se abre.
+        const target = aim || { x: mini.tellX, y: mini.tellY, vx: 0, vy: 0 };
+        for (const lead of [.35, .6, .9]) {
+          const tx = target.x + (target.vx || 0) * lead;
+          const ty = target.y + (target.vy || 0) * lead;
+          const base = Math.atan2(ty - mini.y, tx - mini.x);
+          for (let i = -2; i <= 2; i++) make(mini.x, mini.y + mini.r * .35, base + i * .09, speed * (1.18 - Math.abs(i) * .03));
+        }
+        const ringCount = Math.round(16 * pressure);
+        const gapAngle = Math.atan2(target.y - mini.y, target.x - mini.x);
+        for (let i = 0; i < ringCount; i++) {
+          const a = (i / ringCount) * Math.PI * 2 + mini.t * .5;
+          let diff = a - gapAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) < .30) continue;
+          make(mini.x, mini.y, a, speed * .72);
+        }
+        const splitBase = Math.atan2(target.y - mini.y, target.x - mini.x);
+        state.enemyBullets.push({
+          x: mini.x, y: mini.y,
+          vx: Math.cos(splitBase) * speed * .55, vy: Math.sin(splitBase) * speed * .55,
+          r: 7, tone: 2, color: '#c8bda9', capsule: true,
+          splitAt: 1.0, splitTotal: 1.0, splitCount: 7, splitArc: 1.4,
+          splitSpeed: speed * .8, splitMode: 'fan', splitBase, tag: 'capsula',
+          family: 'capsula_fragmento',
+        });
+      } else {
+        const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
+        const shots = Math.max(5, Math.round(5 * pressure));
+        for (let i = -(shots - 1) / 2; i <= (shots - 1) / 2; i++) {
+          make(mini.x, mini.y + mini.r * .35, angle + i * .075, speed * (1.24 - Math.abs(i) * .035));
+        }
+      }
+    } else if (!['net', 'swarm', 'lance', 'pulse', 'vestigial'].includes(pattern)) {
       const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
       for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
     }
 
     if (pattern === 'net') {
       // RED: anillo con hueco que se cierra en espiral, dos vueltas.
-      const count = 16;
-      const gapAngle = mini.t * 1.6;
+      const count = Math.round(16 * pressure);
+      const gapHalf = mini.activeVariant === 'close' ? .34 : .50;
+      const gapAngle = mini.t * (mini.activeVariant === 'close' ? 2.0 : 1.6);
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + mini.t * .9;
         let diff = a - gapAngle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) < .5) continue;
+        if (Math.abs(diff) < gapHalf) continue;
         make(mini.x, mini.y, a, speed * .78);
       }
     } else if (pattern === 'swarm') {
       // ENJAMBRE: espiral rapida con el hueco girando al reves.
-      const count = 12;
-      const gapAngle = -mini.t * 2.1;
+      const count = Math.round(12 * pressure);
+      const spin = mini.activeVariant === 'fast' ? 2.9 : 2.1;
+      const gapHalf = mini.activeVariant === 'wide' ? .52 : .42;
+      const gapAngle = -mini.t * spin;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + mini.t * 1.4;
         let diff = a - gapAngle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) < .42) continue;
+        if (Math.abs(diff) < gapHalf) continue;
         make(mini.x, mini.y, a, speed * 1.05);
       }
     } else if (pattern === 'lance') {
-      // LANZA: tres tiros dirigidos en secuencia, con la intencion por delante.
-      for (let i = 0; i < 3; i++) {
+      // LANZA: tiros dirigidos en secuencia, con la intencion por delante.
+      const shots = mini.activeVariant === 'triple' ? 5 : 3;
+      for (let i = 0; i < shots; i++) {
         const lead = .45 + i * .12;
-        const tx = state.player.x + (state.player.vx || 0) * lead;
-        const ty = state.player.y + (state.player.vy || 0) * lead;
+        const tx = (aim ? aim.x : state.W / 2) + (aim && aim.vx || 0) * lead;
+        const ty = (aim ? aim.y : state.H * .8) + (aim && aim.vy || 0) * lead;
         const a = Math.atan2(ty - mini.y, tx - mini.x);
-        make(mini.x, mini.y, a, speed * (1.15 - i * .08));
+        make(mini.x, mini.y, a, speed * (1.15 - i * .06));
       }
     } else if (pattern === 'pulse') {
       // ONDA: frente expansivo con hueco, y la presion te devuelve hacia el.
-      const count = 20;
-      const gapAngle = Math.atan2(state.player.y - mini.y, state.player.x - mini.x) + .5;
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2;
-        let diff = a - gapAngle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) < .42) continue;
-        make(mini.x, mini.y, a, speed * .62);
+      const target = aim;
+      const step = (mini.pulseStep = (mini.pulseStep || 0) + 1);
+      // CRISOL: anillos concentricos escalonados y cierre progresivo del hueco.
+      const gapHalf = Math.max(.22, (mini.activeVariant === 'tight' ? .34 : .46) - step * .012);
+      const gapAngle = (target ? Math.atan2(target.y - mini.y, target.x - mini.x) : Math.PI / 2) + .5;
+      const rings = mini.def.key === 'crisol' ? 2 : 1;
+      const count = Math.round(20 * pressure);
+      for (let layer = 0; layer < rings; layer++) {
+        const layerGap = gapAngle + layer * Math.PI / 2;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + layer * Math.PI / count;
+          let diff = a - layerGap;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) < gapHalf) continue;
+          make(mini.x, mini.y, a, speed * (layer ? .46 : .66));
+        }
       }
-      const dx = mini.x - state.player.x;
-      const dy = mini.y - state.player.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      state.player.x += (dx / dist) * 26;
-      state.player.y += (dy / dist) * 12;
+      if (target) {
+        const dx = mini.x - target.x;
+        const dy = mini.y - target.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const push = mini.activeVariant === 'tight' ? 18 : 26;
+        target.x = Math.max(22, Math.min(state.W - 22, target.x + (dx / dist) * push));
+        target.y = Math.max(68, Math.min(state.H - 26, target.y + (dy / dist) * push * .46));
+      }
     }
 
     if (pattern === 'vestigial') {
       // Solo dispara la memoria cuyo panel se anuncio antes de la descarga.
       mini.vestigialWindow = mini.activeVariant === 'lens' ? 1 : 0;
+      const dense = Math.round(5 * pressure);
       if (mini.vestigialWindow === 0) {
-        for (let i = 0; i < 5; i++) {
-          const a = mini.t * 1.6 + (i - 2) * 0.18;
-          make(mini.x - 14, mini.y, a, speed * 0.82);
+        // Dos rafagas espirales contrarrotantes en vez de cinco bolitas lentas.
+        for (let burstIndex = 0; burstIndex < 2; burstIndex++) {
+          for (let i = 0; i < dense; i++) {
+            const a = mini.t * 1.6 * (burstIndex ? -1 : 1) + (i - (dense - 1) / 2) * .18;
+            make(mini.x - 14, mini.y, a, speed * (.78 + burstIndex * .08));
+          }
+        }
+        // Linea de presion cruzada cada dos descargas.
+        mini.vestigialStep = (mini.vestigialStep || 0) + 1;
+        if (mini.vestigialStep % 2 === 0) {
+          const count = Math.round(18 * pressure);
+          const gap = Math.floor(count * .5);
+          for (let i = 0; i < count; i++) {
+            if (Math.abs(i - gap) < Math.max(2, Math.round(pressure))) continue;
+            make(20 + (i / (count - 1)) * (state.W - 40), mini.y, Math.PI / 2, speed * .55);
+          }
         }
       } else {
         const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-        for (let i = -1; i <= 1; i++) make(mini.x + 14, mini.y, angle + i * 0.10, speed * 1.06);
+        for (const side of [-1, 1]) {
+          for (let i = -1; i <= 1; i++) make(mini.x + side * 14, mini.y, angle + i * 0.10, speed * (side < 0 ? .92 : 1.06));
+        }
       }
     }
 
@@ -1339,7 +1450,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           mini.activeVariant = step.variant || null;
           fireMiniBossPattern(mini);
           mini.attackFlashTimer = .28;
-          mini.attackTimer = (step.recovery || 1.3) * (mini.enraged ? .72 : .85);
+          mini.attackTimer = (step.recovery || 1.3) * (mini.enraged ? .62 : .74);
           mini.auxTimer = Math.max(mini.auxTimer === undefined ? 0 : mini.auxTimer, .8);
           mini.sequenceIndex = (mini.sequenceIndex + 1) % mini.def.sequence.length;
           mini.activePattern = null;
@@ -1354,15 +1465,18 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           mini.tellPattern = step.pattern;
           mini.activeVariant = step.variant || null;
           const lead = step.lead || .3;
+          const tellTarget = NK.players && NK.players.target ? NK.players.target()
+            : (Array.isArray(state.player) ? state.player[0] : state.player);
           if (step.pattern === 'gate') {
             const laneX = { left: .18, center: .5, right: .82 }[step.variant] || .5;
             mini.tellX = state.W * laneX;
           } else {
-            mini.tellX = U.clamp(state.player.x + (state.player.vx || 0) * lead, 26, state.W - 26);
+            mini.tellX = U.clamp((tellTarget ? tellTarget.x : state.W / 2) + (tellTarget && tellTarget.vx || 0) * lead, 26, state.W - 26);
           }
-          mini.tellY = U.clamp(state.player.y + (state.player.vy || 0) * lead, 90, state.H - 30);
+          mini.tellY = U.clamp((tellTarget ? tellTarget.y : state.H * .8) + (tellTarget && tellTarget.vy || 0) * lead, 90, state.H - 30);
           mini.tellTimer = step.tell;
           mini.tellDuration = step.tell;
+          A.sfxGuardianTell();
         }
       }
       // Segundo pulso de SINCRO: el hueco ya se desplazo y hay que recolocarse.
@@ -1378,6 +1492,16 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           mini.activeVariant = null;
         }
       }
+      // Segundo muro escalonado de BASTION: el hueco cambia de sitio y obliga
+      // a cruzar de carril entre las dos cortinas.
+      if (mini.gateEcho) {
+        mini.gateEcho.timer -= dt;
+        if (mini.gateEcho.timer <= 0) {
+          const echo = mini.gateEcho;
+          mini.gateEcho = null;
+          emitMiniGateWall(mini, echo.gapX, echo.speed, echo.spacing);
+        }
+      }
     }
     if (!mini.entering) {
       if (!mini.enraged && mini.hp <= mini.maxHp * .4) {
@@ -1389,7 +1513,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       mini.auxTimer = (mini.auxTimer === undefined ? 1.2 : mini.auxTimer) - dt;
       // Presion entre patrones: un proyectil lento y legible, nunca durante el aviso.
       if (mini.tellTimer <= 0 && mini.auxTimer <= 0) {
-        mini.auxTimer = mini.enraged ? 1.15 : 1.7;
+        mini.auxTimer = mini.enraged ? .95 : 1.35;
         const before = state.enemyBullets.length;
         enemyShootAimed(mini, 1, 0, (mini.enraged ? 185 : 160) * state.diff.bullet, 1, mini.r * .55);
         for (let b = before; b < state.enemyBullets.length; b++) state.enemyBullets[b].aux = true;
@@ -1413,6 +1537,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (mini.hp <= 0) {
       const def = mini.def;
       burst(mini.x, mini.y, 28, def.color, 300, 3.2, .72);
+      A.sfxGuardianDown();
       state.enemyBullets.length = 0;
       state.miniboss = null;
       state.bossActive = false;
@@ -1439,6 +1564,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         vy: Math.sin(a) * speed,
         r: tone ? 6 : 4.5,
         tone: tone || 0,
+        family: source && source.def ? (GUARDIAN_PROJECTILES[source.def.key] || null) : null,
       });
     }
     burst(source.x, originY, 3, tone ? '#78d8c2' : '#d19a62', 90, 1.7, 0.3);
@@ -1494,6 +1620,12 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       e.t += sdt;
+      // Primera Impresión del enemigo: al entrar en la zona visible, no al
+      // spawnear (los enemigos nacen en y=-40). En CO-OP no se dispara.
+      if (!e.impressionShown && e.y > -e.r && e.y < state.H + e.r) {
+        e.impressionShown = true;
+        if (NK.firstImpressions) NK.firstImpressions.trigger('enemy:' + e.type);
+      }
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
       if (e.vy > 0 && !e.routeSac && e.y < state.H) {
         e.exhaust = (e.exhaust || 0) - sdt;
@@ -2324,7 +2456,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   /* ---------------- proyectiles ---------------- */
-  /* La detonacion del misil de NOVA: el impacto se convierte en un area. */
+  /* La detonacion del misil de YESCA: el impacto se convierte en un area. */
   function explodeBlast(x, y, radius, damage) {
     const r2 = radius * radius;
     for (let j = state.enemies.length - 1; j >= 0; j--) {
@@ -2489,7 +2621,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
       const b = state.enemyBullets[i];
       // El array puede haberse vaciado o reasignado DENTRO del bucle (purga
-      // de 200 roces, muerte CERO con RELEE, onda de TITAN): protege el acceso.
+      // de 200 roces, muerte CERO con RELEE, onda de ROMPEOLAS): protege el acceso.
       if (!b) continue;
 
       if (b.homing > 0) {
@@ -2517,12 +2649,41 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         continue;
       }
 
+      // CAPSULA DE DIVISION RETARDADA: aviso lento que se abre en abanico o
+      // anillo pequeno tras splitAt. Los hijos se anaden al final del array y
+      // el recorrido es descendente, asi que no se procesan en el mismo frame.
+      if (b.splitAt > 0) {
+        b.splitAt -= sdt;
+        if (b.splitAt <= 0) {
+          const total = Math.max(2, Math.min(16, Math.round(b.splitCount || 6)));
+          const base = Number.isFinite(b.splitBase) ? b.splitBase : Math.atan2(b.vy, b.vx);
+          const arc = Number.isFinite(b.splitArc) ? b.splitArc : Math.PI * 1.4;
+          const speed = Math.max(40, Number(b.splitSpeed) || 150);
+          const mode = b.splitMode || 'fan';
+          for (let k = 0; k < total; k++) {
+            const a = mode === 'ring'
+              ? base + (k / total) * Math.PI * 2
+              : base + (total === 1 ? 0 : (k - (total - 1) / 2) * (arc / (total - 1)));
+            state.enemyBullets.push({
+              x: b.x, y: b.y,
+              vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+              r: 4, tone: b.tone || 2, color: b.color, tag: 'division',
+              family: b.family || 'capsula_fragmento',
+            });
+          }
+          burst(b.x, b.y, 6, b.color || '#c8bda9', 110, 1.6, .30);
+          A.sfxEnemyShoot();
+          state.enemyBullets.splice(i, 1);
+          continue;
+        }
+      }
+
       // GRAZE: pasar rozando un proyectil sin que te toque es la habilidad que
       // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
       if (state.mode === 'playing' && !b.grazed && state.player) {
         const hitR = state.player.r + (b.r || 5);
-        // VEGA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
-        // VEGA: en FOCO la ventana de roce se abre un 50% mas.
+        // BRÚJULA: la ventana de roce es mas ancha. Es la nave de quien esta aprendiendo.
+        // BRÚJULA: en FOCO la ventana de roce se abre un 50% mas.
         const relicGraze = NK.relics ? NK.relics.grazeMultiplier(state.focus) : 1;
         const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 * relicGraze : 1);
         const grazeR = hitR + ventana;
@@ -2594,17 +2755,22 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   /* ---------------- laseres y efectos ---------------- */
-  function spawnBossBeam(x, width, charge, active, sweep, scarDuration) {
+  function spawnBossBeam(x, width, charge, active, sweep, scarDuration, widthEnd) {
     state.bossBeams.push({
       x,
       width,
+      // Haz que se estrecha: la anchura inicial se conserva para el dibujo y la
+      // colision se recalcula por frame hasta width1.
+      width0: width,
+      width1: Number.isFinite(widthEnd) ? Math.min(width, Math.max(4, widthEnd)) : width,
       charge,
       active,
       // Un haz que barre: durante la descarga avanza lateralmente y denies
       // espacio en movimiento, no una columna quieta.
       sweep: sweep || 0,
       time: 0,
-      life: charge + active + 0.05,
+      // Cola de 0,08 s: el haz se apaga visualmente, sin volver al contorno.
+      life: charge + active + 0.08,
       hit: false,
       // TALADRO: al apagarse el haz deja una cicatriz termica que sigue
       // quemando un rato. La franja reservada se reescribe al nacer la cicatriz.
@@ -2612,7 +2778,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       scarSpawned: false,
       stripRef: null,
     });
-    A.sfxBeam();
+    A.sfxBeamCharge();
   }
 
   function spawnCalibrationLine(x, y, angle, length, charge, active, width, willFire, volley, rotate) {
@@ -2629,7 +2795,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       // Volley compartido: toda la descarga puede tocar una sola vez.
       volley: volley || { hit: false },
     });
-    A.sfxBeam();
+    A.sfxBeamCharge();
   }
 
   function pointSegmentDistance(px, py, x1, y1, x2, y2) {
@@ -2645,11 +2811,24 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     for (let i = state.bossBeams.length - 1; i >= 0; i--) {
       const beam = state.bossBeams[i];
       beam.time += dt;
+      // El barrido se evalua como segmento [prevX, beam.x]: a dt=0.04 y 300
+      // px/s el haz avanza 12 px y no puede saltarse al piloto.
+      const prevX = beam.x;
       const firing = beam.time >= beam.charge && beam.time <= beam.charge + beam.active;
+      // Carga y disparo son eventos distintos: el aviso ya sono al nacer.
+      if (firing && !beam.firedSound) { beam.firedSound = true; A.sfxBeam(); }
+      if (firing && beam.width1 != null && beam.width1 !== beam.width0) {
+        const progress = U.clamp((beam.time - beam.charge) / Math.max(0.01, beam.active), 0, 1);
+        beam.width = beam.width0 + (beam.width1 - beam.width0) * progress;
+      }
       if (firing && beam.sweep) beam.x += beam.sweep * dt;
       if (firing && state.mode === 'playing') {
+        const fromX = Math.min(prevX, beam.x);
+        const toX = Math.max(prevX, beam.x);
         for (const player of livePilots()) {
-          if (pilotInvuln(player) <= 0 && Math.abs(player.x - beam.x) < beam.width / 2 + hitRadiusFor(player) * 0.6) {
+          if (pilotInvuln(player) > 0) continue;
+          const half = beam.width / 2 + hitRadiusFor(player) * 0.6;
+          if (player.x > fromX - half && player.x < toX + half) {
             damagePilot(player, 'haz', { x: beam.x, y: player.y });
           }
         }
@@ -2711,6 +2890,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         line.endY = line.y + Math.sin(line.angle) * line.length;
       }
       const firing = line.time >= line.charge && line.time <= line.charge + line.active && line.willFire && !line.fired;
+      if (firing && !line.soundPlayed) { line.soundPlayed = true; A.sfxBeam(); }
 
       if (firing && state.mode === 'playing') {
         if (!line.volley.hitPlayers) line.volley.hitPlayers = new Set();
@@ -2756,7 +2936,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
             state.enemyBullets.push({
               x: c.x, y: c.y,
               vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-              r: 4.5, tone: 1, color: '#c66c68', tag: 'cyst-burst',
+              r: 4.5, tone: 1, color: '#c66c68', tag: 'cyst-burst', family: 'espora_alveolo',
             });
           }
         } else {
@@ -2791,7 +2971,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       state.enemyBullets.push({
         x: rock.x, y: rock.y,
         vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-        r: 4, tone: 1, color: '#c66c68', tag: 'esquirla',
+        r: 4, tone: 1, color: '#c66c68', tag: 'esquirla', family: 'capsula_fragmento',
         life: rock.shardLife,
       });
     }

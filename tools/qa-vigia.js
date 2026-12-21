@@ -112,7 +112,7 @@ test('Configuracion de VIGIA: hp=960, phases=2, sweep acotado y sin ring/minions
     assert.equal(phaseSpecs.some((s) => s.type === 'minions'), false, 'No debe tener minions');
   }
   assert.deepEqual(Array.from(boss.def.attacks[0].map((s) => s.type)), ['aimed', 'beam_calibration', 'fan', 'blink']);
-  assert.deepEqual(Array.from(boss.def.attacks[1].map((s) => s.type)), ['predict', 'beam_calibration', 'fan', 'blink']);
+  assert.deepEqual(Array.from(boss.def.attacks[1].map((s) => s.type)), ['predict', 'beam_calibration', 'beam', 'fan', 'blink']);
 });
 
 // 2. Movimiento sweep acotado y followUp en Fase 1

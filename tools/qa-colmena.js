@@ -136,7 +136,7 @@ test('Capa A: ring completo (noGap) en F1 y doble pulso desfasado en F2', () => 
   const dt = 1 / 60;
   // Avanzar hasta que dispare el primer ring secundario (delay 1.4 s)
   for (let i = 0; i < Math.round(1.5 / dt); i++) NK.bosses.update(dt);
-  assert.equal(state.enemyBullets.length, 13, 'Ring F1 debe emitir las 13 balas completas sin hueco');
+  assert.equal(state.enemyBullets.length, 16, 'Ring F1 debe emitir las 16 balas completas sin hueco');
 
   // Transicion a Fase 2
   NK.bosses.damage(boss.maxHp * 0.55);
@@ -148,9 +148,9 @@ test('Capa A: ring completo (noGap) en F1 y doble pulso desfasado en F2', () => 
   boss.transition = 0;
   for (let i = 0; i < Math.round(1.05 / dt); i++) NK.bosses.update(dt);
   const afterPulse1 = state.enemyBullets.length;
-  assert.equal(afterPulse1, 13, 'Pulso A de F2 debe emitir 13 balas');
+  assert.equal(afterPulse1, 16, 'Pulso A de F2 debe emitir 16 balas');
   for (let i = 0; i < Math.round(0.40 / dt); i++) NK.bosses.update(dt);
-  assert.equal(state.enemyBullets.length, 26, 'Pulso B (+0.35s) debe emitir otras 13 balas');
+  assert.equal(state.enemyBullets.length, 32, 'Pulso B (+0.35s) debe emitir otras 16 balas');
 });
 
 // 3. Capa B: followUp en fireAimed (3+2 en F1, 3+4 en F2) y fan en F2
@@ -167,8 +167,8 @@ test('Capa B: aimed con followUp 3+2 y fan en Fase 2', () => {
 
   // Fan de F2
   state.enemyBullets = [];
-  NK.bosses.executeAttack(boss.def.attacks[1][2]); // fan F2 (count 13, gap 2 -> 9 balas)
-  assert.equal(state.enemyBullets.length, 9, 'Fan F2 debe emitir 9 balas dejando franja segura');
+  NK.bosses.executeAttack(boss.def.attacks[1].find((s) => s.type === 'fan')); // fan F2 (count 13, gap 2 -> 9 balas)
+  assert.equal(state.enemyBullets.length, 11, 'Fan F2 debe emitir 11 balas dejando franja segura');
 });
 
 // 4. Capa C: cysts hatch 1.8s + burstCount 5 + maxAlive en cysts y minions + kamikaze flanco

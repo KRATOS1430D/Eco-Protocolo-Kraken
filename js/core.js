@@ -9,6 +9,15 @@
   NK.utils = {
     rand(a, b) { return a + NK.rng.random() * (b - a); },
     clamp(v, a, b) { return v < a ? a : v > b ? b : v; },
+    /* Densidad de patrones segun el ancho activo del campo: 1 a 960 px,
+       hasta 1.8 en 1728+ px. Evita que un jefe dispare 5 puntos en un
+       desierto de 1920 px sin castigar pantallas pequenas. */
+    arenaDensity() {
+      const width = (typeof NK.visibleWidth === 'function')
+        ? NK.visibleWidth()
+        : ((NK.state && (NK.state.viewW || NK.state.W)) || 960);
+      return NK.utils.clamp(Number(width) / 960, 1, 1.8);
+    },
     lerp(a, b, t) { return a + (b - a) * t; },
     dist2(x1, y1, x2, y2) {
       const dx = x1 - x2;
@@ -70,18 +79,18 @@
   const ACHIEVEMENT_CATALOG = [
     { id: 'cero_campana', name: 'UNA SOLA IMPRESIÓN', condition: 'Gana una campaña completa en PROTOCOLO CERO.', reward: 'INSIGNIA CERO' },
     { id: 'tres_rutas_presion', name: 'PRESIÓN HASTA EL FINAL', condition: 'Elige las tres rutas de presión en una campaña y gana.', reward: 'MAPA DE PRESIÓN' },
-    { id: 'cerco_sin_rescate', name: 'SIN REIMPRESIÓN', condition: 'Gana una campaña en CERCO sin usar rescate.', reward: 'SKIN TITAN: MANTO DE CONTENCIÓN' },
-    { id: 'manto_intacto', name: 'MANTO INTACTO', condition: 'Gana una campaña en CERCO sin recibir impactos.', reward: 'SKIN VEGA: CASCO SIN FISURAS' },
+    { id: 'cerco_sin_rescate', name: 'SIN REIMPRESIÓN', condition: 'Gana una campaña en CERCO sin usar rescate.', reward: 'SKIN ROMPEOLAS: MANTO DE CONTENCIÓN' },
+    { id: 'manto_intacto', name: 'MANTO INTACTO', condition: 'Gana una campaña en CERCO sin recibir impactos.', reward: 'SKIN BRÚJULA: CASCO SIN FISURAS' },
     { id: 'anatomia_completa', name: 'ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en una campaña y gana.', reward: 'ATLAS DE CICATRICES' },
-    { id: 'descarga_limpia', name: 'DESCARGA LIMPIA', condition: 'Completa SOLO ÓRGANOS sin romper una cadena de score activa.', reward: 'SKIN QUASAR: TRAZA DE ECO' },
-    { id: 'sin_injertos', name: 'SIN INJERTOS', condition: 'Gana una campaña en CERCO sin recoger poderes temporales.', reward: 'SKIN ESPECTRO: SILENCIO DE ECO' },
+    { id: 'descarga_limpia', name: 'DESCARGA LIMPIA', condition: 'Completa SOLO ÓRGANOS sin romper una cadena de score activa.', reward: 'SKIN ARIETE: TRAZA DE ECO' },
+    { id: 'sin_injertos', name: 'SIN INJERTOS', condition: 'Gana una campaña en CERCO sin recoger poderes temporales.', reward: 'SKIN ESTILETE: SILENCIO DE ECO' },
     { id: 'protocolo_maximo', name: 'PROTOCOLO ABISMO', condition: 'Gana una campaña en PROTOCOLO ABISMO.', reward: 'REGISTRO DE PROTOCOLOS' },
     { id: 'cero_presion_total', name: 'CERO BAJO PRESIÓN', condition: 'Gana una campaña en CERO tras elegir las tres rutas de presión.', reward: 'INSIGNIA CERO DE PRESIÓN' },
     { id: 'cero_anatomia', name: 'CERO: ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en CERO y gana.', reward: 'PÁGINAS CERO DEL ATLAS' },
     { id: 'descarga_sin_dano', name: 'DESCARGA SIN RASGUNOS', condition: 'Completa SOLO ORGANOS sin recibir impactos.', reward: 'INSIGNIA DE CADENA INTACTA' },
     { id: 'descarga_purgada', name: 'PURGA PERFECTA', condition: 'Completa SOLO ÓRGANOS en PURGADA sin romper una cadena de score activa.', reward: 'ENTRADA DE PURGA' },
     { id: 'maximo_sin_dano', name: 'ABISMO: INTACTO', condition: 'Gana PROTOCOLO ABISMO sin recibir impactos.', reward: 'MARCO TERMINAL' },
-    { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESIÓN', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presión.', reward: 'SKIN AURORA: NERVIO DE CIERRE' },
+    { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESIÓN', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presión.', reward: 'SKIN FARO: NERVIO DE CIERRE' },
     { id: 'maximo_anatomia', name: 'ABISMO: ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en una campaña de PROTOCOLO ABISMO y gana.', reward: 'PÁGINA ANATOMÍA TERMINAL' },
     { id: 'leviatan_sin_margen', name: 'LEVIATÁN SIN MARGEN', condition: 'Derrota al LEVIATÁN en PROTOCOLO ABISMO sin recibir impactos durante ese combate.', reward: 'COLAPSO DE KRAKEN EN ABISMO' },
   ];
@@ -173,6 +182,9 @@
       witnessLog: [],
       countermeasures: { bait: false, blindNode: null },
       loreLogs: [],
+      firstImpressions: [],
+      conversationsSeen: [],
+      scenesSeen: {},
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
       paints: ['standard'],
@@ -191,14 +203,17 @@
         tutorialSeen: false,
         kit: 'none',
         paint: 'standard',
-        shipSkins: { titan: '', vega: '', quasar: '', specter: '', aurora: '' },
+        shipSkins: { titan: '', vega: '', quasar: '', specter: '', aurora: '', nova: '' },
         musicVolume: 1,
         sfxVolume: 1,
         reduceMotion: false,
         highContrast: false,
+        decoration: 'completo', // 'completo' | 'reducido' | 'apagado'
         focusToggle: false,
         pilotImprint: 'base',
         autoFire: false,
+        // 0 = automatico segun el Nodo; 1..10 = fondo fijado en el menu.
+        fixedVista: 0,
         uiMode: 'auto',
         gameWidthMode: 'full', // 'full' = mapa completo, 'centered' = ancho maximo centrado (T4)
          layoutPreset: 'auto', // 'auto' = segun ventana, 'phone'/'pc'/'wide' = resolucion fija
@@ -249,6 +264,9 @@
           witnesses: loaded.witnesses && typeof loaded.witnesses === 'object' ? { ...loaded.witnesses } : {},
           witnessLog: Array.isArray(loaded.witnessLog) ? loaded.witnessLog.slice(-12) : [],
           loreLogs: Array.isArray(loaded.loreLogs) ? [...new Set(loaded.loreLogs)] : [],
+          firstImpressions: Array.isArray(loaded.firstImpressions) ? [...new Set(loaded.firstImpressions)] : [],
+          conversationsSeen: Array.isArray(loaded.conversationsSeen) ? [...new Set(loaded.conversationsSeen)] : [],
+          scenesSeen: loaded.scenesSeen && typeof loaded.scenesSeen === 'object' && !Array.isArray(loaded.scenesSeen) ? { ...loaded.scenesSeen } : {},
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
           paints: Array.isArray(loaded.paints) ? [...new Set(['standard', ...loaded.paints])] : ['standard'],
@@ -319,6 +337,13 @@
       for (const key of Object.keys(base.upgrades)) this.data.upgrades[key] = NK.utils.clamp(Math.floor(Number(this.data.upgrades[key]) || 0), 0, NK.SCRAP_UPGRADES[key].costs.length);
       for (const key of Object.keys(base.kits)) this.data.kits[key] = Math.max(0, Math.floor(Number(this.data.kits[key]) || 0));
       this.data.loreLogs = this.data.loreLogs.filter((key) => NK.ECO_LOGS.some((log) => log.key === key));
+      if (NK.FIRST_IMPRESSIONS) this.data.firstImpressions = this.data.firstImpressions.filter((id) => !!NK.FIRST_IMPRESSIONS[id]);
+      if (NK.CONVERSATIONS) this.data.conversationsSeen = this.data.conversationsSeen.filter((id) => {
+        const parts = String(id).split(':');
+        if (parts[0] !== 'conv') return false;
+        const variant = parts.pop();
+        return (variant === 'first' || variant === 'repeat') && !!NK.CONVERSATIONS[parts.slice(1).join(':')];
+      });
       this.data.paints = this.data.paints.filter((key) => NK.SCRAP_PAINTS[key]);
       if (!this.data.paints.includes('standard')) this.data.paints.push('standard');
       const selectedSkins = this.data.settings.shipSkins && typeof this.data.settings.shipSkins === 'object'
@@ -338,10 +363,13 @@
       if (typeof this.data.settings.muted !== 'boolean') this.data.settings.muted = false;
       if (typeof this.data.settings.musicVolume !== 'number') this.data.settings.musicVolume = 1;
       if (typeof this.data.settings.sfxVolume !== 'number') this.data.settings.sfxVolume = 1;
+      if (typeof this.data.settings.fixedVista !== 'number') this.data.settings.fixedVista = 0;
+      this.data.settings.fixedVista = NK.utils.clamp(Math.round(this.data.settings.fixedVista) || 0, 0, 10);
       this.data.settings.musicVolume = NK.utils.clamp(Number(this.data.settings.musicVolume) || 0, 0, 1);
       this.data.settings.sfxVolume = NK.utils.clamp(Number(this.data.settings.sfxVolume) || 0, 0, 1);
       if (typeof this.data.settings.reduceMotion !== 'boolean') this.data.settings.reduceMotion = false;
       if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
+      if (['completo', 'reducido', 'apagado'].indexOf(this.data.settings.decoration) < 0) this.data.settings.decoration = 'completo';
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
       if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
       if (typeof this.data.settings.mirrorMode !== 'boolean') this.data.settings.mirrorMode = false;
@@ -425,14 +453,15 @@
 
       const data = payload.data;
       // Rechazo estructural: tipos claramente corruptos no tocan el guardado real.
-      const objects = ['settings', 'stats', 'records', 'upgrades', 'kits', 'genomeArchive', 'countermeasures', 'deaths', 'witnesses'];
+      const objects = ['settings', 'stats', 'records', 'upgrades', 'kits', 'genomeArchive', 'countermeasures', 'deaths', 'witnesses', 'scenesSeen'];
       for (const field of objects) {
         if (data[field] !== undefined && (typeof data[field] !== 'object' || data[field] === null || Array.isArray(data[field]))) {
           return fail('Guardado incompleto: ' + field);
         }
       }
       const arrays = ['ships', 'blueprints', 'modules', 'bosses', 'codex', 'minibosses', 'echoes', 'milestones',
-        'leviathanMemories', 'endings', 'coverRoutes', 'achievements', 'witnessLog', 'loreLogs', 'paints'];
+        'leviathanMemories', 'endings', 'coverRoutes', 'achievements', 'witnessLog', 'loreLogs', 'paints',
+        'firstImpressions', 'conversationsSeen'];
       for (const field of arrays) {
         if (data[field] !== undefined && !Array.isArray(data[field])) return fail('Guardado incompleto: ' + field);
       }
@@ -514,6 +543,14 @@
     hasShipSkin(id) {
       const skin = NK.SHIP_SKIN_REWARDS.find((entry) => entry.id === id);
       if (!skin) return false;
+      // Trofeo maestro: requiere las cinco libreas MK-II declaradas en
+      // `requires` (titan, vega, quasar, specter, aurora).
+      if (skin.master) {
+        const required = Array.isArray(skin.requires) && skin.requires.length
+          ? skin.requires
+          : NK.SHIP_SKIN_REWARDS.filter((entry) => !entry.master).map((entry) => entry.id);
+        return required.every((id) => this.hasShipSkin(id));
+      }
       // Un desenlace desbloquea la librea aunque falte el logro: son cinco
       // skins ya existentes, no se anade ninguna nueva.
       const byEnding = !!skin.ending && Array.isArray(this.data.endings) && this.data.endings.includes(skin.ending);
@@ -943,6 +980,7 @@
         if (value === 'maximo' && !this.data.maxProtocolUnlocked) return;
       }
       if (key === 'uiMode' && NK.layout.MODES.indexOf(value) < 0) return;
+      if (key === 'decoration' && ['completo', 'reducido', 'apagado'].indexOf(value) < 0) return;
       this.data.settings[key] = value;
       this.persist();
     },
@@ -1221,7 +1259,10 @@
         }
       }
       if (this.master) this.master.gain.value = this.muted ? 0 : this.volume;
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state === 'suspended') {
+        const pending = this.ctx.resume();
+        if (pending && typeof pending.catch === 'function') pending.catch(() => { /* el proximo gesto reintenta */ });
+      }
       return true;
     },
 
@@ -1282,9 +1323,40 @@
     },
 
     unlockAudio() {
-      if (!this.ensure()) return;
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (!this.ensure()) {
+        if (typeof console !== 'undefined') console.warn('[AUDIO] Web Audio no disponible en este navegador');
+        return false;
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        const pending = this.ctx.resume();
+        if (pending && typeof pending.catch === 'function') {
+          pending.catch((error) => { if (typeof console !== 'undefined') console.warn('[AUDIO] resume rechazado', error); });
+        }
+      }
       if (this.music && this.music.scene) this.musicStart();
+      if (typeof console !== 'undefined') console.info('[AUDIO] desbloqueo', this.diagnose());
+      return !this.ctx || this.ctx.state !== 'suspended';
+    },
+
+    /* Estado legible del audio para consola y QA. No cambia nada. */
+    diagnose() {
+      const settings = (NK.save && NK.save.data && NK.save.data.settings) || {};
+      const info = {
+        ctx: this.ctx ? this.ctx.state : null,
+        muted: !!this.muted,
+        savedMuted: !!settings.muted,
+        master: this.master ? Math.round(this.master.gain.value * 100) / 100 : null,
+        musicVolume: typeof settings.musicVolume === 'number' ? settings.musicVolume : null,
+        sfxVolume: typeof settings.sfxVolume === 'number' ? settings.sfxVolume : null,
+        scene: this.music ? this.music.scene : null,
+        playing: !!(this.music && this.music.playing),
+        timer: !!(this.music && this.music.timer),
+        voices: this.voices ? this.voices.length : 0,
+      };
+      if (typeof document !== 'undefined' && document.body && document.body.dataset) {
+        document.body.dataset.audioState = String(info.ctx || 'none') + (info.muted ? ':muted' : '');
+      }
+      return info;
     },
 
     toggleMute() {
@@ -1455,7 +1527,7 @@
 
     sfxShoot() { this.sfxr('shoot'); },
     sfxEnemyShoot() { this.sfxr('enemyShoot'); },
-    sfxHit() { this.sfxr('hit'); },
+    sfxHit() { this.sfxr('hitHull'); },
     /* Explosion por capas con el generador sfxr: grave + ruido + chispa. */
     sfxExplosion(big) {
       const S = (NK.JUICE && NK.JUICE.sfxr && NK.JUICE.sfxr.sounds) || {};
@@ -1511,6 +1583,38 @@
     },
     sfxError() { this.sfxr('error'); },
 
+    /* Fase 2 de audio: identidad propia para los eventos que antes
+       compartian sonido generico. */
+    sfxPhaseShift() {
+      // El cambio de fase pesa: impacto sub-grave + resonancia metalica
+      // ascendente, y la musica cede un instante.
+      this.duckMusic(1.2, .5);
+      this.sfxr('phaseImpact');
+      this.sfxr('phaseRise');
+    },
+    sfxBeamCharge() { this.sfxr('beamCharge'); },
+    sfxGuardianTell() { this.sfxr('guardianTell'); },
+    sfxGuardianDown() {
+      this.sfxr('guardianDown');
+      this.sfxr('guardianDownTone');
+    },
+    sfxLowHull() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Un aviso discreto: nunca mas de uno cada 8 s.
+      if (this.lowHullAt != null && now - this.lowHullAt < 8) return;
+      this.lowHullAt = now;
+      this.sfxr('lowHull');
+    },
+    sfxVoiceBlip(speaker) {
+      if (NK.JUICE && NK.JUICE.voiceBlips === false) return;
+      const label = String(speaker || '');
+      const pilot = /IMPRESI|PRESIÓN|PILOTO/i.test(label);
+      const boss = /^(VIG|COLM|TALADRO|ESPIRAL|CARRO|GÉMINIS|GEMINIS|FORJA|CANCER|ORÁCULO|ORACULO|KRAKEN|LEVIAT|GUARD|ALV|REVERSO|SINCRO|BASTI|PRESAGIO|VESTIGIAL|CRISOL|ANTÍFONA|ANTIFONA)/i.test(label);
+      const base = pilot ? 500 : boss ? 210 : 340;
+      this.sfxr('voiceBlip', { f0: base, f1: base * (pilot ? .86 : boss ? .78 : .92), vol: .010, priority: 0 });
+    },
+
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     sfxDash() { this.sfxr('dash'); },
     sfxGraze() { this.sfxr('graze'); },
@@ -1550,7 +1654,7 @@
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
-    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, transpose: 0, partBroken: false, halfHealth: false, shipLow: false, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, transpose: 0, partBroken: false, halfHealth: false, shipLow: false, phaseIntensity: 1, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
 
     /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
        anterior al soltar. El cambio de tema es la senal de que el modo esta
@@ -1593,6 +1697,9 @@
       this.music.nextTime = 0;
       this.music.partBroken = false;
       this.music.halfHealth = false;
+      // La intensidad de fase pertenece al encuentro: se conserva al ir y
+      // volver del FOCO, y se reinicia fuera de los temas de jefe.
+      if (name.indexOf('jefe-') !== 0) this.music.phaseIntensity = 1;
       if (this.music.silenceTimer) { clearInterval(this.music.silenceTimer); this.music.silenceTimer = null; }
       if (!scene) { this.musicStop(); return; }
       this.music.targetBpm = scene.bpm;
@@ -1614,10 +1721,12 @@
       }
       // Barrido de filtro: el agua se abre un momento y vuelve a cerrarse.
       const filter = this.musicChain();
-      filter.frequency.cancelScheduledValues(at);
-      filter.frequency.setValueAtTime(520, at);
-      filter.frequency.exponentialRampToValueAtTime(240, at + 0.45);
-      filter.frequency.exponentialRampToValueAtTime(520, at + 1.2);
+      if (filter) {
+        filter.frequency.cancelScheduledValues(at);
+        filter.frequency.setValueAtTime(520, at);
+        filter.frequency.exponentialRampToValueAtTime(240, at + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(520, at + 1.2);
+      }
       if (scene.riser) this.musicRiser(at, scene.riser);
       this.musicStart();
     },
@@ -1758,6 +1867,14 @@
        if (!this.music) return;
        this.music.halfHealth = true;
      },
+     /* Intensidad por fase del jefe: 1 F1, 2 F2, 3 F3. Solo cambia la mezcla
+        (filtro, contrapulso y arpegio); el bucle de 64 pasos no se toca. */
+     musicPhase(value) {
+       if (!this.music) return 1;
+       const phase = Math.max(1, Math.min(3, Math.round(Number(value) || 1)));
+       this.music.phaseIntensity = phase;
+       return phase;
+     },
      musicShipLow(on) {
        if (!this.music) return;
        this.music.shipLow = !!on;
@@ -1840,7 +1957,7 @@
      playTheme(name) { this.musicScene(name); },
      tonalShift() { return genomeTonalShift(); },
     musicTick() {
-      if (!this.ctx || this.muted || !this.music.scene) return;
+      if (!this.ctx || this.muted || !this.music.scene || this.music.silenceActive) return;
       const scene = MUSIC_SCENES[this.music.scene];
       if (!scene) return;
       const now = this.ctx.currentTime;
@@ -1855,14 +1972,19 @@
       }
       this.music.buses = keep;
       // TALADRO: el filtro se cierra a medida que avanza la escena.
-      if (scene.filterClose && this.music.filter) {
-        const target = Math.max(170, 520 - this.music.step * 5);
-        this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
-      }
-      if (this.music.shipLow && this.music.filter) {
-        this.music.filter.frequency.setTargetAtTime(260, now, 0.4);
-      } else if (!scene.filterClose && !this.music.partBroken && this.music.filter) {
-        this.music.filter.frequency.setTargetAtTime(520, now, 0.8);
+      if (this.music.filter) {
+        if (this.music.shipLow) {
+          this.music.filter.frequency.setTargetAtTime(260, now, 0.4);
+        } else if (this.music.partBroken) {
+          this.music.filter.frequency.setTargetAtTime(360, now, 0.5);
+        } else if (scene.filterClose) {
+          const target = Math.max(170, 520 - this.music.step * 5);
+          this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
+        } else {
+          // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz.
+          const target = 520 + ((this.music.phaseIntensity || 1) - 1) * 130;
+          this.music.filter.frequency.setTargetAtTime(target, now, 0.8);
+        }
       }
       let guard = 0;
       while (this.music.nextTime < now + 0.4 && guard++ < 32) {
@@ -1879,6 +2001,7 @@
       const bar = Math.floor(step / 16);
       const stepDur = 60 / Math.max(30, this.music.bpm) / 2;
       const norm = (value, length) => ((value % length) + length) % length;
+      const intensity = Math.max(1, Math.min(3, this.music.phaseIntensity || 1));
 
       // Fondo sostenido: se renueva cada compas, o cada dos si la escena respira.
       if (scene.pad && s === 0 && bar % (scene.padEvery || 1) === 0) {
@@ -1895,6 +2018,21 @@
       // Pulso grave: el latido de la camara.
       if (scene.pulse && s % (scene.pulseEvery || 4) === 0) {
         this.musicPulse(H(scene.pulse), at, scene.pulseVol || 0.09);
+      }
+      // Intensidad por fase: contrapulso y arpegio se suman encima del mismo
+      // bucle de 64 pasos, sin reemplazar ninguna voz existente.
+      if (intensity >= 2 && scene.bass) {
+        if (s % (intensity >= 3 ? 2 : 4) === 2) {
+          const note = scene.bass[norm(bar, scene.bass.length)];
+          this.musicPluck(H(note) * (intensity >= 3 ? 1.5 : 1.335), at, .10, .014 + intensity * .004, 'triangle');
+        }
+        if (scene.pulse && s % (scene.pulseEvery || 4) === Math.floor((scene.pulseEvery || 4) / 2)) {
+          this.musicPulse(H(scene.pulse) * 1.5, at, (scene.pulseVol || .09) * .45);
+        }
+      }
+      if (intensity >= 3 && scene.motif && s % 4 === 3) {
+        const note = scene.motif[(step + 2) % scene.motif.length];
+        this.musicPluck(H(note) * 2, at, .06, .008, 'square');
       }
       // Percusion de ruido: el filo del organo. Se apaga al romper la pieza.
       if (scene.hit && !this.music.partBroken && s % (scene.hitEvery || 4) === 0) {

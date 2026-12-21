@@ -1,0 +1,78 @@
+{
+  "vega": {
+    "#080d1a": "outline",
+    "#202837": "deep",
+    "#394355": "shadow",
+    "#586477": "base",
+    "#78869a": "light",
+    "#b0b4b6": "highlight",
+    "#e8e2d2": "cream",
+    "#a9a493": "creamLo",
+    "#78d8c2": "flame",
+    "#c6dcd8": "flameHi",
+    "#2d6a64": "flameLo",
+    "#d19a62": "amber"
+  },
+  "titan": {
+    "#080d1a": "outline",
+    "#352824": "deep",
+    "#62432e": "shadow",
+    "#996e48": "base",
+    "#d19a62": "light",
+    "#dcbe9a": "highlight",
+    "#f5d9a0": "glow",
+    "#e8b46a": "glowLo",
+    "#6b7785": "steel",
+    "#9aa8b8": "steelHi"
+  },
+  "specter": {
+    "#080d1a": "outline",
+    "#3b3743": "deep",
+    "#6e626c": "shadow",
+    "#968b93": "base",
+    "#beb5ba": "light",
+    "#d3cbc6": "highlight",
+    "#78d8c2": "glass",
+    "#c6f2e8": "glassHi",
+    "#3a8f86": "glassLo"
+  },
+  "aurora": {
+    "#080d1a": "outline",
+    "#353142": "deep",
+    "#62556b": "shadow",
+    "#6d9696": "base",
+    "#78d8c2": "light",
+    "#b0ddca": "highlight",
+    "#1c2a40": "glass",
+    "#4a6a92": "glassHi",
+    "#101a2c": "glassLo",
+    "#e8e2d2": "cream",
+    "#a8f0e0": "flame",
+    "#effff9": "flameHi"
+  },
+  "quasar": {
+    "#080d1a": "outline",
+    "#382b29": "deep",
+    "#684938": "shadow",
+    "#8a5d44": "base",
+    "#ad7150": "light",
+    "#caa991": "highlight",
+    "#f0c27a": "glow",
+    "#d19a62": "glowLo",
+    "#6b707a": "steel",
+    "#9aa0ac": "steelHi"
+  },
+  "nova": {
+    "#080d1a": "outline",
+    "#393643": "deep",
+    "#6a606c": "shadow",
+    "#a9a19f": "base",
+    "#e8e2d2": "light",
+    "#f6f2e8": "highlight",
+    "#a84e58": "red",
+    "#6e3239": "redLo",
+    "#d19a62": "amber",
+    "#78d8c2": "flame",
+    "#c6dcd8": "flameHi"
+  }
+}

@@ -51,12 +51,12 @@
       'ui/coop-fallen.png':     { path: 'assets/sprites/ui/coop-fallen.webp',     type: 'sprite', size: 32, palette: 'base', required: false, fallback: 'css' },
 
       /* Naves jugables */
-      'ships/vega.png':         { path: 'assets/ships/vega.webp',                 type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
-      'ships/titan.png':        { path: 'assets/ships/titan.webp',                type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
-      'ships/specter.png':      { path: 'assets/ships/specter.webp',              type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
-      'ships/aurora.png':       { path: 'assets/ships/aurora.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
-      'ships/quasar.png':       { path: 'assets/ships/quasar.webp',               type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
-      'ships/nova.png':         { path: 'assets/ships/nova.webp',                 type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
+      'ships/vega.png':         { path: 'assets/ships/vega.webp',                 type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
+      'ships/titan.png':        { path: 'assets/ships/titan.webp',                type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
+      'ships/specter.png':      { path: 'assets/ships/specter.webp',              type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
+      'ships/aurora.png':       { path: 'assets/ships/aurora.webp',               type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
+      'ships/quasar.png':       { path: 'assets/ships/quasar.webp',               type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
+      'ships/nova.png':         { path: 'assets/ships/nova.webp',                 type: 'sprite', size: 72, palette: 'base', required: false, fallback: 'css' },
       'ships/coop-beacon-fallen.png': { path: 'assets/ships/coop-beacon-fallen.webp', type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
       'ships/eco-scar-reprint.png':   { path: 'assets/ships/eco-scar-reprint.webp',   type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
       'ships/eco-scar-relee.png':     { path: 'assets/ships/eco-scar-relee.webp',     type: 'sprite', size: 64, palette: 'base', required: false, fallback: 'css' },
@@ -83,8 +83,27 @@
 
       /* Portada / Extras */
 
+      /* Fondos vivos por Nodo: texturas repetibles y franjas laterales */
+      'backgrounds/tex-membrana-b.png': { path: 'assets/backgrounds/tex-membrana-b-256.png', type: 'texture', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/tex-panal.png':      { path: 'assets/backgrounds/tex-panal-256.png',      type: 'texture', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/tex-placas.png':     { path: 'assets/backgrounds/tex-placas-256.png',     type: 'texture', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/tex-oseo.png':       { path: 'assets/backgrounds/tex-oseo-256.png',       type: 'texture', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-vigia.png':     { path: 'assets/backgrounds/edge-vigia-b-final-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-vigia-blink.png':{ path: 'assets/backgrounds/edge-vigia-b-blink-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-colmena.png':   { path: 'assets/backgrounds/edge-colmena-64x256.png',  type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-taladro.png':   { path: 'assets/backgrounds/edge-taladro-64x256.png',  type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-espiral.png':   { path: 'assets/backgrounds/edge-espiral-64x256.png',  type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-carronero.png': { path: 'assets/backgrounds/edge-carronero-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-geminis-l.png': { path: 'assets/backgrounds/edge-geminis-l-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-geminis-r.png': { path: 'assets/backgrounds/edge-geminis-r-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-forja.png':     { path: 'assets/backgrounds/edge-forja-64x256.png',    type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-cancerbero.png':{ path: 'assets/backgrounds/edge-cancerbero-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-oraculo.png':   { path: 'assets/backgrounds/edge-oraculo-64x256.png',  type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+      'backgrounds/edge-leviatan.png':  { path: 'assets/backgrounds/edge-leviatan-64x256.png', type: 'edge', size: 256, palette: 'base', required: false, fallback: null },
+
       /* Jefes ABISMO (completar) - placeholders en manifesto */
       'ui-node-relics.png':     { path: 'assets/sprites/atlases/ui-node-relics.webp', type: 'atlas', size: 48, frames: 10, palette: 'base', required: false, fallback: 'css' },
+      'ui-pilot-imprints.png':  { path: 'assets/sprites/atlases/ui-pilot-imprints.webp', type: 'atlas', size: 48, frames: 4, palette: 'base', required: false, fallback: 'css' },
       'boss-vigia-max.png':     { path: 'assets/sprites/atlases/boss-vigia-max.webp',     type: 'atlas', size: 256, frames: 16, palette: 'vigia', required: false, fallback: 'atlas-base' },
       'boss-colmena-max.png':   { path: 'assets/sprites/atlases/boss-colmena-max.webp',   type: 'atlas', size: 256, frames: 16, palette: 'colmena', required: false, fallback: 'atlas-base' },
       'boss-taladro-max.png':   { path: 'assets/sprites/atlases/boss-taladro-max.webp',   type: 'atlas', size: 256, frames: 16, palette: 'taladro', required: false, fallback: 'atlas-base' },
@@ -95,6 +114,13 @@
       'boss-cancerbero-max.png':{ path: 'assets/sprites/atlases/boss-cancerbero-max.webp',type: 'atlas', size: 256, frames: 16, palette: 'cancerbero', required: false, fallback: 'atlas-base' },
       'boss-oraculo-max.png':   { path: 'assets/sprites/atlases/boss-oraculo-max.webp',   type: 'atlas', size: 256, frames: 16, palette: 'oraculo', required: false, fallback: 'atlas-base' },
       'boss-leviatan-max.png':  { path: 'assets/sprites/atlases/boss-leviatan-max.webp',  type: 'atlas', size: 256, frames: 16, palette: 'leviatan', required: false, fallback: 'atlas-base' },
+
+      /* Kit modular de laseres: tiras de 4 fotogramas, 64 px de alto */
+      'laser-thin.png':            { path: 'assets/sprites/atlases/laser-thin-4f.png',            type: 'atlas', size: 16, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
+      'laser-beam-crimson.png':    { path: 'assets/sprites/atlases/laser-beam-crimson-4f.png',    type: 'atlas', size: 32, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
+      'laser-wall-hazard.png':     { path: 'assets/sprites/atlases/laser-wall-hazard-4f.png',     type: 'atlas', size: 64, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
+      'laser-telegraph-rail.png':  { path: 'assets/sprites/atlases/laser-telegraph-rail-4f.png',  type: 'atlas', size: 16, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
+      'laser-scar-thermal.png':    { path: 'assets/sprites/atlases/laser-scar-thermal-4f.png',    type: 'atlas', size: 32, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
     },
 
     /* Cache de imagenes cargadas */

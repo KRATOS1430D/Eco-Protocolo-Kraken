@@ -1,10 +1,15 @@
-﻿param([switch]$NoMinify)
+﻿param([switch]$NoMinify, [switch]$EmbedScenes)
 $ErrorActionPreference = 'Stop'
+# Lectura UTF-8 estricta: en Windows PowerShell 5.1, Get-Content -Raw decodifica
+# como ANSI los archivos sin BOM y al reescribirlos en UTF-8 produce mojibake
+# (seÃ±al). Read-Utf8 falla en voz alta si un archivo no es UTF-8 válido.
+$utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
+function Read-Utf8([string]$filePath) { return [IO.File]::ReadAllText($filePath, $utf8Strict) }
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $indexPath = Join-Path $projectRoot 'index.html'
 $cssPath = Join-Path $projectRoot 'css\game.css'
 $spriteDirectory = Join-Path $projectRoot 'assets\sprites'
-$runtimeSpriteDirectories = @('atlases', 'buttons', 'cover', 'effects', 'hud', 'ui')
+$runtimeSpriteDirectories = @('atlases', 'buttons', 'cover', 'effects', 'hud', 'ui', 'projectiles')
 
 # --- T5: NK.BUILD con hash, fecha y dirty ---
 function Get-BuildInfo {
@@ -25,10 +30,10 @@ $buildId = $buildInfo.BuildId
 # Nombre legible y estable: la version del juego. El hash/fecha/dirty siguen
 # disponibles dentro del HTML en NK.BUILD para diagnostico.
 $configPath = Join-Path $projectRoot 'js\config.js'
-$configText = Get-Content -LiteralPath $configPath -Raw
+$configText = Read-Utf8 $configPath
 $versionMatch = [regex]::Match($configText, "NK\.VERSION\s*=\s*'([^']+)'")
 $version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { 'sin-version' }
-$fileName = if ($NoMinify) { "Eco_Protocolo_Kraken_v$version.debug.html" } else { "Eco_Protocolo_Kraken_v$version.html" }
+$fileName = if ($EmbedScenes) { "Eco_Protocolo_Kraken_v$version`_full.html" } elseif ($NoMinify) { "Eco_Protocolo_Kraken_v$version.debug.html" } else { "Eco_Protocolo_Kraken_v$version.html" }
 $outputPath = Join-Path $projectRoot "dist\$fileName"
 
 # Ejecutar check-all antes de generar
@@ -66,7 +71,7 @@ foreach ($directory in $runtimeSpriteDirectories) {
 }
 $shipsDirectory = Join-Path $projectRoot 'assets\ships'
 if (Test-Path -LiteralPath $shipsDirectory -PathType Container) {
-  Get-ChildItem -LiteralPath $shipsDirectory -File | Where-Object { $_.Extension -in '.png', '.webp' } | ForEach-Object {
+  Get-ChildItem -LiteralPath $shipsDirectory -File -Recurse | Where-Object { $_.Extension -in '.png', '.webp' } | ForEach-Object {
     $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
     $extension = [System.IO.Path]::GetExtension($_.FullName).ToLower()
     if ($extension -eq '.png') {
@@ -78,12 +83,62 @@ if (Test-Path -LiteralPath $shipsDirectory -PathType Container) {
     $spriteData[$relative] = "data:$mimeType;base64," + $data
   }
 }
+$backgroundsDirectory = Join-Path $projectRoot 'assets\backgrounds'
+if (Test-Path -LiteralPath $backgroundsDirectory -PathType Container) {
+  Get-ChildItem -LiteralPath $backgroundsDirectory -File | Where-Object { $_.Extension -in '.png', '.webp' } | ForEach-Object {
+    $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $extension = [System.IO.Path]::GetExtension($_.FullName).ToLower()
+    $mimeType = if ($extension -eq '.webp') { 'image/webp' } else { 'image/png' }
+    $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+    $spriteData[$relative] = "data:$mimeType;base64," + $data
+  }
+}
+# Emblema de la pantalla de titulo (PNG unico).
+$uiDirectory = Join-Path $projectRoot 'assets\ui'
+if (Test-Path -LiteralPath $uiDirectory -PathType Container) {
+  Get-ChildItem -LiteralPath $uiDirectory -File -Filter '*.png' | ForEach-Object {
+    $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $data = 'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+    $spriteData[$relative] = $data
+  }
+}
+# Retratos de hablante del dialogo (19 WebP 256x256): siempre incrustados para
+# que la caja de dialogo funcione en el standalone sin servidor.
+$speakerPortraitDirectory = Join-Path $projectRoot 'assets\portraits\speakers'
+$speakerPortraitCount = 0
+if (Test-Path -LiteralPath $speakerPortraitDirectory -PathType Container) {
+  Get-ChildItem -LiteralPath $speakerPortraitDirectory -File -Filter '*.webp' | ForEach-Object {
+    $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $data = 'data:image/webp;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+    $spriteData[$relative] = $data
+    $speakerPortraitCount++
+  }
+}
+if ($speakerPortraitCount -lt 34) {
+  throw "Faltan retratos de hablante: se esperaban 34 en assets/portraits/speakers y hay $speakerPortraitCount."
+}
 if ($atlasCount -lt 10) {
   throw 'Falta uno o más atlas; se esperaban diez hojas locales.'
 }
 
-$html = Get-Content -LiteralPath $indexPath -Raw
-$css = Get-Content -LiteralPath $cssPath -Raw
+# Vistas panoramicas de menu: se incrustan las completas (1344x756) y las @half
+# (672x378). El runtime elige completa en escritorio y @half en movil pequeno.
+$vistasDirectory = Join-Path $projectRoot 'assets\vistas'
+$vistaCount = 0
+if (Test-Path -LiteralPath $vistasDirectory -PathType Container) {
+  Get-ChildItem -LiteralPath $vistasDirectory -File -Recurse -Filter '*.webp' | ForEach-Object {
+    $relative = $_.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $data = 'data:image/webp;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+    $spriteData[$relative] = $data
+    $vistaCount++
+  }
+}
+if ($vistaCount -lt 40) {
+  throw "Faltan vistas panoramicas; se esperaban 40 (10 Nodos x bg/fg x completa/@half) y hay $vistaCount."
+}
+
+$html = Read-Utf8 $indexPath
+$css = Read-Utf8 $cssPath
 foreach ($relative in $spriteData.Keys) {
   $css = $css.Replace('../' + $relative, $spriteData[$relative])
   $css = $css.Replace($relative, $spriteData[$relative])
@@ -118,12 +173,12 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'core.js', 'narrative.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
+$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'multiplayer.js')
 foreach ($module in $modules) {
   $tag = '  <script src="js/' + $module + '"></script>'
   $modulePath = Join-Path $projectRoot ('js\' + $module)
   if (-not $html.Contains($tag)) { throw "No se encontró el enlace local a $module en index.html." }
-  $source = Get-Content -LiteralPath $modulePath -Raw
+  $source = Read-Utf8 $modulePath
   foreach ($relative in $spriteData.Keys) {
     $source = $source.Replace($relative, $spriteData[$relative])
   }
@@ -136,11 +191,42 @@ foreach ($module in $modules) {
   $html = $html.Replace($tag, $inline)
 }
 
+# --- Opcional (-EmbedScenes): incrustar las ilustraciones de escena y los
+# retratos como data URI. Se usan las versiones @half (672x378) y la misma
+# imagen cubre la referencia a tamano completo: el visor elige @half en movil
+# y el archivo completo en escritorio, pero en el build completo ambas apuntan
+# a la mitad para no duplicar peso.
+if ($EmbedScenes) {
+  $sceneRoot = Join-Path $projectRoot 'assets\scenes'
+  $portraitRoot = Join-Path $projectRoot 'assets\portraits'
+  $illustrationFiles = @()
+  if (Test-Path -LiteralPath $sceneRoot) { $illustrationFiles += Get-ChildItem -LiteralPath $sceneRoot -File -Recurse -Filter '*@half.webp' }
+  if (Test-Path -LiteralPath $portraitRoot) { $illustrationFiles += Get-ChildItem -LiteralPath $portraitRoot -File -Filter '*@half.webp' }
+  $embeddedCount = 0
+  foreach ($file in $illustrationFiles) {
+    $relative = $file.FullName.Substring($projectRoot.Length + 1).Replace('\', '/')
+    $data = 'data:image/webp;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+    # En el runtime las rutas son relativas a su base ('opening/x.webp',
+    # 'p01-x.webp'); se sustituyen esas y tambien la ruta con prefijo.
+    $runtimeRelative = $relative -replace '^assets/(scenes|portraits)/', ''
+    $fullRuntimeRelative = $runtimeRelative -replace '@half\.webp$', '.webp'
+    $html = $html.Replace($relative, $data).Replace($runtimeRelative, $data).Replace($fullRuntimeRelative, $data)
+    $embeddedCount++
+  }
+  Write-Output "Ilustraciones incrustadas: $embeddedCount (cada @half cubre su referencia completa)"
+}
+
 if ($html -match '<script\s+src=|<link\s+rel="stylesheet"') {
   throw 'El HTML generado aun contiene recursos locales externos; no es autonomo.'
 }
 if ($html -match 'assets/sprites/(atlases|buttons|cover|effects|hud|ui)/') {
   throw 'El HTML generado aun contiene rutas locales de sprites.'
+}
+if ($html -match 'assets/backgrounds/') {
+  throw 'El HTML generado aun contiene rutas locales de fondos.'
+}
+if ($html -match 'assets/vistas/') {
+  throw 'El HTML generado aun contiene rutas locales de vistas panoramicas.'
 }
 if (-not $html.Contains('Jefes de ABISMO') -or -not $html.Contains('data-boss-atlas-tab')) {
   throw 'El HTML generado no contiene la segunda pestaña del Codice de jefes ABISMO.'

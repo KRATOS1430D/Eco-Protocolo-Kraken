@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "size": 256,
+  "format": "webp",
+  "bg": "#080d1a",
+  "portraits": {
+    "eco": {
+      "file": "eco.webp",
+      "label": "ECO",
+      "kind": "eco",
+      "bytes": 3728
+    },
+    "vigia": {
+      "file": "vigia.webp",
+      "label": "VIGÍA",
+      "kind": "boss",
+      "bytes": 20390
+    },
+    "colmena": {
+      "file": "colmena.webp",
+      "label": "COLMENA",
+      "kind": "boss",
+      "bytes": 9666
+    },
+    "taladro": {
+      "file": "taladro.webp",
+      "label": "TALADRO",
+      "kind": "boss",
+      "bytes": 22214
+    },
+    "espiral": {
+      "file": "espiral.webp",
+      "label": "ESPIRAL",
+      "kind": "boss",
+      "bytes": 26098
+    },
+    "carronero": {
+      "file": "carronero.webp",
+      "label": "CARROÑERO",
+      "kind": "boss",
+      "bytes": 8378
+    },
+    "geminis": {
+      "file": "geminis.webp",
+      "label": "GÉMINIS",
+      "kind": "boss",
+      "bytes": 7336
+    },
+    "forja": {
+      "file": "forja.webp",
+      "label": "FORJA",
+      "kind": "boss",
+      "bytes": 11714
+    },
+    "cancerbero": {
+      "file": "cancerbero.webp",
+      "label": "CANCERBERO",
+      "kind": "boss",
+      "bytes": 9302
+    },
+    "oraculo": {
+      "file": "oraculo.webp",
+      "label": "ORÁCULO",
+      "kind": "boss",
+      "bytes": 13520
+    },
+    "leviatan": {
+      "file": "leviatan.webp",
+      "label": "LEVIATÁN",
+      "kind": "boss",
+      "bytes": 20422
+    },
+    "alveolo": {
+      "file": "alveolo.webp",
+      "label": "ALVÉOLO",
+      "kind": "guardian",
+      "bytes": 8740
+    },
+    "reverso": {
+      "file": "reverso.webp",
+      "label": "REVERSO",
+      "kind": "guardian",
+      "bytes": 7102
+    },
+    "vestigial": {
+      "file": "vestigial.webp",
+      "label": "VESTIGIAL",
+      "kind": "guardian",
+      "bytes": 11930
+    },
+    "sincro": {
+      "file": "sincro.webp",
+      "label": "SINCRO",
+      "kind": "guardian",
+      "bytes": 9180
+    },
+    "crisol": {
+      "file": "crisol.webp",
+      "label": "CRISOL",
+      "kind": "guardian",
+      "bytes": 11518
+    },
+    "bastion": {
+      "file": "bastion.webp",
+      "label": "BASTIÓN",
+      "kind": "guardian",
+      "bytes": 12484
+    },
+    "antifona": {
+      "file": "antifona.webp",
+      "label": "ANTÍFONA",
+      "kind": "guardian",
+      "bytes": 8228
+    },
+    "presagio": {
+      "file": "presagio.webp",
+      "label": "PRESAGIO",
+      "kind": "guardian",
+      "bytes": 11328
+    }
+  }
+}
