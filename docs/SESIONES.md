@@ -966,3 +966,19 @@
 - Verificacion: `node -e` sobre el manifiesto -> `manifest OK: 10 hotspots, 10 laminas, reliquias presentes`; `node tools/check-all.js` -> `Total: 4/4 passed` (en un worktree limpio hay que copiar antes los artefactos locales de `scratch/`, ignorados por git, que consume `qa-sprite-atlases`).
 - Pendiente: generar las 14 imagenes `.webp` (3 de L1, 1 de L2 y 10 de L3) y montar la UI interactiva de 3 niveles.
 - Riesgos: las posiciones de los hotspots son una propuesta de composicion (descenso en S) hasta que exista el mapa orbital real; `accent_color` se deriva del fondo dominante y no del color de la reliquia, documentado en `accent_rule`.
+
+## 2026-12-21 - Hangar 3D: Titan (ROMPEOLAS) procedural en Blender
+
+- Paso: crear `tools/blender/build_titan_glb.py` siguiendo el patron de Vega: mitad +X espejada con Mirror, morro +Y en Blender y export +Y Up, un solo nodo `Titan`. Bunker cuadrado de esquinas biseladas, cupula ovalada con marco oscuro, rejilla de ventilacion hundida con lamas, topes laterales dentados, cuatro canones frontales en dos pares con bocas hundidas, quilla inferior, placas frontales y tres toberas huecas (central grande + dos laterales). Materiales exactos: casco `#d19a62`, topes/carcasas/aros `#2e3e5c`, cupula `#e8e2d2`, rejilla/interiores `#111728`. El visor se generalizo por nave (`SHIP_MODELS`, `SHIP_THRUSTERS`): Titan usa tres brillos pulsantes bronce en las bocas reales.
+- Archivos: `tools/blender/build_titan_glb.py`, `assets/models/titan.glb`, `js/hangar3d.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: Blender 5.2.2 headless -> `titan.glb` 2.714 triangulos (limite 3.500), 81.448 B (79,5 KB), 4 materiales y 1 nodo; vistas de control TOP / 3/4 FRONT / 3/4 REAR / SIDE revisadas. Navegador real por HTTP: Titan desbloqueada en el guardado de prueba, el toggle 3D monta el canvas, 0 errores de consola, y la escena expone 3 grupos de brillo bronce en `(0,-0.06,2.02)` y `(+-1.05,-0.06,1.95)`, alineados con las bocas. Smoke test de Vega: el 3D sigue montando sin errores. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: probar en movil fisico.
+- Riesgos: el modelo es una interpretacion low-poly de la lamina; los brillos de las toberas viven en `js/hangar3d.js`, no en el GLB.
+
+## 2026-12-22 - Hangar 3D: cuatro naves nuevas integradas
+
+- Paso: traer de `v4-ts-pixi` (working tree) los scripts y GLB de aurora, quasar y nova, y de `feature/pulido-canon-y-ci` los de specter, porque `v4-ts-pixi` no los tenia completos. Verificar los 4 GLB con `tools/qa-hangar-models.js` (nuevo): +Y Up, morro a -Z y medicion de bocas agrupando el anillo trasero de cada tobera. Registrar las 4 naves en `SHIP_MODELS` y `SHIP_THRUSTERS`: specter 1 boca mint, aurora 4 mint, quasar 2 bronce en `(+-1.650, -0.163, 5.010)`, nova 3 mint.
+- Archivos: `tools/blender/build_{specter,aurora,quasar,nova}_glb.py`, `assets/models/{specter,aurora,quasar,nova}.glb`, `tools/qa-hangar-models.js`, `js/hangar3d.js`, `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-hangar-models.js` -> OK en las 4 naves (dimensiones 3.94x1.31x5.45, 6.32x1.59x6.05, 4.32x2.40x10.02 y 5.06x2.17x5.47; morro -Z y +Y Up confirmados). Playwright: las 6 naves (vega, titan, specter, aurora, quasar, nova) con toggle 3D activo, 1 canvas y 0 errores de consola; conteo de brillos 2/3/1/4/2/3 y posiciones identicas a las bocas registradas. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: revisar en movil fisico.
+- Riesgos: los scripts y GLB de specter vienen de otro worktree porque no estaban en `v4-ts-pixi`; si esa rama los incorpora con otra version habra que regenerar. Los brillos de las toberas viven en `js/hangar3d.js`.

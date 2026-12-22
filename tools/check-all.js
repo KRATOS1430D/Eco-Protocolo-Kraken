@@ -80,7 +80,8 @@ const QA_SCRIPTS = [
   'tools/qa-initial-shields.js',
   'tools/qa-narrative.js',
   'tools/qa-dialogue-portraits.js',
-  'tools/qa-unstable-graft.js'
+  'tools/qa-unstable-graft.js',
+  'tools/qa-hangar-models.js'
 ];
 
 let allPassed = true;

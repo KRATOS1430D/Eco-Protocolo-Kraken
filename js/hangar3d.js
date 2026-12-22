@@ -1,5 +1,5 @@
 /* ============================================================
-   Hangar 3D opcional - visor de la nave Vega con Three.js.
+   Hangar 3D opcional - visor de naves con Three.js.
    Three.js (r147, build UMD) se carga solo al pedir la vista 3D;
    si algo falla, el Hangar se queda en el sprite 2D sin avisar.
    ============================================================ */
@@ -8,10 +8,52 @@
 
   const VENDOR = 'assets/vendor/three/';
   const SCRIPTS = ['three.min.js', 'GLTFLoader.js', 'OrbitControls.js'];
-  const MODEL_URL = 'assets/models/vega.glb';
   const MINT = 0x78d8c2;
+  const BRONZE = 0xd19a62;
   const COLD = 0xcfe0ff;
   const INK = 0x080d1a;
+
+  const SHIP_MODELS = {
+    vega: 'assets/models/vega.glb',
+    titan: 'assets/models/titan.glb',
+    specter: 'assets/models/specter.glb',
+    aurora: 'assets/models/aurora.glb',
+    quasar: 'assets/models/quasar.glb',
+    nova: 'assets/models/nova.glb',
+  };
+
+  /* Coordenadas en espacio del modelo glTF (+Y Up): x lateral, y vertical,
+     z hacia la popa. Las bocas salen de los scripts de Blender y se midieron
+     sobre los GLB con tools/qa-hangar-models.js. */
+  const SHIP_THRUSTERS = {
+    vega: [
+      { x: 0.70, y: 0.35, z: 2.58, color: MINT, scale: 1.0 },
+      { x: -0.70, y: 0.35, z: 2.58, color: MINT, scale: 1.0 },
+    ],
+    titan: [
+      { x: 0.0, y: -0.06, z: 2.02, color: BRONZE, scale: 1.35 },
+      { x: 1.05, y: -0.06, z: 1.95, color: BRONZE, scale: 0.85 },
+      { x: -1.05, y: -0.06, z: 1.95, color: BRONZE, scale: 0.85 },
+    ],
+    specter: [
+      { x: -0.008, y: -0.220, z: 2.726, color: MINT, scale: 1.55 },
+    ],
+    aurora: [
+      { x: -2.950, y: 0.115, z: 2.525, color: MINT, scale: 0.80 },
+      { x: -0.400, y: 0.095, z: 3.025, color: MINT, scale: 1.30 },
+      { x: 0.400, y: 0.095, z: 3.025, color: MINT, scale: 1.30 },
+      { x: 2.950, y: 0.115, z: 2.525, color: MINT, scale: 0.80 },
+    ],
+    quasar: [
+      { x: -1.650, y: -0.163, z: 5.010, color: BRONZE, scale: 2.00 },
+      { x: 1.650, y: -0.163, z: 5.010, color: BRONZE, scale: 2.00 },
+    ],
+    nova: [
+      { x: -1.673, y: -0.009, z: 2.575, color: MINT, scale: 1.75 },
+      { x: 0.000, y: 0.225, z: 2.735, color: MINT, scale: 2.00 },
+      { x: 1.673, y: -0.009, z: 2.575, color: MINT, scale: 1.75 },
+    ],
+  };
 
   let threePromise = null;
   let viewer = null;
@@ -132,37 +174,43 @@
     return target;
   }
 
-  function addThrusterFlame(THREE, parent, x, flames) {
+  function addThrusterFlame(THREE, parent, spec, flames) {
     const group = new THREE.Group();
-    group.position.set(x, 0.35, 2.58);
+    group.position.set(spec.x, spec.y, spec.z);
+    const scale = spec.scale || 1;
+    const color = spec.color || MINT;
 
     const coreMat = new THREE.MeshBasicMaterial({
-      color: MINT, transparent: true, opacity: 0.35, toneMapped: false,
+      color, transparent: true, opacity: 0.35, toneMapped: false,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
     const haloMat = new THREE.MeshBasicMaterial({
-      color: MINT, transparent: true, opacity: 0.10, toneMapped: false,
+      color, transparent: true, opacity: 0.10, toneMapped: false,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
     const discMat = new THREE.MeshBasicMaterial({
-      color: MINT, transparent: true, opacity: 0.25, toneMapped: false,
+      color, transparent: true, opacity: 0.25, toneMapped: false,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
 
-    const core = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 12, 1, true), coreMat);
+    const core = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12 * scale, 0.55 * scale, 12, 1, true), coreMat
+    );
     core.rotation.x = Math.PI / 2;
-    core.position.z = 0.275;
-    const halo = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.90, 12, 1, true), haloMat);
+    core.position.z = 0.275 * scale;
+    const halo = new THREE.Mesh(
+      new THREE.ConeGeometry(0.20 * scale, 0.90 * scale, 12, 1, true), haloMat
+    );
     halo.rotation.x = Math.PI / 2;
-    halo.position.z = 0.45;
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.145, 16), discMat);
+    halo.position.z = 0.45 * scale;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.145 * scale, 16), discMat);
     disc.position.z = 0.012;
 
     group.add(disc, core, halo);
     parent.add(group);
     flames.push({
       group, coreMat, haloMat, discMat,
-      phase: x > 0 ? 0 : 1.7,
+      phase: spec.x > 0 ? 0 : (spec.x < 0 ? 1.7 : 0.85),
       core: 0.35, halo: 0.10, disc: 0.25,
     });
   }
@@ -233,8 +281,9 @@
     controls.maxPolarAngle = Math.PI - 0.45;
     controls.target.set(0, 0, 0);
 
+    const shipKey = (options && options.shipKey) || 'vega';
     const loader = new THREE.GLTFLoader();
-    const url = (options && options.modelUrl) || MODEL_URL;
+    const url = (options && options.modelUrl) || SHIP_MODELS[shipKey] || SHIP_MODELS.vega;
     let gltf;
     try {
       gltf = await new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
@@ -274,8 +323,9 @@
     const radius = Math.max(size.x, size.y, size.z) * 0.5;
 
     const flames = [];
-    addThrusterFlame(THREE, gltf.scene, 0.70, flames);
-    addThrusterFlame(THREE, gltf.scene, -0.70, flames);
+    (SHIP_THRUSTERS[shipKey] || SHIP_THRUSTERS.vega).forEach((spec) => {
+      addThrusterFlame(THREE, gltf.scene, spec, flames);
+    });
 
     const pivot = new THREE.Group();
     pivot.add(gltf.scene);
@@ -336,6 +386,8 @@
     mount,
     dispose,
     get active() { return !!viewer; },
-    modelUrl: MODEL_URL,
+    hasModel: (shipKey) => !!SHIP_MODELS[shipKey],
+    models: SHIP_MODELS,
+    modelUrl: SHIP_MODELS.vega,
   };
 })(window.NK);

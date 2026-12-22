@@ -5383,11 +5383,11 @@
     });
   }
 
-  /* Visor 3D opcional del Hangar: solo Vega y solo al pedirlo. Si Three.js,
-     WebGL o el GLB fallan, se vuelve al sprite 2D sin avisar al jugador. */
+  /* Visor 3D opcional del Hangar: solo naves con modelo 3D y solo al pedirlo.
+     Si Three.js, WebGL o el GLB fallan, se vuelve al sprite 2D sin avisar. */
   function hangar3dEnabled() {
     const shipKey = NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega';
-    return !!(NK.hangar3d && hangarViewMode === '3d' && shipKey === 'vega');
+    return !!(NK.hangar3d && hangarViewMode === '3d' && NK.hangar3d.hasModel(shipKey));
   }
 
   function showHangar2D() {
@@ -5407,7 +5407,8 @@
   function syncHangar3D() {
     const stage = panel.querySelector('.hangar-3d-stage');
     if (!stage || !hangar3dEnabled()) return;
-    NK.hangar3d.mount(stage).then((ok) => {
+    const shipKey = NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega';
+    NK.hangar3d.mount(stage, { shipKey }).then((ok) => {
       if (!ok && stage.isConnected && hangar3dEnabled()) showHangar2D();
     }).catch(() => {
       if (stage.isConnected && hangar3dEnabled()) showHangar2D();
@@ -5474,7 +5475,7 @@
         + ' title="' + escapeHtml(def.name + ' - ' + hint) + '"><i style="--paint-main:' + def.color + ';--paint-shadow:' + def.color2 + '"></i><span>' + escapeHtml(def.name) + '</span><small>' + escapeHtml(hint) + '</small></button>';
     }).join('');
     const stats = ship.stats || [3, 3, 3];
-    const view3dAvailable = shipKey === 'vega' && !!NK.hangar3d;
+    const view3dAvailable = !!(NK.hangar3d && NK.hangar3d.hasModel(shipKey));
     const viewMode = view3dAvailable ? hangarViewMode : '2d';
     const viewSwitch = view3dAvailable
       ? '<div class="hangar-view-switch" role="group" aria-label="Vista de ' + escapeHtml(ship.name) + '">'
@@ -6605,7 +6606,10 @@
   function renderScreen(view, run) {
     if (NK.hangar3d) NK.hangar3d.dispose();
     if (view !== 'hangar') hangarViewMode = '2d';
-    else if ((NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega') !== 'vega') hangarViewMode = '2d';
+    else {
+      const selectedShip = NK.SHIPS[NK.save.data.settings.ship] ? NK.save.data.settings.ship : 'vega';
+      if (!(NK.hangar3d && NK.hangar3d.hasModel(selectedShip))) hangarViewMode = '2d';
+    }
     const menuWorld = isMenuBackdropView(view);
     overlay.classList.toggle('world-view', menuWorld);
     if (view !== 'fondos') fondosPreviewNode = 0;
