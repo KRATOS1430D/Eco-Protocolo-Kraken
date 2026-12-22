@@ -16,19 +16,28 @@
 
 ## Jugar
 
-- **En el navegador:** <https://kratos1430d.github.io/Eco-Protocolo-Kraken/>
+- **En el navegador (GitHub Pages):** <https://kratos1430d.github.io/Eco-Protocolo-Kraken/>
 - **Offline:** descarga `Eco_Protocolo_Kraken_v3.0.0.html` desde la pestaña [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) y ábrelo con doble clic. Es un único archivo HTML autónomo: no necesita servidor ni conexión.
 
 ## Galería
 
-| Menú | Hangar |
+| Menú principal | Hangar 3D · FARO (aurora) |
 |---|---|
-| ![Menú](docs/screenshots/menu.png) | ![Hangar](docs/screenshots/hangar.png) |
-| **Fondos** | **Combate** |
-| ![Fondos](docs/screenshots/fondos.png) | ![Combate](docs/screenshots/combate.png) |
+| ![Menú principal](docs/showcase/menu-principal.jpg) | ![Hangar 3D aurora](docs/showcase/hangar-3d-aurora.jpg) |
+| **Hangar 3D · ARIETE (quasar)** | **Atlas v3 · L2 planeta destrozado** |
+| ![Hangar 3D quasar](docs/showcase/hangar-3d-quasar.jpg) | ![Atlas L2](docs/showcase/atlas-v3-l2-planeta.jpg) |
+| **Atlas v3 · L3 dossier Nodo 01** | **FX de nave en combate** |
+| ![Atlas L3](docs/showcase/atlas-v3-l3-nodo01.jpg) | ![Gameplay FX](docs/showcase/gameplay-ship-fx.jpg) |
+| **Checkpoint · Continuar / Iniciar nueva** | **Vista móvil 390×844** |
+| ![Checkpoint](docs/showcase/save-checkpoint-aviso.jpg) | ![Vista móvil](docs/showcase/vista-movil-390.jpg) |
 
 ## Qué incluye
 
+- **Hangar 3D:** las 6 naves (`vega`, `titan`, `specter`, `aurora`, `quasar`, `nova`) con modelos GLB, `+Y Up`, morro `-Z` y brillos de tobera calibrados.
+- **Atlas v3 interactivo (3 niveles):** mapa planetario L2 con 10 hotspots, 10 láminas L3 originales y dossier con sprites reales (jefe base/MAX, guardián, debutantes y proyectiles).
+- **Efectos de nave (`js/ship-fx.js`):** propulsores, dash direccional, chispas/humo/micro-fuego por daño y luces de ala con paletas mint/bronce/coral (`assets/effects/ship_fx_sheet.png`).
+- **Sistema de guardado y checkpoint (`js/save.js`):** perfil versionado con backup/checksum, **Exportar / Importar JSON** y reanudación automática en el inicio seguro de cada Nodo (*Continuar partida / Iniciar nueva*).
+- **Soporte móvil:** HUD y Atlas adaptados a pantallas angostas (`390×844`, `360×800`, `844×390`).
 - **10 Nodos/jefes** con fases escalonadas, puntos débiles y despedidas propias.
 - **8 guardianes de cámara** con patrones distintos y furia al 40 % de vida.
 - **6 naves** jugables, sus cascos **MK-II** y **6 pinturas** de casco.
@@ -47,6 +56,18 @@
 | Evadir | ESPACIO ×2 | B | Botón EVADIR |
 | Pausa | P / ESC | START | Botón PAUSA |
 | Silencio | M | — | Botón AUDIO |
+
+## Verificación local
+
+```bash
+node tools/qa-save.js
+node tools/qa-miniboss-stall.js
+node tools/qa-purge-iteration.js
+node tools/qa-ship-fx.js
+node tools/qa-atlas.js
+node tools/qa-hangar-models.js
+node tools/check-all.js   # sintaxis + todas las suites de QA
+```
 
 ## Co-op en red
 
@@ -70,18 +91,19 @@ node tools/check-all.js                     # sintaxis + suites de QA
 powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v3.0.0.html
 ```
 
-El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript cargados en este orden desde `index.html`.
+El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript cargados en este orden desde `index.html`. Todas las rutas son relativas, así que funciona igual servido desde la raíz o desde un subdirectorio (GitHub Pages).
 
 ## Estructura
 
 ```
 index.html          portada, HUD y paneles
-css/game.css        sistema visual completo
-js/                 motor, entidades, jefes, director, interfaz y multijugador
-assets/             sprites, retratos, vistas, naves y fondos
+atlas.html          Atlas interactivo de 3 niveles
+css/                sistema visual del juego y del Atlas
+js/                 motor, entidades, jefes, director, interfaz, guardado y multijugador
+assets/             sprites, retratos, vistas, naves, modelos GLB y efectos
 server/             relay WebSocket del co-op
 tools/              build del standalone y suites de QA
-docs/               lore, baseline v3 y documentación de sesiones
+docs/               lore, baseline v3, showcase y documentación de sesiones
 ```
 
 ---
