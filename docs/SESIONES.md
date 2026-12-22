@@ -926,3 +926,11 @@
 - Verificacion: `node -e` sobre el manifiesto -> `manifest OK: 10 hotspots, 10 laminas, reliquias presentes`; `node tools/check-all.js` -> `Total: 4/4 passed` (en un worktree limpio hay que copiar antes los artefactos locales de `scratch/`, ignorados por git, que consume `qa-sprite-atlases`).
 - Pendiente: generar las 14 imagenes `.webp` (3 de L1, 1 de L2 y 10 de L3) y montar la UI interactiva de 3 niveles.
 - Riesgos: las posiciones de los hotspots son una propuesta de composicion (descenso en S) hasta que exista el mapa orbital real; `accent_color` se deriva del fondo dominante y no del color de la reliquia, documentado en `accent_rule`.
+
+## 2026-12-20 - UI interactiva del Atlas por capas (3 niveles)
+
+- Paso: construir `atlas.html` + `css/atlas.css` + `js/atlas.js` sobre el manifiesto existente. L1 apila espacio profundo, KRAKEN macro y atmosfera con hotspot central hacia L2. L2 dibuja el mapa orbital, la secuencia 01→10 como polilinea sutil y 10 hotspots por porcentaje con la reliquia de cada Nodo. L3 muestra la lamina del sector y un panel lateral con nombre, jefe, bioma, descripcion, lore, llegada y reliquia, usando `accent_color`. Hay transiciones de escala/crossfade, boton Volver por nivel y Vista Indice con salto directo a cualquier Nodo. Si una lamina esta `pending`, se muestra un fallback CSS limpio en vez de pedir una imagen inexistente (sin 404).
+- Archivos: `atlas.html` (nuevo), `css/atlas.css` (nuevo), `js/atlas.js` (nuevo), `docs/SESIONES.md`.
+- Verificación: navegador local (1280x720) L1 -> L2 -> L3 (VIGIA) -> Volver -> Volver, y Vista Indice -> LEVIATAN, sin errores de consola; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: las laminas `atlas-l1-*`, `atlas-l2-*` y `atlas-l3-*` siguen pendientes de arte; la UI funciona con fallbacks. No se probo en movil fisico.
+- Riesgos: la pagina hace `fetch` del manifiesto, asi que necesita servirse por HTTP (en `file://` muestra un aviso); usa `color-mix` en CSS moderno; el indice comparte estado con la navegacion por niveles.
