@@ -1067,3 +1067,12 @@
 - Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed. Navegador: 0 errores/warnings, Exportar/Importar presentes, `tauri=false`.
 - Pendiente: instalar Rust y MSVC, ejecutar `npm run desktop:build` y probar la persistencia en disco cerrando y reabriendo el .exe.
 - Riesgos: el binario no se compilo ni se probo; el espejo a disco parchea `localStorage` en runtime solo cuando corre dentro de Tauri.
+
+## 2026-12-22 - Tauri: staging por git ls-files y build bloqueado por UAC
+
+- Entorno: Rust instalado con `winget install Rustlang.Rustup` (rustup 1.29.3) y `rustup default stable-msvc` -> rustc/cargo 1.100.1. **Visual Studio Build Tools no se pudo instalar**: `winget` termino con codigo **1602** (instalacion cancelada, tipico de UAC no aprobado). No hay `cl.exe` ni `vswhere.exe`.
+- Paso: `tools/stage-desktop.js` ahora copia solo archivos rastreados por Git (`git ls-files`) de index.html, atlas.html, css/, js/ y assets/. Resultado: 814 archivos, 145,0 MB; la mayor parte del peso son assets rastreados reales (webp/png, modelos GLB, vistas), no basura sin rastrear. `cargo fetch` completo OK y genero `src-tauri/Cargo.lock`.
+- Archivos: `tools/stage-desktop.js`, `src-tauri/Cargo.lock`, `docs/SESIONES.md`.
+- Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed.
+- Pendiente: instalar MSVC con permisos de administrador y ejecutar `npm run desktop:build`; probar persistencia de save.json cerrando y reabriendo el .exe.
+- Riesgos: sin MSVC no se puede enlazar el ejecutable. El aviso UAC debe aprobarlo la persona.
