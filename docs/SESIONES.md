@@ -926,6 +926,15 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `node tools/qa-coop-client.js` -> `RESULTADO COOP-CLIENT: 44/44` (LISTO/EN ESPERA, 6 IDs de emote y cooldown de 2 s). E2E en navegador real contra el relay local (1280x720): sala creada, `P1 LISTO`, emote mostrado con retrato, pulso de radar con Q, canvas de la bahia pintado y sin errores de pagina. Captura: `coop-sala-espera-1280.png`.
 - Pendiente: aportar `assets/effects/ship_fx_sheet.png` para sustituir el overlay procedural por las celdas del atlas; desplegar el relay nuevo en Render (el actual no difunde ready ni acepta emotes, aunque el cliente los refleja de forma optimista y local); no se probo en dos dispositivos ni movil.
 - Riesgos: el estado LISTO se actualiza de forma optimista y el relay antiguo no lo confirma; los emotes contra el relay antiguo solo los ve quien los envia; la bahia es visual y no una simulacion autoritativa; con todos listos el servidor inicia la sala sin esperar un boton extra del anfitrion.
+
+## 2026-12-20 - UI interactiva del Atlas por capas (3 niveles)
+
+- Paso: construir `atlas.html` + `css/atlas.css` + `js/atlas.js` sobre el manifiesto existente. L1 apila espacio profundo, KRAKEN macro y atmosfera con hotspot central hacia L2. L2 dibuja el mapa orbital, la secuencia 01→10 como polilinea sutil y 10 hotspots por porcentaje con la reliquia de cada Nodo. L3 muestra la lamina del sector y un panel lateral con nombre, jefe, bioma, descripcion, lore, llegada y reliquia, usando `accent_color`. Hay transiciones de escala/crossfade, boton Volver por nivel y Vista Indice con salto directo a cualquier Nodo. Si una lamina esta `pending`, se muestra un fallback CSS limpio en vez de pedir una imagen inexistente (sin 404).
+- Archivos: `atlas.html` (nuevo), `css/atlas.css` (nuevo), `js/atlas.js` (nuevo), `docs/SESIONES.md`.
+- Verificación: navegador local (1280x720) L1 -> L2 -> L3 (VIGIA) -> Volver -> Volver, y Vista Indice -> LEVIATAN, sin errores de consola; `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: las laminas `atlas-l1-*`, `atlas-l2-*` y `atlas-l3-*` siguen pendientes de arte; la UI funciona con fallbacks. No se probo en movil fisico.
+- Riesgos: la pagina hace `fetch` del manifiesto, asi que necesita servirse por HTTP (en `file://` muestra un aviso); usa `color-mix` en CSS moderno; el indice comparte estado con la navegacion por niveles.
+
 ## 2026-12-21 - Hangar 3D: Vega procedural en Blender
 
 - Paso: crear `tools/blender/build_vega_glb.py`, script de Blender que modela la mitad +X de la nave Vega (fuselaje pizarra con nariz afilada, lomo y cola recortada entre toberas; cabina facetada hueso; alas delta con borde de ataque fino; capsulas de punta de ala de 12 lados; dos toberas huecas con interior oscuro; tres chevrones de bronce por ala), espeja con Mirror en X, aplica modificadores y transformaciones, une todo en una malla `Vega` y exporta `assets/models/vega.glb` (glTF 2.0, +Y arriba, sin camaras ni luces). Materiales canon con Metallic/Roughness indicados.
@@ -949,3 +958,11 @@
 - Verificacion: navegador real (Chromium del escritorio) sirviendo el repo por HTTP -> el toggle 3D monta el canvas, la nave orbita con drag sintetico y las toberas muestran llamas menta; capturas de 3/4 frontal y trasera; 0 errores/advertencias de consola en la version servida. Dispose comprobado: al volver a 2D `NK.hangar3d.active=false` y 0 canvases; al cambiar de pestaña lo mismo. `node tools/check-all.js` -> `Total: 4/4 passed`. Build canonico `tools/build-standalone.ps1` -> `dist/Eco_Protocolo_Kraken_v3.0.0.html` de 13.075.681 B. En el standalone el visor cae a 2D porque los vendor assets no se embeben (404 esperado del script lazy, sin error visible al jugador).
 - Pendiente: probar en movil fisico; decidir si se quiere embeber Three.js y el GLB dentro del standalone para que el 3D tambien funcione offline.
 - Riesgos: Three.js r147 es la ultima linea con build UMD y `examples/js`; pasar a modulos exigiria bundler o import map. El visor 3D solo esta habilitado para Vega. Los assets lazy suman ~831 KB (Three.js 721 KB + GLB 90 KB) que no se descargan hasta pulsar 3D.
+
+## 2026-12-21 - Atlas interactivo por capas: manifiesto base
+
+- Paso: preparar la base de datos del Atlas que reemplaza el glosario de texto, sin dibujar fondos por codigo ni generar imagenes. Se extrajeron los 10 Nodos desde `NK.BOSSES`, sus biomas desde `VISTA_BIOMES`, sus reliquias desde `NK.RELIC_ORDER`/`NK.RELICS` y su paleta de fondo desde `NK.NODE_BACKGROUNDS`; se definieron los 3 niveles de zoom con rutas `.webp` reservadas (calidad 85, sin texto ni UI quemados).
+- Archivos: `assets/atlas/atlas-manifest.json` (nuevo), `assets/atlas/README.md` (nuevo), `assets/atlas/l1/.gitkeep`, `assets/atlas/l2/.gitkeep`, `assets/atlas/l3/.gitkeep`, `docs/SESIONES.md`.
+- Verificacion: `node -e` sobre el manifiesto -> `manifest OK: 10 hotspots, 10 laminas, reliquias presentes`; `node tools/check-all.js` -> `Total: 4/4 passed` (en un worktree limpio hay que copiar antes los artefactos locales de `scratch/`, ignorados por git, que consume `qa-sprite-atlases`).
+- Pendiente: generar las 14 imagenes `.webp` (3 de L1, 1 de L2 y 10 de L3) y montar la UI interactiva de 3 niveles.
+- Riesgos: las posiciones de los hotspots son una propuesta de composicion (descenso en S) hasta que exista el mapa orbital real; `accent_color` se deriva del fondo dominante y no del color de la reliquia, documentado en `accent_rule`.

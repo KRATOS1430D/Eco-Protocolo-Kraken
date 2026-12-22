@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d1a">
+  <title>Atlas de KRAKEN · ECO · Protocolo Kraken</title>
+  <link rel="icon" href="assets/ui/logo_eco_protocolo_kraken.png">
+  <link rel="stylesheet" href="css/atlas.css">
+</head>
+<body>
+  <div class="atlas-app">
+    <header class="atlas-header">
+      <div class="atlas-title">
+        <span class="eyebrow">ECO · PROTOCOLO KRAKEN · SECTOR 5</span>
+        <h1>ATLAS DE KRAKEN</h1>
+      </div>
+      <nav class="atlas-nav" aria-label="Navegación del atlas">
+        <button id="atlas-back" class="atlas-button" type="button" hidden>← Volver</button>
+        <button id="atlas-index-toggle" class="atlas-button" type="button" aria-expanded="false">Vista Índice</button>
+        <span id="atlas-level" class="atlas-level">L1 · APROXIMACIÓN</span>
+      </nav>
+    </header>
+
+    <main id="atlas-stage" class="atlas-stage" data-level="l1">
+      <section id="atlas-l1" class="atlas-level is-active" data-level="l1" aria-label="Nivel 1: aproximación espacial"></section>
+      <section id="atlas-l2" class="atlas-level" data-level="l2" aria-label="Nivel 2: mapa orbital"></section>
+      <section id="atlas-l3" class="atlas-level" data-level="l3" aria-label="Nivel 3: inspección de sector"></section>
+      <aside id="atlas-index" class="atlas-index" hidden aria-label="Vista índice"></aside>
+      <div id="atlas-status" class="atlas-status" role="status">CARGANDO ATLAS…</div>
+    </main>
+
+    <footer class="atlas-footer">
+      <span>MENTA · zona segura / lectura</span>
+      <span>BRONCE · nodo / reliquia</span>
+      <span>CORAL · presión / Leviatán</span>
+      <span class="atlas-hint">ESC volver · I índice</span>
+    </footer>
+  </div>
+  <script src="js/atlas.js"></script>
+</body>
+</html>
