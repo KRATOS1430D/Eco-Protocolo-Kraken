@@ -1086,3 +1086,15 @@
 - Hallazgos: el primer test de marcador fallo porque PowerShell escribio el JSON con BOM y el lector Rust no lo tolera; se repitio sin BOM y paso. Conviene que `read_store` ignore un BOM inicial en una proxima compilacion.
 - Pendiente: confirmar visualmente menu, Hangar 3D, Atlas v3 y FX en la ventana del .exe (no automatizable desde shell); fusionar a main.
 - Riesgos: el .exe pesa ~124 MB porque incrusta los assets (145 MB en dist-desktop). La cache WebView antigua quedo en `%LOCALAPPDATA%\com.kratos1430d.ecoprotocolokraken.bak`.
+
+## 2026-12-22 - Fixes: inmortalidad al reanudar, boton Atlas, fondo tras derrota y checkpoint
+
+- Bug 1 (critico): la reanudacion de checkpoint abria la escena de intro del Nodo y dejaba `state.mode = 'paused'`; como la simulacion no corria, `player.invuln = 2` (puesto por `checkpointResume`) nunca bajaba: la nave parpadeaba y nada le hacia dano. Fix en `js/save.js`: cerrar escena/dialogo de intro y forzar `playing` al terminar de reanudar. Verificado en Playwright (mode playing, escena oculta, invuln baja a 0).
+- Bug 2 (UX): `atlas.html` no estaba enlazado desde el juego. Se anadieron enlaces "Atlas" en la portada (`#landing-atlas`) y en la barra de pestanas (`.atlas-tab`), con estilo canon. Playwright confirma que el clic abre el Atlas v3.
+- Bug 3: `openMenu` no restauraba el telon; tras una derrota `state.nodeIndex` seguia en el Nodo perdido y el fondo de combate quedaba congelado tras el Hangar. Fix: al abrir el menu se resetean `nodeIndex = 0`, `bgNodeIndex = -1`, `bgNodeKey = null`, flash y shake, y se reconstruye el fondo. Verificado (node 0, bgNode 0).
+- Bug 4: el checkpoint solo guardaba nave/Nodo/score/vidas/escudo, asi que `threat`, `elapsed`, el contador de la cadena de bajas y los buffs volvian a 0 y el Nodo 03 se sentia como oleada 1. Fix: se guardan y restauran `threat`, `elapsed`, `spawnTimer`, chatarra, `scoreChainKills`, `scoreChainTimer`, `scoreChainMultiplier`, `pendingRelicKey`, `rescueUsed`, `runHits`, `runPowerups` y `buffs`; un checkpoint viejo migra sin crashear. Playwright: Nodo 03 con kills=145, threat=84, elapsed=123.4 -> Continuar -> kills=145, threat=84, elapsed=123.44, mode playing.
+- Extra: `read_store` de Tauri ignora un BOM UTF-8 inicial antes de parsear `save.json`.
+- Archivos: `js/save.js`, `js/interface.js`, `index.html`, `css/game.css`, `src-tauri/src/main.rs`, `tools/qa-save.js`, `tools/qa-combat-damage.js` (nuevo), `tools/check-all.js`, `docs/baseline-v3/movil/fix3-hangar-tras-derrota.png`, `docs/SESIONES.md`.
+- Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed, `cargo check` OK (7m 23s). 0 errores de consola en Playwright.
+- Pendiente: build release del .exe con estos fixes; validar en telefono fisico.
+- Riesgos: el resumen del checkpoint no cambia de formato; los checkpoints viejos no pueden recuperar contadores que nunca se guardaron (arrancan en 0).

@@ -6319,7 +6319,7 @@
 
 
   function tabsMarkup() {
-    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
+    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><a class="tab-button atlas-tab" href="atlas.html">Atlas</a><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
   }
 
   /* ---------------- muestra testigo: forense de la muerte ---------------- */
@@ -6689,6 +6689,15 @@
     overlay.hidden = false;
     ui.showHUD(false);
     ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
+    // Restaura el telon normal del menu: tras una derrota el fondo de combate
+    // quedaba grabado detras de la interfaz del Hangar.
+    state.nodeIndex = 0;
+    state.bgNodeIndex = -1;
+    state.bgNodeKey = null;
+    state.flash = 0;
+    state.shake = 0;
+    if (NK.render && NK.render.resetNodeEnvironment) NK.render.resetNodeEnvironment();
+    if (NK.render && NK.render.buildBackground) NK.render.buildBackground();
     renderScreen(activeTab);
   }
 

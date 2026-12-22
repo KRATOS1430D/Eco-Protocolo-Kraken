@@ -1192,3 +1192,6 @@ html[data-ui-mode="pc"] .radar-button{display:none}
    que ya distingue intacto (menta) de roto (coral). Va al final para ganar
    a las reglas tactiles posteriores del archivo. */
 @media(max-width:420px){html[data-ui-mode="touch"] .hud-seal{font-size:0;gap:0}}
+
+/* Botones de Atlas (enlaces con estilo de boton). */
+a.landing-atlas,a.atlas-tab{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

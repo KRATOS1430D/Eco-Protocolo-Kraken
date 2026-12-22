@@ -21,7 +21,8 @@ fn read_store(app: &tauri::AppHandle) -> BTreeMap<String, String> {
         return BTreeMap::new();
     };
     let text = fs::read_to_string(path).unwrap_or_default();
-    serde_json::from_str(&text).unwrap_or_default()
+    // Tolerar un BOM UTF-8 inicial (editores de Windows lo anaden).
+    serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_default()
 }
 
 fn write_store(app: &tauri::AppHandle, store: &BTreeMap<String, String>) -> Result<(), String> {

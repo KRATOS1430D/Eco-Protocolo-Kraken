@@ -206,6 +206,21 @@
       cycle: Number(state.cycle) || 1,
       scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
       sealBroken: !!state.sealBroken,
+      // Progreso de la run: sin esto la reanudacion reinicia el ritmo del Nodo.
+      threat: Number(state.threat) || 0,
+      elapsed: Number(state.elapsed) || 0,
+      spawnTimer: Number(state.spawnTimer) || 0,
+      scrap: Number(state.runScrap) || 0,
+      scrapRemainder: Number(state.scrapRemainder) || 0,
+      kills: Number(state.scoreChainKills) || 0,
+      chainKills: Number(state.scoreChainKills) || 0,
+      chainTimer: Number(state.scoreChainTimer) || 0,
+      chainMultiplier: Number(state.scoreChainMultiplier) || 1,
+      pendingRelicKey: state.pendingRelicKey || null,
+      rescueUsed: !!state.rescueUsed,
+      runHits: Number(state.runHits) || 0,
+      runPowerups: Number(state.runPowerupsCollected) || 0,
+      buffs: state.buffs && typeof state.buffs === 'object' ? Object.assign({}, state.buffs) : null,
     };
   }
 
@@ -267,7 +282,23 @@
     state.cycle = data.cycle || 1;
     state.sealBroken = !!data.sealBroken;
     state.activeRelics = Array.isArray(data.scanActive) ? data.scanActive.slice() : [];
-    state.threat = 0;
+    // Restaura el progreso acumulado de la run (compatible con checkpoints viejos).
+    state.threat = Number(data.threat) || 0;
+    state.elapsed = Number(data.elapsed) || 0;
+    state.spawnTimer = Number(data.spawnTimer) || 0;
+    state.runScrap = Number(data.scrap) || 0;
+    state.scrapRemainder = Number(data.scrapRemainder) || 0;
+    state.scoreChainKills = Number(data.chainKills || data.kills) || 0;
+    state.scoreChainTimer = Number(data.chainTimer) || 0;
+    state.scoreChainMultiplier = Number(data.chainMultiplier) || 1;
+    state.pendingRelicKey = data.pendingRelicKey || null;
+    state.rescueUsed = !!data.rescueUsed;
+    state.runHits = Number(data.runHits) || 0;
+    state.runPowerupsCollected = Number(data.runPowerups) || 0;
+    if (data.buffs && typeof data.buffs === 'object') {
+      if (!state.buffs || typeof state.buffs !== 'object') state.buffs = {};
+      Object.assign(state.buffs, data.buffs);
+    }
     if (NK.players && typeof NK.players.list === 'function') {
       NK.players.list().forEach((player) => {
         player.lives = data.lives;
@@ -289,6 +320,16 @@
     } else if (data.phase === 'guardian' && NK.MINIBOSSES) {
       state.minibossPending = NK.MINIBOSSES.find((entry) => entry.targetBoss === data.node) || null;
     }
+    // Reanudar deja al piloto jugando: se cierra la intro que abrio el Nodo.
+    try { if (NK.ui && NK.ui.closeScene) NK.ui.closeScene(); } catch (e) { /* sin escena */ }
+    try { if (NK.ui && NK.ui.closeDialogue) NK.ui.closeDialogue(); } catch (e) { /* sin dialogo */ }
+    if (typeof document !== 'undefined') {
+      const sceneViewer = document.getElementById('scene-viewer');
+      const dialogue = document.getElementById('dialogue');
+      if (sceneViewer) sceneViewer.hidden = true;
+      if (dialogue) dialogue.hidden = true;
+    }
+    if (state.mode === 'paused') state.mode = 'playing';
     checkpointClear();
     return true;
   }
