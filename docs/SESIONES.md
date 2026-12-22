@@ -1034,3 +1034,11 @@
 - Decisiones de diseno a confirmar: (1) `js/save.js` NO redefine `NK.save` (ya existe en `js/core.js`); lo extiende para no romper el guardado v14. (2) El perfil versionado es un espejo en `profile.v1`; la fuente de verdad sigue siendo la clave historica. (3) El checkpoint se guarda por vigilancia de cambios de Nodo/jefe/guardián, no por introspeccion del director.
 - Pendiente: fusion a main; validacion en telefono fisico.
 - Riesgos: el aviso de reanudacion aparece antes de la escena de apertura; el checkpoint solo guarda el inicio seguro del Nodo, no el estado exacto de la fase.
+
+## 2026-12-22 - README, capturas showcase y preparacion de GitHub Pages
+
+- Paso: se confirmo que `origin/feature/save-y-checkpoint` (576ffc6) ya estaba contenido en `main` (51e76d5), sin necesidad de otro merge. Se capturaron 8 imagenes reales en `docs/showcase/`: menu 1280x720, Hangar 3D de aurora y quasar, Atlas v3 L2 (planeta con 10 pines) y L3 (Nodo 01 con dossier), gameplay con FX de nave, aviso de checkpoint y vista movil 390x844 (390x844 exactos, touch). Se reescribio `README.md` con enlace directo a GitHub Pages, galeria nueva, caracteristicas actuales (Hangar 3D, Atlas v3, ship-fx, guardado/checkpoint, soporte movil), controles, verificacion local con los 7 checks y estructura. Se retiraron las 4 capturas viejas de `docs/screenshots/`.
+- Archivos: `README.md`, `docs/showcase/*.jpg` (8), `docs/screenshots/*.png` (4 eliminadas), `docs/SESIONES.md`.
+- Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed. Capturas generadas con 0 errores de consola y sin overlays de debug. `index.html`, `css/` y `js/` no usan rutas absolutas con `/` inicial: compatibles con el subdirectorio `/Eco-Protocolo-Kraken/`.
+- Pendiente: validar en telefono fisico; el despliegue de GitHub Pages depende de la configuracion del repositorio.
+- Riesgos: las capturas moviles usan emulacion CDP (touch/mobile) y deviceScaleFactor 1 para obtener el tamano exacto.
