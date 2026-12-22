@@ -102,6 +102,7 @@
 
   function onPowerupCollected() {
     if (!has('forja')) return;
+    /** @type {string|null} */
     let selected = null;
     let lowestRemaining = Infinity;
     for (const key of timedBuffs) {

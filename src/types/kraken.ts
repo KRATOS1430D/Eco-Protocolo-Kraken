@@ -333,6 +333,51 @@ export interface MultiplayerSnapshot {
   bossScars: unknown[];
 }
 
+/** Cliente CO-OP local. Campos verificados en `js/multiplayer.js:12`. */
+export interface MultiplayerClient {
+  socket: WebSocket | null;
+  room: string | null;
+  playerId: string | null;
+  resumeToken: string | null;
+  role: 'host' | 'guest' | null;
+  buildId: string;
+  sequence: number;
+  inputSequence: number;
+  clientTick: number;
+  active: boolean;
+  reconnectTimer: number | null;
+  overlay: HTMLElement | null;
+  targets: Map<string, any>;
+  serverTick: number;
+  serverTickAtMs: number;
+  rttMs: number;
+  pingTimer: number | null;
+  hostTick: number;
+  hostAccumulator: number;
+  lastSnapshotSentAt: number;
+  remotePlayerIds: Set<string>;
+  roomPlayers: any[];
+  maxPlayers: number;
+  difficulty: string;
+  statusText: string;
+  statusTone: string;
+  visibilityPaused: boolean;
+  presentedPhase: string | null;
+  presentedRoute: string | null;
+  audioScene: string | null;
+  audioPhase: number;
+  audioSilence: boolean;
+  guardianTell: boolean;
+  guardianId: string | null;
+  lastBossPhase: number | null;
+  countdownRemaining: number;
+  countdownTotal: number;
+  countdownEl: HTMLElement | null;
+  pauseNotice: HTMLElement | null;
+  lastFullRequestAt: number;
+  silenceBeat: number;
+}
+
 /* ---------------- APIs de los modulos tipados en Fase 1 ---------------- */
 
 /** API publica de `js/rng.js:112`. */

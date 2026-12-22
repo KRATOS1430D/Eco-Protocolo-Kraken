@@ -30,7 +30,7 @@ const lastStats: Record<string, number> = {
   atmosphere: 0, stars: 0, edges: 0, background: 0, denied: 0, particles: 0,
   pickups: 0, enemies: 0, boss: 0, guardian: 0, player: 0, playerBullets: 0,
   effects: 0, popups: 0, flash: 0, bossPointer: 0, tells: 0, weakPoint: 0,
-  lines: 0, safeLines: 0, drain: 0, capacitor: 0, beams: 0, projectiles: 0,
+  lines: 0, safeLines: 0, drain: 0, capacitor: 0, beams: 0, projectiles: 0, glowStep: 1,
 };
 const api: PixiRenderApi = {
   active: false,
@@ -53,6 +53,7 @@ let lastEnraged = false;
 const fxMode = new URLSearchParams(location.search).get('pixiFx');
 let frameEma = 16.7;
 let lastFrameAt = 0;
+let slowFrames = 0;
 
 function qualityStep(): number {
   if (fxMode === 'full') return 1;
@@ -63,8 +64,12 @@ function qualityStep(): number {
     if (dt > 0 && dt < 200) frameEma = frameEma * .9 + dt * .1;
   }
   lastFrameAt = now;
-  if (frameEma > 21) return 0;
-  if (frameEma > 18) return 2;
+  // Solo se degrada si el frame medio se mantiene por encima de 22 ms
+  // durante varios frames seguidos: un pico aislado no apaga los efectos.
+  if (frameEma > 22) slowFrames += 1;
+  else slowFrames = Math.max(0, slowFrames - 2);
+  if (slowFrames > 24) return 0;
+  if (slowFrames > 8) return 2;
   return 1;
 }
 
@@ -206,6 +211,8 @@ function drawArenaFrame(renderer: ArenaRenderer, state: GameState, nodeKey: stri
   lastStats.beams = hazards.beams.length;
   lastStats.projectiles = projectiles ? projectiles.projectiles.length : 0;
 
+  const glowStep = qualityStep();
+  lastStats.glowStep = glowStep;
   renderer.renderArena({
     environment, atmosphere, particles, hazards, projectiles, pickups, enemies,
     boss, guardian, player, playerBullets,
@@ -214,7 +221,7 @@ function drawArenaFrame(renderer: ArenaRenderer, state: GameState, nodeKey: stri
     enemySprites, pickupSprites,
     waves: collectWaves(state),
     shake: Math.max(0, Number(state.shake) || 0),
-    glowStep: qualityStep(),
+    glowStep,
   });
 }
 

@@ -8,6 +8,7 @@
     "checkJs": false,
     "noEmit": true,
     "strict": true,
+    "noImplicitAny": false,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": []
@@ -16,7 +17,11 @@
     "src/**/*.ts",
     "js/rng.js",
     "js/relics.js",
-    "js/scenes.js"
+    "js/scenes.js",
+    "js/assets.js",
+    "js/narrative.js",
+    "js/multiplayer.js",
+    "js/config.js"
   ],
   "exclude": ["node_modules", "dist", "dist-vite", "server"]
 }

@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Configuracion y datos del juego.

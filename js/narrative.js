@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    narrative.js - Aperturas y cierres narrativos de campana
    Los textos viven en NK.NARRATIVE (js/config.js) y en
@@ -220,6 +221,7 @@
 
   /* ---------------- cola de dialogo ---------------- */
   const queue = [];
+  /** @type {any} */
   let current = null;
 
   function finishCurrent() {
@@ -401,6 +403,7 @@
     if (!isCampaign()) return false;
     const arrival = NK.ARRIVALS && NK.ARRIVALS.guardian ? NK.ARRIVALS.guardian[guardianKey] : null;
     if (!arrival) return false;
+    /** @type {Array<{speaker:string,text:string}>|null} */
     let lines = null;
     if (outcome === 'victory') lines = [{ speaker: arrival.name, text: arrival.victory }, { speaker: 'IMPRESIÓN', text: arrival.impression }];
     else if (outcome === 'retreat') lines = [{ speaker: arrival.name, text: arrival.retreat }];

@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Manifiesto de assets y carga tolerante a fallos.

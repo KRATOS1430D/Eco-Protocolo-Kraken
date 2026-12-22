@@ -1,3 +1,4 @@
+// @ts-check
 /* F1: cliente WebSocket opt-in. Sin parametro mp, este modulo no hace nada. */
 (function (NK) {
   'use strict';
@@ -7,7 +8,12 @@
   const qp = new URLSearchParams(window.location.search || '');
   let remoteUrl = qp.get('mpServer') || 'ws://127.0.0.1:8787';
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
-  const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
+  const requestedDifficulty = difficultyParam && ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
+  /**
+   * Campos con ciclo de vida tipados en `src/types/kraken.ts`; el resto se
+   * mantiene gradual con el indice abierto.
+   * @type {import('../src/types/kraken').MultiplayerClient & Record<string, any>}
+   */
   const client = {
     socket: null,
     room: null,
@@ -76,7 +82,7 @@
   function syncLobbyUI() {
     const panel = document.getElementById('panel-content');
     if (!panel || typeof panel.querySelector !== 'function') return;
-    const statusEl = panel.querySelector('[data-mp-status]');
+    const statusEl = /** @type {HTMLElement|null} */ (panel.querySelector('[data-mp-status]'));
     if (!statusEl) return;
     statusEl.textContent = client.statusText || 'Desconectado';
     statusEl.dataset.tone = client.statusTone || '';
@@ -105,7 +111,7 @@
         groupEl.textContent = 'Sin pilotos conectados';
       }
     }
-    const codeInput = document.getElementById('coop-code');
+    const codeInput = /** @type {HTMLInputElement|null} */ (document.getElementById('coop-code'));
     if (codeInput && client.room) codeInput.value = client.room;
   }
 
@@ -114,7 +120,7 @@
     client.statusTone = tone || '';
     syncLobbyUI();
     if (!client.overlay) return;
-    const status = client.overlay.querySelector('[data-mp-status]');
+    const status = /** @type {HTMLElement|null} */ (client.overlay.querySelector('[data-mp-status]'));
     if (status) { status.textContent = text; status.dataset.tone = tone || ''; }
   }
 
@@ -203,7 +209,7 @@
   function stopWithError(code) {
     client.active = false;
     clearInterval(client.inputTimer); client.inputTimer = null;
-    clearInterval(client.pingTimer); client.pingTimer = null;
+    clearInterval(client.pingTimer || undefined); client.pingTimer = null;
     show('Error: ' + code, 'error');
     if (client.socket) client.socket.close();
   }
@@ -332,17 +338,18 @@
     root.style.cssText = 'position:fixed;z-index:10000;bottom:14px;left:14px;min-width:220px;max-width:290px;padding:8px 10px;background:rgba(17,23,40,.92);border:1px solid #78d8c2;border-radius:8px;color:#e8e2d2;font:12px Cascadia Mono,Consolas,monospace;';
     root.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div data-mp-title style="color:#78d8c2;font-weight:600">' + overlayTitle() + '</div><button type="button" data-mp-toggle title="Contraer/expandir panel CO-OP" style="background:#182238;color:#78d8c2;border:1px solid #496075;border-radius:4px;padding:0 6px;cursor:pointer;line-height:1.3">-</button></div><div data-mp-body style="margin-top:6px"><div data-mp-status>Desconectado</div><div data-mp-campaign style="margin-top:4px;color:#d1b878">Esperando sala</div><div data-mp-group style="margin-top:4px"></div><div data-mp-route style="display:none;margin-top:6px"><div style="color:#c66c68;margin-bottom:4px">RUTA COMPARTIDA</div><button data-mp-route-safe>SEGURA</button><button data-mp-route-risk>RIESGO</button></div><div style="display:flex;gap:6px;margin-top:6px"><input data-mp-code maxlength="6" placeholder="CODIGO" style="width:86px;background:#111728;color:#e8e2d2;border:1px solid #59657a;padding:3px 4px;text-transform:uppercase"><button data-mp-join>UNIR</button><button data-mp-stop>PARAR</button></div></div>';
     document.body.appendChild(root);
-    const body = root.querySelector('[data-mp-body]');
-    const toggleBtn = root.querySelector('[data-mp-toggle]');
+    const body = /** @type {HTMLElement} */ (root.querySelector('[data-mp-body]'));
+    const toggleBtn = /** @type {HTMLElement} */ (root.querySelector('[data-mp-toggle]'));
     toggleBtn.addEventListener('click', () => {
       const collapsed = body.style.display === 'none';
       body.style.display = collapsed ? 'block' : 'none';
       toggleBtn.textContent = collapsed ? '-' : '+';
     });
-    root.querySelector('[data-mp-join]').addEventListener('click', () => join(root.querySelector('[data-mp-code]').value));
-    root.querySelector('[data-mp-stop]').addEventListener('click', stop);
-    root.querySelector('[data-mp-route-safe]').addEventListener('click', () => sendRouteChoice('safe'));
-    root.querySelector('[data-mp-route-risk]').addEventListener('click', () => sendRouteChoice('risk'));
+    const codeField = /** @type {HTMLInputElement} */ (root.querySelector('[data-mp-code]'));
+    /** @type {HTMLElement} */ (root.querySelector('[data-mp-join]')).addEventListener('click', () => join(codeField.value));
+    /** @type {HTMLElement} */ (root.querySelector('[data-mp-stop]')).addEventListener('click', stop);
+    /** @type {HTMLElement} */ (root.querySelector('[data-mp-route-safe]')).addEventListener('click', () => sendRouteChoice('safe'));
+    /** @type {HTMLElement} */ (root.querySelector('[data-mp-route-risk]')).addEventListener('click', () => sendRouteChoice('risk'));
     client.overlay = root;
     if (!state.multiplayerActive && document.getElementById('coop-code')) root.hidden = true;
     refreshOverlayTitle();
@@ -436,7 +443,7 @@
     socket.addEventListener('close', () => {
       if (!client.active) return;
       show('Red perdida; reintentando 3 s', 'error');
-      clearTimeout(client.reconnectTimer);
+      clearTimeout(client.reconnectTimer || undefined);
       client.reconnectTimer = setTimeout(() => {
         if (client.room && client.playerId && client.resumeToken) connectResume();
       }, 3000);
@@ -468,7 +475,7 @@
     });
     socket.addEventListener('close', () => {
       if (!client.active) return;
-      clearTimeout(client.reconnectTimer);
+      clearTimeout(client.reconnectTimer || undefined);
       client.reconnectTimer = setTimeout(connectResume, 3000);
     });
   }
@@ -517,7 +524,7 @@
     }
     const group = client.overlay.querySelector('[data-mp-group]');
     if (group) group.textContent = (snapshot.players || []).map((player, index) => 'P' + (index + 1) + ' ' + (player.alive ? 'VIVO' : 'FUERA') + ' / V' + player.lives + ' E' + player.shield).join(' · ');
-    const route = client.overlay.querySelector('[data-mp-route]');
+    const route = /** @type {HTMLElement|null} */ (client.overlay.querySelector('[data-mp-route]'));
     if (route) route.style.display = snapshot.campaignPhase === 'route' || snapshot.phase === 'route' ? 'block' : 'none';
   }
 
@@ -1002,8 +1009,8 @@
     client.statusText = 'Desconectado';
     client.statusTone = '';
     clearInterval(client.inputTimer); client.inputTimer = null;
-    clearInterval(client.pingTimer); client.pingTimer = null;
-    clearTimeout(client.reconnectTimer);
+    clearInterval(client.pingTimer || undefined); client.pingTimer = null;
+    clearTimeout(client.reconnectTimer || undefined);
     if (client.socket) client.socket.close();
     if (client.overlay) client.overlay.remove();
     client.overlay = null;
