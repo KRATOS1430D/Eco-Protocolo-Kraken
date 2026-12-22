@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Navegitas - Protocolo Kraken
    Nucleo: utilidades, guardado/meta-progresion, audio, estado.
@@ -233,6 +234,7 @@
     data: defaultSave(),
 
     load() {
+      /** @type {any} */
       let loaded = null;
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -387,7 +389,7 @@
 
     migrateLegacy() {
       try {
-        const oldVolume = parseFloat(localStorage.getItem(LEGACY_VOLUME));
+        const oldVolume = parseFloat(/** @type {string} */ (localStorage.getItem(LEGACY_VOLUME)));
         if (Number.isFinite(oldVolume)) this.data.settings.volume = NK.utils.clamp(oldVolume, 0, 1);
         const oldDiff = localStorage.getItem(LEGACY_DIFF);
         if (oldDiff && NK.DIFFICULTIES[oldDiff]) this.data.settings.difficulty = oldDiff;
@@ -443,6 +445,7 @@
       if (!text) return fail('Pega una copia de guardado');
       if (text.length > SAVE_TRANSFER_MAX) return fail('La copia es demasiado grande');
 
+      /** @type {any} */
       let payload = null;
       try { payload = JSON.parse(text); } catch (e) { return fail('La copia no es un guardado valido'); }
       if (!payload || payload.magic !== 'ECO-SAVE' || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
@@ -471,6 +474,7 @@
 
       // Escribir, cargar (migra v1/v13 y valida rangos) y persistir. Si algo falla,
       // se restaura la copia anterior intacta.
+      /** @type {any} */
       let backup = null;
       try { backup = localStorage.getItem(SAVE_KEY); } catch (e) { backup = null; }
       try {
@@ -507,6 +511,9 @@
         this.data.records[key] = { bestScore: 0, bestNode: 0, bestCycle: 1, lastDate: '', streak: 0, dailyHistory: [] };
       }
       const rec = this.data.records[key];
+      // `state` no existe en este modulo: typeof la protege en runtime. Se lee
+      // del global para que el chequeo de tipos describa el mismo acceso.
+      const state = (/** @type {any} */ (globalThis)).state;
       const score = (typeof state !== 'undefined' && state.score) ? Math.max(0, Math.floor(Number(state.score) || 0)) : 0;
       const nodeIndex = (typeof state !== 'undefined' && state.nodeIndex) ? Math.max(1, Math.floor(Number(state.nodeIndex) || 0)) : 1;
       const graze = (typeof state !== 'undefined' && state.graze) ? Math.max(0, Math.floor(Number(state.graze) || 0)) : 0;
@@ -873,8 +880,8 @@
       if (!boss) return { first: false, ship: null, module: null };
       const first = !this.data.bosses.includes(nodeId);
       const moduleNew = !this.hasBlueprint(boss.module);
+      /** @type {any} */
       let ship = null;
-
       if (first) {
         this.data.bosses.push(nodeId);
         this.data.bosses.sort((a, b) => a - b);
@@ -1228,7 +1235,7 @@
         this.muted = NK.save.data.settings.muted;
       }
       if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
+        const AC = window.AudioContext || (/** @type {any} */ (window)).webkitAudioContext;
         if (!AC) return false;
         try { this.ctx = new AC(); } catch (e) { return false; }
         this.master = this.ctx.createGain();
@@ -2570,7 +2577,7 @@
   function readingLine(vector, zoneScore, limit) {
     const traits = readingTraits(vector, zoneScore);
     if (!traits.length) return '';
-    const labels = traits.map((trait) => trait.label.toUpperCase());
+    const labels = traits.map((trait) => (trait.label || '').toUpperCase());
     const maxAntibodies = Number.isFinite(limit) ? Math.max(0, Math.round(limit)) : 3;
     if (maxAntibodies <= 0) {
       return 'KRAKEN ANOTO: ' + labels.join(' Y ') + '.';
@@ -2747,8 +2754,9 @@
 
   NK.canvas = {
     init() {
-      const canvas = document.getElementById('game');
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const canvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('game'));
+      if (!canvas) return;
+      const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d', { alpha: false }));
       NK.state.canvas = canvas;
       NK.state.ctx = ctx;
       NK.state.bgCanvas = document.createElement('canvas');

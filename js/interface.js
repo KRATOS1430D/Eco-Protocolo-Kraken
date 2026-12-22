@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Interfaz, controles y representacion en canvas.
@@ -9,11 +10,15 @@
   const state = NK.state;
   const U = NK.utils;
   const A = NK.audio;
+  // Los ids son estaticos y viven en index.html. Se devuelve `any` de forma
+  // gradual: cada zona que se migre puede sustituirlo por su tipo real
+  // (HTMLCanvasElement, HTMLImageElement, HTMLInputElement...).
+  /** @param {string} id @returns {any} */
   const byId = (id) => document.getElementById(id);
   const canvas = byId('game');
-  const displayCtx = canvas.getContext('2d', { alpha: false });
+  const displayCtx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d', { alpha: false }));
   const sceneCanvas = document.createElement('canvas');
-  const ctx = sceneCanvas.getContext('2d', { alpha: false });
+  const ctx = /** @type {CanvasRenderingContext2D} */ (sceneCanvas.getContext('2d', { alpha: false }));
   const overlay = byId('overlay');
   const landing = byId('landing-screen');
   const landingArt = byId('landing-art');
@@ -215,6 +220,7 @@
 
   /* Resplandor pre-dibujado una sola vez: se reutiliza con 'lighter' en balas
      y explosiones. Sin shadowBlur y sin archivos nuevos. */
+  /** @type {any} */
   let glowSprite = null;
   function getGlowSprite() {
     if (glowSprite !== null) return glowSprite;
@@ -538,12 +544,14 @@
   let scoreAnimFrame = 0;
   let scoreShown = 0;
   // Caja de dialogo narrativa: modal (pausa) o tira (no bloquea el combate).
+  /** @type {any} */
   let dialogueState = null;
+  /** @type {any} */
   let dialoguePrevMode = null;
   let dialogueTimer = 0;
   let dialogueBound = false;
+  /** @type {any} */
   let dialogueReturnFocus = null;
-
   // Primer descenso: los controles aparecen en contexto, una sola vez.
   const onboardingHint = byId('onboarding-hint');
   const onboardingKey = byId('onboarding-hint-key');
@@ -858,7 +866,7 @@
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth;
     cv.height = img.naturalHeight;
-    const g = cv.getContext('2d');
+    const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
     g.drawImage(img, 0, 0);
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = tint;
@@ -996,7 +1004,9 @@
     if (edgeW <= 0) return;
     // Parpadeo de VIGIA: solo ~0,14 s cada ~3,8 s, congelado en reducir movimiento.
     const blinkOn = !!nodeBg.edgeBlink && !decor.reduceMotion && ((st.time % 3.8) < .14);
+    /** @type {any} */
     let leftKey = null;
+    /** @type {any} */
     let rightKey = null;
     if (typeof nodeBg.edge === 'string') { leftKey = rightKey = nodeBg.edge; }
     else if (nodeBg.edge && typeof nodeBg.edge === 'object') {
@@ -1622,7 +1632,9 @@
     if (!power || power.unstableGraft) return null;
     const powerOrder = NK.POWERUP_ORDER || [];
     const index = powerOrder.indexOf(power.type);
-    let iconAtlas = null, iconCol = 0, iconRow = 0;
+    /** @type {any} */
+    let iconAtlas = null;
+    let iconCol = 0, iconRow = 0;
     if (index >= 0 && index < 16) {
       iconAtlas = SPRITE_ATLASES['ui-powers-1'];
       iconCol = index % 4; iconRow = Math.floor(index / 4);
@@ -2250,6 +2262,11 @@
   function paintGenomeCover(targetContext, width, height, vector) {
     // La huella se conserva para exportar, pero no se pinta encima del pozo.
     return false;
+    // Codigo conservado e inalcanzable: se declaran las piezas que usaria para
+    // que el chequeo de tipos no lo trate como error de nombres inexistentes.
+    /** @type {any} */
+    const save = NK.save;
+    const radius = Math.max(width, height) / 2;
     const scars = Math.min(10, Math.max(0, Number(save.stats && save.stats.bossesKilled) || 0));
     targetContext.globalAlpha = 0.55;
     targetContext.strokeStyle = '#c66c68';
@@ -2268,6 +2285,7 @@
     return true;
   }
 
+  /** @type {any} */
   let ecosystemCoverCanvas = null;
   let ecosystemCoverSourceReady = false;
   let ecosystemCoverLoadPending = false;
@@ -2501,7 +2519,7 @@
     const width = landingArt.naturalWidth, height = landingArt.naturalHeight;
     const output = document.createElement('canvas');
     output.width = width; output.height = height;
-    const c = output.getContext('2d');
+    const c = /** @type {CanvasRenderingContext2D} */ (output.getContext('2d'));
     c.drawImage(landingArt, 0, 0, width, height);
     paintGenomeCover(c, width, height, vector);
     const link = document.createElement('a');
@@ -3790,7 +3808,9 @@
     }
     // Flecha de borde hacia el injerto mas cercano cuando esta lejos de la nave.
     if (st.player && st.powerups && st.powerups.length) {
-      let nearest = null, bestD2 = Infinity;
+      /** @type {any} */
+      let nearest = null;
+      let bestD2 = Infinity;
       for (const p of st.powerups) {
         const d2 = U.dist2(st.player.x, st.player.y, p.x, p.y);
         if (d2 < bestD2) { bestD2 = d2; nearest = p; }
@@ -3895,7 +3915,7 @@
         c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         drawAtlasCell(c, combatAtlas, 4, 4, playerCell, 0, -size / 2, -size / 2, size, size); c.restore();
       } else {
-        c.save(); c.fillStyle = b.color || (st.ship ? st.ship.color : '#78d8c2'); c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+        c.save(); c.fillStyle = b.color || (st.ship ? st.ship.color : '#78d8c2'); c.shadowColor = /** @type {string} */ (c.fillStyle); c.shadowBlur = 8;
         c.beginPath(); c.ellipse(b.x, b.y, Math.max(2, b.r || 3), Math.max(4, (b.r || 3) * 2), 0, 0, Math.PI * 2); c.fill(); c.restore();
       }
     }
@@ -4488,9 +4508,12 @@
      Reutilizable: recibe paneles [{ image, lines, label, portrait }] y los
      reproduce uno a uno sobre el mismo componente. No depende de la cola
      narrativa; esta la usa a traves de NK.narrative. */
+  /** @type {any} */
   let sceneState = null;
   let sceneBound = false;
+  /** @type {any} */
   let scenePrevMode = null;
+  /** @type {any} */
   let sceneReturnFocus = null;
   let sceneFadeTimer = 0;
 
@@ -5088,7 +5111,7 @@
       byId('threat-fill').style.width = Math.min(100, current / threshold * 100) + '%';
       byId('threat-label').textContent = Math.floor(current) + ' / ' + threshold;
     },
-    hideThreat(hide) { document.querySelector('.hud-campaign').hidden = !!hide; },
+    hideThreat(hide) { /** @type {HTMLElement} */ (document.querySelector('.hud-campaign')).hidden = !!hide; },
     updateCamera,
     showFarewell(name) {
       const banner = document.getElementById('farewell');
@@ -6598,6 +6621,7 @@
     let targetY = 0;
     let currentX = 0;
     let currentY = 0;
+    /** @type {any} */
     let gyroBase = null;
     function show(node) {
       const key = Math.max(1, Math.min(10, Math.round(node) || 1));
@@ -6760,7 +6784,8 @@
     // anterior detras de la portada.
     clearChildren(panel);
     activeTab = 'jugar';
-    if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
+    const activeNow = /** @type {HTMLElement|null} */ (document.activeElement);
+    if (activeNow && panel.contains(activeNow) && typeof activeNow.blur === 'function') activeNow.blur();
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     refreshAchievementCover();
@@ -6789,7 +6814,7 @@
       NK.director.startRun();
       resetNodeEnvironment();
       // El contrato es un pacto de una sola incursion: se lee y se limpia.
-      const contractSel = document.getElementById('kraken-contract');
+      const contractSel = /** @type {HTMLSelectElement|null} */ (document.getElementById('kraken-contract'));
       const chosenContract = contractSel ? contractSel.value : 'none';
       if (NK.state) NK.state.contract = chosenContract;
       if (contractSel) {
@@ -6815,7 +6840,7 @@
         ui.showHUD(false);
         ui.hideBossBar(); ui.hideBossIntro(); ui.hideThreat(false);
         renderScreen('jugar');
-        ui.showToast('NO SE PUDO INICIAR LA INCURSION. ERROR: ' + String(error && error.message || error), 'memory');
+        ui.showToast('NO SE PUDO INICIAR LA INCURSION. ERROR: ' + String((/** @type {any} */ (error)) && (/** @type {any} */ (error)).message || error), 'memory');
       } catch (recoveryError) {
         console.error('No se pudo restaurar el menu despues del fallo:', recoveryError);
       }
@@ -7139,12 +7164,12 @@
     const changed = document.body.dataset.inputMode !== mode;
     document.body.dataset.inputMode = mode;
     if (mode === 'pointer' && changed) {
-      const active = document.activeElement;
+      const active = /** @type {HTMLElement|null} */ (document.activeElement);
       if (!active) return;
       // No se desenfoca un input/select mientras se escribe o elige.
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName || '') || active.isContentEditable) return;
-      const nav = active.closest ? active.closest('button, a') : null;
-      if (nav) nav.blur();
+      const nav = active.closest ? /** @type {HTMLElement|null} */ (active.closest('button, a')) : null;
+      if (nav && typeof nav.blur === 'function') nav.blur();
     }
   }
   document.body.dataset.inputMode = 'pointer';
@@ -7155,7 +7180,7 @@
 
   window.addEventListener('keydown', (event) => {
     const key = event.code;
-    const target = event.target;
+    const target = /** @type {HTMLElement|null} */ (event.target);
     const typing = !!(target && (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName || '') || target.isContentEditable));
     if (!typing && ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space'].includes(key)) setInputMode('kbd');
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
@@ -7250,6 +7275,7 @@
     window.visualViewport.addEventListener('resize', refreshViewportLayout);
   }
 
+  /** @type {any} */
   let gamepadIndex = null;
   function deadzone(v) { return Math.abs(v) < 0.22 ? 0 : v; }
   function gamepadPressed(gp, index) { return !!(gp.buttons[index] && gp.buttons[index].pressed); }
@@ -7291,7 +7317,7 @@
     controls[next].focus();
   }
   function activateMenuControl() {
-    const control = document.activeElement;
+    const control = /** @type {HTMLElement|null} */ (document.activeElement);
     if (control && panel.contains(control) && typeof control.click === 'function') { control.click(); return; }
     if (state.mode === 'menu' && activeTab === 'jugar') startRun();
     else moveMenuFocus(1);
@@ -7299,10 +7325,12 @@
   function updateGamepad() {
     try {
       const gps = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
-      if (gamepadIndex !== null && (!gps || !gps[gamepadIndex] || gps[gamepadIndex].connected === false)) clearGamepad();
+      const currentPad = gamepadIndex !== null && gps ? gps[gamepadIndex] : null;
+      if (gamepadIndex !== null && (!gps || !currentPad || currentPad.connected === false)) clearGamepad();
       if (gamepadIndex === null && gps) {
         for (let i = 0; i < gps.length; i++) {
-          if (gps[i] && gps[i].connected !== false) { gamepadIndex = i; break; }
+          const pad = gps[i];
+          if (pad && pad.connected !== false) { gamepadIndex = i; break; }
         }
       }
       if (gamepadIndex === null) return;
@@ -7400,7 +7428,10 @@
     };
     let tx = 0, ty = 0, cx = 0, cy = 0;
     let width = 1, height = 1;
-    let baseGamma = null, baseBeta = null;
+    /** @type {number|null} */
+    let baseGamma = null;
+    /** @type {number|null} */
+    let baseBeta = null;
     const clamp = (v) => Math.max(-1, Math.min(1, v));
 
     function measure() {
@@ -7420,6 +7451,7 @@
     landing.addEventListener('mouseleave', () => { tx = 0; ty = 0; });
 
     // Fallback tactil: arrastrar como si fuera el mouse.
+    /** @type {any} */
     let dragOrigin = null;
     landing.addEventListener('touchstart', (e) => {
       if (!e.touches.length) return;
@@ -7437,9 +7469,9 @@
     // Gyroscope: gamma = eje x, beta = eje y, siempre contra una lectura base.
     function onOrientation(e) {
       if (e.gamma == null || e.beta == null) return;
-      if (baseGamma === null) { baseGamma = e.gamma; baseBeta = e.beta; }
-      tx = clamp((e.gamma - baseGamma) / 35);
-      ty = clamp((e.beta - baseBeta) / 35);
+      if (baseGamma === null || baseBeta === null) { baseGamma = e.gamma; baseBeta = e.beta; }
+      tx = clamp((e.gamma - /** @type {number} */ (baseGamma)) / 35);
+      ty = clamp((e.beta - /** @type {number} */ (baseBeta)) / 35);
     }
     function attachGyro() {
       window.addEventListener('deviceorientation', onOrientation);
@@ -7448,12 +7480,12 @@
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
     if (typeof DeviceOrientationEvent !== 'undefined') {
-      if (isIOS && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      if (isIOS && typeof (/** @type {any} */ (DeviceOrientationEvent)).requestPermission === 'function') {
         // iOS 13+ exige permiso detras de un gesto del usuario.
         if (tiltButton) {
           tiltButton.hidden = false;
           tiltButton.addEventListener('click', () => {
-            DeviceOrientationEvent.requestPermission().then((answer) => {
+            (/** @type {any} */ (DeviceOrientationEvent)).requestPermission().then((/** @type {string} */ answer) => {
               if (answer === 'granted') attachGyro();
             }).catch(() => {});
           });
@@ -7502,10 +7534,11 @@
       }
       if (perf.times.length >= 10) {
         const sorted = perf.times.toSorted((a,b)=>a-b);
-        const avg = (sorted.reduce((a,b)=>a+b,0)/sorted.length).toFixed(2);
+        const avgMs = sorted.reduce((a,b)=>a+b,0)/sorted.length;
+        const avg = avgMs.toFixed(2);
         const p95 = sorted[Math.floor(sorted.length*0.95)].toFixed(2);
         const max = sorted[sorted.length-1].toFixed(2);
-        perf.panel.textContent = 'Frame: avg ' + avg + 'ms | p95 ' + p95 + 'ms | max ' + max + 'ms | FPS: ' + (1000/avg).toFixed(1);
+        perf.panel.textContent = 'Frame: avg ' + avg + 'ms | p95 ' + p95 + 'ms | max ' + max + 'ms | FPS: ' + (1000/avgMs).toFixed(1);
       }
     }
     if (frameFault) {
@@ -7555,8 +7588,9 @@
 
   NK.save.load();
   document.addEventListener('click', (event) => {
-    const row = event.target.closest('[data-impression-id]');
-    if (row && NK.firstImpressions) NK.firstImpressions.trigger(row.dataset.impressionId);
+    const target = /** @type {HTMLElement|null} */ (event.target);
+    const row = target && target.closest ? target.closest('[data-impression-id]') : null;
+    if (row && NK.firstImpressions) NK.firstImpressions.trigger(/** @type {HTMLElement} */ (row).dataset.impressionId);
   });
   applyUiMode();
   watchUiMode();
@@ -7576,7 +7610,7 @@
   // El favicon reutiliza el logo que ya vive en el documento: un solo blob en el build.
   (function syncFaviconFromLogo() {
     const link = document.getElementById('favicon');
-    const logo = document.querySelector('.landing-logo');
+    const logo = /** @type {HTMLImageElement|null} */ (document.querySelector('.landing-logo'));
     const logoSrc = logo ? String(logo.currentSrc || logo.src || '') : '';
     if (!link || !logoSrc || !logoSrc.startsWith('data:')) return;
     link.setAttribute('href', logoSrc);

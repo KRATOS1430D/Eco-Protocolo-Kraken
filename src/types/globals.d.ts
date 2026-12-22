@@ -3,4 +3,9 @@
    migre usara `@ts-check` + JSDoc/imports de `kraken.ts`. */
 interface Window {
   NK: any;
+  __krakenPerf?: {
+    times: number[];
+    last: number;
+    panel: HTMLElement | null;
+  };
 }

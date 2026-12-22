@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Director de la campana: Amenaza, oleadas, Nodos y ciclos.
@@ -41,13 +42,15 @@
       const params = new URLSearchParams(location.search || '');
       const urlSeed = params.get('seed');
       if (urlSeed) NK.rng.setSeed(urlSeed);
-      if (!multiplayerHost && params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
+      const shipParam = params.get('ship');
+      if (!multiplayerHost && shipParam && NK.SHIPS[shipParam]) save.data.settings.ship = shipParam;
       const requestedDiff = params.get('difficulty');
       if (!multiplayerHost && requestedDiff && NK.DIFFICULTIES[requestedDiff]
         && (requestedDiff !== 'maximo' || save.data.maxProtocolUnlocked)) {
         save.data.settings.difficulty = requestedDiff;
       }
-      if (!multiplayerHost && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
+      const modeParam = params.get('mode');
+      if (!multiplayerHost && modeParam && NK.RUN_MODES[modeParam]) save.data.settings.runMode = modeParam;
     } catch (e) { /* sin location */ }
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
