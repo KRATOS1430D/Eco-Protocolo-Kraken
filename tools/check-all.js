@@ -18,6 +18,7 @@ const JS_MODULES = [
   'js/scenes.js',
   'js/relics.js',
   'js/assets.js',
+  'js/ship-fx.js',
   'js/entities.js',
   'js/bosses.js',
   'js/director.js',
