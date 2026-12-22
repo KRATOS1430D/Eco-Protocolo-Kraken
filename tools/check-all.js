@@ -83,6 +83,7 @@ const QA_SCRIPTS = [
   'tools/qa-narrative.js',
   'tools/qa-dialogue-portraits.js',
   'tools/qa-unstable-graft.js',
+  'tools/qa-ship-fx.js',
   'tools/qa-hangar-models.js'
 ];
 

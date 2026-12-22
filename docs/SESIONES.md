@@ -1006,3 +1006,12 @@
 - Verificacion: `node tools/check-all.js` -> `Total: 4/4 passed`. Playwright movil (390x844, 360x800 y 844x390 con `hasTouch`, `isMobile` y DPR 2): 0 errores y 0 warnings de consola; HUD y controles tactiles dentro del viewport; sello sin solape; dash con rotaciones exactas derecha 0, arriba -90, izquierda 180, abajo +90 grados; paletas de propulsores menta/bronce/coral y casco bajo con chispas, brasa, humo, micro-fuego y luces coral. Hangar 3D: las 6 naves con toggle 3D, 1 canvas en el stage y 0 errores WebGL/consola. Atlas: L1, L2 y dossiers L3 01/10, marco L2 368x207 (16:9 exacto), 10 pines de 28 px sin solapes, sin scroll horizontal.
 - Pendiente: probar en dispositivo movil fisico; la rama pedida `feature/ship-fx-y-qa-movil` estaba ocupada por otra sesion concurrente, asi que la entrega va en `feature/ship-fx-y-qa-movil-subq`.
 - Riesgos: el arte del dash se verifico visualmente y por matriz de transformacion (apunta a la derecha y se rota al vector de movimiento); los pines de 28 px son un objetivo tactil compacto; el sello en <=420 px pierde el texto visible pero conserva el icono y el texto en el DOM.
+
+## 2026-12-22 - Merge de ship-fx-y-qa-movil-subq + rescate puntual del Atlas y QA
+
+- Paso: `git merge --no-ff origin/feature/ship-fx-y-qa-movil-subq` (4a37a67) como base elegida. De `origin/feature/ship-fx-y-qa-movil` (06106ac) se rescataron solo dos piezas: el fix CSS `section.atlas-level` (el chip `#atlas-level` del header heredaba `position:absolute; inset:0; opacity:0`) y `tools/qa-ship-fx.js`, adaptado a `js/ship-fx.js`. No se trajeron los cambios de `drawPilotFx` de `js/interface.js` ni las capturas binarias.
+- Archivos: `css/atlas.css`, `tools/qa-ship-fx.js`, `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-ship-fx.js` -> RESULTADO 13/13. `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7. `node tools/qa-hangar-models.js` -> RESULTADO HANGAR-MODELS OK. `node tools/check-all.js` -> Total 4/4 passed.
+- Hallazgos: la base usa pines de 20 px (no 28 px) en <=760 px; se conservaron tal cual. La colision de clases del chip de nivel seguia presente en la base y quedo corregida con `section.atlas-level` + `#atlas-level { pointer-events:none }`.
+- Pendiente: no se borran ramas; `feature/ship-fx-y-qa-movil` queda sin fusionar.
+- Riesgos: el QA de la hoja valida estructura y fuente, no el resultado pixel a pixel en navegador.

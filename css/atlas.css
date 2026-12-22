@@ -94,7 +94,9 @@ body {
   box-shadow: 0 24px 80px rgba(0, 0, 0, .5), inset 0 0 80px rgba(120, 216, 194, .03);
 }
 
-.atlas-level {
+/* Solo las secciones de nivel: #atlas-level (chip del header) comparte clase
+   y no debe heredar position/inset/opacity. */
+section.atlas-level {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -102,7 +104,8 @@ body {
   pointer-events: none;
   transition: opacity .35s ease, transform .35s ease;
 }
-.atlas-level.is-active { opacity: 1; transform: none; pointer-events: auto; }
+section.atlas-level.is-active { opacity: 1; transform: none; pointer-events: auto; }
+#atlas-level { pointer-events: none; }
 
 /* ---------- L1 ---------- */
 .atlas-l1 { overflow: hidden; background: #05070d; }
