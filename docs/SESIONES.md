@@ -985,3 +985,41 @@
 - Hallazgos: variables inicializadas a `null` que luego reciben objetos/arrays (`best` en `nearestTarget`, `p` en `acquireParticle`, `genomeAntibodies`, `spiralSeam`) se anotaron para que TS no las infiera como `never`; `spec.speed` y `lethal.speed` se usaban tras `Number.isFinite` sin estrechar el tipo (asercion `number`, mismo valor en runtime). No se encontro un bug real de runtime en estos dos modulos.
 - Pendiente: subir `noImplicitAny` a `true` (paso opcional futuro).
 - Riesgos: las anotaciones `any` en variables de pooling ocultan la forma real hasta que se tipen las entidades; el resto del chequeo (null-safety, propiedades) ya esta activo.
+
+## 2026-12-21 - Modelo 3D de aurora (FARO) para el Hangar
+
+- Paso: modelar `aurora` en 3D procedural con Blender en Python y exportar `assets/models/aurora.glb` (ala delta, 2 pods de punta, cabina hundida, 2 toberas huecas, 4 materiales canonicos).
+- Archivos: `tools/blender/build_aurora_glb.py` (nuevo), `tools/verify-aurora-glb.mjs` (nuevo), `assets/models/aurora.glb` (nuevo), `docs/SESIONES.md`. No se toco ningun otro modelo.
+- Verificacion: Blender 5.2 `-b --python tools/blender/build_aurora_glb.py` -> exit 0; 832 triangulos, 44.736 B, bounding box X 6.320 / Y 6.050 / Z 1.590, L:A:H = 1.00 : 1.045 : 0.263. `node tools/verify-aurora-glb.mjs` -> `TODO OK`: GLB valido, 832 tris <= 3500, exactamente 4 materiales con los hex canonicos (#111728, #2e3e5c, #e8e2d2, #78d8c2), sin camaras ni luces, +Y arriba y origen centrado. Reimportacion del GLB en Blender -> 4 mallas, 4 materiales, 832 tris, 0 camaras, 0 luces.
+- Hallazgos: el repo no contiene `tools/blender/build_vega_glb.py`, `js/hangar3d.js` ni `assets/models/vega.glb`, asi que no se pudo replicar ese patron ni validar el visor del Hangar. Se usaron las convenciones glTF estandar (+Y arriba, -Z adelante) y se dejo documentado en la cabecera del script. El GLB queda en 44,7 KB, por debajo del objetivo ~90 KB, por mantener el asset liviano.
+- Pendiente: integrar `aurora.glb` en el visor 3D del Hangar cuando exista `js/hangar3d.js`; alinear alli el pulso `#78d8c2` a las bocas reales de las toberas; revisar el modelo en un visor 3D real contra la lamina de 4 vistas.
+- Riesgos: el modelo no se ha visto renderizado en un visor 3D (la validacion fue de malla y de contenedor GLB); la orientacion del morro se eligio por convenio glTF al no existir `vega.glb` como referencia.
+
+## 2026-12-21 - aurora vs vega: orientacion, escala y bocas de tobera
+
+- Paso: `git fetch --all` y localizar `tools/blender/build_vega_glb.py`, `assets/models/vega.glb` y `js/hangar3d.js`. Existen en `origin/main` (y en las ramas `feature/hangar-3d-vega`, `feature/atlas-manifiesto`, `feature/hangar-3d-titan`), no en la rama actual `v4-ts-pixi`. Se compararon con `git show origin/main:<ruta>` sin tocar el arbol de trabajo.
+- Archivos: `docs/SESIONES.md`. No se modifico `aurora.glb` ni su script: no hace falta giro ni escala.
+- Verificacion: `vega.glb` mide 6.398 (X) x 1.005 (Y) x 5.487 (Z) y su morro esta en Z negativo (cola en +Z 2.600); `aurora.glb` mide 6.320 x 1.590 x 6.050 con morro en -Z. Ambos usan `export_yup=True` y la misma escala de unidad (~6 unidades). `hangar3d.js` recoloca el modelo con `Box3` (centro + radio) y coloca las llamas de vega en (±0.70, 0.35, 2.58), que coincide con sus bocas reales (±0.70, 0.35, 2.60). Bocas de aurora en coordenadas glTF/three.js: (+0.400, 0.095, 3.025) y (-0.400, 0.095, 3.025); abertura exterior 0.600 x 0.480, interior 0.400 x 0.300. `node tools/verify-aurora-glb.mjs` -> `TODO OK`.
+- Hallazgos: el morro de vega apunta a -Z igual que el de aurora, asi que no procede giro de 180. No hay una escala unica que iguale ambos modelos (vega es mas ancho respecto a su eslora: 1.166 vs 1.045) y el visor normaliza el tamano, por lo que no se reexporta.
+- Pendiente: registrar las bocas en `js/hangar3d.js` cuando se integre aurora (MODEL_URL y las 2 llamas estan fijas a vega en `origin/main`).
+- Riesgos: las coordenadas de boca se calcularon desde los vertices traseros del GLB (centro exacto del plano de salida); el pulso debe dibujarse hacia +Z, como en vega.
+
+## 2026-12-21 - QUASAR (ARIETE) 3D procedural
+
+- Paso: modelar QUASAR en Blender por script y exportar `assets/models/quasar.glb` con 4 materiales canon, +Y Up, sin camaras ni luces y origen centrado.
+- Archivos: `tools/blender/build_quasar_glb.py` (nuevo), `assets/models/quasar.glb` (nuevo), `docs/SESIONES.md`.
+- Verificacion: Blender 5.2 headless -> `QUASAR dims L=10.020 A=4.316 H=2.405 (ratio 1.00:0.43:0.24)`, `verts=512 tris=864`, `glb=45560 bytes`. Parser GLB independiente en Node: glTF 2.0, 1 malla, 4 primitivas, 864 triangulos, materiales `canal/costillas/nucleo/casco`, bbox 4.32 x 2.40 x 10.02, 0 camaras y 0 luces, nodo sin transformacion. Reimportacion en Blender: carga OK, 864 triangulos, 4 materiales; 2 cavidades de tobera separadas centradas en x=-1.65 y x=+1.65.
+- Diferencia con el encargo: no existen en el repo `tools/blender/build_vega_glb.py`, `vega.glb`, `js/hangar3d.js` ni `assets/models/`; el Hangar actual es 2D por sprites en `js/interface.js`. La lamina de 4 vistas no llego como contenido legible en la sesion. Se modelo desde la especificacion escrita y el sprite `assets/ships/quasar.png`.
+- Pendiente: validar la carga en un visor 3D del Hangar y el pulso de tobera en `#d19a62`; hoy no existe ese visor. El GLB pesa 45.560 B (objetivo orientativo ~90 KB) con 864 de los 3.500 triangulos maximos.
+- Riesgos: la convencion de ejes se documento en el script (morro a -Z en glTF) porque no hay `vega.glb` con el que compararla; si aparece un visor, conviene revisar escala y orientacion alli.
+
+## 2026-12-21 - NOVA (YESCA) 3D procedural
+
+- Paso: modelar `nova` (YESCA) en Blender por script a partir de la lamina de 4 vistas y exportar `assets/models/nova.glb` con los 4 materiales canon, +Y Up, sin camaras ni luces y origen centrado.
+- Archivos: `tools/blender/build_nova_glb.py` (nuevo), `assets/models/nova.glb` (nuevo), `docs/SESIONES.md`. No se toco `vega.glb` ni ningun otro modelo.
+- Referencias: `tools/blender/build_vega_glb.py` y `js/hangar3d.js` se leyeron con `git show main:<ruta>` porque la rama actual `v4-ts-pixi` no los contiene.
+- Verificacion: Blender 5.2 headless -> exit 0, `NOVA_GLB_OK`: 3.112 triangulos (<= 3.500), 99,8 KB (102.244 B), 3.336 vertices, 1 nodo `Nova`, 4 materiales, glTF 2.0; caja glTF 5,06 x 2,18 x 5,47 -> L:A:H = 1.00 : 0.93 : 0.40. Parser GLB independiente (Python): cabecera GLB valida, 0 camaras y 0 luces, los 4 materiales decodifican exactamente a #e8e2d2, #a84e58, #111728 y #2e3e5c, `bufferViews` dentro del buffer. Reimportacion en Blender: carga OK y renders ortopedicos (top/front/side/rear/3-4) revisados contra la lamina. Visor real: `js/hangar3d.js` de `main` (copia temporal fuera del repo) + Three.js vendorizado montado con Playwright -> `mountOk: true`, canvas activo, GLB centrado en [0,0,0] y las llamas #78d8c2 encajadas en las bocas.
+- Bocas de tobera (glTF/three.js, Y arriba, pulso hacia +Z): central (0.00, 0.23, 2.74); pods (+1.66, 0.00, 2.58) y (-1.66, 0.00, 2.58).
+- Hallazgos: `js/hangar3d.js` no tiene entrada para nova (MODEL_URL y las 2 llamas estan fijas a vega), asi que la prueba del visor uso una copia temporal parcheada solo para validar. El GLB queda en 99,8 KB, algo sobre el objetivo ~90 KB, con margen de triangulos.
+- Pendiente: registrar `nova.glb` en `js/hangar3d.js` (MODEL_URL por nave y 3 llamas en las bocas de arriba) en la rama donde exista el visor.
+- Riesgos: el visor de `main` solo dibuja llamas para 2 toberas; la central necesita una entrada nueva de configuracion. La revision del modelo fue con renders de Blender y captura del visor, no en movil.
