@@ -1,0 +1,123 @@
+/* ============================================================
+   Eco - Protocolo Kraken
+   QA de js/save.js:
+   - compatibilidad con la clave historica de localStorage,
+   - exportar -> modificar -> importar,
+   - archivo corrupto rechazado sin destruir el guardado,
+   - checkpoint de Nodo: guardar, releer, resumir y descartar.
+   ============================================================ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+const SAVE_KEY = 'navecitas.protocolo_kraken.save.v1';
+const results = [];
+
+function check(name, ok, detail) {
+  results.push({ name, ok: !!ok });
+  console.log((ok ? 'OK   ' : 'FAIL ') + name + (detail ? ': ' + detail : ''));
+}
+
+function makeStorage(initial) {
+  const map = new Map(Object.entries(initial || {}));
+  return {
+    map,
+    localStorage: {
+      getItem: (key) => (map.has(key) ? map.get(key) : null),
+      setItem: (key, value) => { map.set(key, String(value)); },
+      removeItem: (key) => { map.delete(key); },
+    },
+  };
+}
+
+function makeSandbox(localStorage, saveData) {
+  const NK = {
+    save: {
+      key: SAVE_KEY,
+      data: saveData,
+      load() { this.data = JSON.parse(localStorage.getItem(this.key) || '{}'); },
+      equippedShipSkin() { return null; },
+    },
+    state: null,
+    players: null,
+    director: null,
+    MAX_LIVES: 5,
+    SHIPS: { vega: { name: 'BRUJULA' }, aurora: { name: 'FARO' } },
+    BOSSES: Array.from({ length: 10 }, (_, i) => ({ name: 'NODO-' + (i + 1) })),
+    MINIBOSSES: [],
+  };
+  const sandbox = { window: { NK }, NK, localStorage, console };
+  return { sandbox, NK };
+}
+
+const oldSave = {
+  version: 14,
+  ships: ['vega', 'titan'],
+  achievements: ['manto_intacto'],
+  paints: ['standard', 'copper'],
+  records: { contenido: { bestScore: 1200, bestNode: 4, bestCycle: 1 } },
+  settings: { ship: 'vega', paint: 'standard', difficulty: 'contencion', runMode: 'campana', shipSkins: {} },
+  stats: { runs: 3, victories: 1, bossesKilled: 2, scrapEarned: 500, scoreArchive: 8000 },
+};
+
+let { localStorage, map } = makeStorage();
+localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));
+let { sandbox, NK } = makeSandbox(localStorage, JSON.parse(JSON.stringify(oldSave)));
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/save.js'), 'utf8'), sandbox, { filename: 'js/save.js' });
+const profile = sandbox.window.NK.saveProfile;
+const checkpoint = sandbox.window.NK.checkpoint;
+
+check('save.js expone NK.storage, NK.saveProfile y NK.checkpoint', !!(sandbox.window.NK.storage && profile && checkpoint));
+
+// 1) Compatibilidad con la clave historica.
+const built = profile.build();
+check('perfil schemaVersion 1 con el guardado existente', built.schemaVersion === 1 && built.data.ships.length === 2 && built.data.achievements[0] === 'manto_intacto');
+check('la clave historica no se borra', localStorage.getItem(SAVE_KEY) !== null && JSON.parse(localStorage.getItem(SAVE_KEY)).version === 14);
+
+// 2) Exportar -> modificar -> importar.
+const exported = profile.exportText();
+NK.save.data.ships = [];
+NK.save.data.achievements = [];
+localStorage.setItem(SAVE_KEY, JSON.stringify(NK.save.data));
+const imported = profile.importText(exported);
+check('importar restaura el perfil', imported.ok && NK.save.data.ships.length === 2 && NK.save.data.achievements[0] === 'manto_intacto');
+
+// 3) Corrupto / checksum invalido -> rechazado sin destruir.
+const before = localStorage.getItem(SAVE_KEY);
+const tampered = exported.replace('"checksum": "', '"checksum": "x');
+const rejected = profile.importText(tampered);
+check('checksum invalido rechazado', !rejected.ok, rejected.error);
+check('el guardado actual queda intacto', localStorage.getItem(SAVE_KEY) === before);
+
+// 4) Checkpoint de Nodo.
+NK.state = {
+  nodeIndex: 5, shipKey: 'aurora', difficulty: 'cerco', runMode: 'campana',
+  score: 12345, cycle: 2, activeRelics: ['vigia'], boss: null, miniboss: null,
+  player: null, mode: 'playing', sealBroken: false,
+};
+NK.players = { local: () => ({ lives: 3, shield: 1 }), list: () => [{ lives: 3, shield: 1 }] };
+NK.director = {
+  startRun() { NK.state = { nodeIndex: 0, activeRelics: [], score: 0, cycle: 1, threat: 0, mode: 'playing', bossCooldown: 5 }; },
+  startBoss() { NK.state.bossActive = true; },
+};
+check('checkpoint guardado', checkpoint.save('node') === true && !!checkpoint.read());
+check('resumen del checkpoint', /Nodo 06/.test(checkpoint.summary()) && /FARO/.test(checkpoint.summary()), checkpoint.summary());
+const resumed = checkpoint.resume();
+check('continuar restaura Nodo, nave y estado', resumed && NK.state.nodeIndex === 5 && NK.save.data.settings.ship === 'aurora' && NK.state.score === 12345);
+check('continuar consume el checkpoint', checkpoint.read() === null);
+
+// 5) Iniciar nueva: solo borra activeRun.
+localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));
+NK.state = { nodeIndex: 3, shipKey: 'vega', difficulty: 'contencion', runMode: 'campana', score: 10, cycle: 1, activeRelics: [], boss: null, miniboss: null, player: null, mode: 'playing' };
+NK.players = { local: () => ({ lives: 2, shield: 0 }) };
+checkpoint.save('node');
+checkpoint.clear();
+check('iniciar nueva borra solo el checkpoint', checkpoint.read() === null && JSON.parse(localStorage.getItem(SAVE_KEY)).ships.length === 2);
+
+const passed = results.filter((r) => r.ok).length;
+console.log('\nRESULTADO SAVE: ' + passed + '/' + results.length);
+process.exit(passed === results.length ? 0 : 1);

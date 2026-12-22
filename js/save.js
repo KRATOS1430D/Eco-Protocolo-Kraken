@@ -1,0 +1,422 @@
+/* ============================================================
+   save.js - Perfil persistente versionado, exportar/importar y
+   checkpoint de partida.
+   Se carga DESPUES de core.js (que define NK.save) y antes de la
+   interfaz. No reemplaza NK.save: lo envuelve y conserva la clave y
+   el formato actuales para no perder progreso existente.
+   ============================================================ */
+(function (NK) {
+  'use strict';
+
+  const SCHEMA_VERSION = 1;
+  const MAGIC = 'ECO-SAVE';
+  const PROFILE_KEY = 'navecitas.protocolo_kraken.profile.v1';
+  const BACKUP_KEY = 'navecitas.protocolo_kraken.profile.backup.v1';
+  const RUN_KEY = 'navecitas.protocolo_kraken.run.v1';
+  const SAVE_KEY = (NK.save && NK.save.key) || 'navecitas.protocolo_kraken.save.v1';
+
+  /* ---------------- almacenamiento intercambiable ---------------- */
+  const localStorageAdapter = {
+    get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } },
+    remove(key) { try { localStorage.removeItem(key); } catch (e) { /* sin storage */ } },
+  };
+  let storageAdapter = localStorageAdapter;
+  const storage = {
+    get(key) { return storageAdapter.get(key); },
+    set(key, value) { return storageAdapter.set(key, value); },
+    remove(key) { storageAdapter.remove(key); },
+    /* Un .exe con Tauri podra sustituirlo por un adaptador de archivo JSON. */
+    setAdapter(adapter) { if (adapter && adapter.get && adapter.set && adapter.remove) storageAdapter = adapter; },
+  };
+  NK.storage = storage;
+
+  /* ---------------- checksum y serializacion estable ---------------- */
+  function stableStringify(value) {
+    if (value === null || value === undefined) return 'null';
+    if (typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(value).sort()
+      .map((key) => JSON.stringify(key) + ':' + stableStringify(value[key]))
+      .join(',') + '}';
+  }
+
+  function checksum(value) {
+    const text = typeof value === 'string' ? value : stableStringify(value);
+    let hash = 2166136261 >>> 0;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    return ('00000000' + hash.toString(16)).slice(-8);
+  }
+
+  /* ---------------- perfil global ---------------- */
+  function saveData() {
+    return NK.save && NK.save.data ? NK.save.data : {};
+  }
+
+  function profilePayload() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      savedAt: new Date().toISOString(),
+      data: saveData(),
+      checkpoint: checkpointRead(),
+    };
+  }
+
+  function buildProfile() {
+    const payload = profilePayload();
+    return Object.assign({ magic: MAGIC, checksum: checksum(payload) }, payload);
+  }
+
+  /* Escribe el perfil espejo (con respaldo del anterior). La fuente de verdad
+     sigue siendo la clave historica de NK.save. */
+  function syncProfile() {
+    const previous = storage.get(PROFILE_KEY);
+    if (previous) storage.set(BACKUP_KEY, previous);
+    const profile = buildProfile();
+    storage.set(PROFILE_KEY, JSON.stringify(profile));
+    return profile;
+  }
+
+  function exportSaveText() {
+    const profile = buildProfile();
+    storage.set(BACKUP_KEY, JSON.stringify(profile));
+    return JSON.stringify(profile, null, 2);
+  }
+
+  function exportFileName() {
+    const date = new Date().toISOString().slice(0, 10);
+    return 'eco_kraken_save_' + date + '.json';
+  }
+
+  function downloadSave() {
+    const text = exportSaveText();
+    const fileName = exportFileName();
+    if (typeof document === 'undefined' || typeof Blob === 'undefined' || !document.createElement) {
+      return { ok: true, fileName, text };
+    }
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { ok: true, fileName, text };
+  }
+
+  /* Valida formato, schema y checksum. Si algo falla NO escribe nada. */
+  function importSave(jsonText) {
+    let parsed = null;
+    try { parsed = JSON.parse(String(jsonText || '')); } catch (e) { return { ok: false, error: 'El archivo no es JSON valido.' }; }
+    if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'El archivo no contiene un guardado.' };
+    if (parsed.magic !== MAGIC) return { ok: false, error: 'No es un guardado de ECO - Protocolo Kraken.' };
+    if (Number(parsed.schemaVersion) !== SCHEMA_VERSION) return { ok: false, error: 'Version de guardado no soportada (' + parsed.schemaVersion + ').' };
+    if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) return { ok: false, error: 'Falta el perfil del jugador.' };
+    const payload = { schemaVersion: parsed.schemaVersion, savedAt: parsed.savedAt, data: parsed.data, checkpoint: parsed.checkpoint || null };
+    if (checksum(payload) !== parsed.checksum) return { ok: false, error: 'Checksum invalido: el archivo esta corrupto o fue editado.' };
+    // Respaldo del guardado actual antes de sobrescribir.
+    const current = storage.get(SAVE_KEY);
+    if (current !== null) storage.set(BACKUP_KEY, current);
+    if (!storage.set(SAVE_KEY, JSON.stringify(parsed.data))) return { ok: false, error: 'No se pudo escribir el guardado.' };
+    if (parsed.checkpoint) storage.set(RUN_KEY, JSON.stringify(parsed.checkpoint));
+    else storage.remove(RUN_KEY);
+    if (NK.save && typeof NK.save.load === 'function') {
+      try { NK.save.load(); } catch (e) { /* la copia ya esta escrita */ }
+    }
+    return { ok: true, checkpoint: !!parsed.checkpoint };
+  }
+
+  function backupText() { return storage.get(BACKUP_KEY); }
+
+  /* ---------------- checkpoint de partida ---------------- */
+  function settings() {
+    return (NK.save && NK.save.data && NK.save.data.settings) || {};
+  }
+
+  function localPlayer() {
+    if (NK.players && typeof NK.players.local === 'function') return NK.players.local();
+    const p = NK.state && NK.state.player;
+    return Array.isArray(p) ? p[0] : p;
+  }
+
+  function checkpointData() {
+    const state = NK.state;
+    const player = localPlayer();
+    if (!state || !player) return null;
+    const shipKey = state.shipKey || settings().ship || 'vega';
+    const skin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(shipKey) : null;
+    return {
+      node: Math.max(1, Math.min(10, (state.nodeIndex || 0) + 1)),
+      nodeName: NK.BOSSES && NK.BOSSES[state.nodeIndex] ? NK.BOSSES[state.nodeIndex].name : '',
+      ship: shipKey,
+      paint: settings().paint || 'standard',
+      skin: skin ? skin.id : '',
+      difficulty: state.difficulty || settings().difficulty || 'contencion',
+      runMode: state.runMode || settings().runMode || 'campana',
+      phase: state.boss ? 'boss' : state.miniboss ? 'guardian' : 'waves',
+      lives: Number(player.lives) || 0,
+      shield: Number(player.shield) || 0,
+      score: Math.floor(Number(state.score) || 0),
+      cycle: Number(state.cycle) || 1,
+      scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
+      sealBroken: !!state.sealBroken,
+    };
+  }
+
+  function checkpointSave(reason) {
+    const data = checkpointData();
+    if (!data) return false;
+    const payload = {
+      schemaVersion: SCHEMA_VERSION,
+      reason: reason || 'node',
+      savedAt: new Date().toISOString(),
+      data,
+    };
+    payload.checksum = checksum({ schemaVersion: payload.schemaVersion, reason: payload.reason, savedAt: payload.savedAt, data });
+    storage.set(RUN_KEY, JSON.stringify(payload));
+    return true;
+  }
+
+  function checkpointRead() {
+    const raw = storage.get(RUN_KEY);
+    if (!raw) return null;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { return null; }
+    if (!parsed || parsed.schemaVersion !== SCHEMA_VERSION || !parsed.data) return null;
+    const expected = checksum({ schemaVersion: parsed.schemaVersion, reason: parsed.reason, savedAt: parsed.savedAt, data: parsed.data });
+    if (expected !== parsed.checksum) return null;
+    return parsed;
+  }
+
+  function checkpointClear() { storage.remove(RUN_KEY); }
+
+  function checkpointSummary() {
+    const cp = checkpointRead();
+    if (!cp) return '';
+    const d = cp.data;
+    const ship = NK.SHIPS && NK.SHIPS[d.ship] ? NK.SHIPS[d.ship].name : String(d.ship || 'NAVE').toUpperCase();
+    const maxLives = Math.max(1, NK.MAX_LIVES || 5);
+    const hull = Math.round(Math.max(0, Math.min(1, (d.lives + d.shield * .5) / (maxLives + 1))) * 100);
+    return 'Nodo ' + String(d.node).padStart(2, '0') + ' - ' + (d.nodeName || '') + ' - Nave ' + ship + ' - Casco ' + hull + '%';
+  }
+
+  /* Restaura el checkpoint y arranca la partida en el inicio seguro del Nodo. */
+  function checkpointResume() {
+    const cp = checkpointRead();
+    if (!cp || !NK.director || typeof NK.director.startRun !== 'function') return false;
+    const data = cp.data;
+    const config = settings();
+    config.ship = data.ship;
+    config.paint = data.paint;
+    config.difficulty = data.difficulty;
+    config.runMode = data.runMode;
+    if (data.skin) {
+      if (!config.shipSkins || typeof config.shipSkins !== 'object') config.shipSkins = {};
+      config.shipSkins[data.ship] = data.skin;
+    }
+    NK.director.startRun({});
+    const state = NK.state;
+    state.nodeIndex = Math.max(0, Math.min(9, data.node - 1));
+    state.score = data.score || 0;
+    state.cycle = data.cycle || 1;
+    state.sealBroken = !!data.sealBroken;
+    state.activeRelics = Array.isArray(data.scanActive) ? data.scanActive.slice() : [];
+    state.threat = 0;
+    if (NK.players && typeof NK.players.list === 'function') {
+      NK.players.list().forEach((player) => {
+        player.lives = data.lives;
+        player.shield = data.shield;
+        player.alive = true;
+        player.invuln = 2;
+      });
+    }
+    if (typeof document !== 'undefined') {
+      const landing = document.getElementById('landing-screen');
+      const overlay = document.getElementById('overlay');
+      if (landing) landing.hidden = true;
+      if (overlay) overlay.hidden = true;
+    }
+    if (NK.ui && NK.ui.showHUD) NK.ui.showHUD(true);
+    if (data.phase === 'boss') {
+      state.bossCooldown = 0;
+      NK.director.startBoss();
+    } else if (data.phase === 'guardian' && NK.MINIBOSSES) {
+      state.minibossPending = NK.MINIBOSSES.find((entry) => entry.targetBoss === data.node) || null;
+    }
+    checkpointClear();
+    return true;
+  }
+
+  NK.checkpoint = {
+    key: RUN_KEY,
+    save: checkpointSave,
+    read: checkpointRead,
+    clear: checkpointClear,
+    summary: checkpointSummary,
+    resume: checkpointResume,
+  };
+
+  NK.saveProfile = {
+    schemaVersion: SCHEMA_VERSION,
+    keys: { profile: PROFILE_KEY, backup: BACKUP_KEY, run: RUN_KEY, save: SAVE_KEY },
+    checksum,
+    stableStringify,
+    build: buildProfile,
+    sync: syncProfile,
+    exportText: exportSaveText,
+    exportFileName,
+    download: downloadSave,
+    importText: importSave,
+    backupText,
+  };
+
+  /* ---------------- UI (se engancha al final del DOM) ---------------- */
+  function injectStyles() {
+    if (typeof document === 'undefined' || document.getElementById('save-tools-style')) return;
+    const style = document.createElement('style');
+    style.id = 'save-tools-style';
+    style.textContent = [
+      '.save-tools{margin-top:14px;padding:12px;border:1px solid #2e3e5c;border-radius:8px;background:#111728;display:grid;gap:8px}',
+      '.save-tools h3{margin:0;color:#78d8c2;font:600 13px var(--display,inherit);letter-spacing:.05em}',
+      '.save-tools p{margin:0;color:#e8e2d2;opacity:.72;font-size:11px}',
+      '.save-tools .save-row{display:flex;flex-wrap:wrap;gap:8px}',
+      '.save-tools button{min-height:34px}',
+      '.resume-modal{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:18px;background:rgba(8,13,26,.82)}',
+      '.resume-card{width:min(430px,100%);padding:18px;border:1px solid #2e3e5c;border-radius:10px;background:#111728;color:#e8e2d2;box-shadow:0 18px 50px rgba(0,0,0,.55);display:grid;gap:12px}',
+      '.resume-card h2{margin:0;color:#78d8c2;font:600 16px var(--display,inherit);letter-spacing:.06em}',
+      '.resume-card p{margin:0;font-size:12px;line-height:1.45}',
+      '.resume-card .resume-actions{display:flex;flex-wrap:wrap;gap:8px}',
+      '.resume-card .danger{border-color:#a84e58;color:#e8b4b4}',
+    ].join('');
+    document.head.appendChild(style);
+  }
+
+  function showResumePrompt() {
+    if (typeof document === 'undefined' || document.getElementById('resume-modal')) return;
+    if (!checkpointRead()) return;
+    const modal = document.createElement('div');
+    modal.id = 'resume-modal';
+    modal.className = 'resume-modal';
+    modal.innerHTML = '<div class="resume-card" role="dialog" aria-modal="true" aria-label="Partida guardada">'
+      + '<h2>PARTIDA EN PAUSA</h2>'
+      + '<p>ECO conserva un checkpoint estable de tu ultima incursion:</p>'
+      + '<p><b>' + checkpointSummary() + '</b></p>'
+      + '<div class="resume-actions">'
+      + '<button type="button" class="primary-button" id="resume-continue">Continuar partida</button>'
+      + '<button type="button" class="secondary-button danger" id="resume-new">Iniciar nueva</button>'
+      + '</div></div>';
+    document.body.appendChild(modal);
+    document.getElementById('resume-continue').addEventListener('click', () => {
+      modal.remove();
+      checkpointResume();
+    });
+    document.getElementById('resume-new').addEventListener('click', () => {
+      modal.remove();
+      // Solo descarta el checkpoint; los desbloqueos globales no se tocan.
+      checkpointClear();
+    });
+  }
+
+  function injectSettingsTools() {
+    const panel = document.getElementById('panel-content');
+    if (!panel || panel.querySelector('.save-tools')) return;
+    if (!panel.querySelector('[data-action="back-settings"]')) return;
+    const block = document.createElement('div');
+    block.className = 'save-tools';
+    block.innerHTML = '<h3>PROGRESO PERSISTENTE</h3>'
+      + '<p>Exporta tu perfil a un archivo o recuperalo en otro equipo.</p>'
+      + '<div class="save-row"><button type="button" class="secondary-button" id="save-export">Exportar progreso</button>'
+      + '<button type="button" class="secondary-button" id="save-import">Importar progreso</button>'
+      + '<input id="save-import-file" type="file" accept="application/json,.json" hidden></div>';
+    // Cerca del inicio del panel para que se vea sin bajar toda la pagina.
+    const head = panel.querySelector('.section-head');
+    if (head && head.nextSibling) panel.insertBefore(block, head.nextSibling);
+    else panel.insertBefore(block, panel.firstChild);
+    document.getElementById('save-export').addEventListener('click', () => { downloadSave(); });
+    const file = document.getElementById('save-import-file');
+    document.getElementById('save-import').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const chosen = file.files && file.files[0];
+      if (!chosen) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ok = typeof window.confirm !== 'function' || window.confirm('Importar el progreso reemplazara tu guardado actual. Continuar?');
+        if (!ok) return;
+        const result = importSave(String(reader.result || ''));
+        if (!result.ok) { window.alert('No se pudo importar: ' + result.error); return; }
+        window.location.reload();
+      };
+      reader.readAsText(chosen);
+    });
+  }
+
+  function injectPauseTools() {
+    const panel = document.getElementById('panel-content');
+    if (!panel || panel.querySelector('#save-exit-button')) return;
+    const resume = panel.querySelector('[data-action="resume"]');
+    if (!resume) return;
+    const row = resume.parentElement;
+    if (!row) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'save-exit-button';
+    button.className = 'secondary-button';
+    button.textContent = 'Guardar y salir';
+    button.addEventListener('click', () => {
+      checkpointSave('manual');
+      const menuButton = panel.querySelector('[data-action="menu"]');
+      if (menuButton) menuButton.click();
+    });
+    row.appendChild(button);
+  }
+
+  function watchDom() {
+    if (typeof document === 'undefined') return;
+    injectStyles();
+    const observer = new MutationObserver(() => {
+      injectSettingsTools();
+      injectPauseTools();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    injectSettingsTools();
+    injectPauseTools();
+    showResumePrompt();
+  }
+
+  /* ---------------- vigilante de checkpoints ---------------- */
+  let lastNode = -1;
+  let lastBoss = false;
+  let lastGuardian = false;
+
+  function checkpointWatch() {
+    const state = NK.state;
+    if (state && state.mode === 'playing' && localPlayer()) {
+      const node = state.nodeIndex;
+      const boss = !!state.boss;
+      const guardian = !!state.miniboss;
+      if (node !== lastNode) checkpointSave('node');
+      else if (lastBoss && !boss) checkpointSave('post-boss');
+      else if (lastGuardian && !guardian) checkpointSave('post-guardian');
+      lastNode = node;
+      lastBoss = boss;
+      lastGuardian = guardian;
+    } else if (state && (state.mode === 'over' || state.mode === 'win')) {
+      checkpointClear();
+      lastNode = -1;
+    } else if (state && state.mode === 'menu') {
+      lastNode = -1;
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(checkpointWatch);
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchDom);
+    else watchDom();
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(checkpointWatch);
+})(window.NK = window.NK || {});
