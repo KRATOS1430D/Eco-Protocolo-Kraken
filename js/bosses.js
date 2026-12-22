@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Eco - Protocolo Kraken
    Motor de jefes: 10 Nodos, fases, patrones y transiciones.
@@ -610,7 +611,7 @@
       spec.interval = Math.max(2.6, spec.interval * (adaptation.intervalScale || 1));
     }
     if (adaptation && Number.isFinite(spec.speed)) {
-      spec.speed = Math.round(spec.speed * (adaptation.speedScale || 1));
+      spec.speed = Math.round(/** @type {number} */ (spec.speed) * (adaptation.speedScale || 1));
     }
     if (state.countermeasures && state.countermeasures.bait) {
       const ok = applyBait(spec);
@@ -922,9 +923,9 @@
       recoveryPowerups: [],
       genomeVector: genome.vector,
       genomeZone: genome.zoneScore,
-      genomeAntibodies: [],
+      genomeAntibodies: /** @type {any[]} */ ([]),
       relecturaSecondDone: false,
-      spiralSeam: null,
+      spiralSeam: /** @type {any} */ (null),
       pressure: state.diff && state.diff.abyss && Number.isFinite(state.diff.abyss.bossPressure)
         ? state.diff.abyss.bossPressure : 1,
       adaptation: state.diff && state.diff.abyss ? state.diff.abyss.adaptation : null,
@@ -2471,7 +2472,7 @@
         lethal.delay = .9;
         lethal.interval = 3.6;
         if (Number.isFinite(lethal.speed)) {
-          lethal.speed = Math.round(lethal.speed * (boss.adaptation.speedScale || 1));
+          lethal.speed = Math.round(/** @type {number} */ (lethal.speed) * (boss.adaptation.speedScale || 1));
         }
         if (state.countermeasures && state.countermeasures.bait) {
           const ok = applyBait(lethal);

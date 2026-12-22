@@ -976,3 +976,12 @@
 - Hallazgos: `paintGenomeCover` contiene codigo inalcanzable tras `return false` que usaba `save` y `radius` sin definir (se declararon para tiparlo, sin ejecutar); `readingLine` llamaba `trait.label.toUpperCase()` con `label` posiblemente undefined (guarda `(trait.label || '')`); `NK.canvas.init` asumia `#game` existente (guarda minima); `NK.save.migrateLegacy` hacia `parseFloat(localStorage.getItem(...))` con `string|null` (cast, mismo resultado NaN); el bloque de records lee un global `state` que no existe en core.js y que `typeof` protegia (se lee de `globalThis`, mismo comportamiento); `hideThreat` y varios `querySelector` devolvian Element sin `hidden`/`value`/`blur` (casts y comprobaciones); `event.target` y `document.activeElement` se tratan ahora como `HTMLElement|null`.
 - Pendiente: Tanda 2 (`js/entities.js`, `js/bosses.js`).
 - Riesgos: `byId` devuelve `any` de forma gradual; las aserciones de contexto de canvas (`getContext`) documentan una garantia del HTML, no una comprobacion en runtime.
+
+## 2026-12-21 - Fase 4a Tanda 2: @ts-check en entities y bosses
+
+- Paso: activar `// @ts-check` en `js/entities.js` y `js/bosses.js`, incluirlos en `tsconfig.json` y tipar solo los puntos marcados por TS, sin tocar mecanicas, hitboxes ni balance.
+- Archivos: `js/entities.js`, `js/bosses.js`, `tsconfig.json`, `docs/SESIONES.md`.
+- Verificacion: `npm run typecheck` -> exit 0. `npm run build` -> OK, `dist-vite/index.html` 2.541.394 B. `node tools/check-all.js` -> `Total: 4/4 passed`. `npm --prefix server test` -> exit 0. Navegador 1920x1080: 0 errores de consola con `?renderer=webgl&debug=1` (menu, Hangar 6 naves, combate con jugador y capas Pixi activas) y en Canvas 2D por defecto (`#game` visible, sin Pixi).
+- Hallazgos: variables inicializadas a `null` que luego reciben objetos/arrays (`best` en `nearestTarget`, `p` en `acquireParticle`, `genomeAntibodies`, `spiralSeam`) se anotaron para que TS no las infiera como `never`; `spec.speed` y `lethal.speed` se usaban tras `Number.isFinite` sin estrechar el tipo (asercion `number`, mismo valor en runtime). No se encontro un bug real de runtime en estos dos modulos.
+- Pendiente: subir `noImplicitAny` a `true` (paso opcional futuro).
+- Riesgos: las anotaciones `any` en variables de pooling ocultan la forma real hasta que se tipen las entidades; el resto del chequeo (null-safety, propiedades) ya esta activo.

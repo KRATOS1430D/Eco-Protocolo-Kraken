@@ -24,7 +24,9 @@
     "js/config.js",
     "js/core.js",
     "js/director.js",
-    "js/interface.js"
+    "js/interface.js",
+    "js/entities.js",
+    "js/bosses.js"
   ],
   "exclude": ["node_modules", "dist", "dist-vite", "server"]
 }

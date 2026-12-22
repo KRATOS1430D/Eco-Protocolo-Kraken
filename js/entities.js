@@ -1,3 +1,4 @@
+// @ts-check
 /* ============================================================
    Navecitas - Protocolo Kraken
    Entidades y reglas de combate: nave, enemigos, proyectiles,
@@ -11,6 +12,7 @@
   const state = NK.state;
 
   function nearestTarget(x, y) {
+    /** @type {any} */
     let best = null;
     let bestDist = Infinity;
     if (NK.bosses && NK.bosses.isHittable && NK.bosses.isHittable()) {
@@ -63,6 +65,7 @@
   function acquireParticle() {
     ensureParticlePool();
     const cap = Math.min(particlePool.length, Math.max(1, state.particleCap || PARTICLE_CAP));
+    /** @type {any} */
     let p = null;
     for (let n = 0; n < cap; n++) {
       const idx = (particleCursor + n) % cap;
