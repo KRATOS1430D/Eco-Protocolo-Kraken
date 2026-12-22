@@ -1050,3 +1050,11 @@
 - Verificacion: dimensiones reales 1280x720 en las 7 de escritorio y 390x844 en la movil. Muestreo de esquinas y bordes derecho/inferior: 0 pixeles blancos. Brillo medio entre 19 y 60 (ninguna captura negra o vacia). `node tools/check-all.js` -> Total 4/4 passed. Enlaces relativos del README: 9/9 existen.
 - Pendiente: nada en esta entrega.
 - Riesgos: el navegador interno aplica un factor de escala 0.9 (layout de 1422x800 escalado a 1280x720); la imagen final es 1280x720 pero el raster parte de 1422x800. La vista movil se capturo a 390x844 (DPR de superficie 1) con touch activo.
+
+## 2026-12-22 - Recaptura de menu y Hangar 3D sin modal de pausa
+
+- Paso: limpiar `localStorage`, recargar y confirmar que el aviso "PARTIDA EN PAUSA" no estuviera visible; recapturar a 1280x720 `menu-principal.jpg`, `hangar-3d-aurora.jpg` (FARO) y `hangar-3d-quasar.jpg` (ARIETE). No se tocaron las otras 5 capturas. En `README.md` se restauro el detalle explicito `css/game.css` y se anadio `css/atlas.css` en el bloque de estructura, conservando la galeria nueva, la vista movil a 280 px fuera de la tabla y las secciones del README anterior (Jugar, Que incluye, Controles, Co-op, Desarrollo, Estructura).
+- Archivos: `docs/showcase/menu-principal.jpg`, `hangar-3d-aurora.jpg`, `hangar-3d-quasar.jpg`, `README.md`, `docs/SESIONES.md`.
+- Verificacion: las 3 imagenes miden 1280x720, con 0 pixeles blancos en esquinas/bordes y brillo medio 30,2 / 42,5 / 41,9 (sin pantallas negras). El modal de pausa no estaba presente (`modalBefore=false`, `modal=false` en las 3). `node tools/check-all.js` -> Total 4/4 passed.
+- Pendiente: nada.
+- Riesgos: el navegador interno mantiene el factor 0.9 (layout 1422x800 rasterizado a 1280x720).

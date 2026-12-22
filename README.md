@@ -104,7 +104,8 @@ El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript
 ```
 index.html          portada, HUD y paneles
 atlas.html          Atlas interactivo de 3 niveles
-css/                sistema visual del juego y del Atlas
+css/game.css        sistema visual completo del juego
+css/atlas.css       sistema visual del Atlas
 js/                 motor, entidades, jefes, director, interfaz, guardado y multijugador
 assets/             sprites, retratos, vistas, naves, modelos GLB y efectos
 server/             relay WebSocket del co-op
