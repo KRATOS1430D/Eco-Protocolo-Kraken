@@ -93,11 +93,13 @@ const rejected = profile.importText(tampered);
 check('checksum invalido rechazado', !rejected.ok, rejected.error);
 check('el guardado actual queda intacto', localStorage.getItem(SAVE_KEY) === before);
 
-// 4) Checkpoint de Nodo.
+// 4) Checkpoint de Nodo 03 con kills y ritmo acumulados.
 NK.state = {
-  nodeIndex: 5, shipKey: 'aurora', difficulty: 'cerco', runMode: 'campana',
+  nodeIndex: 2, shipKey: 'aurora', difficulty: 'cerco', runMode: 'campana',
   score: 12345, cycle: 2, activeRelics: ['vigia'], boss: null, miniboss: null,
   player: null, mode: 'playing', sealBroken: false,
+  scoreChainKills: 145, threat: 84, elapsed: 123.4, spawnTimer: .5,
+  scoreChainTimer: 1.2, scoreChainMultiplier: 1.3, buffs: { rapid: 2 },
 };
 NK.players = { local: () => ({ lives: 3, shield: 1 }), list: () => [{ lives: 3, shield: 1 }] };
 NK.director = {
@@ -105,10 +107,27 @@ NK.director = {
   startBoss() { NK.state.bossActive = true; },
 };
 check('checkpoint guardado', checkpoint.save('node') === true && !!checkpoint.read());
-check('resumen del checkpoint', /Nodo 06/.test(checkpoint.summary()) && /FARO/.test(checkpoint.summary()), checkpoint.summary());
+check('resumen del checkpoint', /Nodo 03/.test(checkpoint.summary()) && /FARO/.test(checkpoint.summary()), checkpoint.summary());
 const resumed = checkpoint.resume();
-check('continuar restaura Nodo, nave y estado', resumed && NK.state.nodeIndex === 5 && NK.save.data.settings.ship === 'aurora' && NK.state.score === 12345);
+check('continuar restaura Nodo, nave y estado', resumed && NK.state.nodeIndex === 2 && NK.save.data.settings.ship === 'aurora' && NK.state.score === 12345);
+check('continuar conserva kills y ritmo del Nodo',
+  resumed && NK.state.scoreChainKills >= 145 && NK.state.threat === 84 && Math.abs(NK.state.elapsed - 123.4) < .01 && NK.state.buffs.rapid === 2,
+  'kills=' + NK.state.scoreChainKills + ' threat=' + NK.state.threat + ' elapsed=' + NK.state.elapsed);
 check('continuar consume el checkpoint', checkpoint.read() === null);
+
+// 4b) Checkpoint viejo sin los contadores nuevos: migra sin crashear.
+const oldData = {
+  node: 3, nodeName: 'NODO-3', ship: 'vega', paint: 'standard', skin: '',
+  difficulty: 'contencion', runMode: 'campana', phase: 'waves',
+  lives: 2, shield: 0, score: 100, cycle: 1, scanActive: [], sealBroken: false,
+};
+const oldSavedAt = new Date().toISOString();
+const oldPayload = { schemaVersion: 1, reason: 'node', savedAt: oldSavedAt, data: oldData };
+oldPayload.checksum = profile.checksum({ schemaVersion: 1, reason: 'node', savedAt: oldSavedAt, data: oldData });
+localStorage.setItem('navecitas.protocolo_kraken.run.v1', JSON.stringify(oldPayload));
+NK.state = { nodeIndex: 0, mode: 'menu', player: null };
+const oldResume = checkpoint.resume();
+check('checkpoint viejo migra sin crashear', !!oldResume && NK.state.scoreChainKills === 0 && NK.state.threat === 0);
 
 // 5) Iniciar nueva: solo borra activeRun.
 localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));

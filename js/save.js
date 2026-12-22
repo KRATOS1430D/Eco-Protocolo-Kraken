@@ -31,6 +31,47 @@
   };
   NK.storage = storage;
 
+  /* ---------------- adaptador Tauri (escritorio) ----------------
+     En el .exe, las 4 claves del juego se replican en save.json dentro de
+     app_data_dir(). localStorage sigue siendo la lectura sincrona; el disco
+     es la copia que sobrevive a borrar la cache del WebView. */
+  const tauriPresent = typeof window !== 'undefined' && (window.__TAURI_INTERNALS__ || window.__TAURI__);
+  const tauriInvoke = tauriPresent && window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke
+    ? window.__TAURI__.core.invoke
+    : null;
+  const MIRROR_KEYS = [SAVE_KEY, PROFILE_KEY, BACKUP_KEY, RUN_KEY];
+  let mirrorReady = false;
+  let hydratedFromDisk = !(tauriPresent && tauriInvoke);
+
+  if (tauriPresent && tauriInvoke) {
+    try {
+      const originalSet = localStorage.setItem.bind(localStorage);
+      const originalRemove = localStorage.removeItem.bind(localStorage);
+      const mirrored = (key) => MIRROR_KEYS.indexOf(String(key)) >= 0;
+      localStorage.setItem = (key, value) => {
+        originalSet(key, value);
+        // No se espeja hasta hidratar: evita pisar el guardado de disco con defaults.
+        if (mirrorReady && mirrored(key)) tauriInvoke('save_write', { key: String(key), value: String(value) }).catch(() => {});
+      };
+      localStorage.removeItem = (key) => {
+        originalRemove(key);
+        if (mirrorReady && mirrored(key)) tauriInvoke('save_remove', { key: String(key) }).catch(() => {});
+      };
+      tauriInvoke('save_read_all').then((disk) => {
+        if (disk && typeof disk === 'object') {
+          for (const key of Object.keys(disk)) {
+            try { originalSet(key, disk[key]); } catch (e) { /* sin storage */ }
+          }
+        }
+        mirrorReady = true;
+        hydratedFromDisk = true;
+        if (NK.save && typeof NK.save.load === 'function') NK.save.load();
+        if (NK.ui && typeof NK.ui.openMenu === 'function') NK.ui.openMenu('jugar');
+        if (typeof document !== 'undefined' && document.readyState !== 'loading') showResumePrompt();
+      }).catch(() => { mirrorReady = true; hydratedFromDisk = true; });
+    } catch (e) { /* WebView sin localStorage escribible: se queda el modo normal */ }
+  }
+
   /* ---------------- checksum y serializacion estable ---------------- */
   function stableStringify(value) {
     if (value === null || value === undefined) return 'null';
@@ -165,6 +206,21 @@
       cycle: Number(state.cycle) || 1,
       scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
       sealBroken: !!state.sealBroken,
+      // Progreso de la run: sin esto la reanudacion reinicia el ritmo del Nodo.
+      threat: Number(state.threat) || 0,
+      elapsed: Number(state.elapsed) || 0,
+      spawnTimer: Number(state.spawnTimer) || 0,
+      scrap: Number(state.runScrap) || 0,
+      scrapRemainder: Number(state.scrapRemainder) || 0,
+      kills: Number(state.scoreChainKills) || 0,
+      chainKills: Number(state.scoreChainKills) || 0,
+      chainTimer: Number(state.scoreChainTimer) || 0,
+      chainMultiplier: Number(state.scoreChainMultiplier) || 1,
+      pendingRelicKey: state.pendingRelicKey || null,
+      rescueUsed: !!state.rescueUsed,
+      runHits: Number(state.runHits) || 0,
+      runPowerups: Number(state.runPowerupsCollected) || 0,
+      buffs: state.buffs && typeof state.buffs === 'object' ? Object.assign({}, state.buffs) : null,
     };
   }
 
@@ -226,7 +282,23 @@
     state.cycle = data.cycle || 1;
     state.sealBroken = !!data.sealBroken;
     state.activeRelics = Array.isArray(data.scanActive) ? data.scanActive.slice() : [];
-    state.threat = 0;
+    // Restaura el progreso acumulado de la run (compatible con checkpoints viejos).
+    state.threat = Number(data.threat) || 0;
+    state.elapsed = Number(data.elapsed) || 0;
+    state.spawnTimer = Number(data.spawnTimer) || 0;
+    state.runScrap = Number(data.scrap) || 0;
+    state.scrapRemainder = Number(data.scrapRemainder) || 0;
+    state.scoreChainKills = Number(data.chainKills || data.kills) || 0;
+    state.scoreChainTimer = Number(data.chainTimer) || 0;
+    state.scoreChainMultiplier = Number(data.chainMultiplier) || 1;
+    state.pendingRelicKey = data.pendingRelicKey || null;
+    state.rescueUsed = !!data.rescueUsed;
+    state.runHits = Number(data.runHits) || 0;
+    state.runPowerupsCollected = Number(data.runPowerups) || 0;
+    if (data.buffs && typeof data.buffs === 'object') {
+      if (!state.buffs || typeof state.buffs !== 'object') state.buffs = {};
+      Object.assign(state.buffs, data.buffs);
+    }
     if (NK.players && typeof NK.players.list === 'function') {
       NK.players.list().forEach((player) => {
         player.lives = data.lives;
@@ -248,6 +320,16 @@
     } else if (data.phase === 'guardian' && NK.MINIBOSSES) {
       state.minibossPending = NK.MINIBOSSES.find((entry) => entry.targetBoss === data.node) || null;
     }
+    // Reanudar deja al piloto jugando: se cierra la intro que abrio el Nodo.
+    try { if (NK.ui && NK.ui.closeScene) NK.ui.closeScene(); } catch (e) { /* sin escena */ }
+    try { if (NK.ui && NK.ui.closeDialogue) NK.ui.closeDialogue(); } catch (e) { /* sin dialogo */ }
+    if (typeof document !== 'undefined') {
+      const sceneViewer = document.getElementById('scene-viewer');
+      const dialogue = document.getElementById('dialogue');
+      if (sceneViewer) sceneViewer.hidden = true;
+      if (dialogue) dialogue.hidden = true;
+    }
+    if (state.mode === 'paused') state.mode = 'playing';
     checkpointClear();
     return true;
   }
@@ -385,7 +467,8 @@
     observer.observe(document.body, { childList: true, subtree: true });
     injectSettingsTools();
     injectPauseTools();
-    showResumePrompt();
+    // En Tauri se espera a hidratar desde disco antes de ofrecer la reanudacion.
+    if (hydratedFromDisk) showResumePrompt();
   }
 
   /* ---------------- vigilante de checkpoints ---------------- */

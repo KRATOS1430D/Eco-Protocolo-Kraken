@@ -1058,3 +1058,43 @@
 - Verificacion: las 3 imagenes miden 1280x720, con 0 pixeles blancos en esquinas/bordes y brillo medio 30,2 / 42,5 / 41,9 (sin pantallas negras). El modal de pausa no estaba presente (`modalBefore=false`, `modal=false` en las 3). `node tools/check-all.js` -> Total 4/4 passed.
 - Pendiente: nada.
 - Riesgos: el navegador interno mantiene el factor 0.9 (layout 1422x800 rasterizado a 1280x720).
+
+## 2026-12-22 - Envoltura de escritorio Tauri 2 (configuracion y adaptador)
+
+- Entorno verificado: node 24.19.0 y npm 11.17.0 OK; WebView2 159.0.4402.72 OK; **rustc/cargo NO instalados**; **MSVC Build Tools NO detectados** (sin vswhere/cl). Por eso NO se compilo el .exe.
+- Paso: rama `feature/tauri-desktop`; `package.json` con `@tauri-apps/cli` 2.13.1; `tools/stage-desktop.js` copia solo index.html, atlas.html, css/, js/ y assets/ a `dist-desktop/` (840 archivos, 145,7 MB en este arbol); `src-tauri/` con ventana 1280x720 (min 960x540), fondo #080d1a, iconos generados desde el logo, y comandos Rust `save_read_all`/`save_write`/`save_remove` que escriben `save.json` en `app_data_dir()` de forma atomica. `js/save.js` detecta Tauri, hidrata las 4 claves desde disco antes de habilitar el espejo y mantiene localStorage sincronizado; en navegador no cambia nada. `.gitignore` ignora `src-tauri/target/` y `dist-desktop/`.
+- Archivos: `package.json`, `package-lock.json`, `tools/stage-desktop.js`, `src-tauri/{Cargo.toml,build.rs,tauri.conf.json,capabilities/default.json,src/main.rs,icons/**}`, `js/save.js`, `.gitignore`, `docs/DESKTOP_TAURI.md`, `docs/SESIONES.md`.
+- Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed. Navegador: 0 errores/warnings, Exportar/Importar presentes, `tauri=false`.
+- Pendiente: instalar Rust y MSVC, ejecutar `npm run desktop:build` y probar la persistencia en disco cerrando y reabriendo el .exe.
+- Riesgos: el binario no se compilo ni se probo; el espejo a disco parchea `localStorage` en runtime solo cuando corre dentro de Tauri.
+
+## 2026-12-22 - Tauri: staging por git ls-files y build bloqueado por UAC
+
+- Entorno: Rust instalado con `winget install Rustlang.Rustup` (rustup 1.29.3) y `rustup default stable-msvc` -> rustc/cargo 1.100.1. **Visual Studio Build Tools no se pudo instalar**: `winget` termino con codigo **1602** (instalacion cancelada, tipico de UAC no aprobado). No hay `cl.exe` ni `vswhere.exe`.
+- Paso: `tools/stage-desktop.js` ahora copia solo archivos rastreados por Git (`git ls-files`) de index.html, atlas.html, css/, js/ y assets/. Resultado: 814 archivos, 145,0 MB; la mayor parte del peso son assets rastreados reales (webp/png, modelos GLB, vistas), no basura sin rastrear. `cargo fetch` completo OK y genero `src-tauri/Cargo.lock`.
+- Archivos: `tools/stage-desktop.js`, `src-tauri/Cargo.lock`, `docs/SESIONES.md`.
+- Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed.
+- Pendiente: instalar MSVC con permisos de administrador y ejecutar `npm run desktop:build`; probar persistencia de save.json cerrando y reabriendo el .exe.
+- Riesgos: sin MSVC no se puede enlazar el ejecutable. El aviso UAC debe aprobarlo la persona.
+
+## 2026-12-22 - Tauri: build del .exe y prueba de persistencia en disco
+
+- Entorno: MSVC Build Tools 2022 17.14.47 (cl 14.44.35207) + Rust 1.100.1 stable-msvc + WebView2 159.0.4402.72.
+- Paso: `npm run desktop:build` completo en 20m 04s. Se genera el ejecutable y los 2 instaladores. Prueba real: se abrio el .exe, se comprobo la ventana "ECO · Protocolo Kraken" y que crea `save.json` en `%APPDATA%\com.kratos1430d.ecoprotocolokraken`; se inyecto un marcador (`scrap=424242`, `ships=vega,aurora`), se cerro y reabrio, y el marcador se conservo. Despues se movio toda la carpeta WebView de `%LOCALAPPDATA%` (borrado de cache), se reabrio y el marcador siguio intacto: la hidratacion desde disco funciona.
+- Archivos: `docs/SESIONES.md` (sin binarios ni `target/` en Git).
+- Verificacion: exe `src-tauri/target/release/eco-protocolo-kraken.exe` **123,84 MB**; NSIS `...\bundle\nsis\ECO - Protocolo Kraken_3.0.0_x64-setup.exe` **123,06 MB**; MSI `...\bundle\msi\ECO - Protocolo Kraken_3.0.0_x64_en-US.msi` **122,45 MB**. Checks: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed.
+- Hallazgos: el primer test de marcador fallo porque PowerShell escribio el JSON con BOM y el lector Rust no lo tolera; se repitio sin BOM y paso. Conviene que `read_store` ignore un BOM inicial en una proxima compilacion.
+- Pendiente: confirmar visualmente menu, Hangar 3D, Atlas v3 y FX en la ventana del .exe (no automatizable desde shell); fusionar a main.
+- Riesgos: el .exe pesa ~124 MB porque incrusta los assets (145 MB en dist-desktop). La cache WebView antigua quedo en `%LOCALAPPDATA%\com.kratos1430d.ecoprotocolokraken.bak`.
+
+## 2026-12-22 - Fixes: inmortalidad al reanudar, boton Atlas, fondo tras derrota y checkpoint
+
+- Bug 1 (critico): la reanudacion de checkpoint abria la escena de intro del Nodo y dejaba `state.mode = 'paused'`; como la simulacion no corria, `player.invuln = 2` (puesto por `checkpointResume`) nunca bajaba: la nave parpadeaba y nada le hacia dano. Fix en `js/save.js`: cerrar escena/dialogo de intro y forzar `playing` al terminar de reanudar. Verificado en Playwright (mode playing, escena oculta, invuln baja a 0).
+- Bug 2 (UX): `atlas.html` no estaba enlazado desde el juego. Se anadieron enlaces "Atlas" en la portada (`#landing-atlas`) y en la barra de pestanas (`.atlas-tab`), con estilo canon. Playwright confirma que el clic abre el Atlas v3.
+- Bug 3: `openMenu` no restauraba el telon; tras una derrota `state.nodeIndex` seguia en el Nodo perdido y el fondo de combate quedaba congelado tras el Hangar. Fix: al abrir el menu se resetean `nodeIndex = 0`, `bgNodeIndex = -1`, `bgNodeKey = null`, flash y shake, y se reconstruye el fondo. Verificado (node 0, bgNode 0).
+- Bug 4: el checkpoint solo guardaba nave/Nodo/score/vidas/escudo, asi que `threat`, `elapsed`, el contador de la cadena de bajas y los buffs volvian a 0 y el Nodo 03 se sentia como oleada 1. Fix: se guardan y restauran `threat`, `elapsed`, `spawnTimer`, chatarra, `scoreChainKills`, `scoreChainTimer`, `scoreChainMultiplier`, `pendingRelicKey`, `rescueUsed`, `runHits`, `runPowerups` y `buffs`; un checkpoint viejo migra sin crashear. Playwright: Nodo 03 con kills=145, threat=84, elapsed=123.4 -> Continuar -> kills=145, threat=84, elapsed=123.44, mode playing.
+- Extra: `read_store` de Tauri ignora un BOM UTF-8 inicial antes de parsear `save.json`.
+- Archivos: `js/save.js`, `js/interface.js`, `index.html`, `css/game.css`, `src-tauri/src/main.rs`, `tools/qa-save.js`, `tools/qa-combat-damage.js` (nuevo), `tools/check-all.js`, `docs/baseline-v3/movil/fix3-hangar-tras-derrota.png`, `docs/SESIONES.md`.
+- Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed, `cargo check` OK (7m 23s). 0 errores de consola en Playwright.
+- Pendiente: build release del .exe con estos fixes; validar en telefono fisico.
+- Riesgos: el resumen del checkpoint no cambia de formato; los checkpoints viejos no pueden recuperar contadores que nunca se guardaron (arrancan en 0).

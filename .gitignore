@@ -79,3 +79,7 @@ js/*.diff_orig
 /presagio-*.png
 /reverso-*.png
 /titulo-*.png
+
+# Tauri / escritorio
+src-tauri/target/
+dist-desktop/
