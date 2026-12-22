@@ -1058,3 +1058,12 @@
 - Verificacion: las 3 imagenes miden 1280x720, con 0 pixeles blancos en esquinas/bordes y brillo medio 30,2 / 42,5 / 41,9 (sin pantallas negras). El modal de pausa no estaba presente (`modalBefore=false`, `modal=false` en las 3). `node tools/check-all.js` -> Total 4/4 passed.
 - Pendiente: nada.
 - Riesgos: el navegador interno mantiene el factor 0.9 (layout 1422x800 rasterizado a 1280x720).
+
+## 2026-12-22 - Envoltura de escritorio Tauri 2 (configuracion y adaptador)
+
+- Entorno verificado: node 24.19.0 y npm 11.17.0 OK; WebView2 159.0.4402.72 OK; **rustc/cargo NO instalados**; **MSVC Build Tools NO detectados** (sin vswhere/cl). Por eso NO se compilo el .exe.
+- Paso: rama `feature/tauri-desktop`; `package.json` con `@tauri-apps/cli` 2.13.1; `tools/stage-desktop.js` copia solo index.html, atlas.html, css/, js/ y assets/ a `dist-desktop/` (840 archivos, 145,7 MB en este arbol); `src-tauri/` con ventana 1280x720 (min 960x540), fondo #080d1a, iconos generados desde el logo, y comandos Rust `save_read_all`/`save_write`/`save_remove` que escriben `save.json` en `app_data_dir()` de forma atomica. `js/save.js` detecta Tauri, hidrata las 4 claves desde disco antes de habilitar el espejo y mantiene localStorage sincronizado; en navegador no cambia nada. `.gitignore` ignora `src-tauri/target/` y `dist-desktop/`.
+- Archivos: `package.json`, `package-lock.json`, `tools/stage-desktop.js`, `src-tauri/{Cargo.toml,build.rs,tauri.conf.json,capabilities/default.json,src/main.rs,icons/**}`, `js/save.js`, `.gitignore`, `docs/DESKTOP_TAURI.md`, `docs/SESIONES.md`.
+- Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed. Navegador: 0 errores/warnings, Exportar/Importar presentes, `tauri=false`.
+- Pendiente: instalar Rust y MSVC, ejecutar `npm run desktop:build` y probar la persistencia en disco cerrando y reabriendo el .exe.
+- Riesgos: el binario no se compilo ni se probo; el espejo a disco parchea `localStorage` en runtime solo cuando corre dentro de Tauri.

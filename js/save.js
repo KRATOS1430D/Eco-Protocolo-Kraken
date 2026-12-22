@@ -31,6 +31,47 @@
   };
   NK.storage = storage;
 
+  /* ---------------- adaptador Tauri (escritorio) ----------------
+     En el .exe, las 4 claves del juego se replican en save.json dentro de
+     app_data_dir(). localStorage sigue siendo la lectura sincrona; el disco
+     es la copia que sobrevive a borrar la cache del WebView. */
+  const tauriPresent = typeof window !== 'undefined' && (window.__TAURI_INTERNALS__ || window.__TAURI__);
+  const tauriInvoke = tauriPresent && window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke
+    ? window.__TAURI__.core.invoke
+    : null;
+  const MIRROR_KEYS = [SAVE_KEY, PROFILE_KEY, BACKUP_KEY, RUN_KEY];
+  let mirrorReady = false;
+  let hydratedFromDisk = !(tauriPresent && tauriInvoke);
+
+  if (tauriPresent && tauriInvoke) {
+    try {
+      const originalSet = localStorage.setItem.bind(localStorage);
+      const originalRemove = localStorage.removeItem.bind(localStorage);
+      const mirrored = (key) => MIRROR_KEYS.indexOf(String(key)) >= 0;
+      localStorage.setItem = (key, value) => {
+        originalSet(key, value);
+        // No se espeja hasta hidratar: evita pisar el guardado de disco con defaults.
+        if (mirrorReady && mirrored(key)) tauriInvoke('save_write', { key: String(key), value: String(value) }).catch(() => {});
+      };
+      localStorage.removeItem = (key) => {
+        originalRemove(key);
+        if (mirrorReady && mirrored(key)) tauriInvoke('save_remove', { key: String(key) }).catch(() => {});
+      };
+      tauriInvoke('save_read_all').then((disk) => {
+        if (disk && typeof disk === 'object') {
+          for (const key of Object.keys(disk)) {
+            try { originalSet(key, disk[key]); } catch (e) { /* sin storage */ }
+          }
+        }
+        mirrorReady = true;
+        hydratedFromDisk = true;
+        if (NK.save && typeof NK.save.load === 'function') NK.save.load();
+        if (NK.ui && typeof NK.ui.openMenu === 'function') NK.ui.openMenu('jugar');
+        if (typeof document !== 'undefined' && document.readyState !== 'loading') showResumePrompt();
+      }).catch(() => { mirrorReady = true; hydratedFromDisk = true; });
+    } catch (e) { /* WebView sin localStorage escribible: se queda el modo normal */ }
+  }
+
   /* ---------------- checksum y serializacion estable ---------------- */
   function stableStringify(value) {
     if (value === null || value === undefined) return 'null';
@@ -385,7 +426,8 @@
     observer.observe(document.body, { childList: true, subtree: true });
     injectSettingsTools();
     injectPauseTools();
-    showResumePrompt();
+    // En Tauri se espera a hidratar desde disco antes de ofrecer la reanudacion.
+    if (hydratedFromDisk) showResumePrompt();
   }
 
   /* ---------------- vigilante de checkpoints ---------------- */

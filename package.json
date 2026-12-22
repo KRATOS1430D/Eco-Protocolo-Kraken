@@ -1,0 +1,14 @@
+{
+  "name": "eco-protocolo-kraken-desktop",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Envoltura de escritorio (Tauri 2) de ECO - Protocolo Kraken.",
+  "scripts": {
+    "desktop:stage": "node tools/stage-desktop.js",
+    "desktop:dev": "npm run desktop:stage && tauri dev",
+    "desktop:build": "npm run desktop:stage && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
