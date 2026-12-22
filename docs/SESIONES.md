@@ -1076,3 +1076,13 @@
 - Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed.
 - Pendiente: instalar MSVC con permisos de administrador y ejecutar `npm run desktop:build`; probar persistencia de save.json cerrando y reabriendo el .exe.
 - Riesgos: sin MSVC no se puede enlazar el ejecutable. El aviso UAC debe aprobarlo la persona.
+
+## 2026-12-22 - Tauri: build del .exe y prueba de persistencia en disco
+
+- Entorno: MSVC Build Tools 2022 17.14.47 (cl 14.44.35207) + Rust 1.100.1 stable-msvc + WebView2 159.0.4402.72.
+- Paso: `npm run desktop:build` completo en 20m 04s. Se genera el ejecutable y los 2 instaladores. Prueba real: se abrio el .exe, se comprobo la ventana "ECO · Protocolo Kraken" y que crea `save.json` en `%APPDATA%\com.kratos1430d.ecoprotocolokraken`; se inyecto un marcador (`scrap=424242`, `ships=vega,aurora`), se cerro y reabrio, y el marcador se conservo. Despues se movio toda la carpeta WebView de `%LOCALAPPDATA%` (borrado de cache), se reabrio y el marcador siguio intacto: la hidratacion desde disco funciona.
+- Archivos: `docs/SESIONES.md` (sin binarios ni `target/` en Git).
+- Verificacion: exe `src-tauri/target/release/eco-protocolo-kraken.exe` **123,84 MB**; NSIS `...\bundle\nsis\ECO - Protocolo Kraken_3.0.0_x64-setup.exe` **123,06 MB**; MSI `...\bundle\msi\ECO - Protocolo Kraken_3.0.0_x64_en-US.msi` **122,45 MB**. Checks: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed.
+- Hallazgos: el primer test de marcador fallo porque PowerShell escribio el JSON con BOM y el lector Rust no lo tolera; se repitio sin BOM y paso. Conviene que `read_store` ignore un BOM inicial en una proxima compilacion.
+- Pendiente: confirmar visualmente menu, Hangar 3D, Atlas v3 y FX en la ventana del .exe (no automatizable desde shell); fusionar a main.
+- Riesgos: el .exe pesa ~124 MB porque incrusta los assets (145 MB en dist-desktop). La cache WebView antigua quedo en `%LOCALAPPDATA%\com.kratos1430d.ecoprotocolokraken.bak`.
