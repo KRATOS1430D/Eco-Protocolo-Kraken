@@ -222,7 +222,7 @@ body {
   font-family: var(--display); font-size: 9px; letter-spacing: .04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.atlas-l2-note { position: absolute; left: 16px; bottom: 14px; color: var(--muted); font-family: var(--code); font-size: 11px; letter-spacing: .05em; }
+.atlas-l2-note { position: absolute; left: 16px; bottom: 14px; color: var(--muted); font-family: var(--code); font-size: 11px; letter-spacing: .05em; pointer-events: none; }
 
 /* ---------- L3 ---------- */
 .atlas-l3 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: #070b14; }
@@ -313,7 +313,12 @@ body {
   .atlas-stage { min-height: 76vh; }
   .atlas-l3 { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 46%) 1fr; }
   .atlas-l3-panel { border-left: 0; border-top: 1px solid var(--line); }
-  .atlas-hotspot img { width: 26px; height: 26px; }
+  /* Pines 28 px: los orbitales 01/04, 03/05 y 04/09 quedaban solapados
+     con la caja de 38 px en un mapa de 368 px de ancho. */
+  .atlas-hotspot { padding: 3px; border-radius: 8px; }
+  .atlas-hotspot img { width: 20px; height: 20px; }
   .atlas-hotspot .hotspot-label { display: none; }
+  /* La nota inferior tapaba los pines 08 y 10: pasa arriba. */
+  .atlas-l2-note { top: 8px; bottom: auto; left: 10px; font-size: 10px; }
   .atlas-footer .atlas-hint { margin-left: 0; }
 }

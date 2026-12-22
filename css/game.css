@@ -396,7 +396,9 @@ html[data-ui-mode="touch"] .hud-card{
   backdrop-filter:blur(4px);
 }
 html[data-ui-mode="touch"] .hud-score{grid-area:score;overflow:hidden}
-html[data-ui-mode="touch"] .hud-score>.eyebrow{margin:0 0 1px;font-size:11px;line-height:1;letter-spacing:.12em}
+/* En tactil el sello vive arriba a la derecha de la tarjeta; la etiqueta
+   PUNTOS se cruza con el a 390 px y menos. El marcador ya se entiende solo. */
+html[data-ui-mode="touch"] .hud-score>.eyebrow{display:none}
 html[data-ui-mode="touch"] .hud-score strong{font-size:clamp(24px,6.8vw,28px);line-height:1;letter-spacing:.03em}
 html[data-ui-mode="touch"] .hud-score-meta{justify-content:flex-start;gap:6px;margin-top:1px;font-size:11px;line-height:1}
 html[data-ui-mode="touch"] .hud-caption{display:none}
@@ -1185,3 +1187,8 @@ html[data-ui-mode="pc"] .radar-button{display:none}
 .mp-lobby-help{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:11px;color:var(--muted)}
 .mp-lobby-help b{color:var(--text);font-family:var(--font-code)}
 @media(max-width:700px){.coop-lobby-grid{grid-template-columns:1fr}.mp-emote-grid{grid-template-columns:1fr 1fr}}
+
+/* En vertical compacto el sello no cabe con el marcador: queda el icono,
+   que ya distingue intacto (menta) de roto (coral). Va al final para ganar
+   a las reglas tactiles posteriores del archivo. */
+@media(max-width:420px){html[data-ui-mode="touch"] .hud-seal{font-size:0;gap:0}}

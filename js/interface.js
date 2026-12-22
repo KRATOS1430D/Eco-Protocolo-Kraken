@@ -3993,7 +3993,9 @@
         }
       }
       drawPilotWake(c, st.player);
+      if (NK.shipFx) NK.shipFx.drawBehind(c, st);
       drawPilotShip(c, st.player, st.ship.color, st.ship.color2, st.ship.scale || 1, st.ship.key);
+      if (NK.shipFx) NK.shipFx.drawFront(c, st);
       c.restore();
       }
     }

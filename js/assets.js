@@ -121,6 +121,9 @@
       'laser-wall-hazard.png':     { path: 'assets/sprites/atlases/laser-wall-hazard-4f.png',     type: 'atlas', size: 64, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
       'laser-telegraph-rail.png':  { path: 'assets/sprites/atlases/laser-telegraph-rail-4f.png',  type: 'atlas', size: 16, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
       'laser-scar-thermal.png':    { path: 'assets/sprites/atlases/laser-scar-thermal-4f.png',    type: 'atlas', size: 32, frames: 4, palette: 'base', required: false, fallback: 'atlas-base' },
+
+      /* FX de la nave del jugador (hoja 12x4 de celdas 32x32) */
+      'effects/ship-fx-sheet.png': { path: 'assets/effects/ship_fx_sheet.png', type: 'sheet', size: 32, frames: 48, palette: 'base', required: false, fallback: 'procedural' },
     },
 
     /* Cache de imagenes cargadas */
@@ -177,7 +180,8 @@
       const critical = [
         'ui/life.png', 'ui/shield.png', 'ui/focus.png', 'ui/dodge.png',
         'ui/grade-s.png', 'ui/grade-a.png', 'ui/grade-b.png', 'ui/grade-c.png', 'ui/grade-d.png',
-        'buttons/touch-focus.png', 'buttons/touch-dodge.png'
+        'buttons/touch-focus.png', 'buttons/touch-dodge.png',
+        'effects/ship-fx-sheet.png'
       ];
       await this.loadAll(critical);
     },
