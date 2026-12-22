@@ -975,6 +975,22 @@
 - Pendiente: probar en movil fisico.
 - Riesgos: el modelo es una interpretacion low-poly de la lamina; los brillos de las toberas viven en `js/hangar3d.js`, no en el GLB.
 
+## 2026-12-21 - Atlas: integracion del pack de 14 laminas y ship FX
+
+- Paso: integrar `eco_kraken_atlas_y_fx_pack.zip` sobre la UI del Atlas ya presente en `main`. Las 14 laminas WebP 1344x756 (calidad 85) se copiaron renombradas 1:1 a las rutas del manifiesto (`l1/atlas-l1-*`, `l2/atlas-l2-orbital-map`, `l3/atlas-l3-NN-*`) sin duplicados; `ship_fx_sheet.png` se copio intacto (384x128 RGBA, rejilla 12x4 de 32x32). El manifiesto paso a `status: ready`, documento las 5 zonas orbitales medidas sobre el mapa y reubico los 10 hotspots de dos en dos sobre ellas; la atmosfera de L1 queda con `mix-blend-mode: screen` y mascara radial central. Se corrigieron tres defectos de la UI del Atlas: las secciones no tenian sus clases `atlas-l1/l2/l3`, el chip de nivel compartia selector con las secciones (heredaba `white-space: nowrap` y borde), y la lamina de L3 se recortaba con `cover`; ahora usa `contain` y el panel queda en columna propia sin solape.
+- Archivos: `assets/atlas/atlas-manifest.json`, `assets/atlas/README.md`, `assets/atlas/l1/*.webp` (3), `assets/atlas/l2/*.webp` (1), `assets/atlas/l3/*.webp` (10), `assets/effects/ship_fx_sheet.png`, `atlas.html`, `css/atlas.css`, `tools/qa-atlas.js` (nuevo), `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> `RESULTADO ATLAS: 7/7`; `node tools/check-all.js` -> `Total: 4/4 passed`. En navegador (Playwright, 1920x889): los 15 assets responden HTTP 200, 0 errores/warnings de consola, la capa atmosferica computa `mix-blend-mode: screen` con mascara radial, los 10 hotspots no se solapan, y el panel de L3 no intersecta el arte ni genera scroll horizontal.
+- Pendiente: `ship_fx_sheet.png` aun no tiene consumidor en el codigo del juego; queda como asset listo.
+- Riesgos: el centro de la atmosfera mide `#090e1a` tras WebP (1 unidad por canal sobre el `#080d1a` pedido); la mascara radial deja el centro limpio. Los hotspots se calibraron sobre el mapa real a 1920x889; con relaciones de aspecto muy distintas el `object-fit: cover` de L2 puede desplazar la alineacion ~1-2%.
+
+## 2026-12-21 - Atlas v3: planeta destrozado, 10 escenarios originales y dossier de sprites
+
+- Paso: integrar `eco_kraken_atlas_completo_v3.zip` segun `ATLAS_V3_MANIFIESTO_Y_SPRITES.md`. Se reemplazaron L2 y las 10 laminas L3 (1344x756, WebP 85) sin tocar L1 ni `ship_fx_sheet.png` (hash identico). El manifiesto elimino las 5 `orbital_zones` antiguas y quedo con 10 hotspots individuales calibrados sobre el planeta destrozado. L3 ahora declara `boss_id`, `guardian_id` (null en 01 y 03), `guardian_name`, `debut_enemies` (atlas + fila) y `projectiles` (celda del atlas canon). La UI de L2 usa un marco 16:9 con `object-fit: contain`; el panel L3 pinta los sprites reales del juego como dossier (jefe base/MAX, guardian, enemigos y proyectiles) sin duplicar arte.
+- Archivos: `assets/atlas/l2/atlas-l2-orbital-map.webp`, `assets/atlas/l3/atlas-l3-*.webp` (10), `assets/atlas/atlas-manifest.json`, `assets/atlas/README.md`, `js/atlas.js`, `css/atlas.css`, `tools/qa-atlas.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> `RESULTADO ATLAS: 7/7`; `node tools/check-all.js` -> `Total: 4/4 passed`. En Playwright 1920x889: capturas de L1, L2 y L3 de 01/05/10; marco L2 exactamente 16:9 (ratio 1.7778), 10 pines sin solape, 15 assets HTTP 200, 0 errores/warnings de consola y dossier con sprites reales visibles.
+- Pendiente: `ship_fx_sheet.png` sigue sin consumidor en el codigo del juego.
+- Riesgos: los hotspots se calibraron a 1920x889 sobre el mapa real; el marco 16:9 evita el desplazamiento al redimensionar, pero un cambio de composicion del mapa exige recalibrar. El panel L3 desplaza en vertical cuando el dossier es largo (por diseno).
+
 ## 2026-12-22 - Hangar 3D: cuatro naves nuevas integradas
 
 - Paso: traer de `v4-ts-pixi` (working tree) los scripts y GLB de aurora, quasar y nova, y de `feature/pulido-canon-y-ci` los de specter, porque `v4-ts-pixi` no los tenia completos. Verificar los 4 GLB con `tools/qa-hangar-models.js` (nuevo): +Y Up, morro a -Z y medicion de bocas agrupando el anillo trasero de cada tobera. Registrar las 4 naves en `SHIP_MODELS` y `SHIP_THRUSTERS`: specter 1 boca mint, aurora 4 mint, quasar 2 bronce en `(+-1.650, -0.163, 5.010)`, nova 3 mint.

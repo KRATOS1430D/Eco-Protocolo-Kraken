@@ -68,6 +68,7 @@ const QA_SCRIPTS = [
   'tools/qa-replay-patterns.js',
   'tools/qa-carronero.js',
   'tools/qa-sprite-atlases.js',
+  'tools/qa-atlas.js',
   'tools/qa-lasers.js',
   'tools/qa-taladro.js',
   'tools/qa-espiral.js',

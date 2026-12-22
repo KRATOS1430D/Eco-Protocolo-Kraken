@@ -20,6 +20,7 @@
     "extension": "webp",
     "quality": 85,
     "quality_range": [82, 88],
+    "dimensions": "1344x756 (16:9)",
     "no_baked_text": true,
     "no_baked_ui": true,
     "note": "Las etiquetas, números y paneles viven en el manifiesto y se dibujan en HTML sobre la imagen."
@@ -36,7 +37,7 @@
           "file": "l1/atlas-l1-deep-space.webp",
           "role": "base",
           "optional": false,
-          "status": "pending",
+          "status": "ready",
           "alt": "Espacio profundo alrededor de la Quinta Cámara",
           "description": "Campo de estrellas lejano, sedimento de la nebulosa y silencio exterior antes de la entrada."
         },
@@ -45,7 +46,7 @@
           "file": "l1/atlas-l1-kraken-macro.webp",
           "role": "subject",
           "optional": false,
-          "status": "pending",
+          "status": "ready",
           "alt": "KRAKEN completo en macro",
           "description": "El organismo defensivo completo: silueta cefalópoda de placas de contención y raíces de terraformación que contiene los diez Nodos."
         },
@@ -54,9 +55,14 @@
           "file": "l1/atlas-l1-atmosphere.webp",
           "role": "overlay",
           "optional": true,
-          "status": "pending",
+          "status": "ready",
           "alt": "Atmósfera de la cámara",
-          "description": "Membrana, partículas en suspensión y la luz tenue que separa el exterior del interior de la Quinta Cámara."
+          "description": "Membrana, partículas en suspensión y la luz tenue que separa el exterior del interior de la Quinta Cámara.",
+          "blend_mode": "screen",
+          "center_color": "#080d1a",
+          "center_mask": "radial-gradient(ellipse at center, transparent 0 32%, #000 70%)",
+          "measured_center": "#090e1a",
+          "note": "El centro medido tras la compresión WebP es #090e1a. La máscara radial mantiene el centro limpio y deja que el screen actúe solo en los bordes de la membrana."
         }
       ]
     },
@@ -68,7 +74,7 @@
       "image": {
         "id": "orbital-map",
         "file": "l2/atlas-l2-orbital-map.webp",
-        "status": "pending",
+        "status": "ready",
         "alt": "Mapa orbital de la Quinta Cámara con diez hotspots",
         "description": "Vista orbital del interior de KRAKEN: anillos de terraformación, membranas de sector y las diez cámaras de defensa."
       },
@@ -84,17 +90,18 @@
         "09-oraculo",
         "10-leviatan"
       ],
+      "hotspot_note": "Coordenadas en porcentaje sobre el mapa 16:9; calibradas en Playwright sobre el planeta destrozado.",
       "hotspots": [
-        { "node_id": "01-vigia", "order": 1, "x": 50, "y": 8, "label": "VIGÍA", "accent_color": "#78d8c2", "prev": null, "next": "02-colmena" },
-        { "node_id": "02-colmena", "order": 2, "x": 66, "y": 16, "label": "COLMENA", "accent_color": "#d19a62", "prev": "01-vigia", "next": "03-taladro" },
-        { "node_id": "03-taladro", "order": 3, "x": 42, "y": 25, "label": "TALADRO", "accent_color": "#d19a62", "prev": "02-colmena", "next": "04-espiral" },
-        { "node_id": "04-espiral", "order": 4, "x": 62, "y": 34, "label": "ESPIRAL", "accent_color": "#78d8c2", "prev": "03-taladro", "next": "05-carronero" },
-        { "node_id": "05-carronero", "order": 5, "x": 38, "y": 43, "label": "CARROÑERO", "accent_color": "#d19a62", "prev": "04-espiral", "next": "06-geminis" },
-        { "node_id": "06-geminis", "order": 6, "x": 58, "y": 52, "label": "GÉMINIS", "accent_color": "#d19a62", "prev": "05-carronero", "next": "07-forja" },
-        { "node_id": "07-forja", "order": 7, "x": 34, "y": 61, "label": "FORJA", "accent_color": "#a84e58", "prev": "06-geminis", "next": "08-cancerbero" },
-        { "node_id": "08-cancerbero", "order": 8, "x": 54, "y": 70, "label": "CANCERBERO", "accent_color": "#a84e58", "prev": "07-forja", "next": "09-oraculo" },
-        { "node_id": "09-oraculo", "order": 9, "x": 38, "y": 79, "label": "ORÁCULO", "accent_color": "#78d8c2", "prev": "08-cancerbero", "next": "10-leviatan" },
-        { "node_id": "10-leviatan", "order": 10, "x": 50, "y": 91, "label": "KRAKEN - LEVIATÁN", "accent_color": "#a84e58", "prev": "09-oraculo", "next": null }
+        { "node_id": "01-vigia", "order": 1, "x": 28.0, "y": 20.0, "label": "VIGÍA", "accent_color": "#78d8c2", "relic_id": "relic-01-vigia", "relic_path": "assets/generated-imagery/node-relics/relic-01-vigia.png", "prev": null, "next": "02-colmena" },
+        { "node_id": "02-colmena", "order": 2, "x": 17.0, "y": 50.0, "label": "COLMENA", "accent_color": "#d19a62", "relic_id": "relic-02-colmena", "relic_path": "assets/generated-imagery/node-relics/relic-02-colmena.png", "prev": "01-vigia", "next": "03-taladro" },
+        { "node_id": "03-taladro", "order": 3, "x": 35.0, "y": 53.0, "label": "TALADRO", "accent_color": "#d19a62", "relic_id": "relic-03-taladro", "relic_path": "assets/generated-imagery/node-relics/relic-03-taladro.png", "prev": "02-colmena", "next": "04-espiral" },
+        { "node_id": "04-espiral", "order": 4, "x": 36.0, "y": 28.0, "label": "ESPIRAL", "accent_color": "#78d8c2", "relic_id": "relic-04-espiral", "relic_path": "assets/generated-imagery/node-relics/relic-04-espiral.png", "prev": "03-taladro", "next": "05-carronero" },
+        { "node_id": "05-carronero", "order": 5, "x": 43.0, "y": 67.0, "label": "CARROÑERO", "accent_color": "#d19a62", "relic_id": "relic-05-carronero", "relic_path": "assets/generated-imagery/node-relics/relic-05-carronero.png", "prev": "04-espiral", "next": "06-geminis" },
+        { "node_id": "06-geminis", "order": 6, "x": 75.0, "y": 35.0, "label": "GÉMINIS", "accent_color": "#d19a62", "relic_id": "relic-06-geminis", "relic_path": "assets/generated-imagery/node-relics/relic-06-geminis.png", "prev": "05-carronero", "next": "07-forja" },
+        { "node_id": "07-forja", "order": 7, "x": 89.0, "y": 49.0, "label": "FORJA", "accent_color": "#a84e58", "relic_id": "relic-07-forja", "relic_path": "assets/generated-imagery/node-relics/relic-07-forja.png", "prev": "06-geminis", "next": "08-cancerbero" },
+        { "node_id": "08-cancerbero", "order": 8, "x": 91.0, "y": 78.0, "label": "CANCERBERO", "accent_color": "#a84e58", "relic_id": "relic-08-cancerbero", "relic_path": "assets/generated-imagery/node-relics/relic-08-cancerbero.png", "prev": "07-forja", "next": "09-oraculo" },
+        { "node_id": "09-oraculo", "order": 9, "x": 44.0, "y": 30.0, "label": "ORÁCULO", "accent_color": "#78d8c2", "relic_id": "relic-09-oraculo", "relic_path": "assets/generated-imagery/node-relics/relic-09-oraculo.png", "prev": "08-cancerbero", "next": "10-leviatan" },
+        { "node_id": "10-leviatan", "order": 10, "x": 57.0, "y": 85.0, "label": "KRAKEN - LEVIATÁN", "accent_color": "#a84e58", "relic_id": "relic-10-leviatan", "relic_path": "assets/generated-imagery/node-relics/relic-10-leviatan.png", "prev": "09-oraculo", "next": null }
       ]
     },
     "l3": {
@@ -108,7 +115,17 @@
           "order": 1,
           "name": "VIGÍA",
           "image": "l3/atlas-l3-01-vigia.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 1,
+          "guardian_id": null,
+          "guardian_name": null,
+          "debut_enemies": [
+            { "id": "grunt", "name": "ZÁNGANO", "atlas": "common", "row": 0 },
+            { "id": "shooter", "name": "PÓLIPO", "atlas": "common", "row": 1 }
+          ],
+          "projectiles": [
+            { "id": "dardo_vigia", "col": 7, "row": 0 }
+          ],
           "boss": { "name": "VIGÍA", "descriptor": "El ojo que abre el sector" },
           "biome": "Membrana ocular",
           "biome_desc": "Membrana ocular translúcida de tono menta sobre un fondo azul noche; esporas flotantes y franjas laterales que parpadean como un párpado.",
@@ -123,7 +140,17 @@
           "order": 2,
           "name": "COLMENA",
           "image": "l3/atlas-l3-02-colmena.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 2,
+          "guardian_id": "guardian-alveolo",
+          "guardian_name": "ALVÉOLO",
+          "debut_enemies": [
+            { "id": "weaver", "name": "TEJEDOR", "atlas": "common", "row": 2 }
+          ],
+          "projectiles": [
+            { "id": "hex_colmena", "col": 1, "row": 0 },
+            { "id": "espora_alveolo", "col": 6, "row": 1 }
+          ],
           "boss": { "name": "COLMENA", "descriptor": "La nodriza de los zánganos" },
           "biome": "Panal de cría",
           "biome_desc": "Panal de cría ámbar con textura hexagonal, motas de luz y bordes que laten como celdas a punto de abrirse.",
@@ -138,7 +165,14 @@
           "order": 3,
           "name": "TALADRO",
           "image": "l3/atlas-l3-03-taladro.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 3,
+          "guardian_id": null,
+          "guardian_name": null,
+          "debut_enemies": [
+            { "id": "kamikaze", "name": "LINFOCITO", "atlas": "common", "row": 3 }
+          ],
+          "projectiles": [],
           "boss": { "name": "TALADRO", "descriptor": "La perforadora del anillo" },
           "biome": "Conducto de presión",
           "biome_desc": "Conducto de presión de placas metálicas y polvo abrasivo, atravesado por vetas bronce y chispas de perforación.",
@@ -153,7 +187,18 @@
           "order": 4,
           "name": "ESPIRAL",
           "image": "l3/atlas-l3-04-espiral.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 4,
+          "guardian_id": "guardian-reverso",
+          "guardian_name": "REVERSO",
+          "debut_enemies": [
+            { "id": "tank", "name": "BLINDADO", "atlas": "resistant", "row": 0 },
+            { "id": "mantle", "name": "MANTO NACARADO", "atlas": "resistant", "row": 3 },
+            { "id": "ootheca", "name": "OOTECA", "atlas": "special", "row": 3 }
+          ],
+          "projectiles": [
+            { "id": "anillo_reverso", "col": 6, "row": 0 }
+          ],
           "boss": { "name": "ESPIRAL", "descriptor": "La geometría que no termina" },
           "biome": "Geometría viva",
           "biome_desc": "Geometría viva: filamentos menta que se enroscan sobre una membrana oscura, sin un centro fijo al que agarrarse.",
@@ -168,7 +213,17 @@
           "order": 5,
           "name": "CARROÑERO",
           "image": "l3/atlas-l3-05-carronero.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 5,
+          "guardian_id": "guardian-vestigial",
+          "guardian_name": "CÁMARA VESTIGIAL",
+          "debut_enemies": [
+            { "id": "cyst", "name": "QUISTE", "atlas": "resistant", "row": 1 },
+            { "id": "mimic", "name": "MÍMICA", "atlas": "special", "row": 0 }
+          ],
+          "projectiles": [
+            { "id": "drenaje_carronero", "col": 7, "row": 1 }
+          ],
           "boss": { "name": "CARROÑERO", "descriptor": "El que recoge lo que dejas" },
           "biome": "Foso de chatarra",
           "biome_desc": "Foso de chatarra: placas oxidadas, polvo de restos y una bruma bronce que huele a naves recicladas.",
@@ -183,7 +238,16 @@
           "order": 6,
           "name": "GÉMINIS",
           "image": "l3/atlas-l3-06-geminis.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 6,
+          "guardian_id": "guardian-sincro",
+          "guardian_name": "SINCRO",
+          "debut_enemies": [
+            { "id": "valve", "name": "VÁLVULA BRANQUIAL", "atlas": "special", "row": 1 }
+          ],
+          "projectiles": [
+            { "id": "capsula_geminis_cyan", "col": 5, "row": 0 }
+          ],
           "boss": { "name": "GÉMINIS", "descriptor": "Dos núcleos, una sola voluntad" },
           "biome": "Cámara doble",
           "biome_desc": "Cámara doble de textura ósea y motas gemelas; dos lecturas idénticas que se miran desde lados opuestos.",
@@ -198,7 +262,17 @@
           "order": 7,
           "name": "FORJA",
           "image": "l3/atlas-l3-07-forja.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 7,
+          "guardian_id": "guardian-crisol",
+          "guardian_name": "CRISOL",
+          "debut_enemies": [
+            { "id": "needle", "name": "AGUJA", "atlas": "resistant", "row": 2 }
+          ],
+          "projectiles": [
+            { "id": "escoria_forja", "col": 2, "row": 0 },
+            { "id": "pulso_crisol", "col": 1, "row": 1 }
+          ],
           "boss": { "name": "FORJA", "descriptor": "El yunque de los anillos" },
           "biome": "Yunque de placas",
           "biome_desc": "Yunque de placas: costuras incandescentes y brasas coral sobre un fondo de herrumbre y blindaje rehecho.",
@@ -213,7 +287,18 @@
           "order": 8,
           "name": "CANCERBERO",
           "image": "l3/atlas-l3-08-cancerbero.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 8,
+          "guardian_id": "guardian-bastion",
+          "guardian_name": "BASTIÓN",
+          "debut_enemies": [
+            { "id": "lens", "name": "LENTE VIGÍA", "atlas": "special", "row": 2 },
+            { "id": "parasite", "name": "PARÁSITO DE ECO", "atlas": "enemy-parasito", "row": 0 }
+          ],
+          "projectiles": [
+            { "id": "esquirla_cancerbero", "col": 3, "row": 0 },
+            { "id": "barrera_bastion", "col": 3, "row": 1 }
+          ],
           "boss": { "name": "CANCERBERO", "descriptor": "El perro que caza señales" },
           "biome": "Jauría de señales",
           "biome_desc": "Jauría de señales: ceniza fría, hueso y rastros coral que se cruzan como olores de motor.",
@@ -228,7 +313,15 @@
           "order": 9,
           "name": "ORÁCULO",
           "image": "l3/atlas-l3-09-oraculo.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 9,
+          "guardian_id": "guardian-antifona",
+          "guardian_name": "ANTÍFONA",
+          "debut_enemies": [],
+          "projectiles": [
+            { "id": "orbe_oraculo", "col": 0, "row": 1 },
+            { "id": "malla_antifona", "col": 2, "row": 1 }
+          ],
           "boss": { "name": "ORÁCULO", "descriptor": "El que ya sabe dónde estarás" },
           "biome": "Pupila predictiva",
           "biome_desc": "Pupila predictiva: membrana menta y ojos suspendidos que siguen un punto antes de que exista.",
@@ -243,7 +336,17 @@
           "order": 10,
           "name": "KRAKEN - LEVIATÁN",
           "image": "l3/atlas-l3-10-leviatan.webp",
-          "status": "pending",
+          "status": "ready",
+          "boss_id": 10,
+          "guardian_id": "guardian-presagio",
+          "guardian_name": "PRESAGIO",
+          "debut_enemies": [
+            { "id": "recycler", "name": "RECICLADOR", "atlas": "special", "row": 4 }
+          ],
+          "projectiles": [
+            { "id": "perseguidor_leviatan", "col": 4, "row": 1 },
+            { "id": "aguja_presagio", "col": 0, "row": 0 }
+          ],
           "boss": { "name": "KRAKEN - LEVIATÁN", "descriptor": "La forma que guarda la cámara" },
           "biome": "Manto terminal",
           "biome_desc": "Manto terminal: una cámara abisal de textura ósea donde esporas coral se hunden hacia una silueta cefalópoda.",
