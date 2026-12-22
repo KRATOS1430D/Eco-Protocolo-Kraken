@@ -28,8 +28,14 @@
 | ![Hangar 3D quasar](docs/showcase/hangar-3d-quasar.jpg) | ![Atlas L2](docs/showcase/atlas-v3-l2-planeta.jpg) |
 | **Atlas v3 · L3 dossier Nodo 01** | **FX de nave en combate** |
 | ![Atlas L3](docs/showcase/atlas-v3-l3-nodo01.jpg) | ![Gameplay FX](docs/showcase/gameplay-ship-fx.jpg) |
-| **Checkpoint · Continuar / Iniciar nueva** | **Vista móvil 390×844** |
-| ![Checkpoint](docs/showcase/save-checkpoint-aviso.jpg) | ![Vista móvil](docs/showcase/vista-movil-390.jpg) |
+
+<p align="center">
+  <img src="docs/showcase/save-checkpoint-aviso.jpg" width="640" alt="Checkpoint: Continuar partida / Iniciar nueva">
+</p>
+
+<p align="center">
+  <img src="docs/showcase/vista-movil-390.jpg" width="280" alt="Vista móvil 390×844">
+</p>
 
 ## Qué incluye
 
