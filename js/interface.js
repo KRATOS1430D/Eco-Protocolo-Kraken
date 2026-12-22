@@ -4154,7 +4154,9 @@
           c.restore();
         }
       }
+      if (NK.shipFx) NK.shipFx.drawBehind(c, st);
       drawShip(st.player.x, st.player.y, st.player.r, st.ship.color, st.ship.color2, 0, st.ship.scale || 1, st.ship.key);
+      if (NK.shipFx) NK.shipFx.drawFront(c, st);
       c.restore();
       }
     }

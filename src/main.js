@@ -14,6 +14,7 @@ import '../js/narrative.js';
 import '../js/scenes.js';
 import '../js/relics.js';
 import '../js/assets.js';
+import '../js/ship-fx.js';
 import '../js/entities.js';
 import '../js/bosses.js';
 import '../js/director.js';
