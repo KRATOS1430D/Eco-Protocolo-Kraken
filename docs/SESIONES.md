@@ -1042,3 +1042,11 @@
 - Verificacion: qa-save 11/11, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed. Capturas generadas con 0 errores de consola y sin overlays de debug. `index.html`, `css/` y `js/` no usan rutas absolutas con `/` inicial: compatibles con el subdirectorio `/Eco-Protocolo-Kraken/`.
 - Pendiente: validar en telefono fisico; el despliegue de GitHub Pages depende de la configuracion del repositorio.
 - Riesgos: las capturas moviles usan emulacion CDP (touch/mobile) y deviceScaleFactor 1 para obtener el tamano exacto.
+
+## 2026-12-22 - Recaptura de showcase a 1280x720 exacto
+
+- Paso: rehacer las 8 capturas de `docs/showcase/` con encuadre exacto: 1280x720 de escritorio y 390x844 movil; esperando `document.fonts.ready`, 3 `requestAnimationFrame` y el fin de transiciones. El checkpoint se sembro en localStorage (Nodo 06, nave `aurora`) y se capturo con el aviso visible; el gameplay se capturo en combate real (enemigos, FOCO y propulsores) sin la pantalla de transicion. En `README.md` la vista movil sale de la tabla y se muestra centrada a 280 px.
+- Archivos: `docs/showcase/*.jpg` (8), `README.md`, `docs/SESIONES.md`.
+- Verificacion: dimensiones reales 1280x720 en las 7 de escritorio y 390x844 en la movil. Muestreo de esquinas y bordes derecho/inferior: 0 pixeles blancos. Brillo medio entre 19 y 60 (ninguna captura negra o vacia). `node tools/check-all.js` -> Total 4/4 passed. Enlaces relativos del README: 9/9 existen.
+- Pendiente: nada en esta entrega.
+- Riesgos: el navegador interno aplica un factor de escala 0.9 (layout de 1422x800 escalado a 1280x720); la imagen final es 1280x720 pero el raster parte de 1422x800. La vista movil se capturo a 390x844 (DPR de superficie 1) con touch activo.
