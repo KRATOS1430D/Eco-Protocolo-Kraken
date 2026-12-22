@@ -1015,3 +1015,12 @@
 - Hallazgos: la base usa pines de 20 px (no 28 px) en <=760 px; se conservaron tal cual. La colision de clases del chip de nivel seguia presente en la base y quedo corregida con `section.atlas-level` + `#atlas-level { pointer-events:none }`.
 - Pendiente: no se borran ramas; `feature/ship-fx-y-qa-movil` queda sin fusionar.
 - Riesgos: el QA de la hoja valida estructura y fuente, no el resultado pixel a pixel en navegador.
+
+## 2026-12-22 - Rescate de fixes: bloqueo de guardian y QA de purga
+
+- Paso: desde `mighty-knight` se trajo el fix del bloqueo de guardian/miniboss: `startMiniBoss` ya no espera a que muera el ultimo enemigo (`js/director.js` lineas 351 y 1334) y los enemigos nacen dentro del encuadre (`js/entities.js`, clamp a viewLeft/viewRight). Se trajo su `tools/qa-miniboss-stall.js`. Desde `quick-falcon` se reviso la guarda `if (!b) continue` y el `break` tras la purga: **ambos ya estaban en `main`**, asi que no se rescato codigo, solo su `tools/qa-purge-iteration.js` como regresion. Ambos QA se registraron en `tools/check-all.js`.
+- Archivos: `js/director.js`, `js/entities.js`, `tools/qa-miniboss-stall.js`, `tools/qa-purge-iteration.js`, `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-miniboss-stall.js` -> 2/2 OK (spawna con enemigo fuera; rango 30..1511). `node tools/qa-purge-iteration.js` -> RESULTADO PURGE-ITERATION 3/3. `node tools/qa-ship-fx.js` -> 13/13. `node tools/qa-atlas.js` -> ATLAS 7/7. `node tools/qa-hangar-models.js` -> OK. `node tools/check-all.js` -> Total 4/4 passed.
+- Hallazgos: el fix de `quick-falcon` ya estaba integrado en `main` (no era necesario rescatarlo). El bloqueo de guardian si seguia presente.
+- Pendiente: nada de codigo; no se borran `feature/pulido-canon-y-ci`, `v4-ts-pixi` ni `C:/dev/Kraken`.
+- Riesgos: el clamp de spawn cambia la posicion de nacimiento de enemigos con `opts.x` fuera de rango (ahora se limita al encuadre), que es el comportamiento buscado.

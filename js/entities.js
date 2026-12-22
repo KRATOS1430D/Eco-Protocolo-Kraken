@@ -1022,11 +1022,13 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (!cfg) return null;
     const opts = options || {};
     const margin = 54;
-    // Los enemigos aparecen dentro de la zona visible: con la camara, un
-    // enemigo nacido fuera del encuadre caeria del cielo sin avisar.
-    const viewLeft = (state.camX || 0) - 30;
-    const viewRight = viewLeft + (state.viewW || state.W) + 60;
-    const x = opts.x !== undefined ? opts.x : U.rand(viewLeft, Math.max(viewLeft + 1, viewRight));
+    // Los enemigos deben nacer DENTRO del encuadre: con el margen anterior
+    // podian aparecer a 60px fuera (x>state.W) y quedar fuera de alcance.
+    const viewLeft = (state.camX || 0) + 24;
+    const viewRight = (state.camX || 0) + (state.viewW || state.W) - 24;
+    const x = opts.x !== undefined
+      ? U.clamp(opts.x, viewLeft, Math.max(viewLeft + 1, viewRight))
+      : U.rand(viewLeft, Math.max(viewLeft + 1, viewRight));
     const elite = !!opts.elite;
     const baseHp = scaleEnemyHp(cfg.hp);
     const hp = elite ? Math.ceil(baseHp * 1.6) : baseHp;

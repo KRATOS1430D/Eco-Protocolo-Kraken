@@ -348,7 +348,9 @@
     const sentinel = NK.MINIBOSSES.find((entry) => entry.targetBoss === state.nodeIndex + 1 && !state.minibossesDone.includes(entry.key));
     if (sentinel && state.threat >= need * guardianAt) {
       state.minibossPending = sentinel;
-      if (!state.enemies.length) startMiniBoss(sentinel);
+      // Antes solo se llamaba si no quedaba ningun enemigo. Un enemigo nacido
+      // fuera del encuadre podia no morir nunca y bloquear el Nodo para siempre.
+      startMiniBoss(sentinel);
       return;
     }
     if (state.threat >= need) startBoss();
@@ -1331,7 +1333,8 @@
     NK.entities.updatePowerups(dt);
     if (state.mode !== 'playing') return;
     NK.entities.updateEnemies(dt);
-    if (state.minibossPending && !state.enemies.length) startMiniBoss(state.minibossPending);
+    // Mismo criterio: el guardian pendiente no espera a que muera el ultimo enemigo.
+    if (state.minibossPending) startMiniBoss(state.minibossPending);
     if (state.miniboss) NK.entities.updateMiniBoss(dt);
     if (state.boss) NK.bosses.update(dt);
     NK.entities.updateBullets(dt);
