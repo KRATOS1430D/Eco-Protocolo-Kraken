@@ -16,12 +16,15 @@
   const SHIP_MODELS = {
     vega: 'assets/models/vega.glb',
     titan: 'assets/models/titan.glb',
+    specter: 'assets/models/specter.glb',
+    aurora: 'assets/models/aurora.glb',
+    quasar: 'assets/models/quasar.glb',
+    nova: 'assets/models/nova.glb',
   };
 
   /* Coordenadas en espacio del modelo glTF (+Y Up): x lateral, y vertical,
-     z hacia la popa. Las bocas salen de los scripts de Blender:
-     Vega: toberas en x=+-0.70, z=+2.58.
-     Titan: tobera central en (0, 2.02) y laterales en x=+-1.05, z=+1.95. */
+     z hacia la popa. Las bocas salen de los scripts de Blender y se midieron
+     sobre los GLB con tools/qa-hangar-models.js. */
   const SHIP_THRUSTERS = {
     vega: [
       { x: 0.70, y: 0.35, z: 2.58, color: MINT, scale: 1.0 },
@@ -31,6 +34,24 @@
       { x: 0.0, y: -0.06, z: 2.02, color: BRONZE, scale: 1.35 },
       { x: 1.05, y: -0.06, z: 1.95, color: BRONZE, scale: 0.85 },
       { x: -1.05, y: -0.06, z: 1.95, color: BRONZE, scale: 0.85 },
+    ],
+    specter: [
+      { x: -0.008, y: -0.220, z: 2.726, color: MINT, scale: 1.55 },
+    ],
+    aurora: [
+      { x: -2.950, y: 0.115, z: 2.525, color: MINT, scale: 0.80 },
+      { x: -0.400, y: 0.095, z: 3.025, color: MINT, scale: 1.30 },
+      { x: 0.400, y: 0.095, z: 3.025, color: MINT, scale: 1.30 },
+      { x: 2.950, y: 0.115, z: 2.525, color: MINT, scale: 0.80 },
+    ],
+    quasar: [
+      { x: -1.650, y: -0.163, z: 5.010, color: BRONZE, scale: 2.00 },
+      { x: 1.650, y: -0.163, z: 5.010, color: BRONZE, scale: 2.00 },
+    ],
+    nova: [
+      { x: -1.673, y: -0.009, z: 2.575, color: MINT, scale: 1.75 },
+      { x: 0.000, y: 0.225, z: 2.735, color: MINT, scale: 2.00 },
+      { x: 1.673, y: -0.009, z: 2.575, color: MINT, scale: 1.75 },
     ],
   };
 

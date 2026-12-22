@@ -974,3 +974,11 @@
 - Verificacion: Blender 5.2.2 headless -> `titan.glb` 2.714 triangulos (limite 3.500), 81.448 B (79,5 KB), 4 materiales y 1 nodo; vistas de control TOP / 3/4 FRONT / 3/4 REAR / SIDE revisadas. Navegador real por HTTP: Titan desbloqueada en el guardado de prueba, el toggle 3D monta el canvas, 0 errores de consola, y la escena expone 3 grupos de brillo bronce en `(0,-0.06,2.02)` y `(+-1.05,-0.06,1.95)`, alineados con las bocas. Smoke test de Vega: el 3D sigue montando sin errores. `node tools/check-all.js` -> `Total: 4/4 passed`.
 - Pendiente: probar en movil fisico.
 - Riesgos: el modelo es una interpretacion low-poly de la lamina; los brillos de las toberas viven en `js/hangar3d.js`, no en el GLB.
+
+## 2026-12-22 - Hangar 3D: cuatro naves nuevas integradas
+
+- Paso: traer de `v4-ts-pixi` (working tree) los scripts y GLB de aurora, quasar y nova, y de `feature/pulido-canon-y-ci` los de specter, porque `v4-ts-pixi` no los tenia completos. Verificar los 4 GLB con `tools/qa-hangar-models.js` (nuevo): +Y Up, morro a -Z y medicion de bocas agrupando el anillo trasero de cada tobera. Registrar las 4 naves en `SHIP_MODELS` y `SHIP_THRUSTERS`: specter 1 boca mint, aurora 4 mint, quasar 2 bronce en `(+-1.650, -0.163, 5.010)`, nova 3 mint.
+- Archivos: `tools/blender/build_{specter,aurora,quasar,nova}_glb.py`, `assets/models/{specter,aurora,quasar,nova}.glb`, `tools/qa-hangar-models.js`, `js/hangar3d.js`, `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-hangar-models.js` -> OK en las 4 naves (dimensiones 3.94x1.31x5.45, 6.32x1.59x6.05, 4.32x2.40x10.02 y 5.06x2.17x5.47; morro -Z y +Y Up confirmados). Playwright: las 6 naves (vega, titan, specter, aurora, quasar, nova) con toggle 3D activo, 1 canvas y 0 errores de consola; conteo de brillos 2/3/1/4/2/3 y posiciones identicas a las bocas registradas. `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: revisar en movil fisico.
+- Riesgos: los scripts y GLB de specter vienen de otro worktree porque no estaban en `v4-ts-pixi`; si esa rama los incorpora con otra version habra que regenerar. Los brillos de las toberas viven en `js/hangar3d.js`.
