@@ -70,7 +70,7 @@ body {
 .atlas-button:hover { border-color: var(--mint); background: rgba(120, 216, 194, .09); }
 .atlas-button:active { transform: translateY(1px); }
 .atlas-button[hidden] { display: none; }
-.atlas-level-chip, .atlas-level {
+.atlas-level-chip, #atlas-level {
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 99px;
@@ -110,7 +110,7 @@ body {
 .atlas-layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .atlas-layer[data-role="base"] { z-index: 0; }
 .atlas-layer[data-role="subject"] { z-index: 1; }
-.atlas-layer[data-role="overlay"] { z-index: 2; opacity: .55; mix-blend-mode: screen; }
+.atlas-layer[data-role="overlay"] { z-index: 2; opacity: .55; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(ellipse at center, transparent 0 32%, #000 70%); mask-image: radial-gradient(ellipse at center, transparent 0 32%, #000 70%); }
 .atlas-layer.missing { display: grid; place-items: center; }
 .atlas-layer[data-role="base"].missing { background: radial-gradient(ellipse at 50% 40%, #16213a 0%, #080d1a 55%, #03050a 100%); }
 .atlas-layer[data-role="subject"].missing {
@@ -225,8 +225,8 @@ body {
 
 /* ---------- L3 ---------- */
 .atlas-l3 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: #070b14; }
-.atlas-l3-art { position: relative; min-height: 300px; overflow: hidden; }
-.atlas-l3-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.atlas-l3-art { position: relative; min-height: 300px; overflow: hidden; background: #05070d; }
+.atlas-l3-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .atlas-l3-art.missing {
   background:
     radial-gradient(circle at 46% 44%, color-mix(in srgb, var(--accent, #78d8c2) 26%, transparent), transparent 40%),
