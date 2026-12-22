@@ -23,6 +23,34 @@
     .replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const pad = (value) => String(value || 0).padStart(2, '0');
 
+  /* Rejillas reales de los atlas del juego (columnas x filas). */
+  const ENEMY_ATLAS_GRID = { common: [4, 4], resistant: [4, 4], special: [4, 5], 'enemy-parasito': [4, 4] };
+  const GUARDIAN_GRID = [4, 4];
+  const BOSS_GRID = [4, 4];
+  const PROJECTILE_ATLAS = { path: 'assets/sprites/projectiles/proyectiles_canon_atlas.webp', cols: 8, rows: 2 };
+
+  function spriteStyle(path, cols, rows, col, row) {
+    const x = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+    const y = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+    return "background-image:url('" + esc(path) + "');background-size:" + (cols * 100) + "% " + (rows * 100) + "%;background-position:" + x.toFixed(3) + "% " + y.toFixed(3) + "%";
+  }
+
+  function spriteTile(path, cols, rows, col, row, label, sub) {
+    return '<figure class="atlas-sprite-tile"><span class="atlas-sprite" role="img" aria-label="' + esc(label) + '" style="' + spriteStyle(path, cols, rows, col, row) + '"></span>'
+      + '<figcaption><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</figcaption></figure>';
+  }
+
+  function sizeL2Frame() {
+    const frame = els.l2.querySelector('.atlas-l2-frame');
+    if (!frame) return;
+    const width = els.l2.clientWidth;
+    const height = els.l2.clientHeight;
+    if (!width || !height) return;
+    const w = Math.min(width, height * 16 / 9);
+    frame.style.width = w + 'px';
+    frame.style.height = (w * 9 / 16) + 'px';
+  }
+
   function setStatus(text, error) {
     if (!els.status) return;
     els.status.hidden = !text;
@@ -75,13 +103,16 @@
         + '<span class="hotspot-label">' + esc(spot.label) + '</span></button>';
     }).join('');
     const mapMissing = level.image.status === 'pending';
-    els.l2.innerHTML = '<div class="atlas-l2-map' + (mapMissing ? ' missing' : '') + '">'
+    els.l2.innerHTML = '<div class="atlas-l2-frame">'
+      + '<div class="atlas-l2-map' + (mapMissing ? ' missing' : '') + '">'
       + (mapMissing ? '' : '<img data-src="' + ATLAS_ROOT + esc(level.image.file) + '" alt="' + esc(level.image.alt) + '">')
       + '</div>'
       + '<svg class="atlas-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + points + '"></polyline>' + circles + '</svg>'
       + marks
-      + '<span class="atlas-l2-note">SECUENCIA 01 → 10 · TOCA UN NODO PARA INSPECCIONAR</span>';
+      + '<span class="atlas-l2-note">SECUENCIA 01 → 10 · TOCA UN NODO PARA INSPECCIONAR</span>'
+      + '</div>';
     hydrateImages(els.l2);
+    window.requestAnimationFrame(sizeL2Frame);
   }
 
   function renderL3(nodeId) {
@@ -91,6 +122,31 @@
     els.l3.style.setProperty('--accent', entry.accent_color);
     const relic = entry.relic || {};
     const artMissing = entry.status === 'pending';
+    const bossSlug = entry.id.replace(/^\d+-/, '');
+    const bossPath = 'assets/sprites/atlases/boss-' + bossSlug + '.webp';
+    const bossMaxPath = 'assets/sprites/atlases/boss-' + bossSlug + '-max.webp';
+    const guardianPath = entry.guardian_id ? 'assets/sprites/atlases/' + entry.guardian_id + '.webp' : null;
+    const enemies = entry.debut_enemies || [];
+    const projectiles = entry.projectiles || [];
+    const dossier = '<div class="atlas-dossier">'
+      + '<h3>Dossier de señales</h3>'
+      + '<div class="dossier-group"><h4>Jefe · Nodo ' + pad(entry.order) + '</h4><div class="sprite-row">'
+      + spriteTile(bossPath, BOSS_GRID[0], BOSS_GRID[1], 0, 0, entry.boss.name, 'base')
+      + spriteTile(bossMaxPath, BOSS_GRID[0], BOSS_GRID[1], 0, 0, entry.boss.name, 'MAX')
+      + '</div></div>'
+      + '<div class="dossier-group"><h4>Guardián previo</h4>'
+      + (guardianPath ? '<div class="sprite-row">' + spriteTile(guardianPath, GUARDIAN_GRID[0], GUARDIAN_GRID[1], 0, 0, entry.guardian_name || entry.guardian_id, entry.guardian_id) + '</div>' : '<p class="dossier-empty">Sin guardián previo.</p>')
+      + '</div>'
+      + '<div class="dossier-group"><h4>Enemigos que debutan</h4>'
+      + (enemies.length ? '<div class="sprite-row">' + enemies.map((enemy) => {
+        const grid = ENEMY_ATLAS_GRID[enemy.atlas] || [4, 4];
+        return spriteTile('assets/sprites/atlases/' + enemy.atlas + '.webp', grid[0], grid[1], 0, enemy.row, enemy.name || enemy.id, enemy.atlas + ' · fila ' + enemy.row);
+      }).join('') + '</div>' : '<p class="dossier-empty">Sin enemigos nuevos.</p>')
+      + '</div>'
+      + '<div class="dossier-group"><h4>Proyectiles</h4>'
+      + (projectiles.length ? '<div class="sprite-row">' + projectiles.map((item) => spriteTile(PROJECTILE_ATLAS.path, PROJECTILE_ATLAS.cols, PROJECTILE_ATLAS.rows, item.col, item.row, item.id, 'celda ' + item.col + ',' + item.row)).join('') + '</div>' : '<p class="dossier-empty">Sin proyectiles propios.</p>')
+      + '</div>'
+      + '</div>';
     els.l3.innerHTML = '<div class="atlas-l3-art' + (artMissing ? ' missing' : '') + '" data-label="' + esc(entry.name) + ' · LÁMINA PENDIENTE">'
       + (artMissing ? '' : '<img data-src="' + ATLAS_ROOT + esc(entry.image) + '" alt="' + esc(entry.name) + '"></div>')
       + '<aside class="atlas-l3-panel" style="--accent:' + esc(entry.accent_color) + '">'
@@ -101,6 +157,7 @@
       + '<p>' + esc(entry.biome_desc) + '</p>'
       + '<p class="lore">' + esc(entry.lore_snippet) + '</p>'
       + '<p class="arrival">' + esc(entry.arrival_line || '') + '</p>'
+      + dossier
       + '<div class="atlas-relic-card">'
       + (entry.relic_path ? '<img src="' + esc(entry.relic_path) + '" alt="">' : '')
       + '<div><b>' + esc(relic.name || 'RELIQUIA') + '</b><small>' + esc(relic.effect || '') + '</small></div></div>'
@@ -152,6 +209,7 @@
     });
     els.back.addEventListener('click', () => setLevel(state.level === 'l3' ? 'l2' : 'l1'));
     els.indexToggle.addEventListener('click', () => toggleIndex());
+    window.addEventListener('resize', sizeL2Frame);
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         if (state.indexOpen) { toggleIndex(false); return; }
