@@ -25,7 +25,7 @@ const NK = {
     random() { NK.RNG_STATE = (NK.RNG_STATE * 1664525 + 1013904223) >>> 0; return NK.RNG_STATE / 0x100000000; },
     nextFloat() { return this.random(); },
   },
-  core: { dailyKey: () => '2026-10-26' },
+  dateKey: () => '2026-10-26',
   DIFFICULTIES: {
     contencion: { key: 'contencion', label: 'CONTENCION', oneLife: false, maxShield: 2 },
   },
@@ -166,7 +166,7 @@ const NK = {
       const urlParams = new URLSearchParams(location.search || '');
       const hasUrlSeed = urlParams.get('seed') != null;
       if (!hasUrlSeed && NK.state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
-        const dailySeed = NK.core && typeof NK.core.dailyKey === 'function' ? NK.core.dailyKey() : new Date().toISOString().split('T')[0];
+        const dailySeed = NK.dateKey();
         NK.rng.setSeed(dailySeed);
       }
 
@@ -287,13 +287,13 @@ try {
 
 // Test 2: Diferente dia (simulado) -> semilla distinta
 try {
-  const originalDailyKey = NK.core.dailyKey;
-  NK.core.dailyKey = () => '2026-10-27';
+  const originalDailyKey = NK.dateKey;
+  NK.dateKey = () => '2026-10-27';
 
   NK.director.startRun({ mode: 'calibration', daily: true });
   const seed3 = NK.rng.getSeed();
 
-  NK.core.dailyKey = originalDailyKey;
+  NK.dateKey = originalDailyKey;
 
   const t2 = seed3 !== '2026-10-26';
   console.log((t2 ? 'OK' : 'FALLA') + ' Test 2: Dia distinto -> semilla distinta (' + seed3 + ')');

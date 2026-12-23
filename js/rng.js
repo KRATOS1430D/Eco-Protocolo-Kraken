@@ -103,11 +103,19 @@
 
   setSeed(urlSeed !== null ? urlSeed : entropySeed());
 
-  function dailySeed() {
-    const d = new Date();
-    const key = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
-    return hashSeed('ECO-DAILY-' + key);
+  /* Unica clave de fecha del juego (hora LOCAL, sin ceros: 'YYYY-M-D').
+     La usan los records diarios, la racha y la semilla diaria. No usar
+     toISOString(): da la fecha UTC y desfasa hasta un dia cerca de medianoche. */
+  function dateKey(date) {
+    const d = date instanceof Date ? date : new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   }
+
+  function dailySeed() {
+    return hashSeed('ECO-DAILY-' + dateKey());
+  }
+
+  NK.dateKey = dateKey;
 
   NK.rng = {
     random,

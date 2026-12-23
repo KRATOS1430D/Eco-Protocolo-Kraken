@@ -192,46 +192,7 @@
       const loaded = Object.keys(this._cache).length;
       const failed = Object.keys(this.manifest).filter(k => !this._cache[k] && this._cache[k] !== null).length;
       return { total, loaded, failed, pending: total - loaded - failed };
-    }
+        }
   };
 
-  /* ---------- Helper: carga sprites desde assets ---------- */
-  NK.assets.getSprite = function(key) {
-    const entry = this.manifest[key];
-    if (!entry) return null;
-    return this._cache[key] || null;
-  };
-
-  /* ---------- Integracion con sistema de sprites existente ---------- */
-  /* Hook para que ensureSpriteAtlas use NK.assets si existe */
-  NK.assets._patchSpriteLoader = function() {
-    const originalEnsure = NK.ensureSpriteAtlas;
-    NK.ensureSpriteAtlas = function(key) {
-      // Primero intenta assets nuevo
-      if (NK.assets.manifest[key]) {
-        const img = NK.assets.get(key);
-        if (img) return img;
-        // Carga bajo demanda
-        NK.assets.load(key).then(img => {
-          if (img && img !== 'css-fallback' && img !== 'particle-fallback') {
-            NK.SPRITE_ATLASES[key] = img;
-          }
-        });
-        const cached = NK.assets.get(key);
-        if (cached && cached !== 'css-fallback') return cached;
-      }
-      // Fallback a loader original
-      return originalEnsure(key);
-    };
-    // Ejecutar patch cuando NK.interface este listo
-    if (typeof NK.ensureSpriteAtlas === 'function') {
-      this._patchSpriteLoader();
-    }
-  };
-
-  /* Auto-patch cuando interface carga */
-  if (typeof NK.ensureSpriteAtlas === 'function') {
-    NK.assets._patchSpriteLoader();
-  }
-
-})((function() { return this.NK || (this.NK = {}); })());
+})((function () { return this.NK || (this.NK = {}); })());
