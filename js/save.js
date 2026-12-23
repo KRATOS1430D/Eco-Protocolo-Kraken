@@ -252,6 +252,13 @@
     if (!state || !player) return null;
     const shipKey = state.shipKey || settings().ship || 'vega';
     const skin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(shipKey) : null;
+    // Co-op: cada piloto conserva SUS vidas/escudo al reanudar. Los escalares
+    // lives/shield se mantienen para checkpoints viejos y para el resumen.
+    const pilotList = NK.players && typeof NK.players.list === 'function' ? NK.players.list() : [player];
+    const pilots = pilotList.filter((entry) => entry).map((entry) => ({
+      lives: Number(entry.lives) || 0,
+      shield: Number(entry.shield) || 0,
+    }));
     return {
       node: Math.max(1, Math.min(10, (state.nodeIndex || 0) + 1)),
       nodeName: NK.BOSSES && NK.BOSSES[state.nodeIndex] ? NK.BOSSES[state.nodeIndex].name : '',
@@ -263,6 +270,7 @@
       phase: state.boss ? 'boss' : state.miniboss ? 'guardian' : 'waves',
       lives: Number(player.lives) || 0,
       shield: Number(player.shield) || 0,
+      pilots,
       score: Math.floor(Number(state.score) || 0),
       cycle: Number(state.cycle) || 1,
       scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
@@ -367,9 +375,12 @@
       Object.assign(state.buffs, data.buffs);
     }
     if (NK.players && typeof NK.players.list === 'function') {
-      NK.players.list().forEach((player) => {
-        player.lives = data.lives;
-        player.shield = data.shield;
+      const pilots = Array.isArray(data.pilots) ? data.pilots : null;
+      NK.players.list().forEach((player, index) => {
+        // Checkpoint viejo sin pilots: se reparte el escalar (conducta anterior).
+        const saved = pilots && pilots[index] ? pilots[index] : data;
+        player.lives = Number(saved.lives) || 0;
+        player.shield = Number(saved.shield) || 0;
         player.alive = true;
         player.invuln = 2;
       });

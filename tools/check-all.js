@@ -91,6 +91,7 @@ const QA_SCRIPTS = [
   'tools/qa-miniboss-stall.js',
   'tools/qa-purge-iteration.js',
   'tools/qa-save.js',
+  'tools/qa-coop-resume.js',
   'tools/qa-memory.js',
   'tools/qa-combat-damage.js',
   'tools/qa-danmaku.js',
