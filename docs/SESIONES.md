@@ -1247,3 +1247,11 @@
 - Verificacion: auditoria de lectura; no se ejecutaron arneses de juego ni Playwright y no se modifico ningun `.js`, `.html` ni `.css`. `git status --short` / `git diff --stat` se usan para confirmar que el trabajo nuevo es solo de docs.
 - Pendiente: validacion manual de los 6 jefes en normal y ABISMO; decidir si se acepta la propuesta de hitbox unico de la seccion 3.1.
 - Riesgos: las cifras de `docs/CALIBRACION_DANMAKU.md` son de una version anterior del motor y no se re-midieron; el arbol de trabajo tiene cambios ajenos sin commit que no se tocaron.
+
+## 2026-12-23 - S1: COLMENA migra a danmaku-core
+
+- Paso: migrar COLMENA (shape `hive`) al core. Fase 1 alterna ring con tres huecos y cortina ondulante ligera, manteniendo aimed/followUp, quistes y señal con telegraph ring/pulse. Fase 2 usa doble ring, huecos en rotación hexagonal, fan ordenado y cápsulas de seis fragmentos; ABISMO estrecha huecos, acelera rotación/cadencia y usa tint carmesí/obsidiana. El ring secundario legacy queda desactivado fuera de Recitados; se conserva el límite de balas.
+- Archivos: `js/bosses.js`, `js/config.js`, `tools/qa-colmena.js`, `tools/qa-danmaku.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-colmena.js` -> 6/6; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed (incluye sintaxis, QA, diff-check y qa-refs); `git diff --check` -> OK.
+- Pendiente: inspección manual en navegador de corredores, lectura de telegraphs y densidad de ambas fases, en normal y ABISMO.
+- Riesgos: la densidad final junto con ataques aimados/minions requiere validación visual; los harnesses verifican estructura y eventos, no legibilidad humana a 60 FPS.

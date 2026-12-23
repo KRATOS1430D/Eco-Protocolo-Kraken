@@ -227,10 +227,27 @@ test('ABISMO: tint carmesi/obsidiana y cadencia mas agresiva', () => {
   assert.ok(dmBullets.every((b) => b.core === abyss.core), 'nucleo claro en ABISMO');
 });
 
-test('solo 01-vigia recibe la coreografia y entities soporta wave/accel', () => {
+test('COLMENA recibe celdas core; entities soporta wave/accel y VIGIA sigue aislado', () => {
   const ctx = createHarness();
   const { NK, state } = setupBoss(ctx, 2, 'contencion');
-  assert.equal(state.boss.danmaku, undefined, 'COLMENA queda intacta');
+  assert.ok(state.boss.danmaku, 'COLMENA usa coreografia dedicada');
+  assert.ok(state.boss.def.attacks[0].filter((s) => s.type === 'ring').every((s) => s.noGap !== true), 'Fase 1 no declara noGap');
+  const dt = 1 / 60;
+  for (let i = 0; i < Math.round(2.6 / dt); i++) NK.bosses.update(dt);
+  assert.ok(state.enemyBullets.some((b) => b.dm === 1), 'ring de Fase 1 emitido por danmaku-core');
+  NK.bosses.executeAttack(state.boss.def.attacks[0].find((s) => s.type === 'cysts'));
+  assert.ok(state.boss.danmaku.telegraphs.slots.some((slot) => slot.active && slot.kind === 'ring'), 'quistes tienen aviso ring');
+  NK.bosses.executeAttack(state.boss.def.attacks[0].find((s) => s.type === 'signal'));
+  assert.ok(state.boss.danmaku.telegraphs.slots.some((slot) => slot.active && slot.kind === 'pulse'), 'señal tiene aviso pulse');
+  const abyssCtx = createHarness();
+  const { NK: abyssNK, state: abyssState } = setupBoss(abyssCtx, 2, 'maximo');
+  assert.equal(abyssState.boss.danmaku.abyss, true);
+  for (let i = 0; i < Math.round(2.6 / dt); i++) abyssNK.bosses.update(dt);
+  const abyssBullets = abyssState.enemyBullets.filter((b) => b.dm === 1);
+  assert.ok(abyssBullets.length > 0 && abyssBullets.every((b) => b.color === abyssNK.DanmakuCore.tint(true).accent && b.core === '#e8e2d2'), 'ABISMO carmesí/obsidiana con núcleo exacto');
+  const vigiaCtx = createHarness();
+  const { boss: vigia } = setupBoss(vigiaCtx, 1, 'contencion');
+  assert.ok(vigia.danmaku, 'VIGIA conserva su coreografía');
   state.enemyBullets = [{
     x: 100, y: 100, vx: 0, vy: 100, r: 4, tone: 1,
     waveAmp: 20, waveFreq: 3, wavePhase: 0, waveT: 0, waveDisp: 0, accel: -10,
@@ -442,7 +459,7 @@ test('GEMINIS conserva dano, HP y transicion de fase; otros jefes quedan fuera',
   assert.ok(boss.hp < hpMid);
   const other = createHarness();
   const otherSetup = setupBoss(other, 2, 'contencion');
-  assert.equal(otherSetup.boss.danmaku, undefined, 'COLMENA queda intacta');
+  assert.ok(otherSetup.boss.danmaku, 'COLMENA conserva su coreografia dedicada');
 });
 
 test('FORJA fase 1: carriles SEGURO menta, peligro coral y senuelos grises; curtain y fan en pausa', () => {
