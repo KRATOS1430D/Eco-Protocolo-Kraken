@@ -1457,6 +1457,7 @@
       memory: 'Conducto de terraformación abierto. Mantener la presión del anillo.',
       intro: 'TALADRO está cargando el haz de perforación.',
       hp: 1900, phases: 2, module: 'laser',
+      scarLife: 2.4,
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'lane', reach: 1, hold: 2.6, run: 430, vertical: 5, depth: 'fondo', anchorLeft: 0.28, anchorRight: 0.72 },
       attacks: [
