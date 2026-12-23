@@ -138,21 +138,25 @@ test('ship_fx_sheet conserva 384x128 RGBA y rejilla 12x4 de 32x32', () => {
   assert.equal(png.height / 4, 32);
 });
 
-test('la UI del Atlas conserva el layout, el mapa 16:9 y el dossier sin solape', () => {
+test('la UI del Atlas arranca en L2, tiene salida al juego y pines con enciclopedia en L3', () => {
   const html = fs.readFileSync(path.join(root, 'atlas.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css', 'atlas.css'), 'utf8');
   const js = fs.readFileSync(path.join(root, 'js', 'atlas.js'), 'utf8');
-  for (const level of ['l1', 'l2', 'l3']) {
-    assert.match(html, new RegExp('id="atlas-' + level + '"[^>]*class="[^"]*atlas-' + level));
-  }
+  assert.match(html, /id="atlas-l2"[^>]*class="[^"]*atlas-l2/);
+  assert.match(html, /id="atlas-l3"[^>]*class="[^"]*atlas-l3/);
+  assert.doesNotMatch(html, /id="atlas-l1"/, 'L1 ya no forma parte del flujo');
+  assert.match(html, /id="atlas-back-game"[^>]*href="index\.html"/);
   assert.match(css, /\.atlas-l2-frame\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(css, /\.atlas-l2-map img\s*\{[^}]*object-fit:\s*contain/);
   assert.match(css, /\.atlas-l3-art img\s*\{[^}]*object-fit:\s*contain/);
-  assert.match(css, /\.atlas-level-chip,\s*#atlas-level\s*\{/);
-  assert.doesNotMatch(css, /\.atlas-level-chip,\s*\.atlas-level\s*\{/);
-  assert.match(js, /atlas-dossier/);
-  assert.match(js, /spriteStyle/);
-  assert.match(css, /\.atlas-sprite\s*\{/);
+  assert.match(css, /\.atlas-pin\s*\{/);
+  assert.match(css, /\.atlas-card-body\s*\{[^}]*min-width:\s*0/);
+  assert.match(css, /\.atlas-card-title\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(css, /section\.atlas-level\s*\{/);
+  assert.match(js, /level:\s*'l2'/);
+  assert.match(js, /data-pin/);
+  assert.match(js, /atlas-card-title/);
+  assert.match(js, /pinPositions/);
 });
 
 console.log('\nRESULTADO ATLAS: ' + passed + '/' + passed);

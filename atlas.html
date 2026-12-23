@@ -16,15 +16,15 @@
         <h1>ATLAS DE KRAKEN</h1>
       </div>
       <nav class="atlas-nav" aria-label="Navegación del atlas">
-        <button id="atlas-back" class="atlas-button" type="button" hidden>← Volver</button>
+        <a id="atlas-back-game" class="atlas-button atlas-back-game" href="index.html">← Volver al juego</a>
+        <button id="atlas-back" class="atlas-button" type="button" hidden>← Volver al planeta</button>
         <button id="atlas-index-toggle" class="atlas-button" type="button" aria-expanded="false">Vista Índice</button>
-        <span id="atlas-level" class="atlas-level">L1 · APROXIMACIÓN</span>
+        <span id="atlas-level" class="atlas-level">L2 · VISTA ORBITAL</span>
       </nav>
     </header>
 
-    <main id="atlas-stage" class="atlas-stage" data-level="l1">
-      <section id="atlas-l1" class="atlas-level atlas-l1 is-active" data-level="l1" aria-label="Nivel 1: aproximación espacial"></section>
-      <section id="atlas-l2" class="atlas-level atlas-l2" data-level="l2" aria-label="Nivel 2: mapa orbital"></section>
+    <main id="atlas-stage" class="atlas-stage" data-level="l2">
+      <section id="atlas-l2" class="atlas-level atlas-l2 is-active" data-level="l2" aria-label="Nivel 2: mapa orbital"></section>
       <section id="atlas-l3" class="atlas-level atlas-l3" data-level="l3" aria-label="Nivel 3: inspección de sector"></section>
       <aside id="atlas-index" class="atlas-index" hidden aria-label="Vista índice"></aside>
       <div id="atlas-status" class="atlas-status" role="status">CARGANDO ATLAS…</div>

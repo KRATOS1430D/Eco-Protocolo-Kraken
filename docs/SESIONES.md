@@ -1098,3 +1098,11 @@
 - Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed, `cargo check` OK (7m 23s). 0 errores de consola en Playwright.
 - Pendiente: build release del .exe con estos fixes; validar en telefono fisico.
 - Riesgos: el resumen del checkpoint no cambia de formato; los checkpoints viejos no pueden recuperar contadores que nunca se guardaron (arrancan en 0).
+
+## 2026-12-22 - Atlas v4: L2 directo, L3 con pines interactivos y enciclopedia
+
+- Paso: el Atlas abre directamente en L2 (planeta con 10 hotspots) y se elimino la L1 del anillo del flujo principal. La barra superior fija tiene "← Volver al juego" (index.html) siempre visible y "← Volver al planeta" en L3 (ademas de ESC). L3 se rediseno: lamina 16:9 a pantalla completa y pines distribuidos en elipse sobre el escenario (ficha del Nodo, jefe base/MAX, guardian si existe, enemigos debutantes, proyectiles y reliquia); cada pin abre una tarjeta de enciclopedia flotante con sprite nitido, tipo, nombre, subtitulo, descripcion y cierre con x/ESC. Se elimino la columna lateral que recortaba LEVIATAN y solapaba los nombres de proyectiles.
+- Archivos: `atlas.html`, `js/atlas.js`, `css/atlas.css`, `tools/qa-atlas.js`, `docs/baseline-v3/atlas/atlas-v4-l2-1280.png`, `atlas-v4-l3-nodo01-1280.png`, `atlas-v4-l3-nodo10-card-1280.png`, `atlas-v4-l3-nodo10-card-390.png`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7 (incluye arranque en L2, ausencia de L1, enlace de salida, pines y tarjeta con min-width 0 y overflow-wrap). `node tools/check-all.js` -> Total 4/4 passed. Playwright 1280x720: L2 con 10 hotspots; L3 Nodo 01 con 7 pines; Nodo 10 con tarjeta "perseguidor_leviatan" abierta (sin overflow horizontal) y cerrada con ESC; "← Volver al juego" navega a index.html. 390x844: scrollWidth = clientWidth = 390, tarjeta de 340 px dentro del viewport y titulo "TENTACULO DE LEVIATAN" sin recorte (scrollWidth = clientWidth). 0 errores ni warnings de consola.
+- Pendiente: nada en esta entrega.
+- Riesgos: la posicion de los pines es una elipse fija; hoy el maximo es 8 por Nodo. Si se anaden mas entidades habra que aumentar la separacion.
