@@ -92,6 +92,7 @@
     voicePriorityLow: 0,
     voicePriorityNormal: 1,
     voicePriorityHigh: 2,
+    voicePriorityCritical: 3,
     musicDuckGain: .45,
     musicDuckDuration: .9,
     voiceBlips: true,
@@ -126,6 +127,7 @@
         drone: { wave: 'triangle', f0: 900, f1: 460, dur: .05, vol: .007, priority: 0 },
         beam: { wave: 'sawtooth', f0: 150, f1: 40, dur: .58, vol: .042, sub: .2, noise: .55, cutoff: 1500, cutoffEnd: 180, priority: 1 },
         bossAlert: { wave: 'sawtooth', f0: 150, f1: 105, dur: .24, vol: .040, sub: .4, noise: .25, cutoff: 700, cutoffEnd: 240, priority: 2 },
+        bossRing: { wave: 'sine', f0: 90, f1: 60, dur: .24, vol: .036, sub: .25, cutoff: 420, cutoffEnd: 140, priority: 2 },
         bossDeath: { wave: 'triangle', f0: 130, f1: 58, dur: .60, vol: .045, sub: .55, priority: 2 },
         bossDeathNoise: { wave: 'noise', dur: 1.3, vol: .24, cutoff: 1200, cutoffEnd: 180, priority: 2 },
         victory: { wave: 'triangle', f0: 392, f1: 523, dur: .26, vol: .030, priority: 1 },
@@ -169,6 +171,30 @@
         telemetry: { wave: 'square', f0: 520, f1: 300, dur: .06, vol: .008, noise: .08, cutoff: 2400, cutoffEnd: 900, priority: 0 },
       },
     },
+  };
+
+  /* Presets aprobados exportables desde tools/audio-sandbox.html. Los valores
+     de capas/SFX conservan su formato eco-kraken-audio-v1 al entrar al motor. */
+  const audioLayers = (bass, arp, perc, drone) => ({
+    bass: { vol: bass, mute: false, solo: false }, arp: { vol: arp, mute: false, solo: false },
+    perc: { vol: perc, mute: false, solo: false }, drone: { vol: drone, mute: false, solo: false },
+  });
+  const audioSfx = (shoot, impact, telegraph, bossring, dash, phasebreak, lowhp) => ({
+    shoot: { tone: shoot[0], dur: shoot[1] }, impact: { tone: impact[0], dur: impact[1] },
+    telegraph: { tone: telegraph[0], dur: telegraph[1] }, bossring: { tone: bossring[0], dur: bossring[1] },
+    dash: { tone: dash[0], dur: dash[1] }, phasebreak: { tone: phasebreak[0], dur: phasebreak[1] },
+    lowhp: { tone: lowhp[0], dur: lowhp[1] },
+  });
+  NK.AUDIO_PRESETS_V1 = {
+    format: 'eco-kraken-audio-v1',
+    vigia: { bpm: 96, scale: 'menor', rootMidi: 38, cutoff: 1650, tension: 38, master: 0.78,
+      layers: audioLayers(.85, .58, .45, .65), sfx: audioSfx([.58,.22],[.42,.30],[.72,.48],[.34,.52],[.68,.24],[.48,.65],[.68,.40]) },
+    oracle: { bpm: 122, scale: 'menor', rootMidi: 41, cutoff: 2600, tension: 58, master: 0.76,
+      layers: audioLayers(.62, .88, .55, .72), sfx: audioSfx([.62,.20],[.55,.26],[.82,.36],[.44,.42],[.74,.22],[.58,.62],[.78,.35]) },
+    hive: { bpm: 158, scale: 'menor', rootMidi: 37, cutoff: 4200, tension: 78, master: 0.74,
+      layers: audioLayers(.82, .76, .90, .35), sfx: audioSfx([.64,.16],[.68,.22],[.76,.28],[.40,.34],[.78,.18],[.44,.58],[.82,.28]) },
+    leviathan_abyss: { bpm: 158, scale: 'menor', rootMidi: 33, cutoff: 1950, tension: 96, master: 0.80,
+      layers: audioLayers(1.0, .64, .88, .96), sfx: audioSfx([.50,.18],[.32,.38],[.54,.40],[.22,.68],[.60,.22],[.26,.90],[.72,.38]) },
   };
 
   /* FONDO POR NODO. Solo datos: color base del gradiente, color de nebulosa,
@@ -396,7 +422,8 @@
         },
         // SILENCIO del LEVIATAN: el latido de audio y el anillo visual comparten
         // este pulso. El carril seguro rota una vez por latido.
-        silence: { duration: 12, beat: 0.9 },
+        // Dos beats dan ~0.76 s a 158 BPM: deja al jugador leer el carril.
+        silence: { duration: 12, beats: 2 },
         adaptation: {
           count: 3,
           delayScale: 0.78,

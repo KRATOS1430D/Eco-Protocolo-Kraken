@@ -991,14 +991,65 @@
   /* Frecuencias a partir del nombre de nota. Todo se sintetiza: no hay archivos
      de audio, no hay licencias, no hay descargas. */
   const MUSIC_NOTE_OFFSET = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  function audioPresetKeyForScene(name) {
+    if (name === 'jefe-1') return 'vigia';
+    if (name === 'jefe-2') return 'hive';
+    if (name === 'jefe-9') return 'oracle';
+    if (name === 'jefe-10' && NK.state && NK.state.diff && NK.state.diff.key === 'maximo') return 'leviathan_abyss';
+    return null;
+  }
+  function loadAudioPresetV1(data) {
+    if (!data || typeof data !== 'object' || data.format !== 'eco-kraken-audio-v1') return null;
+    if (!Number.isFinite(Number(data.bpm)) || !Number.isFinite(Number(data.rootMidi))) return null;
+    const layers = {};
+    for (const key of ['bass', 'arp', 'perc', 'drone']) {
+      const layer = data.layers && data.layers[key];
+      const vol = Number(layer && (typeof layer === 'number' ? layer : layer.vol));
+      if (!Number.isFinite(vol)) return null;
+      layers[key] = { vol: Math.max(0, Math.min(1, vol)), mute: !!(layer && layer.mute), solo: !!(layer && layer.solo) };
+    }
+    const sfx = {};
+    for (const key of ['shoot', 'impact', 'telegraph', 'bossring', 'dash', 'phasebreak', 'lowhp']) {
+      const value = data.sfx && data.sfx[key];
+      if (!value || !Number.isFinite(Number(value.tone)) || !Number.isFinite(Number(value.dur))) return null;
+      sfx[key] = { tone: Math.max(0, Math.min(1, Number(value.tone))), dur: Math.max(0, Math.min(1, Number(value.dur))) };
+    }
+    return {
+      format: 'eco-kraken-audio-v1', bpm: Math.max(30, Math.min(220, Number(data.bpm))),
+      scale: typeof data.scale === 'string' ? data.scale : 'menor', rootMidi: Math.max(24, Math.min(96, Number(data.rootMidi))),
+      cutoff: Math.max(120, Math.min(6000, Number(data.cutoff) || 520)), tension: Math.max(0, Math.min(100, Number(data.tension) || 0)),
+      master: Math.max(0, Math.min(1, Number(data.master) || 0)), layers, sfx,
+    };
+  }
+  const AUDIO_SCALE_STEPS = { menor: [0, 2, 3, 5, 7, 8, 10] };
+  const MUSIC_ROOT_MIDI = { 'jefe-1': 33, 'jefe-2': 40, 'jefe-9': 32, 'jefe-10': 36 };
+  const SFX_PRESET_CATEGORY = {
+    shoot: 'shoot', hitHull: 'impact', hit: 'impact', explosionBass: 'impact', explosionNoise: 'impact', explosionSpark: 'impact',
+    bossAlert: 'telegraph', beamCharge: 'telegraph', guardianTell: 'telegraph', bossRing: 'bossring', bossDeath: 'bossring', bossDeathNoise: 'bossring',
+    dash: 'dash', phaseImpact: 'phasebreak', phaseRise: 'phasebreak', lowHull: 'lowhp',
+  };
   function musicNote(name) {
     const match = /^([A-G][#b]?)(-?\d+)$/.exec(String(name || 'A4'));
     if (!match) return 220;
     let midi = (parseInt(match[2], 10) + 1) * 12 + (MUSIC_NOTE_OFFSET[match[1]] || 0);
     // Paso 8: el centro tonal del organo se desplaza segun el genoma. El
     // desplazamiento se fija al entrar en el tema para que no oscile a mitad.
-    const shift = (NK.audio && NK.audio.music && NK.audio.music.transpose) || 0;
-    midi += shift;
+    const audio = NK.audio;
+    const preset = audio && audio.music && audio.music.activePreset;
+    if (preset) {
+      const scene = audio.music.scene;
+      midi += preset.rootMidi - (MUSIC_ROOT_MIDI[scene] || preset.rootMidi);
+      const scale = AUDIO_SCALE_STEPS[preset.scale];
+      if (scale) {
+        const relative = midi - preset.rootMidi;
+        const octave = Math.floor(relative / 12);
+        const pitch = ((relative % 12) + 12) % 12;
+        let closest = scale[0];
+        for (const step of scale) if (Math.abs(step - pitch) < Math.abs(closest - pitch)) closest = step;
+        midi = preset.rootMidi + octave * 12 + closest;
+      }
+    }
+    midi += (audio && audio.music && audio.music.transpose) || 0;
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
@@ -1467,6 +1518,13 @@
       const base = cfg.sounds && cfg.sounds[name];
       if (!base) return;
       const p = overrides ? Object.assign({}, base, overrides) : base;
+      const category = SFX_PRESET_CATEGORY[name];
+      const profileSfx = this.music && this.music.activePreset && category && this.music.activePreset.sfx[category];
+      if (profileSfx) {
+        if (p.f0) p.f0 *= profileSfx.tone;
+        if (p.f1) p.f1 *= profileSfx.tone;
+        p.dur *= profileSfx.dur;
+      }
       const t = this.ctx.currentTime;
       const dur = Math.max(0.012, p.dur || 0.12);
       const vol = Math.max(0, Math.min(1, p.vol == null ? 0.03 : p.vol));
@@ -1525,8 +1583,9 @@
       }
     },
 
-    sfxShoot() { this.sfxr('shoot'); },
+    sfxShoot() { this.sfxr('shoot', { priority: (NK.JUICE && NK.JUICE.voicePriorityCritical) || 3 }); },
     sfxEnemyShoot() { this.sfxr('enemyShoot'); },
+    sfxBossRing() { this.sfxr('bossRing', { priority: (NK.JUICE && NK.JUICE.voicePriorityCritical) || 3 }); },
     sfxHit() { this.sfxr('hitHull'); },
     /* Explosion por capas con el generador sfxr: grave + ruido + chispa. */
     sfxExplosion(big) {
@@ -1535,9 +1594,10 @@
       const noise = S.explosionNoise || { dur: .22, vol: .16 };
       const spark = S.explosionSpark || { dur: .07, vol: .02 };
       const scale = big ? 1 : 0.6;
-      this.sfxr('explosionBass', { dur: bass.dur * scale, vol: bass.vol * scale });
-      this.sfxr('explosionNoise', { dur: noise.dur * scale, vol: noise.vol * scale });
-      this.sfxr('explosionSpark', { dur: spark.dur * scale, vol: spark.vol * scale });
+      const priority = big ? ((NK.JUICE && NK.JUICE.voicePriorityNormal) || 1) : ((NK.JUICE && NK.JUICE.voicePriorityLow) || 0);
+      this.sfxr('explosionBass', { dur: bass.dur * scale, vol: bass.vol * scale, priority });
+      this.sfxr('explosionNoise', { dur: noise.dur * scale, vol: noise.vol * scale, priority });
+      this.sfxr('explosionSpark', { dur: spark.dur * scale, vol: spark.vol * scale, priority });
     },
     sfxPowerup() {
       this.sfxr('powerup');
@@ -1556,7 +1616,7 @@
       // El aviso del organo baja la musica una vez; no apilar cuatro ducks.
       this.duckMusic();
       [0, 180, 360, 540].forEach((ms, i) => window.setTimeout(
-        () => this.sfxr('bossAlert', { f0: i % 2 ? 260 : 170, f1: i % 2 ? 210 : 140 }), ms
+        () => this.sfxr('bossAlert', { f0: i % 2 ? 260 : 170, f1: i % 2 ? 210 : 140, priority: (NK.JUICE && NK.JUICE.voicePriorityCritical) || 3 }), ms
       ));
     },
     sfxBossDeath() {
@@ -1592,8 +1652,8 @@
       this.sfxr('phaseImpact');
       this.sfxr('phaseRise');
     },
-    sfxBeamCharge() { this.sfxr('beamCharge'); },
-    sfxGuardianTell() { this.sfxr('guardianTell'); },
+    sfxBeamCharge() { this.sfxr('beamCharge', { priority: (NK.JUICE && NK.JUICE.voicePriorityCritical) || 3 }); },
+    sfxGuardianTell() { this.sfxr('guardianTell', { priority: (NK.JUICE && NK.JUICE.voicePriorityCritical) || 3 }); },
     sfxGuardianDown() {
       this.sfxr('guardianDown');
       this.sfxr('guardianDownTone');
@@ -1658,7 +1718,26 @@
     /* ---------------- musica original sintetizada ---------------- */
     /* Nada de archivos ni licencias: cuatro temas compuestos con osciladores.
        El tema cambia con el momento de la incursion. */
-    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, transpose: 0, partBroken: false, halfHealth: false, shipLow: false, phaseIntensity: 1, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0 },
+    music: { scene: 'portada', step: 0, nextTime: 0, timer: 0, playing: false, bus: null, buses: [], filter: null, bpm: 54, targetBpm: 54, transpose: 0, partBroken: false, halfHealth: false, shipLow: false, phaseIntensity: 1, silenceTimer: null, silenceTimeout: null, silenceScene: null, silenceActive: false, silenceRemaining: 0, silenceTotal: 0, silenceHeartbeat: 0, silenceBeat: 0.9, presetKey: null, activePreset: null },
+
+    audioPresetForScene(name) {
+      const key = audioPresetKeyForScene(name);
+      const data = key && NK.AUDIO_PRESETS_V1 && NK.AUDIO_PRESETS_V1[key];
+      return data ? { key, preset: data } : null;
+    },
+    loadPresetV1(data) { return loadAudioPresetV1(data); },
+    musicBeat(beats, sceneName) {
+      const name = sceneName || this.music.scene || 'jefe-10';
+      const resolved = this.audioPresetForScene(name);
+      const scene = MUSIC_SCENES[name];
+      const bpm = resolved ? resolved.preset.bpm : (scene && scene.bpm) || this.music.targetBpm || 120;
+      return 60 / Math.max(30, bpm) * Math.max(1, Number(beats) || 1);
+    },
+    musicLayerVolume(layer, volume) {
+      const preset = this.music && this.music.activePreset;
+      const item = preset && preset.layers && preset.layers[layer];
+      return volume * (item && !item.mute ? item.vol : item && item.mute ? 0 : 1);
+    },
 
     /* FOCO: entra en su tema mientras el piloto se concentra y vuelve al
        anterior al soltar. El cambio de tema es la senal de que el modo esta
@@ -1689,6 +1768,11 @@
         if (name === 'hangar' || name === 'portada') this.music.focusLock = false;
         else { this.music.focusReturn = name; return; }
       }
+      const resolvedPreset = this.audioPresetForScene(name);
+      const priorPresetKey = this.music.presetKey;
+      this.music.presetKey = resolvedPreset ? resolvedPreset.key : null;
+      this.music.activePreset = resolvedPreset ? resolvedPreset.preset : null;
+      if (priorPresetKey !== this.music.presetKey && this.music.scene === name) this.music.scene = null;
       if (wasSilence) this.music.scene = null;
       if (this.music.scene === name) return;
       const scene = MUSIC_SCENES[name];
@@ -1706,7 +1790,8 @@
       if (name.indexOf('jefe-') !== 0) this.music.phaseIntensity = 1;
       if (this.music.silenceTimer) { clearInterval(this.music.silenceTimer); this.music.silenceTimer = null; }
       if (!scene) { this.musicStop(); return; }
-      this.music.targetBpm = scene.bpm;
+      this.music.targetBpm = this.music.activePreset ? this.music.activePreset.bpm : scene.bpm;
+      const presetMaster = this.music.activePreset ? this.music.activePreset.master : 1;
       // El navegador solo deja sonar el audio tras un gesto: si el contexto sigue
       // en pausa, la escena queda armada y arranca sola en el primer clic.
       if (!this.ctx || this.ctx.state !== 'running') return;
@@ -1716,7 +1801,7 @@
       // nuevo entra, y los dos se oyen solapados.
       this.music.bus = this.musicNewBus();
       this.music.bus.gain.setValueAtTime(0.0001, at);
-      this.music.bus.gain.exponentialRampToValueAtTime(1, at + 1.4);
+      this.music.bus.gain.exponentialRampToValueAtTime(presetMaster, at + 1.4);
       if (oldBus) {
         oldBus.gain.cancelScheduledValues(at);
         oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), at);
@@ -1727,9 +1812,10 @@
       const filter = this.musicChain();
       if (filter) {
         filter.frequency.cancelScheduledValues(at);
-        filter.frequency.setValueAtTime(520, at);
+        const cutoff = (this.music.activePreset && this.music.activePreset.cutoff) || 520;
+        filter.frequency.setValueAtTime(cutoff, at);
         filter.frequency.exponentialRampToValueAtTime(240, at + 0.45);
-        filter.frequency.exponentialRampToValueAtTime(520, at + 1.2);
+        filter.frequency.exponentialRampToValueAtTime(cutoff, at + 1.2);
       }
       if (scene.riser) this.musicRiser(at, scene.riser);
       this.musicStart();
@@ -1784,7 +1870,8 @@
         this.music.bus = this.musicNewBus();
         const at = this.ctx.currentTime;
         this.music.bus.gain.setValueAtTime(0.0001, at);
-        this.music.bus.gain.exponentialRampToValueAtTime(1, at + 1.4);
+        const presetMaster = this.music.activePreset ? this.music.activePreset.master : 1;
+        this.music.bus.gain.exponentialRampToValueAtTime(presetMaster, at + 1.4);
       }
       // El tema arranca en el primer paso: no hay silencio inicial.
       this.music.step = 0;
@@ -1800,7 +1887,7 @@
     },
 
     // Voz sostenida con filtro: el fondo grave de cada escena.
-    musicPad(freq, at, dur, vol, type, cutoff) {
+    musicPad(freq, at, dur, vol, type, cutoff, layer) {
       if (!this.ctx || !this.master) return;
       const osc = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
@@ -1808,39 +1895,40 @@
       osc.type = type || 'sawtooth';
       osc.frequency.value = freq;
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(cutoff || 520, at);
-      filter.frequency.linearRampToValueAtTime(Math.max(120, (cutoff || 520) * .45), at + dur);
+      const tunedCutoff = (this.music.activePreset && this.music.activePreset.cutoff) || cutoff || 520;
+      filter.frequency.setValueAtTime(tunedCutoff, at);
+      filter.frequency.linearRampToValueAtTime(Math.max(120, tunedCutoff * .45), at + dur);
       filter.Q.value = 3;
       gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(vol, at + Math.min(.6, dur * .35));
+      gain.gain.exponentialRampToValueAtTime(this.musicLayerVolume(layer || 'bass', vol), at + Math.min(.6, dur * .35));
       gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       osc.connect(filter); filter.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + dur + 0.05);
     },
 
     // Nota corta: el motivo que se repite.
-    musicPluck(freq, at, dur, vol, type) {
+    musicPluck(freq, at, dur, vol, type, layer) {
       if (!this.ctx || !this.master) return;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = type || 'triangle';
       osc.frequency.setValueAtTime(freq, at);
       gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(this.musicLayerVolume(layer || 'arp', vol), at + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       osc.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + dur + 0.03);
     },
 
     // Golpe grave: el pulso que marca el ritmo.
-    musicPulse(freq, at, vol) {
+    musicPulse(freq, at, vol, layer) {
       if (!this.ctx || !this.master) return;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, at);
       osc.frequency.exponentialRampToValueAtTime(Math.max(28, freq * 0.45), at + 0.13);
-      gain.gain.setValueAtTime(vol, at);
+      gain.gain.setValueAtTime(this.musicLayerVolume(layer || 'bass', vol), at);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
       osc.connect(gain); gain.connect(this.music.bus || this.master);
       osc.start(at); osc.stop(at + 0.24);
@@ -1856,7 +1944,8 @@
       filter.type = 'bandpass';
       filter.frequency.value = cutoff || 1400;
       filter.Q.value = 1.1;
-      gain.gain.setValueAtTime(vol, at);
+      const profile = this.music.activePreset;
+      gain.gain.setValueAtTime(this.musicLayerVolume('perc', vol * (profile ? 1 + profile.tension / 400 : 1)), at);
       gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
       src.connect(filter); filter.connect(gain); gain.connect(this.music.bus || this.master);
       src.start(at); src.stop(at + 0.16);
@@ -1896,6 +1985,7 @@
        this.cancelSilence();
        const dur = Math.max(10, Number(duration) || 12);
        this.music.silenceActive = true;
+       this.music.silenceBeat = this.musicBeat(2, 'jefe-10');
        this.music.silenceRemaining = dur;
        this.music.silenceTotal = dur;
        this.music.silenceHeartbeat = 0;
@@ -1908,8 +1998,9 @@
        const step = Math.max(0, Number(dt) || 0);
        this.music.silenceRemaining = Math.max(0, this.music.silenceRemaining - step);
        this.music.silenceHeartbeat += step;
-       while (this.music.silenceHeartbeat >= 0.9) {
-         this.music.silenceHeartbeat -= 0.9;
+       const beat = Math.max(0.1, Number(this.music.silenceBeat) || this.musicBeat(2, 'jefe-10'));
+       while (this.music.silenceHeartbeat >= beat) {
+         this.music.silenceHeartbeat -= beat;
          if (!this.muted) this.tone(42, 40, 0.18, 'sine', 0.06);
        }
        if (this.music.silenceRemaining <= 0) {
@@ -1939,7 +2030,7 @@
        const total = Math.max(0.1, Number(this.music.silenceTotal) || 12);
        return {
          active: true,
-         beat: Math.max(0, Math.min(1, (Number(this.music.silenceHeartbeat) || 0) / 0.9)),
+         beat: Math.max(0, Math.min(1, (Number(this.music.silenceHeartbeat) || 0) / (Number(this.music.silenceBeat) || this.musicBeat(2, 'jefe-10')))),
          remaining: Math.max(0, Number(this.music.silenceRemaining) || 0),
          total: total,
        };
@@ -1980,13 +2071,14 @@
         if (this.music.shipLow) {
           this.music.filter.frequency.setTargetAtTime(260, now, 0.4);
         } else if (this.music.partBroken) {
-          this.music.filter.frequency.setTargetAtTime(360, now, 0.5);
+          this.music.filter.frequency.setTargetAtTime(this.music.activePreset ? this.music.activePreset.cutoff * .68 : 360, now, 0.5);
         } else if (scene.filterClose) {
           const target = Math.max(170, 520 - this.music.step * 5);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
         } else {
           // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz.
-          const target = 520 + ((this.music.phaseIntensity || 1) - 1) * 130;
+          const cutoff = (this.music.activePreset && this.music.activePreset.cutoff) || 520;
+          const target = cutoff * (1 + ((this.music.phaseIntensity || 1) - 1) * .25);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.8);
         }
       }
@@ -2010,14 +2102,14 @@
       // Fondo sostenido: se renueva cada compas, o cada dos si la escena respira.
       if (scene.pad && s === 0 && bar % (scene.padEvery || 1) === 0) {
         for (const note of scene.pad) {
-          this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.045, scene.padType || 'sawtooth', scene.padCut || 460);
+          this.musicPad(H(note), at, scene.padDur || 3.6, scene.padVol || 0.045, scene.padType || 'sawtooth', scene.padCut || 460, 'drone');
         }
       }
       // Bajo: puede ascender o descender por compas.
       if (scene.bass && s % (scene.bassEvery || 2) === 0) {
         const dir = scene.descend ? -1 : (scene.ascend ? 1 : 0);
         const index = norm(bar * dir, scene.bass.length);
-        this.musicPad(H(scene.bass[index]), at, scene.bassDur || 0.42, scene.bassVol || 0.08, 'triangle', scene.bassCut || 300);
+        this.musicPad(H(scene.bass[index]), at, scene.bassDur || 0.42, scene.bassVol || 0.08, 'triangle', scene.bassCut || 300, 'bass');
       }
       // Pulso grave: el latido de la camara.
       if (scene.pulse && s % (scene.pulseEvery || 4) === 0) {

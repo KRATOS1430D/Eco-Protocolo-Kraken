@@ -1,5 +1,13 @@
 # Sesiones de desarrollo - Eco Protocolo Kraken
 
+## 2026-12-23 - Perfiles de audio del motor y pulso de LEVIATÁN
+
+- Paso: se integraron los cuatro perfiles aprobados `eco-kraken-audio-v1` en el sintetizador Web Audio. BPM, raíz/escala menor, cutoff, capas, tensión, master y pares tono/duración SFX se aplican en sus temas/sonidos asignados; los otros jefes conservan el tema y mezcla existentes. SFX crítico (disparo jugador y telegrafías) tiene prioridad 3, explosiones normales 0 y grandes 1, con el máximo de 10 voces. SILENCIO comparte `2 beats` derivados de 158 BPM (~0.7595 s) en audio y carriles; se eligieron dos beats para conservar legibilidad.
+- Archivos: `js/config.js`, `js/core.js`, `js/bosses.js`, `tools/qa-audio-presets.js` (nuevo), `tools/qa-sfxr.js`, `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-audio-presets.js` -> 6/6; `node tools/qa-abyss.js` -> 30/30; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: escuchar en navegador VIGÍA, COLMENA, ORÁCULO y LEVIATÁN ABISMO; comprobar que los disparos y avisos se oyen claramente bajo explosiones.
+- Riesgos: no se añadieron assets de audio; perfiles y mezcla aún requieren escucha manual para balance final.
+
 ## FASE 13.1 - Implementacion de CARRONERO: CAPACITOR DE CHATARRA
 
 ### Paso actual: Implementacion completada - Mecanica lista para prueba

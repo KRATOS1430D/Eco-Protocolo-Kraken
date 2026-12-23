@@ -67,6 +67,7 @@ const QA_SCRIPTS = [
   'tools/qa-campaign.js',
   'tools/qa-audio-review.js',
   'tools/qa-audio-phase.js',
+  'tools/qa-audio-presets.js',
   'tools/qa-expansion.js',
   'tools/qa-replay-patterns.js',
   'tools/qa-carronero.js',
