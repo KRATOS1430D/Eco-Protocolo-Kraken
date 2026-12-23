@@ -5582,6 +5582,7 @@
       ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
     return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SEÑAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
+      '<h3 class="settings-section">Interfaz y pantalla</h3>' +
       '<div class="settings-card"><span class="field-label">Interfaz</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Modo de interfaz">' +
       NK.layout.MODES.map((key) => '<button type="button" class="ship-pick' + (uiPref === key ? ' active' : '') + '" data-ui-mode="' + key + '" aria-pressed="' + (uiPref === key ? 'true' : 'false') + '">' + uiLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + uiDescriptions[uiPref] + '</p><p class="control-note" id="ui-mode-controls">' + controlLines + '</p></div>' +
@@ -5591,12 +5592,14 @@
       '<div class="settings-card"><span class="field-label">Resolucion fija</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Resolucion fija">' +
       Object.keys(layoutPresetLabels).map((key) => '<button type="button" class="ship-pick' + (layoutPresetPref === key ? ' active' : '') + '" data-layout-preset="' + key + '" aria-pressed="' + (layoutPresetPref === key ? 'true' : 'false') + '">' + layoutPresetLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + layoutPresetDescriptions[layoutPresetPref] + '</p></div>' +
+      '<h3 class="settings-section">Visual y entorno</h3>' +
       '<div class="settings-card"><span class="field-label">Decorado de entorno</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Decorado de entorno">' +
       Object.keys(decorLabels).map((key) => '<button type="button" class="ship-pick' + (decorPref === key ? ' active' : '') + '" data-decoration="' + key + '" aria-pressed="' + (decorPref === key ? 'true' : 'false') + '">' + decorLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + decorDescriptions[decorPref] + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
       '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
       '</div><p class="ship-desc">Activa ABISMO sin logros. La galeria esta en Jefes.</p></div>' +
+      '<h3 class="settings-section">Audio y accesibilidad</h3>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
@@ -5605,6 +5608,7 @@
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
+      '<h3 class="settings-section">Sistemas</h3>' +
       '<div class="settings-card"><span class="field-label">Sistemas nuevos</span>' +
         '<div class="ship-select-row ui-mode-row" role="group" aria-label="Sistemas nuevos">' +
           '<span class="buff-chip" title="MODO ESPEJO" style="display:inline-block;width:32px;height:32px;padding:0;background-image:url(assets/sprites/atlases/ui-mirror-mode-badge.webp);background-size:128px 64px;background-position:-' + ((NK.save.data.endings || []).length ? 0 : 64) + 'px 0;background-repeat:no-repeat;"></span>' +
@@ -5613,6 +5617,7 @@
         '</div><p class="ship-desc">' + ((NK.save.data.endings || []).length
           ? 'MODO ESPEJO usa tu última huella y muerte como patrones extra del jefe. El PRÓLOGO añade un encuentro fuera del índice de la campaña.'
           : 'Consigue un desenlace para habilitar MODO ESPEJO. El PRÓLOGO se puede activar desde el primer descenso.') + '</p></div>' +
+      '<h3 class="settings-section">Guardado y respaldo</h3>' +
       '<div class="settings-card"><span class="field-label">Guardado</span><p class="ship-desc">Exporta o importa una copia completa. No sale de este dispositivo.</p>' +
       '<textarea class="save-transfer" id="save-transfer-code" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aqui una copia del guardado"></textarea>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="save-export">Exportar guardado</button><button type="button" class="secondary-button" data-action="save-import">Importar guardado</button></div>' +

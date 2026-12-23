@@ -36,6 +36,7 @@ function pngHeader(file) {
 function expectedFiles() {
   const expected = { l1: [], l2: [], l3: [] };
   for (const image of manifest.levels.l1.images) expected.l1.push(path.basename(image.file));
+  if (manifest.levels.l1.hero) expected.l1.push(path.basename(manifest.levels.l1.hero));
   expected.l2.push(path.basename(manifest.levels.l2.image.file));
   for (const entry of manifest.levels.l3.entries) expected.l3.push(path.basename(entry.image));
   return expected;

@@ -29,6 +29,7 @@
     "l1": {
       "id": "l1",
       "order": 1,
+      "hero": "l1/atlas-l1-planeta-orbital-v4.webp",
       "name": "Aproximación",
       "description": "Tres lecturas generales antes de entrar a la cámara: espacio profundo, KRAKEN completo y atmósfera.",
       "images": [

@@ -1117,3 +1117,12 @@
 - Verificacion: `node tools/qa-atlas.js` -> ATLAS 7/7. `node tools/check-all.js` -> Total 4/4 passed (ejecuta qa-save, qa-combat-damage, qa-miniboss-stall, qa-purge-iteration, qa-ship-fx, qa-hangar-models y el resto). Playwright 1280x720: L1->L2 OK, pin 10 sin truncar, bestiario sin recortes; capturas `atlas-v41-l1-1280.png`, `atlas-v41-l2-1280.png`, `bestiary-1280.png`, `achievements-1280.png`, `settings-1280.png`, `archive-1280.png`.
 - Pendiente: no se encontro la portada orbital v4; el rediseno profundo de Ajustes y Archivo (secciones y jerarquia) no se abordo en esta entrega.
 - Riesgos: L1 muestra la composicion antigua (sin anillo) hasta colocar la nueva portada y declararla como `hero` en el manifiesto.
+
+## 2026-12-23 - Atlas L1 con portada orbital v4 + pulido de Ajustes/Archivo
+
+- Paso: se copio la portada a `assets/atlas/l1/atlas-l1-planeta-orbital-v4.webp` (1344x756, 69.698 B) y se declaro `"hero"` en el manifiesto L1; el boton "Volver al juego" queda sin subrayado y con la misma altura que Orbita/Planeta. Ajustes se reorganizo con secciones (Interfaz y pantalla, Visual y entorno, Audio y accesibilidad, Sistemas, Guardado y respaldo) y ambos paneles recibieron CSS de jerarquia y lectura.
+- Nota: el archivo no estaba con el nombre indicado; se uso `Downloads/Code_Generated_Image.webp`, verificado 1344x756.
+- Archivos: `assets/atlas/l1/atlas-l1-planeta-orbital-v4.webp`, `assets/atlas/atlas-manifest.json`, `css/atlas.css`, `js/interface.js`, `css/game.css`, `tools/qa-atlas.js`, `docs/baseline-v3/atlas/*.png`, `docs/SESIONES.md`.
+- Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720: L1 carga la portada nueva (natural 1344x756), L2 correcto, Ajustes con 5 secciones, Archivo sin desbordes; 0 errores/warnings y 0 respuestas 404. Movil: `atlas-l1-390`, `bestiary-390`, `settings-390`, `archive-390` con `scrollWidth = clientWidth` en las cuatro y 0 errores/warnings (el layout tactil se estabiliza en 433 px CSS, limitacion de la emulacion).
+- Pendiente: ninguno de los solicitados; el merge a main queda para cuando lo pidas.
+- Riesgos: las capturas moviles se tomaron al ancho estabilizado de 433 CSS px, no 390 exactos.

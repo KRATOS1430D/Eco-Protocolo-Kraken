@@ -395,3 +395,6 @@ section.atlas-level.is-active { opacity: 1; transform: none; pointer-events: aut
   max-width: 96px; white-space: normal; overflow: visible; text-overflow: clip;
   overflow-wrap: anywhere; text-align: center; line-height: 1.1;
 }
+
+/* Boton de salida identico al de Orbita/Planeta. */
+#atlas-back-game { text-decoration: none; display: inline-flex; align-items: center; line-height: 1; }

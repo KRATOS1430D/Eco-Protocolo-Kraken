@@ -1215,3 +1215,13 @@ a.landing-atlas,a.atlas-tab{display:inline-flex;align-items:center;justify-conte
   .bestiary-card { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
   .bestiary-model svg, .bestiary-model canvas { width: 56px; height: 56px; }
 }
+
+/* Ajustes y Archivo: jerarquia y lectura. */
+.settings-section { margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #2e3e5c; color: #78d8c2; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.settings-card { display: grid; gap: 7px; }
+.settings-card + .settings-card { margin-top: 10px; }
+.settings-card .field-label { color: #e8e2d2; }
+.settings-card .ship-desc { line-height: 1.5; }
+.archive-page, .archive-page * { min-width: 0; }
+.archive-page p, .archive-page li, .archive-page small { overflow-wrap: anywhere; line-height: 1.5; }
+.archive-page h3, .archive-page h4 { letter-spacing: .04em; }
