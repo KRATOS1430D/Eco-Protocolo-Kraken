@@ -1098,3 +1098,48 @@
 - Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4 passed, `cargo check` OK (7m 23s). 0 errores de consola en Playwright.
 - Pendiente: build release del .exe con estos fixes; validar en telefono fisico.
 - Riesgos: el resumen del checkpoint no cambia de formato; los checkpoints viejos no pueden recuperar contadores que nunca se guardaron (arrancan en 0).
+
+## 2026-12-22 - Atlas v4: L2 directo, L3 con pines interactivos y enciclopedia
+
+- Paso: el Atlas abre directamente en L2 (planeta con 10 hotspots) y se elimino la L1 del anillo del flujo principal. La barra superior fija tiene "← Volver al juego" (index.html) siempre visible y "← Volver al planeta" en L3 (ademas de ESC). L3 se rediseno: lamina 16:9 a pantalla completa y pines distribuidos en elipse sobre el escenario (ficha del Nodo, jefe base/MAX, guardian si existe, enemigos debutantes, proyectiles y reliquia); cada pin abre una tarjeta de enciclopedia flotante con sprite nitido, tipo, nombre, subtitulo, descripcion y cierre con x/ESC. Se elimino la columna lateral que recortaba LEVIATAN y solapaba los nombres de proyectiles.
+- Archivos: `atlas.html`, `js/atlas.js`, `css/atlas.css`, `tools/qa-atlas.js`, `docs/baseline-v3/atlas/atlas-v4-l2-1280.png`, `atlas-v4-l3-nodo01-1280.png`, `atlas-v4-l3-nodo10-card-1280.png`, `atlas-v4-l3-nodo10-card-390.png`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7 (incluye arranque en L2, ausencia de L1, enlace de salida, pines y tarjeta con min-width 0 y overflow-wrap). `node tools/check-all.js` -> Total 4/4 passed. Playwright 1280x720: L2 con 10 hotspots; L3 Nodo 01 con 7 pines; Nodo 10 con tarjeta "perseguidor_leviatan" abierta (sin overflow horizontal) y cerrada con ESC; "← Volver al juego" navega a index.html. 390x844: scrollWidth = clientWidth = 390, tarjeta de 340 px dentro del viewport y titulo "TENTACULO DE LEVIATAN" sin recorte (scrollWidth = clientWidth). 0 errores ni warnings de consola.
+- Pendiente: nada en esta entrega.
+- Riesgos: la posicion de los pines es una elipse fija; hoy el maximo es 8 por Nodo. Si se anaden mas entidades habra que aumentar la separacion.
+
+## 2026-12-23 - Atlas v4.1 (L1 orbita), Bestiario sin recortes y Logros
+
+- Atlas: se restauro L1 como entrada (planeta a 16:9, clic en cualquier parte o boton EXPLORAR PLANETA hacia L2), con barra fija: Volver al juego en L1-L3, Orbita en L2 y Planeta en L3 (mas ESC). La portada orbital v4 se activa con `hero` en el manifiesto; el archivo `atlas_l1_planeta_orbital_v4.webp` NO estaba en Descargas ni en el repo, asi que L1 usa la composicion existente sin el anillo viejo.
+- Pin 10: la etiqueta KRAKEN - LEVIATAN ya no se trunca (white-space normal y overflow-wrap; medido scrollWidth = clientWidth = 90).
+- Bestiario: se quito el texto repetido NODO DE DEFENSA, BLINDAJE/AMENAZA/DESDE NODO pasan a badges, y el recorte horizontal se corrige con `minmax(0,1fr)`, `min-width:0`, `box-sizing` y wrapping. Medido a 1280: 14 tarjetas, 0 desbordes, 0 textos recortados.
+- Logros: corregidas las erratas DESCARGA SIN RASGUNOS -> RASGUÑOS y SOLO ORGANOS -> SOLO ÓRGANOS. Los 16 ids tienen trigger en director.js. Las 6 skins mostradas existen (SKIN ESTILETE: SILENCIO DE ECO y SKIN FARO: NERVIO DE CIERRE incluidas). Propuestos sin implementar: reanudar un checkpoint y completar el Nodo, desbloquear las 6 naves del Hangar 3D, y ganar una sala CO-OP.
+- Archivos: `atlas.html`, `js/atlas.js`, `css/atlas.css`, `tools/qa-atlas.js`, `js/interface.js`, `js/core.js`, `css/game.css`, `docs/baseline-v3/atlas/*.png`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> ATLAS 7/7. `node tools/check-all.js` -> Total 4/4 passed (ejecuta qa-save, qa-combat-damage, qa-miniboss-stall, qa-purge-iteration, qa-ship-fx, qa-hangar-models y el resto). Playwright 1280x720: L1->L2 OK, pin 10 sin truncar, bestiario sin recortes; capturas `atlas-v41-l1-1280.png`, `atlas-v41-l2-1280.png`, `bestiary-1280.png`, `achievements-1280.png`, `settings-1280.png`, `archive-1280.png`.
+- Pendiente: no se encontro la portada orbital v4; el rediseno profundo de Ajustes y Archivo (secciones y jerarquia) no se abordo en esta entrega.
+- Riesgos: L1 muestra la composicion antigua (sin anillo) hasta colocar la nueva portada y declararla como `hero` en el manifiesto.
+
+## 2026-12-23 - Atlas L1 con portada orbital v4 + pulido de Ajustes/Archivo
+
+- Paso: se copio la portada a `assets/atlas/l1/atlas-l1-planeta-orbital-v4.webp` (1344x756, 69.698 B) y se declaro `"hero"` en el manifiesto L1; el boton "Volver al juego" queda sin subrayado y con la misma altura que Orbita/Planeta. Ajustes se reorganizo con secciones (Interfaz y pantalla, Visual y entorno, Audio y accesibilidad, Sistemas, Guardado y respaldo) y ambos paneles recibieron CSS de jerarquia y lectura.
+- Nota: el archivo no estaba con el nombre indicado; se uso `Downloads/Code_Generated_Image.webp`, verificado 1344x756.
+- Archivos: `assets/atlas/l1/atlas-l1-planeta-orbital-v4.webp`, `assets/atlas/atlas-manifest.json`, `css/atlas.css`, `js/interface.js`, `css/game.css`, `tools/qa-atlas.js`, `docs/baseline-v3/atlas/*.png`, `docs/SESIONES.md`.
+- Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720: L1 carga la portada nueva (natural 1344x756), L2 correcto, Ajustes con 5 secciones, Archivo sin desbordes; 0 errores/warnings y 0 respuestas 404. Movil: `atlas-l1-390`, `bestiary-390`, `settings-390`, `archive-390` con `scrollWidth = clientWidth` en las cuatro y 0 errores/warnings (el layout tactil se estabiliza en 433 px CSS, limitacion de la emulacion).
+- Pendiente: ninguno de los solicitados; el merge a main queda para cuando lo pidas.
+- Riesgos: las capturas moviles se tomaron al ancho estabilizado de 433 CSS px, no 390 exactos.
+
+## 2026-12-23 - Enemigos v2: atlas nuevos y Bestiario-enciclopedia
+
+- Paso: se instalaron los 4 atlas rediseñados del zip `eco_kraken_enemigos_v2_atlases.zip` tras verificar dimensiones exactas y alfa (common 512x512, resistant 512x512, special 512x640, enemy-parasito 256x256; los 4 RGBA/VP8X con alpha). No se toco guardian-vestigial ni ENEMY_ATLAS_ROWS. El Bestiario se rehizo como galeria: filtros con conteo (Todos/Comunes/Resistentes/Especiales), tarjetas con retrato, Nodo, pips de amenaza y barra de blindaje, y ficha flotante con vistas IDLE/ATAQUE/DAÑO (columnas 0/2/3 del atlas), badges y cierre con x/ESC/fondo.
+- Archivos: `assets/sprites/atlases/{common,resistant,special,enemy-parasito}.webp`, `js/interface.js`, `css/game.css`, `docs/baseline-v3/atlas/{bestiary-v2-1280,bestiary-v2-card-1280,bestiary-v2-390,atlas-l3-sprites-v2-1280}.png`, `docs/SESIONES.md`.
+- Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720 y 390x844: 14 enemigos, 4 filtros, ficha de ZANGANO con canvas 192x192 y 3 vistas, cierre con ESC, 0 errores/warnings y 0 respuestas 404; `scrollWidth = clientWidth` en movil.
+- Pendiente: fusion a main.
+- Riesgos: los atlas nuevos cambian siluetas; el mapeo de filas no se toco.
+
+## 2026-12-23 - Marcos de UI modernos (sin ui-frame-9 estirado)
+
+- Paso: `.panel-shell` pasa de `border-image` de `ui-frame-9.webp` (40 px estirados) a un marco CSS: fondo `#0d1322`, borde `1px solid #2e3e5c`, sombra suave y esquinas tecnicas en L de 14x2 px con 8 gradientes mint (sin bloquear clics). `.boss-track`, `.threat-track` y `#hud-grade-progress` dejan sus `border-image` y pasan a pistas finas `#111728` con relleno canon coral/bronce/mint. Se conservan todos los iconos y sellos pixel-art.
+- Archivos: `css/game.css`, `docs/baseline-v3/atlas/ui-clean-{hangar,bestiary,achievements,settings,archive}-1280.png`, `docs/SESIONES.md`.
+- Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4. Capturas Playwright con 0 errores/warnings y 0 respuestas 404.
+- Nota: `assets/generated-imagery/postprocess-test/` sigue sin referencias literales (candidato a limpieza).
+- Pendiente: fusion a main y rebuild del .exe.
+- Riesgos: los .webp de marcos y barras quedan en disco sin uso (no se borraron).

@@ -5582,6 +5582,7 @@
       ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
     return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SEÑAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
+      '<h3 class="settings-section">Interfaz y pantalla</h3>' +
       '<div class="settings-card"><span class="field-label">Interfaz</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Modo de interfaz">' +
       NK.layout.MODES.map((key) => '<button type="button" class="ship-pick' + (uiPref === key ? ' active' : '') + '" data-ui-mode="' + key + '" aria-pressed="' + (uiPref === key ? 'true' : 'false') + '">' + uiLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + uiDescriptions[uiPref] + '</p><p class="control-note" id="ui-mode-controls">' + controlLines + '</p></div>' +
@@ -5591,12 +5592,14 @@
       '<div class="settings-card"><span class="field-label">Resolucion fija</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Resolucion fija">' +
       Object.keys(layoutPresetLabels).map((key) => '<button type="button" class="ship-pick' + (layoutPresetPref === key ? ' active' : '') + '" data-layout-preset="' + key + '" aria-pressed="' + (layoutPresetPref === key ? 'true' : 'false') + '">' + layoutPresetLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + layoutPresetDescriptions[layoutPresetPref] + '</p></div>' +
+      '<h3 class="settings-section">Visual y entorno</h3>' +
       '<div class="settings-card"><span class="field-label">Decorado de entorno</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Decorado de entorno">' +
       Object.keys(decorLabels).map((key) => '<button type="button" class="ship-pick' + (decorPref === key ? ' active' : '') + '" data-decoration="' + key + '" aria-pressed="' + (decorPref === key ? 'true' : 'false') + '">' + decorLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + decorDescriptions[decorPref] + '</p></div>' +
       '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
       '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
       '</div><p class="ship-desc">Activa ABISMO sin logros. La galeria esta en Jefes.</p></div>' +
+      '<h3 class="settings-section">Audio y accesibilidad</h3>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
@@ -5605,6 +5608,7 @@
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
+      '<h3 class="settings-section">Sistemas</h3>' +
       '<div class="settings-card"><span class="field-label">Sistemas nuevos</span>' +
         '<div class="ship-select-row ui-mode-row" role="group" aria-label="Sistemas nuevos">' +
           '<span class="buff-chip" title="MODO ESPEJO" style="display:inline-block;width:32px;height:32px;padding:0;background-image:url(assets/sprites/atlases/ui-mirror-mode-badge.webp);background-size:128px 64px;background-position:-' + ((NK.save.data.endings || []).length ? 0 : 64) + 'px 0;background-repeat:no-repeat;"></span>' +
@@ -5613,6 +5617,7 @@
         '</div><p class="ship-desc">' + ((NK.save.data.endings || []).length
           ? 'MODO ESPEJO usa tu última huella y muerte como patrones extra del jefe. El PRÓLOGO añade un encuentro fuera del índice de la campaña.'
           : 'Consigue un desenlace para habilitar MODO ESPEJO. El PRÓLOGO se puede activar desde el primer descenso.') + '</p></div>' +
+      '<h3 class="settings-section">Guardado y respaldo</h3>' +
       '<div class="settings-card"><span class="field-label">Guardado</span><p class="ship-desc">Exporta o importa una copia completa. No sale de este dispositivo.</p>' +
       '<textarea class="save-transfer" id="save-transfer-code" rows="3" spellcheck="false" autocomplete="off" placeholder="Pega aqui una copia del guardado"></textarea>' +
       '<div class="action-row"><button type="button" class="secondary-button" data-action="save-export">Exportar guardado</button><button type="button" class="secondary-button" data-action="save-import">Importar guardado</button></div>' +
@@ -5824,6 +5829,16 @@
     return '<canvas class="bestiary-atlas-preview" width="72" height="72" data-enemy-sprite="' + escapeHtml(type) + '" aria-label="Sprite de ' + escapeHtml((NK.ENEMY_TYPES[type] || {}).name || type) + '"></canvas>';
   }
 
+  const BESTIARY_CATS = [
+    { key: 'all', label: 'TODOS' },
+    { key: 'common', label: 'COMUNES' },
+    { key: 'resistant', label: 'RESISTENTES' },
+    { key: 'special', label: 'ESPECIALES' },
+  ];
+  let bestiaryFilter = 'all';
+  let bestiarySelected = null;
+  let bestiaryView = 'idle';
+
   function bestiaryMarkup() {
     const roles = {
       grunt: 'Zángano: baja ondulando en bandada; desde el Nodo 2 dispara un tiro dirigido.',
@@ -5839,19 +5854,47 @@
       lens: 'Lente: predice tu posición y dispara una ráfaga.',
       ootheca: 'Ooteca: flota; libera crías si no la destruyes.',
       recycler: 'Reciclador: tritura restos y los expulsa en corona.',
-      parasite: 'Parasito de ECO: te roba un poder activo y huye; si cae, lo devuelve.',
+      parasite: 'Parásito de ECO: te roba un poder activo y huye; si cae, lo devuelve.',
     };
-    const cards = Object.keys(NK.ENEMY_TYPES).map((key) => {
+    const CATEGORY_OF = { common: 'common', resistant: 'resistant', special: 'special', 'enemy-parasito': 'special' };
+    const categoryOf = (key) => CATEGORY_OF[(ENEMY_ATLAS_ROWS[key] || [])[0]] || 'common';
+    const allKeys = Object.keys(NK.ENEMY_TYPES);
+    const counts = { all: allKeys.length, common: 0, resistant: 0, special: 0 };
+    allKeys.forEach((key) => { counts[categoryOf(key)] += 1; });
+    const maxHp = Math.max(1, ...allKeys.map((key) => NK.ENEMY_TYPES[key].hp || 1));
+    const filterBar = '<div class="bestiary-filters" role="group" aria-label="Filtrar enemigos">'
+      + BESTIARY_CATS.map((cat) => '<button type="button" class="bestiary-filter' + (bestiaryFilter === cat.key ? ' active' : '') + '" data-bestiary-filter="' + cat.key + '" aria-pressed="' + (bestiaryFilter === cat.key ? 'true' : 'false') + '">' + cat.label + ' <b>' + (counts[cat.key] || 0) + '</b></button>').join('')
+      + '</div>';
+    const cards = allKeys.filter((key) => bestiaryFilter === 'all' || categoryOf(key) === bestiaryFilter).map((key) => {
       const enemy = NK.ENEMY_TYPES[key];
-      return '<article class="bestiary-card"><div class="bestiary-model">' + enemySpriteSvg(key) + '<span>NODO DE DEFENSA</span></div><div class="bestiary-copy"><span class="eyebrow">FIRMA ' + escapeHtml(enemy.key.toUpperCase()) + '</span><h3>' + escapeHtml(enemy.name) + '</h3><p>' + escapeHtml(roles[key]) + '</p><div class="bestiary-stats"><span>BLINDAJE ' + enemy.hp + '</span><span>AMENAZA +' + enemy.threat + '</span><span>DESDE NODO ' + pad2(enemy.unlockNode + 1) + '</span></div></div></article>';
+      const threat = Math.max(0, Math.min(5, enemy.threat || 0));
+      return '<article class="bestiary-tile" role="button" tabindex="0" data-bestiary-open="' + key + '" aria-label="Abrir ficha de ' + escapeHtml(enemy.name) + '">'
+        + '<div class="bestiary-portrait">' + enemySpriteSvg(key) + '</div>'
+        + '<div class="bestiary-tile-info"><h3>' + escapeHtml(enemy.name) + '</h3>'
+        + '<span class="bestiary-node">NODO ' + pad2(enemy.unlockNode + 1) + '</span>'
+        + '<span class="bestiary-threat" aria-label="Amenaza ' + threat + ' de 5">' + Array.from({ length: 5 }, (_, i) => '<i class="' + (i < threat ? 'on' : '') + '"></i>').join('') + '</span>'
+        + '<span class="bestiary-armor" aria-hidden="true"><i style="width:' + Math.round((enemy.hp / maxHp) * 100) + '%"></i></span>'
+        + '</div></article>';
     }).join('');
+    const selected = bestiarySelected && NK.ENEMY_TYPES[bestiarySelected] ? NK.ENEMY_TYPES[bestiarySelected] : null;
+    const modal = selected ? '<div class="bestiary-modal" id="bestiary-modal">'
+      + '<div class="bestiary-modal-backdrop" data-bestiary-close></div>'
+      + '<article class="bestiary-sheet" role="dialog" aria-modal="true" aria-labelledby="bestiary-sheet-title">'
+      + '<button class="bestiary-sheet-close" type="button" data-bestiary-close aria-label="Cerrar">×</button>'
+      + '<div class="bestiary-sheet-art"><canvas id="bestiary-sheet-canvas" width="192" height="192" aria-label="Sprite de ' + escapeHtml(selected.name) + '"></canvas>'
+      + '<div class="bestiary-view-tabs">' + [['idle', 'IDLE'], ['attack', 'ATAQUE'], ['damage', 'DAÑO']].map(([viewKey, viewLabel]) => '<button type="button" class="bestiary-view' + (bestiaryView === viewKey ? ' active' : '') + '" data-bestiary-view="' + viewKey + '">' + viewLabel + '</button>').join('') + '</div></div>'
+      + '<div class="bestiary-sheet-body"><span class="bestiary-sheet-kind">' + escapeHtml(bestiarySelected === 'parasite' ? 'PARÁSITO' : categoryOf(bestiarySelected).toUpperCase()) + ' · FIRMA ' + escapeHtml(selected.key.toUpperCase()) + '</span>'
+      + '<h2 id="bestiary-sheet-title">' + escapeHtml(selected.name) + '</h2>'
+      + '<p class="bestiary-sheet-desc">' + escapeHtml(roles[bestiarySelected] || '') + '</p>'
+      + '<div class="bestiary-badges"><span class="bestiary-badge armor">BLINDAJE <b>' + selected.hp + '</b></span><span class="bestiary-badge threat">AMENAZA <b>+' + selected.threat + '</b></span><span class="bestiary-badge node">DESDE NODO <b>' + pad2(selected.unlockNode + 1) + '</b></span></div>'
+      + '</div></article></div>' : '';
     const affinityNames = { mantle: 'MANTO NACARADO', mimic: 'MÍMICA', valve: 'VÁLVULA BRANQUIAL', weaver: 'TEJEDOR', lens: 'LENTE VIGÍA', ootheca: 'OOTECA', recycler: 'RECICLADOR' };
     const organs = NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).map((key) => {
       const power = NK.POWERUPS[key];
       return '<div class="module-row organ-power-row"><div><h3>' + escapeHtml(power.name) + '</h3><p>' + escapeHtml(power.desc) + '</p></div><span class="module-cost">NODO ' + pad2(power.unlockNode) + '</span><span class="status-label done">' + escapeHtml(affinityNames[power.affinity] || 'ORGANO') + '</span></div>';
     }).join('');
     const synergies = NK.POWER_SYNERGIES.map((entry) => '<div class="module-row synergy-row"><div><h3>' + escapeHtml(entry.name) + '</h3><p>' + escapeHtml(entry.pair.map((key) => NK.POWERUPS[key].name).join(' + ')) + ' - ' + escapeHtml(entry.text) + '</p></div><span class="status-label done">ECO</span></div>').join('');
-    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contención</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div><div class="bestiary-grid">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresión</h2><p>Recoge ambos injertos en la misma incursión.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>';
+    return tabsMarkup() + '<div class="section-head"><div><h2>Bestiario de contención</h2><p>Firmas de defensa de KRAKEN.</p></div><span class="tag">' + Object.keys(NK.ENEMY_TYPES).length + ' FIRMAS</span></div>' + filterBar + '<div class="bestiary-grid bestiary-gallery">' + cards + '</div><div class="section-head organic-head"><div><h2>Injertos de ECO</h2><p>Caen de la firma que los origino. Repetirlos los evoluciona.</p></div><span class="tag">' + NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).length + ' INJERTOS</span></div><div class="organic-power-list">' + organs + '</div><div class="section-head organic-head"><div><h2>Sinergias de reimpresión</h2><p>Recoge ambos injertos en la misma incursión.</p></div><span class="tag">' + NK.POWER_SYNERGIES.length + ' ENLACES</span></div><div class="synergy-list">' + synergies + '</div>' + modal;
   }
 
   let bestiarySpriteFrame = 0;
@@ -5869,6 +5912,45 @@
       drawAtlasCell(c, SPRITE_ATLASES[mapping[0]], 4, mapping[0] === 'special' ? 5 : 4, frame, mapping[1], 4, 4, 64, 64);
     });
     bestiarySpriteFrame = requestAnimationFrame(animateBestiarySprites);
+  }
+
+  let bestiaryModalFrame = 0;
+  function animateBestiaryModal() {
+    if (bestiaryModalFrame) cancelAnimationFrame(bestiaryModalFrame);
+    const sheet = document.getElementById('bestiary-sheet-canvas');
+    const mapping = bestiarySelected ? ENEMY_ATLAS_ROWS[bestiarySelected] : null;
+    if (!sheet || !mapping) { bestiaryModalFrame = 0; return; }
+    const rows = ENEMY_ATLAS_ROWS_COUNT[mapping[0]] || 4;
+    const c = sheet.getContext('2d');
+    const now = performance.now() / 1000;
+    const col = bestiaryView === 'attack' ? 2 : bestiaryView === 'damage' ? 3 : (Math.floor(now * 4) % 2);
+    c.clearRect(0, 0, sheet.width, sheet.height);
+    c.fillStyle = '#080d1a'; c.fillRect(0, 0, sheet.width, sheet.height);
+    drawAtlasCell(c, SPRITE_ATLASES[mapping[0]], 4, rows, col, mapping[1], 8, 8, sheet.width - 16, sheet.height - 16);
+    bestiaryModalFrame = requestAnimationFrame(animateBestiaryModal);
+  }
+
+  function bindBestiary() {
+    if (!panel) return;
+    if (!panel.dataset.bestiaryBound) {
+      panel.dataset.bestiaryBound = '1';
+      panel.addEventListener('click', (event) => {
+        const target = event.target;
+        const filter = target.closest && target.closest('[data-bestiary-filter]');
+        if (filter) { bestiaryFilter = filter.dataset.bestiaryFilter; renderScreen('bestiario'); return; }
+        const open = target.closest && target.closest('[data-bestiary-open]');
+        if (open) { bestiarySelected = open.dataset.bestiaryOpen; bestiaryView = 'idle'; renderScreen('bestiario'); return; }
+        const view = target.closest && target.closest('[data-bestiary-view]');
+        if (view) { bestiaryView = view.dataset.bestiaryView; renderScreen('bestiario'); return; }
+        if (target.closest && target.closest('[data-bestiary-close]')) { bestiarySelected = null; renderScreen('bestiario'); }
+      });
+      window.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !bestiarySelected) return;
+        bestiarySelected = null;
+        if (activeTab === 'bestiario') renderScreen('bestiario');
+      });
+    }
+    animateBestiaryModal();
   }
 
   function encounterPortraits(kind, key, labels) {
@@ -6672,7 +6754,7 @@
     if (view === 'tutorial') panel.innerHTML = tutorialMarkup();
     if (view === 'taller') panel.innerHTML = workshopMarkup();
     if (view === 'codice') { panel.innerHTML = codexMarkup(); animateBossCodex(); }
-    if (view === 'bestiario') { panel.innerHTML = bestiaryMarkup(); animateBestiarySprites(); }
+    if (view === 'bestiario') { panel.innerHTML = bestiaryMarkup(); animateBestiarySprites(); bindBestiary(); }
     if (view === 'ecos') { panel.innerHTML = encountersMarkup(); animateEncounterCodex(); }
     if (view === 'logros') panel.innerHTML = achievementMarkup();
     if (view === 'archivo') panel.innerHTML = archiveMarkup();
