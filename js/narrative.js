@@ -318,6 +318,12 @@
     const impression = takeImpression('boss:' + bossId, 'modal');
     if (impression) items.push(impression);
     const arrival = NK.ARRIVALS && NK.ARRIVALS.boss ? NK.ARRIVALS.boss[bossId] : null;
+    const abyssText = NK.state && NK.state.diff && NK.state.diff.key === 'maximo' && NK.ABYSS_BOSS_TEXT && NK.ABYSS_BOSS_TEXT[def && def.shape];
+    if (abyssText) {
+      items.push({id:'abyss-arrival:'+bossId,kind:'arrival',mode:'modal',lines:[{speaker:def.name,text:abyssText.arrival}]});
+      const finishAbyss = function () { if (NK.ui && NK.ui.showBossIntro) NK.ui.showBossIntro(def, abyssText.appear); };
+      return enqueueSequence(items, finishAbyss);
+    }
     // LEVIATAN extra: el manto despierta al entrar al Nodo 10 (una vez).
     if (isCampaign() && bossId === 10 && NK.scenes && NK.scenes.firstTime('leviathan-extra-1')) {
       items.push({ id: 'scene:leviathan-extra:1', kind: 'scene', mode: 'modal',
@@ -382,6 +388,8 @@
     // El registro de caida del jefe (una vez) y, en el Nodo 10, la escena de
     // KRAKEN como sistema. Si el visor no esta, se conservan los avisos.
     const boss = NK.BOSSES ? NK.BOSSES[bossId - 1] : null;
+    const abyssText = NK.state && NK.state.diff && NK.state.diff.key === 'maximo' && NK.ABYSS_BOSS_TEXT && NK.ABYSS_BOSS_TEXT[boss && boss.shape];
+    if (abyssText) { announceLines([{speaker: boss.name, text: abyssText.defeat}]); return true; }
     const key = boss && boss.shape ? boss.shape : null;
     const panels = [];
     if (NK.scenes && key && NK.scenes.firstTime('boss-' + key + '-caida')) {

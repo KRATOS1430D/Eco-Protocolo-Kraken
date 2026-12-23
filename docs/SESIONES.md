@@ -1167,3 +1167,11 @@
 - Verificacion: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4 passed.
 - Pendiente: overrides de lore de ABISMO (encuentro, fase 2, derrota, registro) y capturas Playwright de colmena-max, cancerbero-max, leviatan-max y del retrato de furia.
 - Riesgos: los retratos nuevos no llevan canal alfa (VP8 sin alpha), igual que parte de los anteriores.
+
+## 2026-12-23 - Paridad narrativa PROTOCOLO ABISMO
+
+- Paso: añadidos textos propios de encuentro, aparición, furia, caída, lore y memoria para los diez jefes. Los overrides solo se usan con `state.diff.key === 'maximo'`; la pestaña ABISMO del Códice expone lore y memoria. Se añadió descripción al selector. No se modificó `js/narrative-data.js`.
+- Archivos: `js/abyss-lore.js` (nuevo), `js/narrative.js`, `js/bosses.js`, `js/interface.js`, `js/config.js`, `index.html`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4.
+- Pendiente: capturas Playwright `colmena-max`, `cancerbero-max`, `leviatan-max`, furia con retrato rojo y Códice ABISMO.
+- Riesgos: capturas visuales pendientes.

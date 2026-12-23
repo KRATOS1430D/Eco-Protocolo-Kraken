@@ -5729,10 +5729,11 @@
         return tabsMarkup() + atlasTabs + archiveLockedPage('Jefes de ABISMO', 'Rompe la pieza débil de los diez jefes en una campaña de PROTOCOLO ABISMO y gana.');
       }
       const variantRows = NK.BOSSES.map((boss) => {
+        const lore = NK.ABYSS_BOSS_TEXT && NK.ABYSS_BOSS_TEXT[boss.shape];
         const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
           .map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-boss-preview-max="true" data-pose="' + pose[0] + '" aria-label="' + escapeHtml('ABISMO - ' + boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>')
           .join('');
-        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>Atlas visual de PROTOCOLO ABISMO.</p></div><span class="status-label done">ATLAS</span></article>';
+        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(lore ? lore.lore : 'Atlas visual de PROTOCOLO ABISMO.') + '</p><p class="memory-line">KRAKEN RECUERDA - ' + escapeHtml(lore ? lore.memory : '') + '</p></div><span class="status-label done">ATLAS</span></article>';
       }).join('');
       return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Jefes de ABISMO</h2><p>Las cuatro poses de cada variante del atlas de los diez Nodos.</p></div><span class="tag">' + NK.BOSSES.length + ' JEFES</span></div><div class="boss-codex-grid boss-codex-abismo-grid">' + variantRows + '</div>';
     }
