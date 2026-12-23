@@ -117,7 +117,7 @@
     const urlParams = new URLSearchParams(location.search || '');
     const hasUrlSeed = urlParams.get('seed') != null;
     if (!hasUrlSeed && state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
-      const dailySeed = NK.core && typeof NK.core.dailyKey === 'function' ? NK.core.dailyKey() : new Date().toISOString().split('T')[0];
+      const dailySeed = NK.dateKey();
       NK.rng.setSeed(dailySeed);
     }
 

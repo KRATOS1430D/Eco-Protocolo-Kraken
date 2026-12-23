@@ -228,6 +228,16 @@
     };
   }
 
+  /* Compara claves de fecha por dia calendario aceptando formatos viejos:
+     'Y-M-D' (local, actual) y 'YYYY-MM-DD' (UTC con ceros, historico).
+     Evita resetear la racha al unificar el formato de fecha. */
+  function sameDayKey(a, b) {
+    const parse = (value) => String(value || '').split('-').map((part) => Number(part));
+    const [ay, am, ad] = parse(a);
+    const [by, bm, bd] = parse(b);
+    return !!(ay && by && ay === by && am === bm && ad === bd);
+  }
+
   NK.save = {
     key: SAVE_KEY,
     data: defaultSave(),
@@ -512,10 +522,10 @@
       const graze = (typeof state !== 'undefined' && state.graze) ? Math.max(0, Math.floor(Number(state.graze) || 0)) : 0;
       const sealBroken = !!(typeof state !== 'undefined' && state.sealBroken);
       const seed = (NK.rng && typeof NK.rng.getSeed === 'function') ? NK.rng.getSeed() : '';
-      const today = (typeof NK.core !== 'undefined' && NK.core && typeof NK.core.dailyKey === 'function') ? NK.core.dailyKey() : new Date().toISOString().split('T')[0];
+      const today = this.dailyKey();
       if (score > rec.bestScore) rec.bestScore = score;
       if (nodeIndex > rec.bestNode) rec.bestNode = nodeIndex;
-      if (today === rec.lastDate) { rec.streak = (rec.streak || 0) + 1; }
+      if (sameDayKey(today, rec.lastDate)) { rec.streak = (rec.streak || 0) + 1; }
       else if (rec.lastDate && rec.streak && rec.streak > 0) { rec.streak = 1; }
       else { rec.streak = 1; }
       rec.lastDate = today;
@@ -597,8 +607,8 @@
       return this.data.records[diffKey];
      },
      dailyKey() {
-       const d = new Date();
-       return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+       // Delegado a la unica funcion de fecha del juego (js/rng.js, hora local).
+       return NK.dateKey();
      },
      updateDailyRecord(run) {
        if (!run) return false;
