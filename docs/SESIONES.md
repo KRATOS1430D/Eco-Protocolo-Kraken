@@ -1278,3 +1278,11 @@
 - Verificación: `node tools/qa-bg-reactive.js` -> OK (pool fijo de 96, normal/ABISMO, fase, BPM, reduceMotion y alto contraste); `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
 - Pendiente: inspección visual manual en `http://localhost:8000/?dev=1` y revisión de rendimiento sostenido en PC modesto.
 - Riesgos: el arnés verifica estructura, señales y límites del pool, pero no mide FPS ni sustituye la revisión visual de contraste con balas en movimiento.
+
+## 2026-12-23 - Invulnerabilidad y checkpoint persistente
+
+- Paso: corregir el temporizador de invulnerabilidad para que el piloto sea la fuente de verdad, acotar rescate a 2,2 s y probar muerte/reimpresión/diálogo/reanudación. Conservar checkpoint al salir de una run o reanudarla, mostrar Continuar/Nueva partida, bloquear cambios de carga y compras con aviso, y mover la barra DEV a la esquina superior derecha.
+- Archivos: `js/entities.js`, `js/director.js`, `js/save.js`, `js/interface.js`, `css/game.css`, `tools/qa-combat-damage.js`, `tools/qa-save.js`, `tools/qa-relee.js`, `tools/qa-seal.js`, `tools/qa-sessionlog.js`, `tools/qa-audio-phase.js`, `tools/qa-carronero.js`, `tools/qa-lasers.js`, `tools/qa-taladro.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/qa-bg-reactive.js` -> OK; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: inspección visual manual del aviso/bloqueo en Hangar/Taller y de la barra DEV durante diálogo.
+- Riesgos: la comprobación automatizada de UI valida markup y guardas; falta confirmar visualmente el espacio ocupado en móvil.

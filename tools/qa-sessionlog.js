@@ -208,6 +208,7 @@ try { NK.entities.damagePlayer('proyectil', { x: 10, y: 10 }); } catch (err) { t
 const lived = NK.state.lives === 1 && NK.state.mode === 'playing';
 setLives(1);
 NK.state.invuln = 0;
+NK.state.player.invuln = 0;
 try { NK.entities.damagePlayer('proyectil', { x: 10, y: 10 }); } catch (err) { threw = true; }
 const died = NK.state.mode === 'over';
 NK.sessionLog.push = realPush;

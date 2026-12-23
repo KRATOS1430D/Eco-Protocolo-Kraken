@@ -49,7 +49,15 @@ function makeSandbox(localStorage, saveData) {
     BOSSES: Array.from({ length: 10 }, (_, i) => ({ name: 'NODO-' + (i + 1) })),
     MINIBOSSES: [],
   };
-  const sandbox = { window: { NK }, NK, localStorage, console };
+  const sandbox = {
+    window: { NK }, NK, localStorage, console, location: { search: '' },
+    URLSearchParams: function (query) {
+      const values = new Map(String(query || '').replace(/^\?/, '').split('&').filter(Boolean).map((part) => {
+        const [key, value] = part.split('='); return [decodeURIComponent(key || ''), decodeURIComponent(value || '')];
+      }));
+      this.get = (key) => values.has(key) ? values.get(key) : null;
+    },
+  };
   return { sandbox, NK };
 }
 
@@ -113,7 +121,12 @@ check('continuar restaura Nodo, nave y estado', resumed && NK.state.nodeIndex ==
 check('continuar conserva kills y ritmo del Nodo',
   resumed && NK.state.scoreChainKills >= 145 && NK.state.threat === 84 && Math.abs(NK.state.elapsed - 123.4) < .01 && NK.state.buffs.rapid === 2,
   'kills=' + NK.state.scoreChainKills + ' threat=' + NK.state.threat + ' elapsed=' + NK.state.elapsed);
-check('continuar consume el checkpoint', checkpoint.read() === null);
+check('continuar partida mantiene checkpoint y bloqueo del Hangar', checkpoint.hasActive() && !!checkpoint.read());
+const interfaceSource = fs.readFileSync(path.join(ROOT, 'js/interface.js'), 'utf8');
+check('el menú muestra Continuar partida junto a Nueva partida', interfaceSource.includes("['Continuar partida', 'primary-button', 'data-action=\"continue-run\"']")
+  && interfaceSource.includes("['Nueva partida', hasCheckpoint ? 'secondary-button' : 'primary-button'"));
+check('Hangar y Taller deshabilitan equipo/mejoras con aviso', interfaceSource.includes('Partida en curso guardada — continúa o descártala')
+  && interfaceSource.includes("control.disabled = true") && interfaceSource.includes('[data-ship],[data-equip-ship-skin]'));
 
 // 4b) Checkpoint viejo sin los contadores nuevos: migra sin crashear.
 const oldData = {
@@ -134,8 +147,17 @@ localStorage.setItem(SAVE_KEY, JSON.stringify(oldSave));
 NK.state = { nodeIndex: 3, shipKey: 'vega', difficulty: 'contencion', runMode: 'campana', score: 10, cycle: 1, activeRelics: [], boss: null, miniboss: null, player: null, mode: 'playing' };
 NK.players = { local: () => ({ lives: 2, shield: 0 }) };
 checkpoint.save('node');
+check('guardar y salir conserva checkpoint valido para volver al menu', checkpoint.hasActive());
 checkpoint.clear();
-check('iniciar nueva borra solo el checkpoint', checkpoint.read() === null && JSON.parse(localStorage.getItem(SAVE_KEY)).ships.length === 2);
+check('descartar/desbloquear elimina checkpoint sin tocar el perfil', !checkpoint.hasActive() && JSON.parse(localStorage.getItem(SAVE_KEY)).ships.length === 2);
+
+// 6) En modo DEV no se escribe ni se puede reanudar un checkpoint.
+NK.state = { nodeIndex: 3, shipKey: 'vega', difficulty: 'contencion', runMode: 'campana', score: 10, cycle: 1, activeRelics: [], boss: null, miniboss: null, player: null, mode: 'playing' };
+NK.players = { local: () => ({ lives: 2, shield: 0 }) };
+sandbox.location.search = '?dev=1';
+const devSave = checkpoint.save('manual');
+check('cero checkpoint en ?dev=1', devSave === false && !checkpoint.hasActive(), 'save=' + devSave + ' active=' + checkpoint.hasActive());
+sandbox.location.search = '';
 
 const passed = results.filter((r) => r.ok).length;
 console.log('\nRESULTADO SAVE: ' + passed + '/' + results.length);

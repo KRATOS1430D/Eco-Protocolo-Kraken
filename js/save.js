@@ -286,6 +286,7 @@
   }
 
   function checkpointSave(reason) {
+    if (!memoryWriteAllowed()) return false;
     const data = checkpointData();
     if (!data) return false;
     const payload = {
@@ -300,6 +301,7 @@
   }
 
   function checkpointRead() {
+    if (!memoryWriteAllowed()) return null;
     const raw = storage.get(RUN_KEY);
     if (!raw) return null;
     let parsed = null;
@@ -310,7 +312,11 @@
     return parsed;
   }
 
-  function checkpointClear() { storage.remove(RUN_KEY); }
+  function checkpointClear() {
+    if (!memoryWriteAllowed()) return false;
+    storage.remove(RUN_KEY);
+    return true;
+  }
 
   function checkpointSummary() {
     const cp = checkpointRead();
@@ -368,6 +374,7 @@
         player.invuln = 2;
       });
     }
+    state.invuln = 2;
     if (typeof document !== 'undefined') {
       const landing = document.getElementById('landing-screen');
       const overlay = document.getElementById('overlay');
@@ -391,7 +398,9 @@
       if (dialogue) dialogue.hidden = true;
     }
     if (state.mode === 'paused') state.mode = 'playing';
-    checkpointClear();
+    // La run sigue activa: conservar el punto de reanudacion y el bloqueo de
+    // Hangar hasta victoria, derrota definitiva o descarte confirmado.
+    checkpointSave('resume');
     return true;
   }
 
@@ -402,6 +411,7 @@
     clear: checkpointClear,
     summary: checkpointSummary,
     resume: checkpointResume,
+    hasActive: () => !!checkpointRead(),
   };
 
   NK.saveProfile = {
@@ -459,6 +469,9 @@
       checkpointResume();
     });
     document.getElementById('resume-new').addEventListener('click', () => {
+      const accepted = typeof window.confirm !== 'function'
+        || window.confirm('¿Descartar la partida guardada e iniciar una nueva?');
+      if (!accepted) return;
       modal.remove();
       // Solo descarta el checkpoint; los desbloqueos globales no se tocan.
       checkpointClear();
@@ -538,6 +551,10 @@
   let lastGuardian = false;
 
   function checkpointWatch() {
+    if (!memoryWriteAllowed()) {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(checkpointWatch);
+      return;
+    }
     const state = NK.state;
     if (state && state.mode === 'playing' && localPlayer()) {
       const node = state.nodeIndex;

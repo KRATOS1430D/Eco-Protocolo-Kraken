@@ -99,6 +99,38 @@ const hit = NK.entities.damagePilot(player, 'qa', { x: player.x, y: player.y });
 check('sin invulnerabilidad el impacto resta vida/escudo', hit !== false && player.lives + player.shield < beforeHit,
   'antes=' + beforeHit + ' despues=' + (player.lives + player.shield));
 
+// Regresion: muerte -> reimpresion CERO -> dialogo en pausa -> reloj de juego.
+NK.save.data.settings.difficulty = 'cero';
+NK.save.data.settings.ship = 'titan';
+NK.director.startRun({});
+const revived = NK.players.local();
+NK.state.nodeIndex = 1;
+NK.state.boss = { def: { id: 2, name: 'COLMENA', shape: 'hive' }, attacks: [], timers: [], phase: 1 };
+NK.state.bossActive = true;
+revived.shield = 0;
+revived.lives = 1;
+revived.invuln = 0;
+NK.state.invuln = 0;
+const lethalReturn = NK.entities.damagePlayer('qa-dialog-revive');
+check('CERO vuelve tras la primera muerte con invulnerabilidad acotada', lethalReturn !== false
+  && NK.state.mode === 'playing' && revived.alive && revived.invuln > 1.5 && revived.invuln <= 2.5,
+  'invuln=' + Number(revived.invuln).toFixed(2));
+NK.state.mode = 'paused'; // diálogo modal: el tiempo de juego queda detenido.
+for (let i = 0; i < 60; i++) NK.director.update(1 / 60);
+check('el diálogo no consume ni altera la protección', Math.abs(revived.invuln - 2.2) < .001,
+  'invuln=' + Number(revived.invuln).toFixed(2));
+NK.state.mode = 'playing'; // cierre del diálogo y reanudación real.
+for (let i = 0; i < 150; i++) {
+  NK.entities.updatePlayer(1 / 60);
+  NK.entities.updateEffects(1 / 60);
+}
+check('después de reanudar el reloj, la invulnerabilidad llega a cero', revived.invuln <= 0 && NK.state.invuln <= 0,
+  'player=' + Number(revived.invuln).toFixed(2) + ' state=' + Number(NK.state.invuln).toFixed(2));
+const beforeReviveHit = revived.lives + revived.shield;
+const reviveHit = NK.entities.damagePilot(revived, 'qa-post-revive', { x: revived.x, y: revived.y });
+check('el piloto reimpreso vuelve a recibir daño', reviveHit !== false && revived.lives + revived.shield < beforeReviveHit,
+  'antes=' + beforeReviveHit + ' despues=' + (revived.lives + revived.shield));
+
 const passed = results.filter((r) => r.ok).length;
 console.log('\nRESULTADO COMBAT-DAMAGE: ' + passed + '/' + results.length);
 process.exit(passed === results.length ? 0 : 1);

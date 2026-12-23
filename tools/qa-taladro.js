@@ -227,6 +227,7 @@ test('4. sincronizacion de dibujo, dano y expiracion', () => {
   st.player.x = scar.x;
   const before = st.runHits;
   st.invuln = 0;
+  NK.players.local().invuln = 0;
   NK.entities.updateEffects(0.016);
   assert.equal(st.runHits, before + 1);
   assert.equal(scar.hit, true);
@@ -272,7 +273,7 @@ test('7. danho unico por contacto con cicatriz', () => {
   finishBeam(e);
   st.player.x = st.bossScars[0] ? st.bossScars[0].x : 640;
   const hits = st.runHits;
-  for (let i = 0; i < 10; i++) { st.invuln = 0; NK.entities.updateEffects(0.016); }
+  for (let i = 0; i < 10; i++) { st.invuln = 0; NK.players.local().invuln = 0; NK.entities.updateEffects(0.016); }
   assert.equal(st.runHits - hits, 1);
 });
 

@@ -102,6 +102,7 @@ start('cero');
 NK.entities.damagePlayer('primera_muerte');
 const firstReopened = (NK.state.reopenedNodes || []).length;
 NK.state.invuln = 0;
+if (NK.players.local()) NK.players.local().invuln = 0;
 NK.state.lives = 1;
 NK.state.mode = 'playing';
 NK.entities.damagePlayer('segunda_muerte');
