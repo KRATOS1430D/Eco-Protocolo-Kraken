@@ -161,6 +161,9 @@ html,body{background:#080d1a;color:var(--text)}
 .boss-codex-model{display:grid;justify-items:center;gap:4px}.boss-codex-model img{width:72px;height:72px;image-rendering:pixelated;border:1px solid #384154;background:#111728}.boss-codex-model span{font:11px var(--mono);letter-spacing:.06em;color:#9ca9b4;text-align:center}
 .boss-codex-copy{min-width:0}.boss-codex-copy h3{margin:3px 0;color:#e8e2d2;font:600 12px var(--mono)}.boss-codex-copy p{margin:0;color:#bac6c5;font-size:11px;line-height:1.45}.boss-codex-copy .control-note{margin-top:6px;font-size:11px}.boss-codex-card>.status-label{align-self:start;margin-top:4px;font-size:11px}
 .boss-codex-copy .memory-line{margin-top:7px;padding-left:7px;border-left:2px solid #78d8c2;color:#b5d8cd;font-size:11px;font-style:italic}
+.boss-run-memory{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;padding:6px 8px;border:1px solid #2e3e5c;background:#0d1322;color:#78d8c2;font:11px var(--mono);line-height:1.45}
+.boss-run-memory .abismo{color:#d8797d}
+.boss-codex-abismo .boss-run-memory{border-color:#58323b;background:#0d1322;color:#d8797d}
 .toast.memory{border-color:#78d8c277;color:#c3e3d6}
 @media(max-width:700px){.boss-codex-grid{max-height:58vh}.boss-codex-card{gap:8px;padding:8px}.boss-codex-card>.status-label{font-size:11px}}
 

@@ -5752,7 +5752,10 @@
         const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
           .map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-boss-preview-max="true" data-pose="' + pose[0] + '" aria-label="' + escapeHtml('ABISMO - ' + boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>')
           .join('');
-        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(lore ? lore.lore : 'Atlas visual de PROTOCOLO ABISMO.') + '</p><p class="memory-line">KRAKEN RECUERDA - ' + escapeHtml(lore ? lore.memory : '') + '</p></div><span class="status-label done">ATLAS</span></article>';
+        const memory = NK.bossMemory && NK.bossMemory.get(boss.shape);
+        const factual = memory && (memory.abyssWins || memory.abyssDeaths)
+          ? '<p class="boss-run-memory abismo">ABISMO - Derrotas: ' + memory.abyssDeaths + ' · Victorias: ' + memory.abyssWins + '</p>' : '';
+        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(lore ? lore.lore : 'Atlas visual de PROTOCOLO ABISMO.') + '</p><p class="memory-line">KRAKEN RECUERDA - ' + escapeHtml(lore ? lore.memory : '') + '</p>' + factual + '</div><span class="status-label done">ATLAS</span></article>';
       }).join('');
       return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Jefes de ABISMO</h2><p>Las cuatro poses de cada variante del atlas de los diez Nodos.</p></div><span class="tag">' + NK.BOSSES.length + ' JEFES</span></div><div class="boss-codex-grid boss-codex-abismo-grid">' + variantRows + '</div>';
     }
@@ -5760,6 +5763,9 @@
     const rows = NK.BOSSES.map((boss) => {
       const known = unlocked.has(boss.id);
       const weakPoint = NK.BOSS_WEAKPOINTS[boss.id];
+      const memory = NK.bossMemory && NK.bossMemory.get(boss.shape);
+      const factual = memory && (memory.wins || memory.deaths || memory.abyssWins || memory.abyssDeaths)
+        ? '<div class="boss-run-memory"><span>BASE - Derrotas: ' + memory.deaths + ' · Victorias: ' + memory.wins + '</span><span class="abismo">ABISMO - Derrotas: ' + memory.abyssDeaths + ' · Victorias: ' + memory.abyssWins + '</span></div>' : '';
       const weakCopy = weakPoint ? '<div class="control-note"><b>PUNTO DEBIL - ' + escapeHtml(weakPoint.name) + '</b><br>' + escapeHtml(weakPoint.desc) + (weakPoint.effect ? '<br>PIEZA ROTA - ' + escapeHtml(weakPoint.effect) : '') + '</div>' : '';
       const content = known ? '<h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(boss.lore) + '</p><p class="memory-line">ECO RECUERDA - ' + escapeHtml(boss.memory) + '</p><div class="control-note">' + escapeHtml(boss.title) + ' - ' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - PLANO: ' + escapeHtml(NK.POWERUPS[boss.module].name) + '</div>' : '<h3>' + pad2(boss.id) + ' - FIRMA SIN LEER</h3><p>La silueta está registrada. Neutraliza este órgano para recuperar su historia y su plano.</p><div class="control-note">' + boss.phases + (boss.phases === 1 ? ' FASE' : ' FASES') + ' - ARCHIVO BLOQUEADO</div>';
       const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']].map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-pose="' + pose[0] + '" aria-label="' + escapeHtml(boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>').join('');
@@ -5768,7 +5774,7 @@
       const registro = known && NK.scenes && NK.scenes.isReady(registroId)
         ? '<img class="boss-codex-scene" src="' + NK.scenes.url(registroId, true) + '" alt="" loading="lazy">'
         : '';
-      return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + registro + '<div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
+      return '<article class="boss-codex-card' + (known ? '' : ' locked') + '"><div class="boss-codex-model">' + registro + '<div class="boss-codex-portraits">' + poses + '</div><span>' + escapeHtml(boss.sigil) + ' - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy">' + content + factual + weakCopy + '</div><span class="status-label ' + (known ? 'done' : 'locked') + '">' + (known ? 'REGISTRADO' : 'SIN LEER') + '</span></article>';
     }).join('');
     // Lo que KRAKEN sabe de ti: el acumulado del genoma, con su anticuerpo.
     const reading = NK.reading ? NK.reading.accumulated() : { samples: 0, total: 0, traits: [] };

@@ -1,5 +1,13 @@
 # Sesiones de desarrollo - Eco Protocolo Kraken
 
+## 2026-12-23 - Memoria persistente entre runs
+
+- Paso: se añadió registro compacto por forma de jefe con victorias/derrotas base y ABISMO, nave, contrato, resultado, modo y racha. Las líneas reactivas se mantienen en tablas independientes base/ABISMO; `pickMemoryLine` prioriza racha, revancha con la misma nave, regreso tras victoria, contrato y primera entrada a ABISMO tras vencer en base. El guard de `NK.storage` impide escrituras de `save.js` con `?dev=1` o `?bossrush=danmaku`. El Códice expone contadores factuales separados.
+- Archivos: `js/save.js`, `js/memory-lines.js` (nuevo), `js/director.js`, `js/narrative.js`, `js/interface.js`, `index.html`, `css/game.css`, `tools/qa-memory.js` (nuevo), `tools/check-all.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-memory.js` -> 6/6; `node tools/qa-save.js` -> 13/13; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revisar visualmente el diálogo reactivo y los contadores del Códice en navegador.
+- Riesgos: no se hizo campaña manual; los resultados se registran al cerrar cada jefe, y la comprobación visual queda pendiente.
+
 ## FASE 13.1 - Implementacion de CARRONERO: CAPACITOR DE CHATARRA
 
 ### Paso actual: Implementacion completada - Mecanica lista para prueba

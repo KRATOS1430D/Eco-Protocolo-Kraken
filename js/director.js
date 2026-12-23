@@ -616,6 +616,14 @@
     NK.bosses.spawn();
     const bossId = state.boss && state.boss.def ? state.boss.def.id : (NK.BOSSES[state.nodeIndex] ? NK.BOSSES[state.nodeIndex].id : state.nodeIndex + 1);
     const def = state.boss && state.boss.def ? state.boss.def : NK.BOSSES[state.nodeIndex];
+    state.bossMemoryLine = null;
+    if (def && def.id >= 1 && def.id <= 10 && NK.memoryLines && NK.bossMemory) {
+      state.bossMemoryLine = NK.memoryLines.pickMemoryLine(def.shape, {
+        mode: state.diff && state.diff.key === 'maximo' ? 'maximo' : 'normal',
+        ship: state.shipKey,
+        contractRisk: !!(state.contract && state.contract !== 'none'),
+      });
+    }
     // Escena: Primera Impresion -> llegada -> conversacion -> intro del jefe.
     if (NK.narrative && typeof NK.narrative.playBossScene === 'function') NK.narrative.playBossScene(bossId, def);
     else if (NK.ui) NK.ui.showBossIntro(def);
@@ -787,6 +795,9 @@
       if (NK.narrative) NK.narrative.open(1);
       A.sfxExplosion(true);
       return;
+    }
+    if (!state.multiplayerSession && def && def.id >= 1 && def.id <= 10 && NK.bossMemory) {
+      NK.bossMemory.register(def.shape, 'win', { mode: state.diff && state.diff.key === 'maximo' ? 'maximo' : 'normal', ship: state.shipKey, contract: state.contract });
     }
     if (NK.relics && def && def.id >= 1 && def.id <= 10) {
       const x = state.boss ? state.boss.x : state.W / 2;
@@ -1184,6 +1195,9 @@
         habitRun: Math.round((state.dodgeHabitRun || 0) * 10) / 10,
         focusTime: state.focusTime || 0,
       });
+      if (state.boss && state.boss.def && NK.bossMemory) {
+        NK.bossMemory.register(state.boss.def.shape, 'death', { mode: state.diff && state.diff.key === 'maximo' ? 'maximo' : 'normal', ship: state.shipKey, contract: state.contract });
+      }
     }
     // Lo que KRAKEN se lleva de esta caida: dos rasgos y su anticuerpo.
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';

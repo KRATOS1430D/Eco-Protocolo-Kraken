@@ -327,6 +327,11 @@
      arte la primera) -> conversacion (una vez por variante) -> intro del jefe. */
   function playBossScene(bossId, def) {
     const items = [];
+    const reactiveState = NK.state;
+    const reactive = reactiveState && reactiveState.bossMemoryLine;
+    if (reactive && reactive.text && reactive.mode === (reactiveState.diff && reactiveState.diff.key === 'maximo' ? 'abismo' : 'base')) {
+      items.push({ id: 'memory-boss:' + bossId + ':' + Date.now(), kind: 'memory', mode: 'modal', lines: [{ speaker: 'KRAKEN', text: reactive.text }] });
+    }
     const impression = takeImpression('boss:' + bossId, 'modal');
     if (impression) items.push(impression);
     const bossArrivals = pickAbyss(NK.ABYSS_ARRIVALS && NK.ABYSS_ARRIVALS.boss, NK.ARRIVALS && NK.ARRIVALS.boss);

@@ -15,6 +15,7 @@ const JS_MODULES = [
   'js/scenes-data.js',
   'js/core.js',
   'js/save.js',
+  'js/memory-lines.js',
   'js/narrative.js',
   'js/scenes.js',
   'js/relics.js',
@@ -89,6 +90,7 @@ const QA_SCRIPTS = [
   'tools/qa-miniboss-stall.js',
   'tools/qa-purge-iteration.js',
   'tools/qa-save.js',
+  'tools/qa-memory.js',
   'tools/qa-combat-damage.js',
   'tools/qa-danmaku.js',
   'tools/qa-hangar-models.js'
