@@ -15,10 +15,54 @@
   const sceneCanvas = document.createElement('canvas');
   const ctx = sceneCanvas.getContext('2d', { alpha: false });
   const overlay = byId('overlay');
+  const atlasOverlay = byId('atlas-overlay');
+  const atlasOverlayMount = byId('atlas-overlay-mount');
   const landing = byId('landing-screen');
   const landingArt = byId('landing-art');
   const genomeCover = byId('genome-cover');
   const panel = byId('panel-content');
+  let atlasFrame = null;
+  let atlasReturnMode = null;
+  let atlasReturnFocus = null;
+
+  function closeAtlasOverlay() {
+    if (!atlasOverlay || atlasOverlay.hidden) return;
+    if (atlasFrame) atlasFrame.remove();
+    atlasFrame = null;
+    atlasOverlay.hidden = true;
+    document.body.classList.remove('atlas-overlay-open');
+    if (atlasReturnMode === 'playing' && state.mode === 'paused') state.mode = 'playing';
+    atlasReturnMode = null;
+    if (atlasReturnFocus && atlasReturnFocus.isConnected && typeof atlasReturnFocus.focus === 'function') atlasReturnFocus.focus();
+    atlasReturnFocus = null;
+  }
+
+  function openAtlasOverlay() {
+    if (!atlasOverlay || !atlasOverlayMount || atlasFrame) return;
+    atlasReturnMode = state.mode;
+    atlasReturnFocus = document.activeElement;
+    if (state.mode === 'playing') state.mode = 'paused';
+    atlasOverlay.hidden = false;
+    document.body.classList.add('atlas-overlay-open');
+    atlasFrame = document.createElement('iframe');
+    atlasFrame.className = 'atlas-overlay-frame';
+    atlasFrame.title = 'Atlas de KRAKEN';
+    atlasFrame.src = 'atlas.html?embed=1';
+    atlasOverlayMount.appendChild(atlasFrame);
+    window.setTimeout(() => { if (atlasFrame) atlasFrame.focus(); }, 0);
+  }
+
+  window.addEventListener('message', (event) => {
+    if (!atlasFrame || event.source !== atlasFrame.contentWindow) return;
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.type === 'eco-atlas-close') closeAtlasOverlay();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && atlasOverlay && !atlasOverlay.hidden) {
+      event.preventDefault();
+      closeAtlasOverlay();
+    }
+  });
   const vigiaAtlas = new Image();
   vigiaAtlas.decoding = 'async';
   const SPRITE_ATLASES = {};
@@ -6462,7 +6506,7 @@
 
 
   function tabsMarkup() {
-    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><a class="tab-button atlas-tab" href="atlas.html">Atlas</a><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
+    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><button type="button" class="tab-button atlas-tab" data-open-atlas>Atlas</button><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
   }
 
   /* ---------------- muestra testigo: forense de la muerte ---------------- */
@@ -6778,7 +6822,7 @@
       if (confirmReturn && confirmReturnView === 'pause') { panel.innerHTML = confirmLandingMarkup(); return; }
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="atlas-open">Atlas</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
       return;
     }
     if (view === 'relic-choice') {
@@ -7035,6 +7079,7 @@
   panel.addEventListener('pointerdown', moveLobbyFromPointer);
 
   panel.addEventListener('click', (event) => {
+    if (event.target.closest('[data-open-atlas]')) { event.preventDefault(); openAtlasOverlay(); return; }
     if (hasSavedRun() && event.target.closest('[data-ship],[data-pilot-imprint],[data-equip-ship-skin],[data-equip-paint],[data-equip-kit],[data-fabricate],[data-scrap-upgrade],[data-buy-kit],[data-buy-paint],[data-buy-log],[data-buy-countermeasure]')) {
       event.preventDefault();
       if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
@@ -7202,6 +7247,7 @@
           overlay.hidden = true; landing.hidden = true; ui.showHUD(true); ui.updateHUD();
         } else if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
         break;
+      case 'atlas-open': openAtlasOverlay(); break;
       case 'start-guided': startRun({ confirmed: true, guided: true }); break;
       case 'skip-tutorial': startRun({ confirmed: true }); break;
       case 'resume': resumeRun(); break;
@@ -7373,6 +7419,7 @@
   byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
   byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
   byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
+  byId('landing-atlas').addEventListener('click', (event) => { event.preventDefault(); NK.audio.ensure(); NK.audio.sfxClick(); openAtlasOverlay(); });
   byId('landing-multiplayer').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('coop'); });
   const landingAudio = byId('landing-audio');
   if (landingAudio) {

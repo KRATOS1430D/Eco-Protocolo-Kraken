@@ -70,6 +70,7 @@ body {
 .atlas-button:hover { border-color: var(--mint); background: rgba(120, 216, 194, .09); }
 .atlas-button:active { transform: translateY(1px); }
 .atlas-button[hidden] { display: none; }
+.atlas-embedded .atlas-back-game { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 1000; }
 .atlas-level-chip, #atlas-level {
   padding: 6px 10px;
   border: 1px solid var(--line);

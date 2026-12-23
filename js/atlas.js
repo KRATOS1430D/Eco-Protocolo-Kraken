@@ -4,6 +4,7 @@
 (function () {
   'use strict';
 
+  const embedded = window.parent !== window;
   const ATLAS_ROOT = 'assets/atlas/';
   const LEVEL_LABELS = { l1: 'L1 · ÓRBITA', l2: 'L2 · VISTA ORBITAL', l3: 'L3 · INSPECCIÓN DE SECTOR' };
   const state = { manifest: null, level: 'l1', nodeId: null, indexOpen: false, locked: false, pins: [], pin: null };
@@ -19,6 +20,14 @@
     back: document.getElementById('atlas-back'),
     indexToggle: document.getElementById('atlas-index-toggle'),
   };
+  const backGame = document.getElementById('atlas-back-game');
+  if (embedded) {
+    document.body.classList.add('atlas-embedded');
+    if (backGame) backGame.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.parent.postMessage({ type: 'eco-atlas-close' }, '*');
+    });
+  }
 
   const esc = (value) => String(value == null ? '' : value)
     .replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -309,6 +318,20 @@
     updateChrome();
   }
 
+  function handleEscape(event) {
+    if (event.key !== 'Escape') return;
+    if (embedded) {
+      event.preventDefault();
+      window.parent.postMessage({ type: 'eco-atlas-close' }, '*');
+      return;
+    }
+    if (state.pin !== null) { closePin(); return; }
+    if (state.indexOpen) { toggleIndex(false); return; }
+    if (state.level === 'l3') setLevel('l2');
+    else if (state.level === 'l2') setLevel('l1');
+  }
+  window.addEventListener('keydown', handleEscape);
+
   function bind() {
     els.stage.addEventListener('click', (event) => {
       const target = event.target.closest ? event.target : null;
@@ -333,13 +356,6 @@
     });
     window.addEventListener('resize', sizeL2Frame);
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        if (state.pin !== null) { closePin(); return; }
-        if (state.indexOpen) { toggleIndex(false); return; }
-        if (state.level === 'l3') setLevel('l2');
-        else if (state.level === 'l2') setLevel('l1');
-        return;
-      }
       if (event.key === 'i' || event.key === 'I') toggleIndex();
     });
   }

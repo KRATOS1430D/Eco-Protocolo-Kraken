@@ -1286,3 +1286,11 @@
 - Verificación: `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/qa-bg-reactive.js` -> OK; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
 - Pendiente: inspección visual manual del aviso/bloqueo en Hangar/Taller y de la barra DEV durante diálogo.
 - Riesgos: la comprobación automatizada de UI valida markup y guardas; falta confirmar visualmente el espacio ocupado en móvil.
+
+## 2026-12-23 - Atlas v4 en overlay de index.html
+
+- Paso: integrar el Atlas existente en overlay a pantalla completa bajo demanda mediante iframe; abrir desde portada, menú y pausa; pausar/reanudar el loop, cerrar por botón o Escape, eliminar el iframe al cerrar y conservar fallback standalone.
+- Archivos: `index.html`, `js/interface.js`, `js/atlas.js`, `css/game.css`, `css/atlas.css`, `tools/qa-atlas.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-atlas.js` -> RESULTADO ATLAS: 8/8; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revisión visual manual del overlay y del foco al cerrar en escritorio/móvil.
+- Riesgos: qa-atlas verifica montaje diferido, comunicación y ausencia de asignación de URL por aserciones de fuente; falta prueba manual del comportamiento embebido en navegador.
