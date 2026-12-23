@@ -142,10 +142,12 @@ test('la UI del Atlas arranca en L2, tiene salida al juego y pines con enciclope
   const html = fs.readFileSync(path.join(root, 'atlas.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css', 'atlas.css'), 'utf8');
   const js = fs.readFileSync(path.join(root, 'js', 'atlas.js'), 'utf8');
+  assert.match(html, /id="atlas-l1"[^>]*class="[^"]*atlas-l1/);
   assert.match(html, /id="atlas-l2"[^>]*class="[^"]*atlas-l2/);
   assert.match(html, /id="atlas-l3"[^>]*class="[^"]*atlas-l3/);
-  assert.doesNotMatch(html, /id="atlas-l1"/, 'L1 ya no forma parte del flujo');
   assert.match(html, /id="atlas-back-game"[^>]*href="index\.html"/);
+  assert.match(js, /EXPLORAR PLANETA/);
+  assert.match(css, /\.atlas-hotspot \.hotspot-label\s*\{[^}]*white-space:\s*normal/);
   assert.match(css, /\.atlas-l2-frame\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(css, /\.atlas-l2-map img\s*\{[^}]*object-fit:\s*contain/);
   assert.match(css, /\.atlas-l3-art img\s*\{[^}]*object-fit:\s*contain/);
@@ -153,7 +155,7 @@ test('la UI del Atlas arranca en L2, tiene salida al juego y pines con enciclope
   assert.match(css, /\.atlas-card-body\s*\{[^}]*min-width:\s*0/);
   assert.match(css, /\.atlas-card-title\s*\{[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /section\.atlas-level\s*\{/);
-  assert.match(js, /level:\s*'l2'/);
+  assert.match(js, /level:\s*'l1'/);
   assert.match(js, /data-pin/);
   assert.match(js, /atlas-card-title/);
   assert.match(js, /pinPositions/);

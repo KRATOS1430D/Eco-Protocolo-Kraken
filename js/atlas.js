@@ -5,11 +5,12 @@
   'use strict';
 
   const ATLAS_ROOT = 'assets/atlas/';
-  const LEVEL_LABELS = { l2: 'L2 · VISTA ORBITAL', l3: 'L3 · INSPECCIÓN DE SECTOR' };
-  const state = { manifest: null, level: 'l2', nodeId: null, indexOpen: false, locked: false, pins: [], pin: null };
+  const LEVEL_LABELS = { l1: 'L1 · ÓRBITA', l2: 'L2 · VISTA ORBITAL', l3: 'L3 · INSPECCIÓN DE SECTOR' };
+  const state = { manifest: null, level: 'l1', nodeId: null, indexOpen: false, locked: false, pins: [], pin: null };
 
   const els = {
     stage: document.getElementById('atlas-stage'),
+    l1: document.getElementById('atlas-l1'),
     l2: document.getElementById('atlas-l2'),
     l3: document.getElementById('atlas-l3'),
     index: document.getElementById('atlas-index'),
@@ -68,6 +69,32 @@
 
   function l3Entry(nodeId) {
     return (state.manifest.levels.l3.entries || []).find((entry) => entry.id === nodeId) || null;
+  }
+
+  /* ---------------- L1: órbita ---------------- */
+  function renderL1() {
+    const level = state.manifest.levels.l1 || {};
+    const images = level.images || [];
+    const byId = (id) => images.find((image) => image.id === id && image.status !== 'pending');
+    const base = byId('deep-space') || images[0];
+    const atmo = byId('atmosphere');
+    // La portada orbital v4 se activa cuando el manifiesto la declara
+    // (`"hero": "l1/atlas_l1_planeta_orbital_v4.webp"`) y el archivo existe.
+    const heroPath = level.hero || null;
+    els.l1.innerHTML = '<div class="atlas-l1-hero" data-action="enter-l2" role="button" tabindex="0" aria-label="Explorar el planeta">'
+      + '<img class="atlas-l1-hero-img" src="' + esc(base ? ATLAS_ROOT + base.file : '') + '" alt="">'
+      + (atmo ? '<img class="atlas-l1-hero-atmo" src="' + esc(ATLAS_ROOT + atmo.file) + '" alt="Planeta orbital de KRAKEN">' : '')
+      + '<button class="atlas-l1-explore" type="button" data-action="enter-l2">EXPLORAR PLANETA</button>'
+      + '</div>';
+    // Si existe la portada orbital v4, se usa; si no, se conserva la composicion sin el anillo viejo.
+    if (!heroPath) return;
+    fetch(ATLAS_ROOT + heroPath, { method: 'HEAD' }).then((response) => {
+      if (!response.ok || !els.l1) return;
+      const img = els.l1.querySelector('.atlas-l1-hero-img');
+      const atmoEl = els.l1.querySelector('.atlas-l1-hero-atmo');
+      if (img) img.src = ATLAS_ROOT + heroPath;
+      if (atmoEl) atmoEl.remove();
+    }).catch(() => { /* sin portada nueva */ });
   }
 
   /* ---------------- L2 ---------------- */
@@ -254,7 +281,10 @@
 
   function updateChrome() {
     if (els.level) els.level.textContent = LEVEL_LABELS[state.level] || state.level.toUpperCase();
-    if (els.back) els.back.hidden = state.level !== 'l3';
+    if (els.back) {
+      els.back.hidden = state.level === 'l1';
+      els.back.textContent = state.level === 'l3' ? '← Planeta' : '← Órbita';
+    }
     if (els.stage) els.stage.dataset.level = state.level;
     if (els.indexToggle) els.indexToggle.setAttribute('aria-expanded', state.indexOpen ? 'true' : 'false');
     if (els.index) els.index.hidden = !state.indexOpen;
@@ -283,6 +313,7 @@
     els.stage.addEventListener('click', (event) => {
       const target = event.target.closest ? event.target : null;
       if (!target) return;
+      if (target.closest('[data-action="enter-l2"]')) { setLevel('l2'); return; }
       if (target.closest('[data-close-pin]')) { closePin(); return; }
       const pin = target.closest('.atlas-pin');
       if (pin) { openPin(Number(pin.dataset.pin)); return; }
@@ -291,14 +322,22 @@
       const indexNode = target.closest('.index-node');
       if (indexNode) { renderL3(indexNode.dataset.nodeId); toggleIndex(false); setLevel('l3'); }
     });
-    if (els.back) els.back.addEventListener('click', () => setLevel('l2'));
+    if (els.back) els.back.addEventListener('click', () => setLevel(state.level === 'l3' ? 'l2' : 'l1'));
     if (els.indexToggle) els.indexToggle.addEventListener('click', () => toggleIndex());
+    els.stage.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const hero = event.target.closest ? event.target.closest('[data-action="enter-l2"]') : null;
+      if (!hero) return;
+      event.preventDefault();
+      setLevel('l2');
+    });
     window.addEventListener('resize', sizeL2Frame);
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         if (state.pin !== null) { closePin(); return; }
         if (state.indexOpen) { toggleIndex(false); return; }
         if (state.level === 'l3') setLevel('l2');
+        else if (state.level === 'l2') setLevel('l1');
         return;
       }
       if (event.key === 'i' || event.key === 'I') toggleIndex();
@@ -315,6 +354,7 @@
       return;
     }
     setStatus(null);
+    renderL1();
     renderL2();
     renderIndex();
     bind();

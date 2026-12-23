@@ -5839,11 +5839,11 @@
       lens: 'Lente: predice tu posición y dispara una ráfaga.',
       ootheca: 'Ooteca: flota; libera crías si no la destruyes.',
       recycler: 'Reciclador: tritura restos y los expulsa en corona.',
-      parasite: 'Parasito de ECO: te roba un poder activo y huye; si cae, lo devuelve.',
+      parasite: 'Parásito de ECO: te roba un poder activo y huye; si cae, lo devuelve.',
     };
     const cards = Object.keys(NK.ENEMY_TYPES).map((key) => {
       const enemy = NK.ENEMY_TYPES[key];
-      return '<article class="bestiary-card"><div class="bestiary-model">' + enemySpriteSvg(key) + '<span>NODO DE DEFENSA</span></div><div class="bestiary-copy"><span class="eyebrow">FIRMA ' + escapeHtml(enemy.key.toUpperCase()) + '</span><h3>' + escapeHtml(enemy.name) + '</h3><p>' + escapeHtml(roles[key]) + '</p><div class="bestiary-stats"><span>BLINDAJE ' + enemy.hp + '</span><span>AMENAZA +' + enemy.threat + '</span><span>DESDE NODO ' + pad2(enemy.unlockNode + 1) + '</span></div></div></article>';
+      return '<article class="bestiary-card"><div class="bestiary-model">' + enemySpriteSvg(key) + '</div><div class="bestiary-copy"><span class="eyebrow">FIRMA ' + escapeHtml(enemy.key.toUpperCase()) + '</span><h3>' + escapeHtml(enemy.name) + '</h3><p>' + escapeHtml(roles[key]) + '</p><div class="bestiary-badges"><span class="bestiary-badge armor">BLINDAJE <b>' + enemy.hp + '</b></span><span class="bestiary-badge threat">AMENAZA <b>+' + enemy.threat + '</b></span><span class="bestiary-badge node">DESDE NODO <b>' + pad2(enemy.unlockNode + 1) + '</b></span></div></div></article>';
     }).join('');
     const affinityNames = { mantle: 'MANTO NACARADO', mimic: 'MÍMICA', valve: 'VÁLVULA BRANQUIAL', weaver: 'TEJEDOR', lens: 'LENTE VIGÍA', ootheca: 'OOTECA', recycler: 'RECICLADOR' };
     const organs = NK.POWERUP_ORDER.filter((key) => NK.POWERUPS[key].dropOnly).map((key) => {

@@ -1195,3 +1195,23 @@ html[data-ui-mode="pc"] .radar-button{display:none}
 
 /* Botones de Atlas (enlaces con estilo de boton). */
 a.landing-atlas,a.atlas-tab{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* Bestiario: sin recorte horizontal y badges compactos. */
+.bestiary-card { box-sizing: border-box; grid-template-columns: 96px minmax(0, 1fr); }
+.bestiary-copy { min-width: 0; }
+.bestiary-copy h3, .bestiary-copy p { overflow-wrap: anywhere; }
+.bestiary-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.bestiary-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+  border: 1px solid #2e3e5c; border-radius: 99px; background: #111728;
+  color: #e8e2d2; font: 10px var(--mono); letter-spacing: .04em; white-space: nowrap;
+}
+.bestiary-badge b { font-weight: 700; }
+.bestiary-badge.armor { border-color: #4c6e6d; color: #78d8c2; }
+.bestiary-badge.threat { border-color: #816952; color: #d19a62; }
+.bestiary-badge.node { border-color: #5a4150; color: #c9a3a8; }
+@media (max-width: 700px) { .bestiary-card { grid-template-columns: 84px minmax(0, 1fr); } }
+@media (max-width: 420px) {
+  .bestiary-card { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+  .bestiary-model svg, .bestiary-model canvas { width: 56px; height: 56px; }
+}

@@ -87,7 +87,7 @@
     { id: 'protocolo_maximo', name: 'PROTOCOLO ABISMO', condition: 'Gana una campaña en PROTOCOLO ABISMO.', reward: 'REGISTRO DE PROTOCOLOS' },
     { id: 'cero_presion_total', name: 'CERO BAJO PRESIÓN', condition: 'Gana una campaña en CERO tras elegir las tres rutas de presión.', reward: 'INSIGNIA CERO DE PRESIÓN' },
     { id: 'cero_anatomia', name: 'CERO: ANATOMÍA ABIERTA', condition: 'Rompe la pieza débil de los diez jefes en CERO y gana.', reward: 'PÁGINAS CERO DEL ATLAS' },
-    { id: 'descarga_sin_dano', name: 'DESCARGA SIN RASGUNOS', condition: 'Completa SOLO ORGANOS sin recibir impactos.', reward: 'INSIGNIA DE CADENA INTACTA' },
+    { id: 'descarga_sin_dano', name: 'DESCARGA SIN RASGUÑOS', condition: 'Completa SOLO ÓRGANOS sin recibir impactos.', reward: 'INSIGNIA DE CADENA INTACTA' },
     { id: 'descarga_purgada', name: 'PURGA PERFECTA', condition: 'Completa SOLO ÓRGANOS en PURGADA sin romper una cadena de score activa.', reward: 'ENTRADA DE PURGA' },
     { id: 'maximo_sin_dano', name: 'ABISMO: INTACTO', condition: 'Gana PROTOCOLO ABISMO sin recibir impactos.', reward: 'MARCO TERMINAL' },
     { id: 'maximo_presion_total', name: 'ABISMO BAJO PRESIÓN', condition: 'Gana en PROTOCOLO ABISMO tras elegir las tres rutas de presión.', reward: 'SKIN FARO: NERVIO DE CIERRE' },

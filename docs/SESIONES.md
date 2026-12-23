@@ -1106,3 +1106,14 @@
 - Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7 (incluye arranque en L2, ausencia de L1, enlace de salida, pines y tarjeta con min-width 0 y overflow-wrap). `node tools/check-all.js` -> Total 4/4 passed. Playwright 1280x720: L2 con 10 hotspots; L3 Nodo 01 con 7 pines; Nodo 10 con tarjeta "perseguidor_leviatan" abierta (sin overflow horizontal) y cerrada con ESC; "← Volver al juego" navega a index.html. 390x844: scrollWidth = clientWidth = 390, tarjeta de 340 px dentro del viewport y titulo "TENTACULO DE LEVIATAN" sin recorte (scrollWidth = clientWidth). 0 errores ni warnings de consola.
 - Pendiente: nada en esta entrega.
 - Riesgos: la posicion de los pines es una elipse fija; hoy el maximo es 8 por Nodo. Si se anaden mas entidades habra que aumentar la separacion.
+
+## 2026-12-23 - Atlas v4.1 (L1 orbita), Bestiario sin recortes y Logros
+
+- Atlas: se restauro L1 como entrada (planeta a 16:9, clic en cualquier parte o boton EXPLORAR PLANETA hacia L2), con barra fija: Volver al juego en L1-L3, Orbita en L2 y Planeta en L3 (mas ESC). La portada orbital v4 se activa con `hero` en el manifiesto; el archivo `atlas_l1_planeta_orbital_v4.webp` NO estaba en Descargas ni en el repo, asi que L1 usa la composicion existente sin el anillo viejo.
+- Pin 10: la etiqueta KRAKEN - LEVIATAN ya no se trunca (white-space normal y overflow-wrap; medido scrollWidth = clientWidth = 90).
+- Bestiario: se quito el texto repetido NODO DE DEFENSA, BLINDAJE/AMENAZA/DESDE NODO pasan a badges, y el recorte horizontal se corrige con `minmax(0,1fr)`, `min-width:0`, `box-sizing` y wrapping. Medido a 1280: 14 tarjetas, 0 desbordes, 0 textos recortados.
+- Logros: corregidas las erratas DESCARGA SIN RASGUNOS -> RASGUÑOS y SOLO ORGANOS -> SOLO ÓRGANOS. Los 16 ids tienen trigger en director.js. Las 6 skins mostradas existen (SKIN ESTILETE: SILENCIO DE ECO y SKIN FARO: NERVIO DE CIERRE incluidas). Propuestos sin implementar: reanudar un checkpoint y completar el Nodo, desbloquear las 6 naves del Hangar 3D, y ganar una sala CO-OP.
+- Archivos: `atlas.html`, `js/atlas.js`, `css/atlas.css`, `tools/qa-atlas.js`, `js/interface.js`, `js/core.js`, `css/game.css`, `docs/baseline-v3/atlas/*.png`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> ATLAS 7/7. `node tools/check-all.js` -> Total 4/4 passed (ejecuta qa-save, qa-combat-damage, qa-miniboss-stall, qa-purge-iteration, qa-ship-fx, qa-hangar-models y el resto). Playwright 1280x720: L1->L2 OK, pin 10 sin truncar, bestiario sin recortes; capturas `atlas-v41-l1-1280.png`, `atlas-v41-l2-1280.png`, `bestiary-1280.png`, `achievements-1280.png`, `settings-1280.png`, `archive-1280.png`.
+- Pendiente: no se encontro la portada orbital v4; el rediseno profundo de Ajustes y Archivo (secciones y jerarquia) no se abordo en esta entrega.
+- Riesgos: L1 muestra la composicion antigua (sin anillo) hasta colocar la nueva portada y declararla como `hero` en el manifiesto.
