@@ -13,10 +13,17 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const ATLAS_DIR = path.join(ROOT, 'assets', 'sprites', 'atlases');
+// Fixtures versionados: la CI no tiene scratch/. Si faltan, se conserva el
+// comportamiento local que los lee de scratch/.
+const FIXTURE_DIR = path.join(ROOT, 'tools', 'fixtures', 'sprite-atlas');
 const NORMALIZED_DIR = path.join(ROOT, 'scratch', 'sprite-atlas-normalized');
-const MANIFEST = path.join(NORMALIZED_DIR, 'manifest-56-cells.json');
+const MANIFEST = fs.existsSync(path.join(FIXTURE_DIR, 'manifest-56-cells.json'))
+  ? path.join(FIXTURE_DIR, 'manifest-56-cells.json')
+  : path.join(NORMALIZED_DIR, 'manifest-56-cells.json');
 const DOC_MANIFEST = path.join(ROOT, 'docs', 'SPRITE_ATLAS_CELL_MANIFEST.md');
-const VIEWER_DATA = path.join(ROOT, 'scratch', 'sprite-atlas-viewer-data.js');
+const VIEWER_DATA = fs.existsSync(path.join(FIXTURE_DIR, 'sprite-atlas-viewer-data.js'))
+  ? path.join(FIXTURE_DIR, 'sprite-atlas-viewer-data.js')
+  : path.join(ROOT, 'scratch', 'sprite-atlas-viewer-data.js');
 const VIEWER_HTML = path.join(ROOT, 'scratch', 'sprite-atlas-viewer.html');
 
 const SPECS = [

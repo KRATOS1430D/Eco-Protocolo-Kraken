@@ -1,0 +1,2385 @@
+{
+  "generated_by": "Fase 10.1 normalize_atlases.py",
+  "padding_px": 2,
+  "scaling": "NEAREST, aspect-ratio preserving, centered",
+  "atlases": [
+    {
+      "name": "hazards-destructible",
+      "sourceFile": "assets/sprites/atlases/hazards-destructible.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "sourceSHA256": "1752CC46667A96FDABC732EC2A06FABAF3B3811B9373E439023A7229F8192576",
+      "backupSHA256": "1752CC46667A96FDABC732EC2A06FABAF3B3811B9373E439023A7229F8192576",
+      "sourceBoundsX": [
+        0,
+        314,
+        627,
+        940,
+        1254
+      ],
+      "sourceBoundsY": [
+        0,
+        314,
+        627,
+        940,
+        1254
+      ],
+      "finalSize": [
+        256,
+        256
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "pngBytes": 98085,
+      "webpBytes": 81966,
+      "visibleColors": 12566,
+      "transparentPixels": 31784,
+      "totalPixels": 65536,
+      "cells": [
+        {
+          "index": 1,
+          "name": "slag_block_intact",
+          "row": 1,
+          "col": 1,
+          "sourceBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            21,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            56
+          ],
+          "offsetInCell": [
+            2,
+            4
+          ],
+          "finalBox": [
+            0,
+            0,
+            64,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            6,
+            9,
+            61,
+            60
+          ],
+          "visibleColors": 1191
+        },
+        {
+          "index": 2,
+          "name": "slag_block_cracked",
+          "row": 1,
+          "col": 2,
+          "sourceBox": [
+            314,
+            0,
+            627,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            21,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            56
+          ],
+          "offsetInCell": [
+            2,
+            4
+          ],
+          "finalBox": [
+            64,
+            0,
+            128,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            7,
+            62,
+            60
+          ],
+          "visibleColors": 1355
+        },
+        {
+          "index": 3,
+          "name": "slag_block_critical",
+          "row": 1,
+          "col": 3,
+          "sourceBox": [
+            627,
+            0,
+            940,
+            314
+          ],
+          "sourceContentBBox": [
+            1,
+            9,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            59
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            0,
+            192,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            4,
+            60,
+            61
+          ],
+          "visibleColors": 1458
+        },
+        {
+          "index": 4,
+          "name": "slag_block_shattered",
+          "row": 1,
+          "col": 4,
+          "sourceBox": [
+            940,
+            0,
+            1254,
+            314
+          ],
+          "sourceContentBBox": [
+            1,
+            19,
+            296,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            0,
+            256,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            4,
+            60,
+            62
+          ],
+          "visibleColors": 1394
+        },
+        {
+          "index": 5,
+          "name": "cyst_sac_closed",
+          "row": 2,
+          "col": 1,
+          "sourceBox": [
+            0,
+            314,
+            314,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            64,
+            64,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1410
+        },
+        {
+          "index": 6,
+          "name": "cyst_sac_cracking",
+          "row": 2,
+          "col": 2,
+          "sourceBox": [
+            314,
+            314,
+            627,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            64,
+            128,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1495
+        },
+        {
+          "index": 7,
+          "name": "cyst_sac_bloom",
+          "row": 2,
+          "col": 3,
+          "sourceBox": [
+            627,
+            314,
+            940,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            64,
+            192,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1683
+        },
+        {
+          "index": 8,
+          "name": "cyst_sac_ruptured",
+          "row": 2,
+          "col": 4,
+          "sourceBox": [
+            940,
+            314,
+            1254,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            64,
+            256,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1346
+        },
+        {
+          "index": 9,
+          "name": "forge_plate_intact",
+          "row": 3,
+          "col": 1,
+          "sourceBox": [
+            0,
+            627,
+            314,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            128,
+            64,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1353
+        },
+        {
+          "index": 10,
+          "name": "forge_plate_dented",
+          "row": 3,
+          "col": 2,
+          "sourceBox": [
+            314,
+            627,
+            627,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            128,
+            128,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1403
+        },
+        {
+          "index": 11,
+          "name": "forge_plate_overheated",
+          "row": 3,
+          "col": 3,
+          "sourceBox": [
+            627,
+            627,
+            940,
+            940
+          ],
+          "sourceContentBBox": [
+            1,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            128,
+            192,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            5,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1478
+        },
+        {
+          "index": 12,
+          "name": "forge_plate_split",
+          "row": 3,
+          "col": 4,
+          "sourceBox": [
+            940,
+            627,
+            1254,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            300,
+            313
+          ],
+          "placedSize": [
+            58,
+            60
+          ],
+          "offsetInCell": [
+            3,
+            2
+          ],
+          "finalBox": [
+            192,
+            128,
+            256,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            2,
+            58,
+            62
+          ],
+          "visibleColors": 1445
+        },
+        {
+          "index": 13,
+          "name": "swarm_relay_idle",
+          "row": 4,
+          "col": 1,
+          "sourceBox": [
+            0,
+            940,
+            314,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            192,
+            64,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            4,
+            2,
+            61,
+            59
+          ],
+          "visibleColors": 1320
+        },
+        {
+          "index": 14,
+          "name": "swarm_relay_active",
+          "row": 4,
+          "col": 2,
+          "sourceBox": [
+            314,
+            940,
+            627,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            192,
+            128,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1348
+        },
+        {
+          "index": 15,
+          "name": "swarm_relay_overload",
+          "row": 4,
+          "col": 3,
+          "sourceBox": [
+            627,
+            940,
+            940,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            192,
+            192,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 1490
+        },
+        {
+          "index": 16,
+          "name": "swarm_relay_broken",
+          "row": 4,
+          "col": 4,
+          "sourceBox": [
+            940,
+            940,
+            1254,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            192,
+            256,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            57,
+            56
+          ],
+          "visibleColors": 1305
+        }
+      ],
+      "reviewFile": "scratch/sprite-atlas-review/review-hazards-destructible.png"
+    },
+    {
+      "name": "terrain-hazards",
+      "sourceFile": "assets/sprites/atlases/terrain-hazards.png",
+      "sourceSize": [
+        1536,
+        1024
+      ],
+      "sourceSHA256": "D024B1B247D45CA157BDC8446827C295E57CD5D3BDA541B634E01678E97D562F",
+      "backupSHA256": "D024B1B247D45CA157BDC8446827C295E57CD5D3BDA541B634E01678E97D562F",
+      "sourceBoundsX": [
+        0,
+        384,
+        768,
+        1152,
+        1536
+      ],
+      "sourceBoundsY": [
+        0,
+        512,
+        1024
+      ],
+      "finalSize": [
+        256,
+        128
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "pngBytes": 50056,
+      "webpBytes": 40042,
+      "visibleColors": 7456,
+      "transparentPixels": 21390,
+      "totalPixels": 32768,
+      "cells": [
+        {
+          "index": 1,
+          "name": "thermal_scar_hot",
+          "row": 1,
+          "col": 1,
+          "sourceBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            0,
+            0,
+            64,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            2,
+            54,
+            62
+          ],
+          "visibleColors": 1111
+        },
+        {
+          "index": 2,
+          "name": "thermal_scar_peak",
+          "row": 1,
+          "col": 2,
+          "sourceBox": [
+            384,
+            0,
+            768,
+            512
+          ],
+          "sourceContentBBox": [
+            1,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            64,
+            0,
+            128,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            54,
+            62
+          ],
+          "visibleColors": 1386
+        },
+        {
+          "index": 3,
+          "name": "thermal_scar_cooling",
+          "row": 1,
+          "col": 3,
+          "sourceBox": [
+            768,
+            0,
+            1152,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            128,
+            0,
+            192,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            10,
+            2,
+            54,
+            62
+          ],
+          "visibleColors": 1135
+        },
+        {
+          "index": 4,
+          "name": "thermal_scar_fading",
+          "row": 1,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            0,
+            1536,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            366,
+            512
+          ],
+          "placedSize": [
+            43,
+            60
+          ],
+          "offsetInCell": [
+            10,
+            2
+          ],
+          "finalBox": [
+            192,
+            0,
+            256,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            12,
+            2,
+            49,
+            62
+          ],
+          "visibleColors": 1003
+        },
+        {
+          "index": 5,
+          "name": "containment_wall_off",
+          "row": 2,
+          "col": 1,
+          "sourceBox": [
+            0,
+            512,
+            384,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            498
+          ],
+          "placedSize": [
+            46,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            0,
+            64,
+            64,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            17,
+            2,
+            55,
+            62
+          ],
+          "visibleColors": 1435
+        },
+        {
+          "index": 6,
+          "name": "containment_wall_on",
+          "row": 2,
+          "col": 2,
+          "sourceBox": [
+            384,
+            512,
+            768,
+            1024
+          ],
+          "sourceContentBBox": [
+            5,
+            0,
+            364,
+            500
+          ],
+          "placedSize": [
+            43,
+            60
+          ],
+          "offsetInCell": [
+            10,
+            2
+          ],
+          "finalBox": [
+            64,
+            64,
+            128,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            10,
+            2,
+            48,
+            62
+          ],
+          "visibleColors": 1641
+        },
+        {
+          "index": 7,
+          "name": "root_wall_solid",
+          "row": 2,
+          "col": 3,
+          "sourceBox": [
+            768,
+            512,
+            1152,
+            1024
+          ],
+          "sourceContentBBox": [
+            1,
+            0,
+            382,
+            500
+          ],
+          "placedSize": [
+            46,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            128,
+            64,
+            192,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            48,
+            62
+          ],
+          "visibleColors": 1446
+        },
+        {
+          "index": 8,
+          "name": "root_wall_hatch",
+          "row": 2,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            512,
+            1536,
+            1024
+          ],
+          "sourceContentBBox": [
+            7,
+            0,
+            323,
+            500
+          ],
+          "placedSize": [
+            38,
+            60
+          ],
+          "offsetInCell": [
+            13,
+            2
+          ],
+          "finalBox": [
+            192,
+            64,
+            256,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            13,
+            2,
+            51,
+            62
+          ],
+          "visibleColors": 1323
+        }
+      ],
+      "reviewFile": "scratch/sprite-atlas-review/review-terrain-hazards.png"
+    },
+    {
+      "name": "bullets-fx",
+      "sourceFile": "assets/sprites/atlases/bullets-fx.png",
+      "sourceSize": [
+        1254,
+        1254
+      ],
+      "sourceSHA256": "9AFF8D99695AFAA30D20EB79FFCEB2E10804A9DF93F7AB8403C64982CC859EEA",
+      "backupSHA256": "9AFF8D99695AFAA30D20EB79FFCEB2E10804A9DF93F7AB8403C64982CC859EEA",
+      "sourceBoundsX": [
+        0,
+        314,
+        627,
+        940,
+        1254
+      ],
+      "sourceBoundsY": [
+        0,
+        314,
+        627,
+        940,
+        1254
+      ],
+      "finalSize": [
+        256,
+        256
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "pngBytes": 50185,
+      "webpBytes": 42524,
+      "visibleColors": 7500,
+      "transparentPixels": 46572,
+      "totalPixels": 65536,
+      "cells": [
+        {
+          "index": 1,
+          "name": "split_orb_base",
+          "row": 1,
+          "col": 1,
+          "sourceBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            19,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            56
+          ],
+          "offsetInCell": [
+            2,
+            4
+          ],
+          "finalBox": [
+            0,
+            0,
+            64,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            5,
+            61,
+            58
+          ],
+          "visibleColors": 846
+        },
+        {
+          "index": 2,
+          "name": "split_orb_charge",
+          "row": 1,
+          "col": 2,
+          "sourceBox": [
+            314,
+            0,
+            627,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            25,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            55
+          ],
+          "offsetInCell": [
+            2,
+            4
+          ],
+          "finalBox": [
+            64,
+            0,
+            128,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            9,
+            62,
+            58
+          ],
+          "visibleColors": 990
+        },
+        {
+          "index": 3,
+          "name": "split_orb_plus",
+          "row": 1,
+          "col": 3,
+          "sourceBox": [
+            627,
+            0,
+            940,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            18,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            57
+          ],
+          "offsetInCell": [
+            2,
+            3
+          ],
+          "finalBox": [
+            128,
+            0,
+            192,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            4,
+            62,
+            60
+          ],
+          "visibleColors": 743
+        },
+        {
+          "index": 4,
+          "name": "split_orb_cross",
+          "row": 1,
+          "col": 4,
+          "sourceBox": [
+            940,
+            0,
+            1254,
+            314
+          ],
+          "sourceContentBBox": [
+            0,
+            25,
+            296,
+            314
+          ],
+          "placedSize": [
+            60,
+            59
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            0,
+            256,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            60,
+            61
+          ],
+          "visibleColors": 883
+        },
+        {
+          "index": 5,
+          "name": "shard_dark",
+          "row": 2,
+          "col": 1,
+          "sourceBox": [
+            0,
+            314,
+            314,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            64,
+            64,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            57,
+            62
+          ],
+          "visibleColors": 447
+        },
+        {
+          "index": 6,
+          "name": "shard_ember",
+          "row": 2,
+          "col": 2,
+          "sourceBox": [
+            314,
+            314,
+            627,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            64,
+            128,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            58
+          ],
+          "visibleColors": 582
+        },
+        {
+          "index": 7,
+          "name": "shard_lance",
+          "row": 2,
+          "col": 3,
+          "sourceBox": [
+            627,
+            314,
+            940,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            64,
+            192,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 569
+        },
+        {
+          "index": 8,
+          "name": "shard_magma",
+          "row": 2,
+          "col": 4,
+          "sourceBox": [
+            940,
+            314,
+            1254,
+            627
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            64,
+            256,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            59
+          ],
+          "visibleColors": 709
+        },
+        {
+          "index": 9,
+          "name": "needle_bolt_1",
+          "row": 3,
+          "col": 1,
+          "sourceBox": [
+            0,
+            627,
+            314,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            308,
+            313
+          ],
+          "placedSize": [
+            59,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            128,
+            64,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            61,
+            62
+          ],
+          "visibleColors": 294
+        },
+        {
+          "index": 10,
+          "name": "needle_bolt_2",
+          "row": 3,
+          "col": 2,
+          "sourceBox": [
+            314,
+            627,
+            627,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            128,
+            128,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            3,
+            3,
+            62,
+            62
+          ],
+          "visibleColors": 451
+        },
+        {
+          "index": 11,
+          "name": "needle_bolt_trail",
+          "row": 3,
+          "col": 3,
+          "sourceBox": [
+            627,
+            627,
+            940,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            128,
+            192,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 626
+        },
+        {
+          "index": 12,
+          "name": "needle_spark_split",
+          "row": 3,
+          "col": 4,
+          "sourceBox": [
+            940,
+            627,
+            1254,
+            940
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            313
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            128,
+            256,
+            192
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 701
+        },
+        {
+          "index": 13,
+          "name": "scent_ember_shot",
+          "row": 4,
+          "col": 1,
+          "sourceBox": [
+            0,
+            940,
+            314,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            0,
+            192,
+            64,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 500
+        },
+        {
+          "index": 14,
+          "name": "scent_orb_cyan",
+          "row": 4,
+          "col": 2,
+          "sourceBox": [
+            314,
+            940,
+            627,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            64,
+            192,
+            128,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 660
+        },
+        {
+          "index": 15,
+          "name": "hunter_missile_1",
+          "row": 4,
+          "col": 3,
+          "sourceBox": [
+            627,
+            940,
+            940,
+            1254
+          ],
+          "sourceContentBBox": [
+            1,
+            0,
+            313,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            128,
+            192,
+            192,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            8,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 560
+        },
+        {
+          "index": 16,
+          "name": "hunter_missile_trail",
+          "row": 4,
+          "col": 4,
+          "sourceBox": [
+            940,
+            940,
+            1254,
+            1254
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            314,
+            314
+          ],
+          "placedSize": [
+            60,
+            60
+          ],
+          "offsetInCell": [
+            2,
+            2
+          ],
+          "finalBox": [
+            192,
+            192,
+            256,
+            256
+          ],
+          "alphaBBoxInFinalCell": [
+            2,
+            2,
+            62,
+            62
+          ],
+          "visibleColors": 774
+        }
+      ],
+      "reviewFile": "scratch/sprite-atlas-review/review-bullets-fx.png"
+    },
+    {
+      "name": "boss-organs-fx",
+      "sourceFile": "assets/sprites/atlases/boss-organs-fx.png",
+      "sourceSize": [
+        1536,
+        1024
+      ],
+      "sourceSHA256": "EC8550D641167B99834883D8168CF8FBDBAAD13FDC5F3BA3D0C78721D93F5D86",
+      "backupSHA256": "EC8550D641167B99834883D8168CF8FBDBAAD13FDC5F3BA3D0C78721D93F5D86",
+      "sourceBoundsX": [
+        0,
+        384,
+        768,
+        1152,
+        1536
+      ],
+      "sourceBoundsY": [
+        0,
+        512,
+        1024
+      ],
+      "finalSize": [
+        256,
+        128
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "pngBytes": 53473,
+      "webpBytes": 41688,
+      "visibleColors": 8626,
+      "transparentPixels": 21251,
+      "totalPixels": 32768,
+      "cells": [
+        {
+          "index": 1,
+          "name": "core_interrupt_closed",
+          "row": 1,
+          "col": 1,
+          "sourceBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            4,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            0,
+            0,
+            64,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            8,
+            54,
+            62
+          ],
+          "visibleColors": 1513
+        },
+        {
+          "index": 2,
+          "name": "core_interrupt_opening",
+          "row": 1,
+          "col": 2,
+          "sourceBox": [
+            384,
+            0,
+            768,
+            512
+          ],
+          "sourceContentBBox": [
+            1,
+            37,
+            372,
+            512
+          ],
+          "placedSize": [
+            47,
+            60
+          ],
+          "offsetInCell": [
+            8,
+            2
+          ],
+          "finalBox": [
+            64,
+            0,
+            128,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            10,
+            5,
+            55,
+            62
+          ],
+          "visibleColors": 1705
+        },
+        {
+          "index": 3,
+          "name": "core_interrupt_exposed",
+          "row": 1,
+          "col": 3,
+          "sourceBox": [
+            768,
+            0,
+            1152,
+            512
+          ],
+          "sourceContentBBox": [
+            9,
+            53,
+            384,
+            512
+          ],
+          "placedSize": [
+            49,
+            60
+          ],
+          "offsetInCell": [
+            7,
+            2
+          ],
+          "finalBox": [
+            128,
+            0,
+            192,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            8,
+            3,
+            54,
+            59
+          ],
+          "visibleColors": 1832
+        },
+        {
+          "index": 4,
+          "name": "core_interrupt_broken",
+          "row": 1,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            0,
+            1536,
+            512
+          ],
+          "sourceContentBBox": [
+            1,
+            20,
+            372,
+            506
+          ],
+          "placedSize": [
+            46,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            192,
+            0,
+            256,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            2,
+            54,
+            59
+          ],
+          "visibleColors": 1594
+        },
+        {
+          "index": 5,
+          "name": "hex_shield_dormant",
+          "row": 2,
+          "col": 1,
+          "sourceBox": [
+            0,
+            512,
+            384,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            0,
+            64,
+            64,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            2,
+            54,
+            61
+          ],
+          "visibleColors": 1126
+        },
+        {
+          "index": 6,
+          "name": "hex_shield_active",
+          "row": 2,
+          "col": 2,
+          "sourceBox": [
+            384,
+            512,
+            768,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            64,
+            64,
+            128,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            54,
+            60
+          ],
+          "visibleColors": 1379
+        },
+        {
+          "index": 7,
+          "name": "hex_shield_impact",
+          "row": 2,
+          "col": 3,
+          "sourceBox": [
+            768,
+            512,
+            1152,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            4,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            128,
+            64,
+            192,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            3,
+            54,
+            56
+          ],
+          "visibleColors": 2022
+        },
+        {
+          "index": 8,
+          "name": "hex_shield_shattered",
+          "row": 2,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            512,
+            1536,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            368,
+            512
+          ],
+          "placedSize": [
+            43,
+            60
+          ],
+          "offsetInCell": [
+            10,
+            2
+          ],
+          "finalBox": [
+            192,
+            64,
+            256,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            10,
+            2,
+            53,
+            62
+          ],
+          "visibleColors": 1725
+        }
+      ],
+      "reviewFile": "scratch/sprite-atlas-review/review-boss-organs-fx.png"
+    },
+    {
+      "name": "fx-telegraphs",
+      "sourceFile": "assets/sprites/atlases/fx-telegraphs.png",
+      "sourceSize": [
+        1536,
+        1024
+      ],
+      "sourceSHA256": "8247FC1586C04E55137367B74B6EDA3BC8750DDF5AB9C56E7254A7530E9ED5F0",
+      "backupSHA256": "8247FC1586C04E55137367B74B6EDA3BC8750DDF5AB9C56E7254A7530E9ED5F0",
+      "sourceBoundsX": [
+        0,
+        384,
+        768,
+        1152,
+        1536
+      ],
+      "sourceBoundsY": [
+        0,
+        512,
+        1024
+      ],
+      "finalSize": [
+        256,
+        128
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "pngBytes": 43245,
+      "webpBytes": 33762,
+      "visibleColors": 5180,
+      "transparentPixels": 22678,
+      "totalPixels": 32768,
+      "cells": [
+        {
+          "index": 1,
+          "name": "target_reticle_warn",
+          "row": 1,
+          "col": 1,
+          "sourceBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            19,
+            384,
+            512
+          ],
+          "placedSize": [
+            47,
+            60
+          ],
+          "offsetInCell": [
+            8,
+            2
+          ],
+          "finalBox": [
+            0,
+            0,
+            64,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            12,
+            9,
+            55,
+            62
+          ],
+          "visibleColors": 846
+        },
+        {
+          "index": 2,
+          "name": "eruption_warning",
+          "row": 1,
+          "col": 2,
+          "sourceBox": [
+            384,
+            0,
+            768,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            64,
+            0,
+            128,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            4,
+            54,
+            62
+          ],
+          "visibleColors": 1043
+        },
+        {
+          "index": 3,
+          "name": "lane_arrow_right",
+          "row": 1,
+          "col": 3,
+          "sourceBox": [
+            768,
+            0,
+            1152,
+            512
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            128,
+            0,
+            192,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            54,
+            62
+          ],
+          "visibleColors": 824
+        },
+        {
+          "index": 4,
+          "name": "habit_lock_warn",
+          "row": 1,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            0,
+            1536,
+            512
+          ],
+          "sourceContentBBox": [
+            1,
+            19,
+            374,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            192,
+            0,
+            256,
+            64
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            8,
+            53,
+            60
+          ],
+          "visibleColors": 1020
+        },
+        {
+          "index": 5,
+          "name": "target_reticle_lock",
+          "row": 2,
+          "col": 1,
+          "sourceBox": [
+            0,
+            512,
+            384,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            0,
+            64,
+            64,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            12,
+            4,
+            54,
+            60
+          ],
+          "visibleColors": 967
+        },
+        {
+          "index": 6,
+          "name": "eruption_imminent",
+          "row": 2,
+          "col": 2,
+          "sourceBox": [
+            384,
+            512,
+            768,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            64,
+            64,
+            128,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            54,
+            62
+          ],
+          "visibleColors": 1103
+        },
+        {
+          "index": 7,
+          "name": "lane_arrow_left",
+          "row": 2,
+          "col": 3,
+          "sourceBox": [
+            768,
+            512,
+            1152,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            384,
+            512
+          ],
+          "placedSize": [
+            45,
+            60
+          ],
+          "offsetInCell": [
+            9,
+            2
+          ],
+          "finalBox": [
+            128,
+            64,
+            192,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            9,
+            2,
+            54,
+            60
+          ],
+          "visibleColors": 920
+        },
+        {
+          "index": 8,
+          "name": "habit_lock_active",
+          "row": 2,
+          "col": 4,
+          "sourceBox": [
+            1152,
+            512,
+            1536,
+            1024
+          ],
+          "sourceContentBBox": [
+            0,
+            0,
+            370,
+            512
+          ],
+          "placedSize": [
+            43,
+            60
+          ],
+          "offsetInCell": [
+            10,
+            2
+          ],
+          "finalBox": [
+            192,
+            64,
+            256,
+            128
+          ],
+          "alphaBBoxInFinalCell": [
+            11,
+            3,
+            53,
+            59
+          ],
+          "visibleColors": 1084
+        }
+      ],
+      "reviewFile": "scratch/sprite-atlas-review/review-fx-telegraphs.png"
+    }
+  ]
+}
