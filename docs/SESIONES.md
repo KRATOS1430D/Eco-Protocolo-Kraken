@@ -918,3 +918,11 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> suite completa OK; `node tools/qa-narrative.js` -> `RESULTADO NARRATIVE: 47/47`; `node tools/qa-pattern-identity.js` -> `RESULTADO 20/20` (GEMINIS alterna coral/cian, SINCRO `pulso_crisol`, VESTIGIAL anillo/orbe).
 - Pendiente: el workflow de CI no se ha ejecutado en GitHub Actions todavia; no se pidieron capturas.
 - Riesgos: SINCRO y VESTIGIAL reutilizan familias existentes del atlas (no hay sprites unicos para ellos); el CI esta escrito para Node 20 pero la verificacion local se hizo con Node 24; los fixtures versionados son datos de QA, no arte del juego.
+
+## 2026-12-21 - Specter (ESTILETE) 3D procedural para el Hangar
+
+- Paso: modelar Specter en 3D procedural con Blender (Python) siguiendo las convenciones de `build_vega_glb.py` (mitad +X espejada con Mirror, +Y al frente, +Y-up al exportar, materiales Principled, GLB sin camaras ni luces). Interceptor esbelto: morro aguja, 2 canards angulados, cabina alargada, alas en flecha, doble estabilizador inclinado y una unica tobera hexagonal hueca central. Proporciones L:A:H = 1.00:0.72:0.24 y origen centrado en el bbox.
+- Archivos: `tools/blender/build_specter_glb.py` (nuevo), `assets/models/specter.glb` (nuevo), `docs/SESIONES.md`.
+- Verificación: Blender 5.2 headless -> `SPECTER_GLB_OK`: 1766 triangulos (limite 3500), 58.9 KB, materiales #e8e2d2 / #2e3e5c / #111728 / #78d8c2, 1 nodo, 0 camaras y 0 luces, dims 5.452 x 3.940 x 1.310. Carga OK con el three.js r147 + GLTFLoader del Hangar (4 mallas por material, 1766 tris, bbox centrado). Boca de tobera unica en el extremo +Z: x simetrico +/-0.393 y centro (0, -0.220, 2.726) en glTF.
+- Pendiente: integrar en el visor 3D del Hangar. En este checkout no existen `js/hangar3d.js` ni `assets/models/vega.glb` (el Hangar es el canvas 2D); el visor del checkout hermano solo carga vega y dibuja DOS llamas en x=+/-0.70. Para Specter hace falta 1 llama central en (0, -0.215, 2.726) del espacio local del modelo.
+- Riesgos: el objetivo de ~90 KB no se alcanza (58.9 KB, por debajo); la alineacion de la llama en el visor real queda pendiente de un checkout con `hangar3d.js` generalizado.
