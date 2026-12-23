@@ -1134,3 +1134,12 @@
 - Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720 y 390x844: 14 enemigos, 4 filtros, ficha de ZANGANO con canvas 192x192 y 3 vistas, cierre con ESC, 0 errores/warnings y 0 respuestas 404; `scrollWidth = clientWidth` en movil.
 - Pendiente: fusion a main.
 - Riesgos: los atlas nuevos cambian siluetas; el mapeo de filas no se toco.
+
+## 2026-12-23 - Marcos de UI modernos (sin ui-frame-9 estirado)
+
+- Paso: `.panel-shell` pasa de `border-image` de `ui-frame-9.webp` (40 px estirados) a un marco CSS: fondo `#0d1322`, borde `1px solid #2e3e5c`, sombra suave y esquinas tecnicas en L de 14x2 px con 8 gradientes mint (sin bloquear clics). `.boss-track`, `.threat-track` y `#hud-grade-progress` dejan sus `border-image` y pasan a pistas finas `#111728` con relleno canon coral/bronce/mint. Se conservan todos los iconos y sellos pixel-art.
+- Archivos: `css/game.css`, `docs/baseline-v3/atlas/ui-clean-{hangar,bestiary,achievements,settings,archive}-1280.png`, `docs/SESIONES.md`.
+- Verificacion: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, check-all 4/4. Capturas Playwright con 0 errores/warnings y 0 respuestas 404.
+- Nota: `assets/generated-imagery/postprocess-test/` sigue sin referencias literales (candidato a limpieza).
+- Pendiente: fusion a main y rebuild del .exe.
+- Riesgos: los .webp de marcos y barras quedan en disco sin uso (no se borraron).
