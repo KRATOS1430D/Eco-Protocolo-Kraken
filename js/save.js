@@ -14,6 +14,67 @@
   const BACKUP_KEY = 'navecitas.protocolo_kraken.profile.backup.v1';
   const RUN_KEY = 'navecitas.protocolo_kraken.run.v1';
   const SAVE_KEY = (NK.save && NK.save.key) || 'navecitas.protocolo_kraken.save.v1';
+  const BOSS_MEMORY_SHAPES = ['eye', 'hive', 'drill', 'spiral', 'scavenger', 'twin', 'forge', 'hound', 'oracle', 'leviathan'];
+  function memoryWriteAllowed() {
+    try {
+      const params = new URLSearchParams((typeof location !== 'undefined' && location.search) || '');
+      if (params.get('dev') === '1' || params.get('bossrush') === 'danmaku') return false;
+    } catch (e) { /* sin URL */ }
+    return !(NK.state && NK.state.devDanmaku && NK.state.devDanmaku.active);
+  }
+
+  function normalizeBossMemory(raw) {
+    const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = {};
+    for (const shape of BOSS_MEMORY_SHAPES) {
+      const entry = source[shape] && typeof source[shape] === 'object' ? source[shape] : {};
+      out[shape] = {
+        wins: Math.max(0, Math.floor(Number(entry.wins) || 0)),
+        deaths: Math.max(0, Math.floor(Number(entry.deaths) || 0)),
+        abyssWins: Math.max(0, Math.floor(Number(entry.abyssWins) || 0)),
+        abyssDeaths: Math.max(0, Math.floor(Number(entry.abyssDeaths) || 0)),
+        lastShip: typeof entry.lastShip === 'string' ? entry.lastShip : '',
+        lastContract: typeof entry.lastContract === 'string' && entry.lastContract ? entry.lastContract : null,
+        lastResult: entry.lastResult === 'win' || entry.lastResult === 'death' ? entry.lastResult : null,
+        lastMode: entry.lastMode === 'normal' || entry.lastMode === 'maximo' ? entry.lastMode : null,
+        deathStreak: Math.max(0, Math.floor(Number(entry.deathStreak) || 0)),
+      };
+    }
+    return out;
+  }
+
+  function ensureBossMemory() {
+    if (!NK.save || !NK.save.data) return normalizeBossMemory(null);
+    NK.save.data.bossMemory = normalizeBossMemory(NK.save.data.bossMemory);
+    return NK.save.data.bossMemory;
+  }
+
+  function registerBossMemory(shape, result, context) {
+    if (!memoryWriteAllowed() || BOSS_MEMORY_SHAPES.indexOf(shape) < 0 || (result !== 'win' && result !== 'death')) return false;
+    const ctx = context || {};
+    if (ctx.multiplayer) return false;
+    const memory = ensureBossMemory()[shape];
+    const abyss = ctx.mode === 'maximo';
+    if (result === 'win') {
+      if (abyss) memory.abyssWins += 1; else memory.wins += 1;
+      memory.deathStreak = 0;
+    } else {
+      if (abyss) memory.abyssDeaths += 1; else memory.deaths += 1;
+      memory.deathStreak += 1;
+    }
+    memory.lastShip = typeof ctx.ship === 'string' ? ctx.ship : '';
+    memory.lastContract = typeof ctx.contract === 'string' && ctx.contract !== 'none' ? ctx.contract : null;
+    memory.lastResult = result;
+    memory.lastMode = abyss ? 'maximo' : 'normal';
+    NK.save.persist();
+    return true;
+  }
+
+  function bossMemorySnapshot(shape) {
+    if (BOSS_MEMORY_SHAPES.indexOf(shape) < 0) return null;
+    return Object.assign({}, ensureBossMemory()[shape]);
+  }
+  NK.bossMemory = { shapes: BOSS_MEMORY_SHAPES.slice(), normalize: normalizeBossMemory, get: bossMemorySnapshot, register: registerBossMemory, writeAllowed: memoryWriteAllowed };
 
   /* ---------------- almacenamiento intercambiable ---------------- */
   const localStorageAdapter = {
@@ -24,8 +85,8 @@
   let storageAdapter = localStorageAdapter;
   const storage = {
     get(key) { return storageAdapter.get(key); },
-    set(key, value) { return storageAdapter.set(key, value); },
-    remove(key) { storageAdapter.remove(key); },
+    set(key, value) { return memoryWriteAllowed() ? storageAdapter.set(key, value) : false; },
+    remove(key) { if (memoryWriteAllowed()) storageAdapter.remove(key); },
     /* Un .exe con Tauri podra sustituirlo por un adaptador de archivo JSON. */
     setAdapter(adapter) { if (adapter && adapter.get && adapter.set && adapter.remove) storageAdapter = adapter; },
   };
