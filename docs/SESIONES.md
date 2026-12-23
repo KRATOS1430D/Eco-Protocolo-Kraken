@@ -1294,3 +1294,19 @@
 - Verificación: `node tools/qa-atlas.js` -> RESULTADO ATLAS: 8/8; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
 - Pendiente: revisión visual manual del overlay y del foco al cerrar en escritorio/móvil.
 - Riesgos: qa-atlas verifica montaje diferido, comunicación y ausencia de asignación de URL por aserciones de fuente; falta prueba manual del comportamiento embebido en navegador.
+
+## 2026-12-23 - S2: TALADRO / TRES BARRENOS
+
+- Paso: sustituir la cadencia general del Nodo 03 por avisos de línea fijados, hazes/cicatrices de 2,4 s, cortina ondulante y fan de seis; Fase 2 añade perforaciones a 1,1 s, ring con hueco de 45 grados, barrido de borde alternado y firma de tres líneas con enfriamiento de cicatriz. ABISMO predice el segundo objetivo con `x + vx * 0.35` y lo fija al avisar. Con hazards llenos, fallback `aimedBurst` de tres.
+- Archivos: `js/bosses.js`, `js/config.js`, `js/entities.js`, `js/interface.js`, `tools/qa-taladro.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-taladro.js` -> RESULTADO: 37/37; `node tools/qa-danmaku.js` -> RESULTADO DANMAKU: 23/23; `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK. `node tools/qa-volley.js` -> RESULTADO 19/19 (también queda verde dentro de check-all).
+- Pendiente: revisión manual en `http://localhost:8000/?dev=1`, dificultad normal y ABISMO, con foco en corredor de 110 px, legibilidad de las cicatrices y FPS.
+- Riesgos: se amplió `entities.js`/`interface.js` para que la cicatriz enfriándose deje de dañar y parpadee antes de desaparecer; esa transición requiere validación visual manual.
+
+## 2026-12-23 - S2 TALADRO: correcciones pre-merge
+
+- Paso: dejar inmóvil al jugador y desplazar `targetX` de la segunda línea solo si la ruta contigua quedaría por debajo de 110 px; usar `aimedBurst` de tres si no hay una ubicación válida. La firma fija sus tres líneas, enfría la cicatriz antigua al empezar el tercer aviso y deja de dañarla durante ese aviso. En ABISMO solo se predice el segundo barreno de cada par.
+- Archivos: `js/bosses.js`, `tools/qa-taladro.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-taladro.js` -> RESULTADO: 38/38; `node tools/qa-danmaku.js` -> RESULTADO DANMAKU: 23/23; `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK. `node tools/qa-sprite-atlases.js` -> 11/11 tanto en esta rama como en `main` (`72d21ad`).
+- Pendiente: inspección manual en `http://localhost:8000/?dev=1`, normal y ABISMO.
+- Riesgos: falta validar visualmente la ruta conectada al piloto en una pantalla de 390 px y el parpadeo durante los 0,9 s del tercer aviso.
