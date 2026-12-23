@@ -1126,3 +1126,11 @@
 - Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720: L1 carga la portada nueva (natural 1344x756), L2 correcto, Ajustes con 5 secciones, Archivo sin desbordes; 0 errores/warnings y 0 respuestas 404. Movil: `atlas-l1-390`, `bestiary-390`, `settings-390`, `archive-390` con `scrollWidth = clientWidth` en las cuatro y 0 errores/warnings (el layout tactil se estabiliza en 433 px CSS, limitacion de la emulacion).
 - Pendiente: ninguno de los solicitados; el merge a main queda para cuando lo pidas.
 - Riesgos: las capturas moviles se tomaron al ancho estabilizado de 433 CSS px, no 390 exactos.
+
+## 2026-12-23 - Enemigos v2: atlas nuevos y Bestiario-enciclopedia
+
+- Paso: se instalaron los 4 atlas rediseñados del zip `eco_kraken_enemigos_v2_atlases.zip` tras verificar dimensiones exactas y alfa (common 512x512, resistant 512x512, special 512x640, enemy-parasito 256x256; los 4 RGBA/VP8X con alpha). No se toco guardian-vestigial ni ENEMY_ATLAS_ROWS. El Bestiario se rehizo como galeria: filtros con conteo (Todos/Comunes/Resistentes/Especiales), tarjetas con retrato, Nodo, pips de amenaza y barra de blindaje, y ficha flotante con vistas IDLE/ATAQUE/DAÑO (columnas 0/2/3 del atlas), badges y cierre con x/ESC/fondo.
+- Archivos: `assets/sprites/atlases/{common,resistant,special,enemy-parasito}.webp`, `js/interface.js`, `css/game.css`, `docs/baseline-v3/atlas/{bestiary-v2-1280,bestiary-v2-card-1280,bestiary-v2-390,atlas-l3-sprites-v2-1280}.png`, `docs/SESIONES.md`.
+- Verificacion: `qa-atlas` 7/7; `check-all` 4/4. Playwright 1280x720 y 390x844: 14 enemigos, 4 filtros, ficha de ZANGANO con canvas 192x192 y 3 vistas, cierre con ESC, 0 errores/warnings y 0 respuestas 404; `scrollWidth = clientWidth` en movil.
+- Pendiente: fusion a main.
+- Riesgos: los atlas nuevos cambian siluetas; el mapeo de filas no se toco.
