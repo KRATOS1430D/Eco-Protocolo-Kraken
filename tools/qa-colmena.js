@@ -40,7 +40,7 @@ function createHarness() {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
 
-  const files = ['js/rng.js', 'js/config.js', 'js/core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js'];
+  const files = ['js/rng.js', 'js/config.js', 'js/core.js', 'js/danmaku-core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js'];
   for (const file of files) {
     const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
     vm.runInContext(code, ctx, { filename: file });
@@ -128,29 +128,33 @@ test('Movimiento hive_windows: anclas 0.50->0.35->0.50->0.65, velocidades 155/18
   assert.ok(boss.x >= 447 && boss.x <= 833, `Nunca debe abandonar rango [448..832], x=${boss.x}`);
 });
 
-// 2. Capa A: Anillos completos sin hueco en Fase 1 y doble pulso en Fase 2
-test('Capa A: ring completo (noGap) en F1 y doble pulso desfasado en F2', () => {
+// 2. Capa A: celdas de anillo con corredores seguros en ambas fases
+test('Capa A: core ring con 3 huecos y doble pulso hexagonal en F2', () => {
   const ctx = createHarness();
   const { NK, state, boss } = setupBattle(ctx, 2);
-  assert.ok(boss.secondary, 'COLMENA debe tener canal secundario en F1');
+  assert.ok(boss.danmaku, 'COLMENA debe usar danmaku-core');
+  assert.ok(boss.def.attacks[0].filter((s) => s.type === 'ring').every((s) => s.noGap !== true), 'F1 no cierra los huecos');
+  assert.equal(boss.attacks.some((s) => s.type === 'ring'), false, 'rings legacy no compiten con el scheduler core');
   const dt = 1 / 60;
-  // Avanzar hasta que dispare el primer ring secundario (delay 1.4 s)
-  for (let i = 0; i < Math.round(1.5 / dt); i++) NK.bosses.update(dt);
-  assert.equal(state.enemyBullets.length, 16, 'Ring F1 debe emitir las 16 balas completas sin hueco');
+  for (let i = 0; i < Math.round(2.5 / dt); i++) NK.bosses.update(dt);
+  const ringBullets = state.enemyBullets.filter((b) => b.dm === 1);
+  assert.ok(ringBullets.length >= 9, 'F1 debe emitir ring dejando huecos geométricos');
+  assert.ok(ringBullets.every((b) => b.color === '#7f8d9a' && b.core === '#e8e2d2'), 'acero frío y núcleo legible');
+  assert.ok(boss.danmaku.ringTurn >= 1, 'rotación hexagonal registrada');
 
   // Transicion a Fase 2
   NK.bosses.damage(boss.maxHp * 0.55);
   for (let i = 0; i < 5; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2);
   assert.equal(state.enemyBullets.length, 0, 'Transicion debe limpiar balas');
-  assert.ok(boss.secondary && boss.secondary.doublePulse, 'F2 debe activar doublePulse');
+  assert.ok(boss.def.attacks[1].find((s) => s.type === 'ring').doublePulse, 'F2 conserva doble pulso configurado');
+  assert.equal(boss.secondary, null, 'ring secundario legacy desactivado');
 
   boss.transition = 0;
-  for (let i = 0; i < Math.round(1.05 / dt); i++) NK.bosses.update(dt);
-  const afterPulse1 = state.enemyBullets.length;
-  assert.equal(afterPulse1, 16, 'Pulso A de F2 debe emitir 16 balas');
-  for (let i = 0; i < Math.round(0.40 / dt); i++) NK.bosses.update(dt);
-  assert.equal(state.enemyBullets.length, 32, 'Pulso B (+0.35s) debe emitir otras 16 balas');
+  state.enemyBullets = [];
+  for (let i = 0; i < Math.round(7 / dt); i++) NK.bosses.update(dt);
+  assert.ok(state.enemyBullets.filter((b) => b.dm === 1).length >= 18, 'F2 debe emitir dos pulsos core');
+  assert.ok(boss.danmaku.ringTurn >= 2, 'pulsos rotan en múltiplos hexagonales');
 });
 
 // 3. Capa B: followUp en fireAimed (3+2 en F1, 3+4 en F2) y fan en F2
@@ -179,6 +183,7 @@ test('Capa C: cysts eclosionan a 1.8s con abanico, maxAlive y kamikaze en flanco
   NK.bosses.executeAttack(boss.def.attacks[0][2]); // cysts F1
   assert.equal(state.bossCysts.length, 4);
   assert.ok(Math.abs(state.bossCysts[0].hatch - 1.8) < 0.01, 'Quistes deben tener hatch 1.8s');
+  assert.ok(boss.danmaku.telegraphs.slots.filter((slot) => slot.active && slot.kind === 'ring').length >= 4, 'Eclipse de cada quiste tiene telegraph ring');
 
   // Llamar de nuevo con maxAlive 4: no debe agregar mas
   NK.bosses.executeAttack(boss.def.attacks[0][2]);
@@ -189,6 +194,9 @@ test('Capa C: cysts eclosionan a 1.8s con abanico, maxAlive y kamikaze en flanco
   for (let i = 0; i < Math.round(1.9 / dt); i++) NK.entities.updateEffects(dt);
   assert.equal(state.bossCysts.length, 0, 'Quistes deben eclosionar');
   assert.equal(state.enemyBullets.length, 20, '4 quistes x 5 balas = 20 proyectiles de abanico');
+
+  NK.bosses.executeAttack(boss.def.attacks[0].find((s) => s.type === 'signal'));
+  assert.ok(boss.danmaku.telegraphs.slots.some((slot) => slot.active && slot.kind === 'pulse'), 'señal tiene telegraph pulse');
 
   // Limite maxAlive en minions
   state.enemies = [];

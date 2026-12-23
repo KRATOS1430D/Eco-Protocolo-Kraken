@@ -993,13 +993,15 @@
     // ESPIRAL: con danmaku-core activo, espiral/ring/inversion pasan a su
     // coreografia dedicada; costura y curva cerrada siguen en el organo.
     const espiralCore = isEspiralBoss(boss) && DM;
+    const colmenaCore = isColmenaBoss(boss) && DM && state.runMode !== 'recitados';
     const specs = espiralCore
       ? rawSpecs.filter((spec) => spec.type !== 'spiral' && spec.type !== 'ring' && spec.type !== 'split_ring')
-      : rawSpecs;
+      : colmenaCore ? rawSpecs.filter((spec) => spec.type !== 'ring') : rawSpecs;
     boss.secondary = state.runMode === 'recitados' ? null : specs.find((spec) => spec.channel === 'secondary') || null;
     boss.secondaryTimer = boss.secondary ? (boss.secondary.delay || 1) : 0;
     boss.pendingSecondaryPulse = null;
     boss.secondaryPulseIndex = 0;
+    if (colmenaCore) resetColmenaDanmaku(boss);
     boss.hiveMove = null;
     // Canal continuo: la espiral deja de competir por el hueco de los ataques
     // discretos. Un patron muy rapido ya no desplaza al resto de la fase.
@@ -1300,6 +1302,10 @@
     return !!(boss && boss.def && boss.def.id === 1);
   }
 
+  function isColmenaBoss(boss) {
+    return !!(boss && boss.def && boss.def.shape === 'hive');
+  }
+
   function ensureVigiaDanmaku(boss) {
     if (!DM || !isVigiaBoss(boss)) return null;
     if (!boss.danmaku) {
@@ -1363,6 +1369,8 @@
   }
 
   function addDanmakuBullet(boss, s, color, core) {
+    if (NK.entities && NK.entities.maxEnemyBullets
+      && state.enemyBullets.length >= NK.entities.maxEnemyBullets()) return;
     const b = {
       x: s.x,
       y: s.y,
@@ -1384,6 +1392,126 @@
       b.waveDisp = 0;
     }
     state.enemyBullets.push(b);
+  }
+
+  /* COLMENA: celdas hexagonales de acero frio. El anillo principal siempre
+     deja tres corredores; en ABISMO rotan dos sextantes por pulso. */
+  function ensureColmenaDanmaku(boss) {
+    if (!DM || !isColmenaBoss(boss)) return null;
+    if (!boss.danmaku) boss.danmaku = {
+      phase: boss.phase || 1, abyss: !!(state.diff && state.diff.key === 'maximo'),
+      telegraphs: DM.createTelegraphPool(18), origin: { x: boss.x, y: boss.y },
+      cool: 1.6, warn: 0, action: '', step: 0, ringTurn: 0, pulseTimer: 0,
+      pulseIndex: 0, aim: Math.PI / 2,
+    };
+    return boss.danmaku;
+  }
+
+  function resetColmenaDanmaku(boss) {
+    const dm = ensureColmenaDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear(); dm.warn = 0; dm.action = ''; dm.step = 0;
+    dm.ringTurn = 0; dm.pulseTimer = 0; dm.pulseIndex = 0;
+    dm.cool = dm.phase >= 2 ? (dm.abyss ? 1.05 : 1.55) : (dm.abyss ? 1.25 : 1.8);
+  }
+
+  function colmenaOrigin(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 10 * boss.scale;
+  }
+
+  function colmenaGaps(dm, width) {
+    const base = dm.aim + dm.ringTurn * Math.PI / 3;
+    return [0, 1, 2].map((i) => ({ angle: base + i * Math.PI * 2 / 3, width }));
+  }
+
+  function fireColmenaRing(boss, dm, speedScale) {
+    const abyss = dm.abyss, tint = DM.tint(abyss);
+    const width = (dm.phase >= 2 ? 0.42 : 0.50) * (abyss ? 0.72 : 1);
+    const shots = DM.ring({ count: abyss ? 18 : 15, speed: bulletSpeed((dm.phase >= 2 ? 172 : 150) * speedScale),
+      radius: 44 * boss.scale, gaps: colmenaGaps(dm, width), speedStep: abyss ? 8 : 5,
+      tone: dm.phase >= 2 ? 2 : 1, r: 4.2 }, dm.origin, dm.aim);
+    const steel = abyss ? tint.accent : '#7f8d9a';
+    emitDanmakuShots(boss, shots, steel, '#e8e2d2');
+    dm.ringTurn += abyss ? 2 : 1;
+    if (NK.entities) NK.entities.burst(dm.origin.x, dm.origin.y, 4, steel, 90, 1.5, .22);
+    A.sfxEnemyShoot();
+  }
+
+  function startColmenaAction(boss, dm) {
+    colmenaOrigin(boss, dm);
+    const abyss = dm.abyss, tint = DM.tint(abyss);
+    dm.aim = state.player ? Math.atan2(state.player.y - dm.origin.y, state.player.x - dm.origin.x) : Math.PI / 2;
+    const ringAction = dm.step % 2 === 0;
+    dm.action = ringAction ? 'ring' : 'curtain';
+    dm.warn = abyss ? 0.42 : 0.58;
+    if (ringAction) {
+      const gaps = colmenaGaps(dm, (dm.phase >= 2 ? .42 : .50) * (abyss ? .72 : 1));
+      const steel = abyss ? tint.danger : '#7f8d9a';
+      for (let i = 0; i < gaps.length; i++) DM.emitTelegraph(dm.telegraphs, {
+        kind: 'ring', x: dm.origin.x, y: dm.origin.y, radius: 44 * boss.scale,
+        gapAngle: gaps[i].angle, gapWidth: gaps[i].width, duration: dm.warn,
+        color: steel, core: '#e8e2d2', width: 2.2,
+      });
+    } else {
+      DM.emitTelegraph(dm.telegraphs, { kind: 'pulse', x: dm.origin.x, y: dm.origin.y,
+        radius: 58 * boss.scale, duration: dm.warn, color: abyss ? tint.danger : '#78d8c2',
+        core: '#e8e2d2', width: 2.4 });
+    }
+  }
+
+  function updateColmenaDanmaku(boss, sdt) {
+    const dm = ensureColmenaDanmaku(boss);
+    if (!dm) return;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.phase = boss.phase || 1;
+    colmenaOrigin(boss, dm);
+    dm.telegraphs.update(sdt);
+    if (dm.warn > 0) {
+      dm.warn -= sdt;
+      if (dm.warn <= 0) {
+        if (dm.action === 'ring') {
+          fireColmenaRing(boss, dm, 1);
+          dm.pulseIndex = dm.phase >= 2 ? 1 : 0;
+          dm.pulseTimer = dm.phase >= 2 ? (dm.abyss ? .28 : .40) : 0;
+          if (dm.pulseTimer > 0) {
+            const tint = DM.tint(dm.abyss);
+            const gaps = colmenaGaps(dm, (dm.phase >= 2 ? .42 : .50) * (dm.abyss ? .72 : 1));
+            for (let i = 0; i < gaps.length; i++) DM.emitTelegraph(dm.telegraphs, {
+              kind: 'ring', x: dm.origin.x, y: dm.origin.y, radius: 44 * boss.scale,
+              gapAngle: gaps[i].angle, gapWidth: gaps[i].width, duration: dm.pulseTimer,
+              color: dm.abyss ? tint.danger : '#7f8d9a', core: '#e8e2d2', width: 2,
+            });
+          }
+        } else {
+          const tint = DM.tint(dm.abyss);
+          const shots = DM.curtain({ count: dm.abyss ? 9 : 8, width: Math.min(500, state.W * .44),
+            cx: dm.origin.x, y: dm.origin.y + 28, angle: Math.PI / 2,
+            speed: bulletSpeed(dm.abyss ? 126 : 112), waveAmp: 7, waveFreq: 1.5,
+            wavePhaseStep: .6, tone: 1, r: 4 }, dm.origin);
+          emitDanmakuShots(boss, shots, dm.abyss ? tint.accent : '#7f8d9a', '#e8e2d2');
+        }
+        dm.action = '';
+        if (dm.phase < 2 || dm.pulseTimer <= 0) {
+          dm.step++;
+          dm.cool = dm.phase >= 2 ? (dm.abyss ? 1.0 : 1.45) : (dm.abyss ? 1.0 : 1.5);
+        }
+      }
+      return;
+    }
+    if (dm.pulseTimer > 0) {
+      dm.pulseTimer -= sdt;
+      if (dm.pulseTimer <= 0) {
+        fireColmenaRing(boss, dm, dm.abyss ? 1.08 : 1.04);
+        dm.pulseIndex = 0; dm.step++;
+        dm.cool = dm.abyss ? .95 : 1.35;
+      }
+      return;
+    }
+    dm.cool -= sdt;
+    if (dm.cool <= 0) startColmenaAction(boss, dm);
   }
 
   function emitDanmakuShots(boss, shots, color, core) {
@@ -3174,6 +3302,8 @@
     const ty = target.y + (target.vy || 0) * lead;
     const base = Math.atan2(ty - boss.y, tx - boss.x);
     for (let i = 0; i < count; i++) {
+      if (NK.entities && NK.entities.maxEnemyBullets
+        && state.enemyBullets.length >= NK.entities.maxEnemyBullets()) break;
       const a = base + (i - (count - 1) / 2) * (spec.spread || .35);
       state.enemyBullets.push({
         x: boss.x, y: boss.y + 20 * boss.scale,
@@ -3251,6 +3381,16 @@
         x: state.W * (spec.across ? (0.16 + t * 0.68) : (0.2 + ((i * 0.37) % 0.6))),
         y: spec.across ? state.H * (0.42 + ((i * 0.23) % 0.32)) : state.H * (0.46 + ((i * 0.29) % 0.3)),
         r: spec.radius || 52,
+      });
+    }
+    const dm = ensureColmenaDanmaku(boss);
+    if (dm) {
+      const abyss = !!(state.diff && state.diff.key === 'maximo');
+      const tint = DM.tint(abyss);
+      for (let i = 0; i < marks.length; i++) DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse', x: marks[i].x, y: marks[i].y, radius: marks[i].r,
+        duration: spec.warn || 1.1, color: abyss ? tint.danger : '#78d8c2',
+        core: '#e8e2d2', width: 2.2,
       });
     }
     boss.signalStep = (boss.signalStep || 0) + (spec.shift === undefined ? 1 : spec.shift);
@@ -3705,7 +3845,7 @@
     for (let i = 0; i < spawnCount; i++) {
       const angle = (i / count) * Math.PI * 2;
       const r = radius * (0.7 + NK.rng.random() * 0.6);
-      state.bossCysts.push({
+      const cyst = {
         x: U.clamp(boss.x + Math.cos(angle) * r, 30, arenaW),
         y: U.clamp(boss.y + Math.sin(angle) * r + 10, 100, arenaH),
         r: 14 + NK.rng.random() * 6,
@@ -3715,7 +3855,19 @@
         burstSpeed: Number.isFinite(spec.burstSpeed) ? spec.burstSpeed : 140,
         maxAlive,
         alive: true,
-      });
+      };
+      state.bossCysts.push(cyst);
+      const dm = ensureColmenaDanmaku(boss);
+      if (dm) {
+        const abyss = !!(state.diff && state.diff.key === 'maximo');
+        const tint = DM.tint(abyss);
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'ring', x: cyst.x, y: cyst.y, radius: cyst.r + 20,
+          gapWidth: 0,
+          duration: cyst.hatchTotal, color: abyss ? tint.danger : '#7f8d9a',
+          core: '#e8e2d2', width: 2,
+        });
+      }
     }
     if (NK.ui) NK.ui.showBanner('COLMENA - PANEL DE ESPERA');
   }
@@ -4420,7 +4572,7 @@
     }
 
     updatePendingAimed(boss, sdt);
-    updateSecondaryChannel(boss, sdt);
+    if (!(isColmenaBoss(boss) && DM && !boss.recital)) updateSecondaryChannel(boss, sdt);
 
     // Salvas pendientes de la rafaga (pendingVolley)
     if (boss.pendingVolley) updatePendingVolley(boss, sdt);
@@ -4513,6 +4665,8 @@
     if (isForjaBoss(boss) && !boss.recital && !boss.farewell) updateForjaDanmaku(boss, sdt);
     // Coreografia danmaku: solo Nodo 04 (ESPIRAL), fuera de recitados.
     if (isEspiralBoss(boss) && !boss.recital && !boss.farewell) updateEspiralDanmaku(boss, sdt);
+    // Coreografia danmaku: COLMENA, con los canales circulares legacy fuera.
+    if (isColmenaBoss(boss) && !boss.recital && !boss.farewell) updateColmenaDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
