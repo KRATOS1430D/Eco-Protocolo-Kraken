@@ -1270,3 +1270,18 @@
 - Verificación: `node tools/qa-colmena.js` -> 6/6; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed (incluye sintaxis, QA, diff-check y qa-refs); `git diff --check` -> OK.
 - Pendiente: inspección manual en navegador de corredores, lectura de telegraphs y densidad de ambas fases, en normal y ABISMO.
 - Riesgos: la densidad final junto con ataques aimados/minions requiere validación visual; los harnesses verifican estructura y eventos, no legibilidad humana a 60 FPS.
+## 2026-12-23 - Tratamiento del tráiler ECO: PROTOCOLO KRAKEN
+
+- Paso: dirección y planificación del tráiler 2.5D Pixel Art, 36 s, 16:9, con material real del juego y score/SFX sintetizados. Se definieron arco de descenso, escenas, mapa de beats, cues, sonido, títulos y capturas recomendadas.
+- Archivos: `trailer-kraken/TREATMENT.md` (nuevo), `trailer-kraken/DEPENDENCIAS.md` (nuevo), `docs/SESIONES.md`.
+- Verificación: lectura de `styles/hd-2d/STYLE.md`, `docs/RUTA_2.md`, estado y árbol actual; inventario de `docs/showcase/`, `docs/baseline-v3/abismo/` y retratos. No se ejecutaron pruebas ni instalaciones.
+- Pendiente: aprobación del tratamiento y del plan de instalación aislada; elección de origen/variante FFmpeg; clips de gameplay limpios, captura de Atlas v4 y decisión sobre URL final. Producción/render no iniciado.
+- Riesgos: el árbol local está en `feature/danmaku-s1-colmena` (`00f9c51`), no en `main db244b0`; el tratamiento se limita a contenido confirmado en archivos locales y material propio. Dependencias aisladas aún no instaladas.
+
+## 2026-12-23 - Entorno local y previs del tráiler
+
+- Paso: creado el entorno aislado de `trailer-kraken` tras autorización del usuario: venv Python 3.13, Playwright Core, Three.js, Chromium Headless Shell y FFmpeg portable. Añadidos `.gitignore`, `package.json`, `build.ps1`, `node-loader.mjs`, `index.html`, `timeline.json`, `mix.py`, README y créditos. Se generó score procedural provisional de 36 s y siete stills de previs.
+- Archivos: `.gitignore`, `trailer-kraken/DEPENDENCIAS.md`, `package.json`, `README.md`, `CREDITS.md`, `build.ps1`, `node-loader.mjs`, `index.html`, `timeline.json`, `mix.py`, `docs/SESIONES.md`; binarios/renderes pesados quedan ignorados.
+- Verificación: `.\build.ps1` -> salida 0, 7 stills; `ffmpeg.exe -version` / `ffprobe.exe -version` -> 9.1; `ffprobe score-provisional.wav` -> PCM s24le, 48 kHz, 2 canales, 36 s; imports Python de los 6 paquetes -> versiones registradas en DEPENDENCIAS; `npm ls --depth=0` en raíz -> solo `@tauri-apps/cli@2.13.1`; SHA-256 FFmpeg coincide con gyan.dev. No se corrieron pruebas del juego.
+- Pendiente: reemplazar los slots de previs con capturas propias, revisar el montaje final y renderizar vídeo. Todavía no se corrió el mux/video provisional.
+- Riesgos: `main` (`db244b0`) está 5 commits por delante del checkout actual `feature/danmaku-s1-colmena`; contiene los merges de BPM de audio, memoria entre runs y COLMENA en danmaku-core. No se cambió de rama porque este trabajo sigue sin guardar/commit.

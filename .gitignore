@@ -88,3 +88,12 @@ dist-desktop/
 dist-vite/
 src-tauri/gen/
 notebooklm_fuentes_eco_kraken/
+
+# Proyecto local del tráiler
+trailer-kraken/.venv/
+trailer-kraken/node_modules/
+trailer-kraken/tools/
+trailer-kraken/output/
+trailer-kraken/clips/*.mp4
+trailer-kraken/clips/*.webm
+.worktrees/

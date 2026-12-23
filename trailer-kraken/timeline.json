@@ -1,0 +1,28 @@
+{
+  "duration": 36,
+  "fps": 24,
+  "size": [1920, 1080],
+  "sections": [
+    { "id": "signal-vigia", "start": 0, "end": 9, "bpm": 96, "rootMidi": 38, "scale": [0, 1, 3, 5, 7, 8, 10] },
+    { "id": "descent", "start": 9, "end": 15, "bpm": 158, "rootMidi": 38, "scale": [0, 1, 3, 5, 7, 8, 10] },
+    { "id": "hangar-atlas", "start": 15, "end": 21, "bpm": 158, "rootMidi": 38, "scale": [0, 1, 3, 5, 7, 8, 10], "reduced": true },
+    { "id": "read-abyss", "start": 21, "end": 28, "bpm": 158, "rootMidi": 38, "scale": [0, 1, 3, 5, 7, 8, 10] },
+    { "id": "leviathan-end", "start": 28, "end": 36, "bpm": 158, "rootMidi": 38, "scale": [0, 1, 3, 5, 7, 8, 10], "reduced": true }
+  ],
+  "cues": [
+    { "t": 0, "id": "sub-bass-in", "type": "drone" },
+    { "t": 2, "id": "eco-halo", "type": "chime" },
+    { "t": 7, "id": "vigia-cut", "type": "impact" },
+    { "t": 9, "id": "colmena-tempo", "type": "impact" },
+    { "t": 12, "id": "espiral-cut", "type": "sweep" },
+    { "t": 14, "id": "geminis-cut", "type": "impact" },
+    { "t": 15, "id": "hangar-breath", "type": "air" },
+    { "t": 18, "id": "atlas-jcut", "type": "chime" },
+    { "t": 21, "id": "kraken-reads", "type": "heartbeat" },
+    { "t": 24, "id": "abyss-hit", "type": "impact" },
+    { "t": 25, "id": "abyss-fury", "type": "lowhit" },
+    { "t": 28, "id": "leviathan-reveal", "type": "impact" },
+    { "t": 31, "id": "last-shot", "type": "impact" },
+    { "t": 33, "id": "title-hit", "type": "impact" }
+  ]
+}

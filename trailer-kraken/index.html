@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ECO: PROTOCOLO KRAKEN — tráiler (maqueta)</title>
+  <style>
+    :root { color-scheme: dark; background: #080d1a; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #080d1a; }
+    #world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #type { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <canvas id="type"></canvas>
+  <script type="module">
+    import * as THREE from './node_modules/three/build/three.module.js';
+
+    const W = 1920, H = 1080, DUR = 36;
+    const world = document.querySelector('#world');
+    const type = document.querySelector('#type');
+    type.width = W; type.height = H;
+    const ctx = type.getContext('2d');
+    const renderer = new THREE.WebGLRenderer({ canvas: world, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);
+    renderer.setClearColor('#080d1a', 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#080d1a');
+    scene.fog = new THREE.FogExp2('#101928', .035);
+    const camera = new THREE.PerspectiveCamera(38, W / H, .1, 100);
+    const key = new THREE.DirectionalLight('#8ba9bd', 2.1);
+    key.position.set(-4, 8, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -8; key.shadow.camera.right = 8; key.shadow.camera.top = 8; key.shadow.camera.bottom = -8;
+    scene.add(key, new THREE.HemisphereLight('#8194bd', '#101522', 1.0));
+
+    const mint = new THREE.PointLight('#78d8c2', 65, 12, 2);
+    mint.position.set(-3.1, 1.8, -2.6); scene.add(mint);
+    const red = new THREE.PointLight('#a84e58', 0, 13, 2);
+    red.position.set(3.2, 1.7, -4.6); scene.add(red);
+
+    const ink = new THREE.MeshStandardMaterial({ color: '#131c2d', roughness: .92, metalness: .24 });
+    const rim = new THREE.MeshStandardMaterial({ color: '#27384a', roughness: .66, metalness: .52 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(32, 64), new THREE.MeshStandardMaterial({ color: '#111928', roughness: .94, metalness: .16 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.86, -9); floor.receiveShadow = true; scene.add(floor);
+    for (let i = 0; i < 18; i++) {
+      const z = 6 - i * 2.8;
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(10, .08, 1.62), i % 2 ? ink : rim);
+      tile.position.set(0, -.78, z); tile.receiveShadow = true; tile.castShadow = true; scene.add(tile);
+      for (const x of [-4.95, 4.95]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(.12, .16, 1.62), rim);
+        rail.position.set(x, -.7, z); rail.castShadow = true; scene.add(rail);
+      }
+    }
+
+    // A real 3D diorama frame holds a clearly labelled temporary footage slot.
+    const frame = new THREE.Group();
+    frame.position.set(0, .65, -2.8);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(7.85, 4.55, .34), rim);
+    bezel.castShadow = true; bezel.receiveShadow = true; frame.add(bezel);
+    const panelCanvas = document.createElement('canvas'); panelCanvas.width = 320; panelCanvas.height = 180;
+    const pctx = panelCanvas.getContext('2d'); pctx.imageSmoothingEnabled = false;
+    const panelTexture = new THREE.CanvasTexture(panelCanvas); panelTexture.colorSpace = THREE.SRGBColorSpace;
+    panelTexture.minFilter = THREE.NearestFilter; panelTexture.magFilter = THREE.NearestFilter;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(7.38, 4.14), new THREE.MeshBasicMaterial({ map: panelTexture }));
+    panel.position.z = .19; frame.add(panel); scene.add(frame);
+
+    // ECO is represented by its approved silhouette only: a cyan sphere and a thin halo.
+    const eco = new THREE.Group();
+    eco.position.set(-4.0, 1.1, -2.1);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(.19, 12, 8), new THREE.MeshBasicMaterial({ color: '#78d8c2' }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(.31, .012, 4, 32), new THREE.MeshBasicMaterial({ color: '#baf7ec' }));
+    halo.rotation.x = .34; eco.add(orb, halo); scene.add(eco);
+
+    const scenes = [
+      [0,3,'SEÑAL INCOMPLETA','SLOT ECO / SEÑAL'], [3,7,'ECO: REIMPRESIÓN INCOMPLETA','SLOT INGRESO'],
+      [7,9,'NODO 01 · VIGÍA','CAPTURA REAL · VIGÍA'], [9,12,'10 NODOS','CAPTURA REAL · COLMENA'],
+      [12,15,'8 GUARDIANES','CAPTURA REAL · ESPIRAL / GÉMINIS'], [15,18,'6 NAVES · HANGAR 3D','CAPTURA REAL · HANGAR'],
+      [18,21,'ATLAS V4 INTERACTIVO','CAPTURA REAL · ATLAS V4'], [21,24,'KRAKEN TE LEE','CAPTURA REAL · MEMORIA'],
+      [24,28,'PROTOCOLO ABISMO','CAPTURA REAL · ABISMO'], [28,32,'LA DEFENSA TERMINAL','CAPTURA REAL · LEVIATÁN'],
+      [32,36,'ECO: PROTOCOLO KRAKEN','PLACA FINAL']
+    ];
+    const active = t => scenes.find(s => t >= s[0] && t < s[1]) || scenes.at(-1);
+
+    function drawPanel(t) {
+      const shot = active(t);
+      pctx.fillStyle = '#0a101e'; pctx.fillRect(0, 0, 320, 180);
+      // Pixel-grid stage card, explicitly a placeholder until the real clip arrives.
+      for (let y = 0; y < 180; y += 9) {
+        pctx.fillStyle = y % 18 ? '#0c1523' : '#0e1928'; pctx.fillRect(0, y, 320, 1);
+      }
+      pctx.strokeStyle = '#78d8c2'; pctx.lineWidth = 1; pctx.strokeRect(7.5, 7.5, 305, 165);
+      pctx.fillStyle = '#78d8c2'; pctx.fillRect(15, 18, 4, 4);
+      pctx.font = '8px monospace'; pctx.fillStyle = '#9aabbc'; pctx.fillText('PREVIS / MATERIAL REAL PENDIENTE', 26, 23);
+      pctx.fillStyle = '#dce7e7'; pctx.font = 'bold 13px monospace';
+      pctx.fillText(shot[2].normalize('NFD').replace(/[\u0300-\u036f]/g, ''), 17, 53);
+      pctx.fillStyle = '#78d8c2'; pctx.font = '9px monospace'; pctx.fillText(shot[3], 17, 70);
+      pctx.strokeStyle = '#34475a'; pctx.strokeRect(17.5, 82.5, 285, 69);
+      for (let i = 0; i < 7; i++) {
+        const x = 33 + i * 39, h = 12 + ((i * 19 + Math.floor(t * 4)) % 40);
+        pctx.fillStyle = i % 2 ? '#223247' : '#19283a'; pctx.fillRect(x, 151 - h, 3, h);
+      }
+      pctx.fillStyle = '#a84e58'; pctx.fillRect(17, 161, Math.max(1, Math.round((t / DUR) * 285)), 2);
+      panelTexture.needsUpdate = true;
+    }
+
+    const labels = {
+      2: ['SEÑAL INCOMPLETA', 1.25, 3.0], 3: ['ECO: REIMPRESIÓN INCOMPLETA', 4.3, 6.8],
+      7: ['NODO 01 · VIGÍA', 7, 9], 9: ['10 NODOS', 9, 12], 12: ['8 GUARDIANES', 12, 15],
+      15: ['6 NAVES · HANGAR 3D', 15, 18], 18: ['ATLAS V4 INTERACTIVO', 18, 21],
+      21: ['KRAKEN TE LEE', 21, 24], 24: ['PROTOCOLO ABISMO', 24, 28],
+      28: ['LA DEFENSA TERMINAL', 28, 32], 33: ['ECO: PROTOCOLO KRAKEN', 33, 36],
+      34: ['Juega en Web y Windows', 34, 36]
+    };
+    function overlay(t) {
+      ctx.clearRect(0, 0, W, H);
+      const redIn = Math.max(0, Math.min(1, (t - 24) / .65));
+      const fade = t < 32 ? 0 : Math.min(1, (t - 32) / .55);
+      if (t >= 32) ctx.fillStyle = `rgba(5,8,15,${fade})`, ctx.fillRect(0, 0, W, H);
+      const shot = active(t);
+      if (t < 32) {
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.font = '600 19px Georgia,serif'; ctx.fillStyle = '#cbd4d6';
+        ctx.fillText(shot[2], 112, 92);
+        ctx.fillStyle = '#78d8c2'; ctx.fillRect(112, 128, 80, 3);
+        if (redIn) { ctx.fillStyle = `rgba(168,78,88,${.2 * redIn})`; ctx.fillRect(0, 0, W, H); }
+      } else {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const title = labels[33][0];
+        ctx.font = '700 67px Georgia,serif'; ctx.fillStyle = '#f1eee6'; ctx.fillText(title, W / 2, 470);
+        ctx.fillStyle = '#78d8c2'; ctx.fillRect(W / 2 - 100, 535, 200, 3);
+        ctx.font = '500 34px Georgia,serif'; ctx.fillStyle = '#d8e2e2'; ctx.fillText(labels[34][0], W / 2, 594);
+      }
+    }
+
+    function render(t) {
+      t = Math.max(0, Math.min(DUR, Number(t) || 0));
+      const redIn = Math.max(0, Math.min(1, (t - 24) / .7));
+      red.intensity = 42 * redIn;
+      mint.intensity = 52 * (1 - .45 * redIn);
+      camera.position.set(.35 * Math.sin(t * .11), 4.25, 8.5 - Math.min(t, 31) * .11);
+      camera.lookAt(.0, .25, -3.6 - Math.min(t, 31) * .18);
+      eco.position.y = 1.1 + .035 * Math.sin(t * 1.7);
+      drawPanel(t);
+      renderer.render(scene, camera);
+      overlay(t);
+    }
+
+    window.DUR = DUR;
+    window.render = render;
+    window.TEXTS = t => Object.entries(labels).filter(([at, spec]) => t >= spec[1] && t < spec[2])
+      .map(([id, spec]) => ({ id, text: spec[0], x0: 200, y0: 860, x1: 1720, y1: 1010 }));
+    render(0);
+    window.READY = true;
+  </script>
+</body>
+</html>

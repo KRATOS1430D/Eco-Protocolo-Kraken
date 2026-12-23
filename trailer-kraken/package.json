@@ -1,0 +1,10 @@
+{
+  "name": "eco-protocolo-kraken-trailer",
+  "private": true,
+  "type": "module",
+  "description": "Entorno y proyecto editable para el tráiler de ECO: Protocolo Kraken",
+  "dependencies": {
+    "playwright-core": "^1.63.0",
+    "three": "^0.170.0"
+  }
+}
