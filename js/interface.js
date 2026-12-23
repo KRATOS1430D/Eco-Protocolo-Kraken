@@ -1954,9 +1954,10 @@
       const duration = Math.max(.01, boss.tellDuration || boss.tellTimer);
       col = Math.floor(NK.utils.clamp(1 - boss.tellTimer / duration, 0, .999) * 2);
     } else if (boss.spriteAttackTimer > 0 || boss.spritePose === 'attack') {
-      row = 1;
+      // Fila 2 = ataque / sobrecarga abisal (las 4 columnas son frames).
+      row = 2;
       const duration = Math.max(.01, boss.spriteAttackDuration || .48);
-      col = 2 + Math.floor(NK.utils.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * 2);
+      col = Math.floor(NK.utils.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * 4);
     } else if (health <= .5 || boss.partBroken || boss.spritePose === 'damaged') {
       row = 2;
       col = NK.utils.clamp(Math.floor((.5 - Math.min(.5, health)) * 8), 0, 3);

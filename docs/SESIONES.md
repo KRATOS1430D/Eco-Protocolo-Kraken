@@ -1151,3 +1151,11 @@
 - Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7.
 - Pendiente: push de la rama.
 - Riesgos: ninguna lamina adicional del zip.
+
+## 2026-12-23 - PROTOCOLO ABISMO v2: atlases -max 512x512
+
+- Paso: se instalaron los 10 `boss-*-max.webp` v2 (512x512 RGBA, 4x4 de 128x128) desde `eco_kraken_abismo_max_v2_atlases.zip`, sin tocar `boss-semilla-max.webp` ni las 14 furias. Se retiraron los 10 `boss-*-max.png` duplicados. En `bossAtlasFrame` la fila 2 pasa a ser ataque/sobrecarga (4 columnas) en vez de fila 1. Se cerraron C4 y C13 en `docs/REGLAS_OBSOLETAS.md`.
+- Archivos: `assets/sprites/atlases/boss-*-max.webp` (10), `boss-*-max.png` (10 eliminados), `js/interface.js`, `docs/REGLAS_OBSOLETAS.md`, `docs/SESIONES.md`.
+- Verificacion: los 10 miden 512x512 con alfa (VP8X alpha=true). `node tools/qa-atlas.js` -> 7/7. `node tools/check-all.js` -> 4/4 passed. Capturas Playwright pendientes de esta entrada.
+- Pendiente: capturas de colmena-max, cancerbero-max y leviatan-max.
+- Riesgos: el mapeo de filas es visual; conviene revisar las capturas antes de cerrar.
