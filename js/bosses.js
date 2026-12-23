@@ -3049,7 +3049,8 @@
         Math.cos(a) * speed, Math.sin(a) * speed, spec.tone || 1, 6);
     }
     NK.entities.burst(boss.x, boss.y + 10, 7, boss.def.palette.accent, 140, 2, 0.35);
-    A.sfxEnemyShoot();
+    if (A.music && A.music.activePreset && A.sfxBossRing) A.sfxBossRing();
+    else A.sfxEnemyShoot();
   }
 
   function updateSecondaryChannel(boss, sdt) {
@@ -3321,7 +3322,9 @@
      para quien juega sin sonido. */
   function updateSilenceLanes(boss, dt) {
     const cfg = state.diff && state.diff.abyss && state.diff.abyss.silence;
-    const beat = cfg && Number.isFinite(cfg.beat) ? cfg.beat : 0.9;
+    const beat = NK.audio && typeof NK.audio.musicBeat === 'function'
+      ? NK.audio.musicBeat((cfg && cfg.beats) || 2, 'jefe-10')
+      : 60 / 158 * 2;
     if (!boss.silence) boss.silence = { timer: 0, step: 0, safe: null };
     const st = boss.silence;
     st.timer -= dt;

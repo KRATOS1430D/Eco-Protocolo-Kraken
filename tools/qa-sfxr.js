@@ -100,7 +100,7 @@ try {
   const sfxr = NK.JUICE.sfxr || {};
   const sounds = sfxr.sounds || {};
   const keys = Object.keys(sounds);
-  check('tabla de sonidos', keys.length === 56, 'cantidad=' + keys.length);
+  check('tabla de sonidos', keys.length === 57, 'cantidad=' + keys.length);
   check('envolvente seca', sfxr.attackDefault === .004 && sfxr.sustainDefault === .35,
     'attack=' + sfxr.attackDefault + ' sustain=' + sfxr.sustainDefault);
   check('suavizado de agudos', sfxr.sfxLowpass > 0,
