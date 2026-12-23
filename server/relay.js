@@ -11,6 +11,7 @@ const SNAPSHOT_MIN_INTERVAL_MS = 35;
 const RESUME_MS = 30000;
 const PAUSE_COUNTDOWN_TICKS = 90;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const DIFF_ORDER = ['contencion', 'cerco', 'cero', 'maximo'];
 const EMOTE_IDS = ['water', 'trust', 'lag', 'skill', 'serious', 'carry'];
 
 function quantizeSnapshot(value, key) {
@@ -66,7 +67,7 @@ class RelayRoom {
     this.mode = 'coop';
     this.authority = 'host';
     this.maxPlayers = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Number(options.maxPlayers) || MAX_PLAYERS));
-    this.difficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(options.difficulty) ? options.difficulty : 'contencion';
+    this.difficulty = DIFF_ORDER.includes(options.difficulty) ? options.difficulty : 'contencion';
     this.status = 'waiting';
     this.buildId = String(options.buildId || 'source-dev');
     this.players = new Map();

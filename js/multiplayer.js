@@ -244,7 +244,7 @@
   }
   let remoteUrl = normalizeRelayUrl(qp.get('relay') || qp.get('mpServer') || DEFAULT_RELAY_URL);
   const difficultyParam = qp.get('difficulty') || qp.get('mpDifficulty');
-  const requestedDifficulty = ['contencion', 'cerco', 'cero', 'maximo'].includes(difficultyParam) ? difficultyParam : null;
+  const requestedDifficulty = NK.DIFF_ORDER && NK.DIFF_ORDER.includes(difficultyParam) ? difficultyParam : null;
   const client = {
     socket: null,
     room: null,
@@ -1338,7 +1338,7 @@
   function configure(options) {
     const config = options || {};
     if (config.server) remoteUrl = normalizeRelayUrl(config.server);
-    if (['contencion', 'cerco', 'cero', 'maximo'].includes(config.difficulty)) client.difficulty = config.difficulty;
+    if (NK.DIFF_ORDER && NK.DIFF_ORDER.includes(config.difficulty)) client.difficulty = config.difficulty;
     if ([2, 3, 4].includes(Number(config.maxPlayers))) client.maxPlayers = Number(config.maxPlayers);
     if (config.ship && NK.SHIPS && NK.SHIPS[config.ship]) state.shipKey = config.ship;
   }
