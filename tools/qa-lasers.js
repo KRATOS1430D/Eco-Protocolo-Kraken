@@ -224,12 +224,12 @@ test('5. hitbox del haz en el borde exacto', () => {
   const beam = st.bossBeams[0];
   const half = 64 / 2 + st.player.r * 0.6;
   beam.time = 0.101;
-  st.player.invuln = 0; st.invuln = 0;
+  NK.players.local().invuln = 0; st.invuln = 0;
   st.player.x = 640 + half - 0.5;
   const before = st.runHits;
   NK.entities.updateEffects(0.001);
   assert.equal(st.runHits, before + 1, 'dentro de la hitbox');
-  st.player.invuln = 0; st.invuln = 0;
+  NK.players.local().invuln = 0; st.invuln = 0;
   st.player.x = 640 + half + 0.5;
   NK.entities.updateEffects(0.001);
   assert.equal(st.runHits, before + 1, 'fuera de la hitbox');
@@ -242,7 +242,7 @@ test('6. barrido evaluado como segmento, no como punto', () => {
   const beam = st.bossBeams[0];
   beam.time = 0.101;
   st.player.x = 641; // el haz salta de 640 a 652: antes quedaba fuera
-  st.player.invuln = 0; st.invuln = 0;
+  NK.players.local().invuln = 0; st.invuln = 0;
   const before = st.runHits;
   NK.entities.updateEffects(0.04);
   assert.ok(beam.x > 650, 'el haz se movio');
@@ -257,12 +257,12 @@ test('7. plate_wall: el hueco dibujado coincide con la colision (±width/4)', ()
   assert.ok(wall);
   wall.hatch = 0; wall.active = true; wall.life = 5;
   const gap = wall.gapX, safeHalf = wall.width / 4;
-  st.player.invuln = 0; st.invuln = 0;
+  NK.players.local().invuln = 0; st.invuln = 0;
   st.player.x = gap + safeHalf - 1;
   const before = st.runHits;
   NK.entities.updateEffects(0.016);
   assert.equal(st.runHits, before, 'dentro del hueco seguro');
-  st.player.invuln = 0; st.invuln = 0;
+  NK.players.local().invuln = 0; st.invuln = 0;
   st.player.x = gap + safeHalf + 1;
   NK.entities.updateEffects(0.016);
   assert.equal(st.runHits, before + 1, 'fuera del hueco seguro');

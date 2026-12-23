@@ -90,6 +90,7 @@ function setupCarronero(ctx, shipKey) {
   state.boss.y = state.boss.baseY;
   // El spawn sincroniza un escudo y concede iframes: se neutraliza para el test.
   state.invuln = 0;
+  NK.players.local().invuln = 0;
   state.player.shield = 0;
   state.player.x = 640;
   state.player.y = 590;

@@ -162,4 +162,20 @@ test('la UI del Atlas arranca en L2, tiene salida al juego y pines con enciclope
   assert.match(js, /pinPositions/);
 });
 
+test('Atlas dentro de index.html abre/cierra en iframe lazy sin cambiar la URL', () => {
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const ui = fs.readFileSync(path.join(root, 'js', 'interface.js'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'js', 'atlas.js'), 'utf8');
+  assert.match(index, /id="atlas-overlay"[^>]*hidden/);
+  assert.match(index, /id="landing-atlas"[^>]*type="button"/);
+  assert.match(ui, /atlasFrame\.src = 'atlas\.html\?embed=1'/);
+  assert.match(ui, /function openAtlasOverlay\(\)[\s\S]*?document\.createElement\('iframe'\)/);
+  assert.match(ui, /function closeAtlasOverlay\(\)[\s\S]*?atlasFrame\.remove\(\)/);
+  assert.match(ui, /landing-atlas'[\s\S]{0,180}openAtlasOverlay\(\)/);
+  assert.match(ui, /data-open-atlas/);
+  assert.match(ui, /event\.source !== atlasFrame\.contentWindow/);
+  assert.match(js, /window\.parent\.postMessage\(\{ type: 'eco-atlas-close' \}/);
+  assert.doesNotMatch(ui, /location\.(?:href|assign|replace)\([^)]*atlas\.html/i);
+});
+
 console.log('\nRESULTADO ATLAS: ' + passed + '/' + passed);

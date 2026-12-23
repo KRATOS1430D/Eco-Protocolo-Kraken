@@ -880,9 +880,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function pilotInvuln(player) {
-    if (player === localPilot() && !state.multiplayerSession && Number.isFinite(Number(state.invuln))) {
-      player.invuln = Math.max(0, Number(state.invuln));
-    }
+    // El temporizador del piloto es la fuente de verdad. state.invuln es solo
+    // un espejo para el HUD; copiarlo aqui podia resucitar un valor viejo.
     return Math.max(0, Number(player && player.invuln) || 0);
   }
 
@@ -3541,9 +3540,6 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   function updateEffects(dt) {
     for (const player of (Array.isArray(state.player) ? state.player : [state.player])) {
       if (!player) continue;
-      if (player === localPilot() && !state.multiplayerSession && Number.isFinite(Number(state.invuln))) {
-        player.invuln = Math.max(0, Number(state.invuln));
-      }
       player.invuln = Math.max(0, (Number(player.invuln) || 0) - dt);
     }
     const local = localPilot();

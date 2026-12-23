@@ -139,6 +139,7 @@ NK.state.runHits = 0;
 NK.entities.damagePlayer('first_hit');
 const callsFirst = bannerCounts['EL SELLO SE ROMPE'] || 0;
 NK.state.invuln = 0; // quitar invulnerabilidad para permitir segundo golpe
+NK.state.player.invuln = 0;
 NK.entities.damagePlayer('second_hit');
 const callsSecond = bannerCounts['EL SELLO SE ROMPE'] || 0;
 const dOk = (callsFirst === 1) && (callsSecond === 1);
@@ -150,6 +151,7 @@ startTestRun('contencion');
 NK.state.player = { x: 300, y: 300, r: 15, shield: 0, lives: 3 };
 NK.state.lives = 3;
 NK.state.invuln = 2.0;
+NK.state.player.invuln = 2.0;
 NK.state.sealBroken = false;
 NK.state.runHits = 0;
 NK.entities.damagePlayer('invuln_hit');

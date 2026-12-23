@@ -1270,3 +1270,27 @@
 - Verificación: `node tools/qa-colmena.js` -> 6/6; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed (incluye sintaxis, QA, diff-check y qa-refs); `git diff --check` -> OK.
 - Pendiente: inspección manual en navegador de corredores, lectura de telegraphs y densidad de ambas fases, en normal y ABISMO.
 - Riesgos: la densidad final junto con ataques aimados/minions requiere validación visual; los harnesses verifican estructura y eventos, no legibilidad humana a 60 FPS.
+
+## 2026-12-23 - Fondo reactivo 2.5D Canvas
+
+- Paso: añadir `js/bg-reactive.js` como fondo 2.5D Canvas con grilla lejana sincronizada al BPM, arquitectura geométrica por Nodo, partículas pooled, respuesta a fase/daño, ABISMO y ajustes de movimiento/contraste; integrarlo en `drawWorld` bajo actores y proyectiles.
+- Archivos: `js/bg-reactive.js`, `js/interface.js`, `index.html`, `tools/qa-bg-reactive.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-bg-reactive.js` -> OK (pool fijo de 96, normal/ABISMO, fase, BPM, reduceMotion y alto contraste); `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: inspección visual manual en `http://localhost:8000/?dev=1` y revisión de rendimiento sostenido en PC modesto.
+- Riesgos: el arnés verifica estructura, señales y límites del pool, pero no mide FPS ni sustituye la revisión visual de contraste con balas en movimiento.
+
+## 2026-12-23 - Invulnerabilidad y checkpoint persistente
+
+- Paso: corregir el temporizador de invulnerabilidad para que el piloto sea la fuente de verdad, acotar rescate a 2,2 s y probar muerte/reimpresión/diálogo/reanudación. Conservar checkpoint al salir de una run o reanudarla, mostrar Continuar/Nueva partida, bloquear cambios de carga y compras con aviso, y mover la barra DEV a la esquina superior derecha.
+- Archivos: `js/entities.js`, `js/director.js`, `js/save.js`, `js/interface.js`, `css/game.css`, `tools/qa-combat-damage.js`, `tools/qa-save.js`, `tools/qa-relee.js`, `tools/qa-seal.js`, `tools/qa-sessionlog.js`, `tools/qa-audio-phase.js`, `tools/qa-carronero.js`, `tools/qa-lasers.js`, `tools/qa-taladro.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/qa-bg-reactive.js` -> OK; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: inspección visual manual del aviso/bloqueo en Hangar/Taller y de la barra DEV durante diálogo.
+- Riesgos: la comprobación automatizada de UI valida markup y guardas; falta confirmar visualmente el espacio ocupado en móvil.
+
+## 2026-12-23 - Atlas v4 en overlay de index.html
+
+- Paso: integrar el Atlas existente en overlay a pantalla completa bajo demanda mediante iframe; abrir desde portada, menú y pausa; pausar/reanudar el loop, cerrar por botón o Escape, eliminar el iframe al cerrar y conservar fallback standalone.
+- Archivos: `index.html`, `js/interface.js`, `js/atlas.js`, `css/game.css`, `css/atlas.css`, `tools/qa-atlas.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-atlas.js` -> RESULTADO ATLAS: 8/8; `node tools/qa-save.js` -> RESULTADO SAVE: 17/17; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revisión visual manual del overlay y del foco al cerrar en escritorio/móvil.
+- Riesgos: qa-atlas verifica montaje diferido, comunicación y ausencia de asignación de URL por aserciones de fuente; falta prueba manual del comportamiento embebido en navegador.

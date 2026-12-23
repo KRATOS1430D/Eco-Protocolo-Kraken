@@ -157,14 +157,14 @@ const hitSpy = spy(NK.audio, 'sfxHit');
 state.player.shield = 0;
 NK.players.local().lives = 3;
 state.lives = 3;
-state.player.invuln = 0;
+NK.players.local().invuln = 0;
 state.invuln = 0;
 NK.entities.damagePilot(NK.players.local(), 'proyectil', { x: 100, y: 100 });
 check('sfxHit se invoca al recibir dano de casco', hitSpy.count === 1 && state.lives === 2,
   'llamadas=' + hitSpy.count + ' vidas=' + state.lives);
 hitSpy.count = 0;
 state.player.shield = 1;
-state.player.invuln = 0;
+NK.players.local().invuln = 0;
 state.invuln = 0;
 NK.entities.damagePilot(NK.players.local(), 'proyectil', { x: 100, y: 100 });
 check('el escudo absorbe sin sfxHit', hitSpy.count === 0, 'llamadas=' + hitSpy.count);

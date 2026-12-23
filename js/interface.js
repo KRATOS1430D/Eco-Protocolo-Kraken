@@ -15,10 +15,54 @@
   const sceneCanvas = document.createElement('canvas');
   const ctx = sceneCanvas.getContext('2d', { alpha: false });
   const overlay = byId('overlay');
+  const atlasOverlay = byId('atlas-overlay');
+  const atlasOverlayMount = byId('atlas-overlay-mount');
   const landing = byId('landing-screen');
   const landingArt = byId('landing-art');
   const genomeCover = byId('genome-cover');
   const panel = byId('panel-content');
+  let atlasFrame = null;
+  let atlasReturnMode = null;
+  let atlasReturnFocus = null;
+
+  function closeAtlasOverlay() {
+    if (!atlasOverlay || atlasOverlay.hidden) return;
+    if (atlasFrame) atlasFrame.remove();
+    atlasFrame = null;
+    atlasOverlay.hidden = true;
+    document.body.classList.remove('atlas-overlay-open');
+    if (atlasReturnMode === 'playing' && state.mode === 'paused') state.mode = 'playing';
+    atlasReturnMode = null;
+    if (atlasReturnFocus && atlasReturnFocus.isConnected && typeof atlasReturnFocus.focus === 'function') atlasReturnFocus.focus();
+    atlasReturnFocus = null;
+  }
+
+  function openAtlasOverlay() {
+    if (!atlasOverlay || !atlasOverlayMount || atlasFrame) return;
+    atlasReturnMode = state.mode;
+    atlasReturnFocus = document.activeElement;
+    if (state.mode === 'playing') state.mode = 'paused';
+    atlasOverlay.hidden = false;
+    document.body.classList.add('atlas-overlay-open');
+    atlasFrame = document.createElement('iframe');
+    atlasFrame.className = 'atlas-overlay-frame';
+    atlasFrame.title = 'Atlas de KRAKEN';
+    atlasFrame.src = 'atlas.html?embed=1';
+    atlasOverlayMount.appendChild(atlasFrame);
+    window.setTimeout(() => { if (atlasFrame) atlasFrame.focus(); }, 0);
+  }
+
+  window.addEventListener('message', (event) => {
+    if (!atlasFrame || event.source !== atlasFrame.contentWindow) return;
+    if (event.origin !== window.location.origin) return;
+    if (event.data && event.data.type === 'eco-atlas-close') closeAtlasOverlay();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && atlasOverlay && !atlasOverlay.hidden) {
+      event.preventDefault();
+      closeAtlasOverlay();
+    }
+  });
   const vigiaAtlas = new Image();
   vigiaAtlas.decoding = 'async';
   const SPRITE_ATLASES = {};
@@ -3281,6 +3325,9 @@
     }
     c.globalAlpha = 1;
 
+    // Fondo reactivo modular, siempre bajo proyectiles, naves y avisos.
+    if (NK.BGReactive && typeof NK.BGReactive.draw === 'function') NK.BGReactive.draw(c, st);
+
     // Decorado de profundidad: franjas laterales, pulso de fase, particulas
     // ambientales y recuerdos, siempre debajo de balas, naves y avisos.
     st.phasePulse = updateBossPhasePulse(st);
@@ -5374,8 +5421,33 @@
   };
 
   function setSetting(key, value) {
+    if (hasSavedRun() && ['ship', 'kit', 'weapon', 'pilotImprint'].includes(key)) {
+      if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
+      return false;
+    }
     NK.save.saveSetting(key, value);
     renderScreen(activeTab);
+    return true;
+  }
+
+  const CHECKPOINT_LOCK_MESSAGE = 'Partida en curso guardada — continúa o descártala para cambiar nave/arma o comprar mejoras.';
+  function hasSavedRun() {
+    return !!(NK.checkpoint && typeof NK.checkpoint.hasActive === 'function' && NK.checkpoint.hasActive());
+  }
+  function applyCheckpointLoadoutLock(view) {
+    if (!hasSavedRun() || !['jugar', 'hangar', 'taller'].includes(view)) return;
+    const selector = view === 'jugar'
+      ? '[data-pilot-imprint],#difficulty,#run-mode,#chain-tier,#kraken-contract'
+      : '[data-ship],[data-equip-ship-skin],[data-equip-paint],[data-equip-kit],[data-fabricate],[data-scrap-upgrade],[data-buy-kit],[data-buy-paint],[data-buy-log],[data-buy-countermeasure]';
+    panel.querySelectorAll(selector).forEach((control) => { control.disabled = true; control.setAttribute('aria-disabled', 'true'); });
+    if (!panel.querySelector('.checkpoint-lock-notice')) {
+      const notice = document.createElement('p');
+      notice.className = 'checkpoint-lock-notice';
+      notice.setAttribute('role', 'status');
+      notice.textContent = CHECKPOINT_LOCK_MESSAGE;
+      const head = panel.querySelector('.section-head');
+      panel.insertBefore(notice, head && head.nextSibling ? head.nextSibling : panel.firstChild);
+    }
   }
 
   function drawHangarPreview() {
@@ -5547,8 +5619,10 @@
       const active = settings.pilotImprint === imprint.key;
       return '<button type="button" class="imprint-pick compact' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '" title="' + escapeHtml(imprint.desc) + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 48) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresión ', '')) + '</b></button>';
     }).join('');
+    const hasCheckpoint = hasSavedRun();
     const nav = [
-      ['Iniciar incursión', 'primary-button', 'data-action="start"'],
+      ...(hasCheckpoint ? [['Continuar partida', 'primary-button', 'data-action="continue-run"']] : []),
+      ['Nueva partida', hasCheckpoint ? 'secondary-button' : 'primary-button', 'data-action="start"'],
       ['Hangar', 'secondary-button', 'data-tab="hangar"'],
       ['Fondos', 'secondary-button', 'data-tab="fondos"'],
       ['Tutorial', 'secondary-button', 'data-tab="tutorial"'],
@@ -6432,7 +6506,7 @@
 
 
   function tabsMarkup() {
-    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><a class="tab-button atlas-tab" href="atlas.html">Atlas</a><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
+    return '<nav class="tabs" aria-label="Secciones del archivo"><button class="tab-button' + (activeTab === 'jugar' ? ' active' : '') + '" data-tab="jugar">Menú</button><button class="tab-button' + (activeTab === 'hangar' ? ' active' : '') + '" data-tab="hangar">Hangar</button><button type="button" class="tab-button atlas-tab" data-open-atlas>Atlas</button><button class="tab-button' + (activeTab === 'fondos' ? ' active' : '') + '" data-tab="fondos">Fondos</button><button class="tab-button' + (activeTab === 'tutorial' ? ' active' : '') + '" data-tab="tutorial">Tutorial</button><button class="tab-button' + (activeTab === 'taller' ? ' active' : '') + '" data-tab="taller">Taller</button><button class="tab-button' + (activeTab === 'codice' ? ' active' : '') + '" data-tab="codice">Jefes</button><button class="tab-button' + (activeTab === 'bestiario' ? ' active' : '') + '" data-tab="bestiario">Enemigos</button><button class="tab-button' + (activeTab === 'ecos' ? ' active' : '') + '" data-tab="ecos">Ecos</button><button class="tab-button' + (activeTab === 'logros' ? ' active' : '') + '" data-tab="logros">Logros</button><button class="tab-button' + (activeTab === 'archivo' ? ' active' : '') + '" data-tab="archivo">Archivo</button></nav>';
   }
 
   /* ---------------- muestra testigo: forense de la muerte ---------------- */
@@ -6527,7 +6601,7 @@
       else if (!rescueAvailable) rescueCard = '<div class="control-note">El rescate de esta incursion ya fue utilizado.</div>';
       else if (isHost) {
         const cantAfford = NK.save.data.scrap < NK.RESCUE_COST;
-        rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. Devuelve a todos los pilotos con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (cantAfford ? 'disabled' : '') + '>Reimprimir al grupo - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (cantAfford ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>';
+        rescueCard = '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN COMPARTIDA</span><h3>Una oportunidad para el grupo</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. Devuelve a todos los pilotos con 1 vida, 1 escudo y 2,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (cantAfford ? 'disabled' : '') + '>Reimprimir al grupo - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (cantAfford ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>';
       }
       else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
     }
@@ -6543,7 +6617,7 @@
     const endingLore = ending ? ending.lore : endingKey ? 'ECO apaga su núcleo de reimpresión y deja una señal permanente en el archivo.' : null;
     const rescueAvailable = !victory && !state.diff.oneLife && !state.rescueUsed && state.runMode !== 'descarga';
     const rescueCard = rescueAvailable
-      ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 3,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
+      ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 2,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
     const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
@@ -6719,6 +6793,8 @@
   }
 
   function renderScreen(view, run) {
+    if (!VISTA_RUN_VIEWS.has(view) && (state.mode === 'playing' || state.mode === 'paused')
+      && NK.checkpoint && typeof NK.checkpoint.save === 'function') NK.checkpoint.save('leave');
     if (NK.hangar3d) NK.hangar3d.dispose();
     if (view !== 'hangar') hangarViewMode = '2d';
     else {
@@ -6746,7 +6822,7 @@
       if (confirmReturn && confirmReturnView === 'pause') { panel.innerHTML = confirmLandingMarkup(); return; }
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
-      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="atlas-open">Atlas</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
       return;
     }
     if (view === 'relic-choice') {
@@ -6789,9 +6865,11 @@
     if (view === 'ecos') { panel.innerHTML = encountersMarkup(); animateEncounterCodex(); }
     if (view === 'logros') panel.innerHTML = achievementMarkup();
     if (view === 'archivo') panel.innerHTML = archiveMarkup();
+    applyCheckpointLoadoutLock(view);
   }
 
   function openMenu(tab) {
+    if ((state.mode === 'playing' || state.mode === 'paused') && NK.checkpoint && NK.checkpoint.save) NK.checkpoint.save('leave');
     if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue();
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('hangar');
     state.mode = 'menu';
@@ -6830,6 +6908,7 @@
   // Vuelta limpia a la portada: se abandona la incursion, no el progreso meta.
   // NK.save no se toca; logros, records, chatarra y ajustes ya estan guardados.
   function returnToLanding() {
+    if ((state.mode === 'playing' || state.mode === 'paused') && NK.checkpoint && NK.checkpoint.save) NK.checkpoint.save('leave');
     confirmReturn = false;
     state.mode = 'menu';
     state.focusTouch = false;
@@ -6858,6 +6937,14 @@
   }
 
   function startRun(options) {
+    const opts = options || {};
+    const devStart = !!(opts.devBoss || opts.devRush || opts.devAbyss || opts.dev);
+    if (!devStart && hasSavedRun()) {
+      const accepted = typeof window.confirm === 'function'
+        && window.confirm('Hay una partida en curso guardada. ¿Descartarla e iniciar una nueva?');
+      if (!accepted) return false;
+      if (NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
+    }
     // Cierra las dos capas de menu antes de inicializar audio y simulacion.
     // Asi el estado visual cambia en el mismo gesto que inicia la incursion.
     if (NK.hangar3d) NK.hangar3d.dispose();
@@ -6868,7 +6955,6 @@
     clearRenderFault();
     try {
       if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
-      const opts = options || {};
       if (opts.guided && !NK.save.data.settings.tutorialSeen) NK.save.saveSetting('tutorialSeen', true);
       NK.audio.ensure();
       // Estado de audio visible: contexto, mute guardado y escena musical.
@@ -6924,7 +7010,7 @@
     let abyss = params.get('difficulty') === 'maximo';
     const bar = document.createElement('div');
     bar.id = 'dev-danmaku-bar';
-    bar.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9998;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;padding:5px 8px;background:rgba(8,13,26,.86);border:1px solid #78d8c2;border-radius:6px;font:11px Cascadia Mono,Consolas,monospace;color:#e8e2d2;pointer-events:auto;';
+    bar.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;left:auto;bottom:auto;transform:none;z-index:9998;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);padding:5px 8px;background:rgba(8,13,26,.86);border:1px solid #78d8c2;border-radius:6px;font:11px Cascadia Mono,Consolas,monospace;color:#e8e2d2;pointer-events:auto;';
     const makeButton = (label, onClick, title) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -6993,6 +7079,12 @@
   panel.addEventListener('pointerdown', moveLobbyFromPointer);
 
   panel.addEventListener('click', (event) => {
+    if (event.target.closest('[data-open-atlas]')) { event.preventDefault(); openAtlasOverlay(); return; }
+    if (hasSavedRun() && event.target.closest('[data-ship],[data-pilot-imprint],[data-equip-ship-skin],[data-equip-paint],[data-equip-kit],[data-fabricate],[data-scrap-upgrade],[data-buy-kit],[data-buy-paint],[data-buy-log],[data-buy-countermeasure]')) {
+      event.preventDefault();
+      if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
+      return;
+    }
     const relicChoice = event.target.closest('[data-relic-choice]');
     if (relicChoice) {
       const selected = relicChoice.dataset.relicChoice;
@@ -7150,6 +7242,12 @@
       case 'open-settings': settingsReturnView = state.mode === 'paused' ? 'pause' : 'jugar'; renderScreen('ajustes'); break;
       case 'back-settings': settingsOpen = false; renderScreen(settingsReturnView); break;
       case 'start': event.preventDefault(); startRun(); break;
+      case 'continue-run':
+        if (NK.checkpoint && NK.checkpoint.resume && NK.checkpoint.resume()) {
+          overlay.hidden = true; landing.hidden = true; ui.showHUD(true); ui.updateHUD();
+        } else if (NK.audio && NK.audio.sfxError) NK.audio.sfxError();
+        break;
+      case 'atlas-open': openAtlasOverlay(); break;
       case 'start-guided': startRun({ confirmed: true, guided: true }); break;
       case 'skip-tutorial': startRun({ confirmed: true }); break;
       case 'resume': resumeRun(); break;
@@ -7321,6 +7419,7 @@
   byId('landing-play').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); startRun(); });
   byId('landing-options').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('jugar'); });
   byId('landing-tutorial').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('tutorial'); });
+  byId('landing-atlas').addEventListener('click', (event) => { event.preventDefault(); NK.audio.ensure(); NK.audio.sfxClick(); openAtlasOverlay(); });
   byId('landing-multiplayer').addEventListener('click', () => { NK.audio.ensure(); NK.audio.sfxClick(); landing.hidden = true; openMenu('coop'); });
   const landingAudio = byId('landing-audio');
   if (landingAudio) {

@@ -757,6 +757,11 @@ body.high-contrast .boss-track,body.high-contrast .threat-track{background:#3a42
 .dialogue-actions button{padding:6px 11px;border:1px solid var(--line);border-radius:7px;background:rgba(8,20,31,.78);color:var(--text);font:11px var(--mono);letter-spacing:.06em;cursor:pointer}
 .dialogue-actions .dialogue-next{border-color:rgba(120,216,194,.5);color:var(--cyan)}
 .dialogue-actions .dialogue-skip{color:var(--muted)}
+.checkpoint-lock-notice{margin:10px 0;padding:9px 12px;border:1px solid #2e3e5c;border-radius:8px;background:#0d1322;color:#c6d0dc;font-size:12px;line-height:1.45}
+.atlas-overlay{position:fixed;inset:0;z-index:16000;background:#080d1a;color:#e8e2d2}
+.atlas-overlay[hidden]{display:none}
+.atlas-overlay-mount,.atlas-overlay-mount iframe{display:block;width:100%;height:100%;border:0}
+body.atlas-overlay-open{overflow:hidden}
 @keyframes dialogue-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){
   .dialogue-layer.strip{bottom:calc(112px + env(safe-area-inset-bottom));width:94vw}
@@ -1213,7 +1218,7 @@ html[data-ui-mode="pc"] .radar-button{display:none}
 @media(max-width:420px){html[data-ui-mode="touch"] .hud-seal{font-size:0;gap:0}}
 
 /* Botones de Atlas (enlaces con estilo de boton). */
-a.landing-atlas,a.atlas-tab{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+a.landing-atlas,a.atlas-tab,button.landing-atlas,button.atlas-tab{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
 /* Bestiario: sin recorte horizontal y badges compactos. */
 .bestiary-card { box-sizing: border-box; grid-template-columns: 96px minmax(0, 1fr); }

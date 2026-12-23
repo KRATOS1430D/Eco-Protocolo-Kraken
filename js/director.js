@@ -1099,6 +1099,7 @@
     if (!state.multiplayerSession && state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
     const unlockedSkin = state.multiplayerSession ? null : NK.save.lastFinalSkinUnlock;
     state.mode = 'win';
+    if (NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
     saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
@@ -1173,6 +1174,7 @@
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
+    if (NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
     if (state.multiplayerSession) {
       for (const player of NK.players ? NK.players.list() : []) player.alive = false;
     }
@@ -1263,12 +1265,12 @@
       player.alive = true;
       player.lives = 1;
       player.shield = Math.min(state.maxShield, Math.max(1, player.shield || 0));
-      player.invuln = 3.2;
+      player.invuln = 2.2;
       if (state.effects) state.effects.push({ atlas: 'effect-coop-rescue', row: 0, x: player.x, y: player.y, size: 96, age: 0, maxLife: 0.6, rotation: 0, layer: 'front' });
     }
     state.player.x = U.clamp(state.player.x, 28, state.W - 28);
     state.player.y = U.clamp(state.player.y, state.H * .55, state.H - 40);
-    state.invuln = 3.2;
+    state.invuln = 2.2;
     state.dodgeCooldown = 0;
     state.enemyBullets = [];
     state.bossBeams = [];

@@ -56,6 +56,10 @@
     </section>
   </div>
 
+  <div class="atlas-overlay" id="atlas-overlay" hidden role="dialog" aria-modal="true" aria-label="Atlas de KRAKEN">
+    <div class="atlas-overlay-mount" id="atlas-overlay-mount"></div>
+  </div>
+
   <main class="overlay" id="overlay">
     <div class="world-backdrop" id="world-backdrop" aria-hidden="true">
       <div class="world-backdrop-depth world-backdrop-bg" id="world-backdrop-bg">
@@ -99,7 +103,7 @@
         <button class="primary-button landing-play" id="landing-play" type="button">DESCENDER YA <span>></span></button>
         <button class="secondary-button landing-options" id="landing-options" type="button">Hangar y ajustes</button>
         <button class="secondary-button landing-tutorial" id="landing-tutorial" type="button">Tutorial</button>
-        <a class="secondary-button landing-atlas" id="landing-atlas" href="atlas.html">Atlas</a>
+        <button class="secondary-button landing-atlas" id="landing-atlas" type="button">Atlas</button>
         <button class="secondary-button landing-multiplayer" id="landing-multiplayer" type="button">Multijugador</button>
       </div>
       <div class="landing-foot">MOVER - WASD / FLECHAS <span>DISPARAR - ESPACIO / Z</span><span>EVADIR - DOBLE ESPACIO</span><span>FOCO - MAYUS</span></div>
@@ -135,6 +139,7 @@
   <script src="js/entities.js"></script>
   <script src="js/bosses.js"></script>
   <script src="js/director.js"></script>
+  <script src="js/bg-reactive.js"></script>
   <script src="js/interface.js"></script>
   <script src="js/hangar3d.js"></script>
   <script src="js/multiplayer.js"></script>
