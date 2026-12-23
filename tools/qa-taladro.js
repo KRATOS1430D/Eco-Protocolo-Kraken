@@ -696,15 +696,18 @@ test('32. Fase 2 ring convierte 45 grados a radianes en el core', () => {
   assert.equal(core.wrapAngle(Math.PI / 4), Math.PI / 4);
 });
 
-test('33. Fase 2 desplaza antes de anunciar si cicatriz y pared dejan menos de 110 px', () => {
+test('33. Fase 2 mueve la línea y conserva la nave al abrir ruta de 110 px', () => {
   const e = createEngine(390, 720); const { NK, st } = setupBattle(e, 'vega', 390, 720);
   st.boss.phase = 2;
   for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
   const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
-  st.player.x = 22; st.bossScars.push({ x: 70, halfWidth: 30, born: 0, until: 3 });
+  st.player.x = 55; st.bossScars.push({ x: 180, halfWidth: 30, born: 0, until: 3 });
+  const playerX = st.player.x;
   NK.bosses.update(1 / 60);
-  assert.ok(st.player.x >= 110 && st.player.x <= 280, `x=${st.player.x}`);
+  assert.equal(st.player.x, playerX);
   assert.equal(dm.warning, 0.9);
+  assert.notEqual(dm.targetX, playerX, 'la línea se desplaza antes del aviso');
+  assert.ok(dm.targetX - 29 >= 110, `corredor=${dm.targetX - 29} targetX=${dm.targetX}`);
 });
 
 test('34. hazards llenos disparan aimedBurst de tres como fallback', () => {
@@ -717,32 +720,48 @@ test('34. hazards llenos disparan aimedBurst de tres como fallback', () => {
   assert.ok(st.enemyBullets.every((b) => b.core === '#e8e2d2'));
 });
 
-test('35. segundo barreno ABISMO predice x + vx por 0.35 y queda fijado', () => {
+test('35. ABISMO predice solo el segundo barreno en cada uno de dos ciclos', () => {
   const e = createEngine(390, 720); const { NK, st } = setupBattle(e, 'vega', 390, 720);
   st.diff = Object.assign({}, NK.DIFFICULTIES.contencion, { key: 'maximo' });
   st.boss.phase = 2;
   for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
-  const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
-  st.player.x = 150; st.player.vx = 100;
-  NK.bosses.update(1 / 60);
-  assert.equal(dm.targetX, 185);
-  st.player.x = 300;
-  assert.equal(dm.targetX, 185);
+  const dm = st.boss.danmaku; dm.phase = 2; st.player.vx = 40;
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const firstX = 100 + cycle * 80;
+    st.player.x = firstX; dm.shot = cycle * 2; dm.next = 0; dm.warning = 0;
+    NK.bosses.update(1 / 60);
+    assert.equal(dm.targetX, firstX, `ciclo ${cycle + 1}: primer barreno sin predicción`);
+    st.player.x = firstX + 10; dm.shot = cycle * 2 + 1; dm.next = 0; dm.warning = 0;
+    NK.bosses.update(1 / 60);
+    assert.equal(dm.targetX, firstX + 10 + 14, `ciclo ${cycle + 1}: segundo barreno predicho`);
+    st.player.x += 50;
+    assert.equal(dm.targetX, firstX + 24, `ciclo ${cycle + 1}: objetivo fijado`);
+  }
 });
 
-test('36. tercera línea de FIRMA enfría la cicatriz antigua y libera su franja', () => {
+test('36. firma: las tres líneas no barren y la tercera enfría al iniciar su aviso', () => {
   const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
   for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
-  const dm = st.boss.danmaku; dm.phase = 2; dm.signature = true; dm.signatureLeft = 1;
-  dm.warning = .01; dm.targetX = 950;
+  const dm = st.boss.danmaku; dm.phase = 2; dm.signature = true; dm.signatureLeft = 3;
   const strip1 = { center: 250, halfWidth: 30, until: 8 }, strip2 = { center: 950, halfWidth: 30, until: 8 };
   st.hazard.strips.push(strip1, strip2);
   st.bossScars.push({ x: 250, halfWidth: 30, born: 0, until: 4, stripRef: strip1 },
     { x: 950, halfWidth: 30, born: 0, until: 4, stripRef: strip2 });
+  dm.shot = 6; dm.next = 0; NK.bosses.update(1 / 60);
+  assert.equal(dm.sweep, 0, 'primera línea sin barrido');
+  dm.warning = 0; dm.shot = 7; dm.signatureLeft = 2; dm.next = 0; NK.bosses.update(1 / 60);
+  assert.equal(dm.sweep, 0, 'segunda línea sin barrido');
+  dm.warning = 0; dm.shot = 8; dm.signatureLeft = 1; dm.next = 0;
   NK.bosses.update(1 / 60);
-  assert.equal(st.bossScars.length, 2);
+  assert.equal(dm.warning, 0.9, 'tercera línea abrió su aviso');
+  assert.equal(dm.sweep, 0, 'tercera línea sin barrido');
   assert.equal(st.bossScars[0].cooling, true);
+  assert.equal(st.bossScars[0].coolingUntil, st.time + 0.9);
   assert.equal(st.hazard.strips.includes(strip1), false);
+  st.player.x = 250; st.player.shield = 2;
+  NK.entities.updateEffects(1 / 60);
+  assert.equal(st.player.shield, 2, 'cicatriz enfriada deja de dañar durante el aviso');
+  assert.equal(st.bossScars.length, 2);
 });
 
 test('37. barrido de borde espera a que termine el haz en Fase 2', () => {
@@ -758,6 +777,19 @@ test('37. barrido de borde espera a que termine el haz en Fase 2', () => {
   assert.ok(st.bossWalls.some((w) => w.kind === 'edge'), 'barrido de borde emitido');
   assert.ok(!st.bossBeams.some((b) => b.time <= b.charge + b.active),
     `haz ya terminado: ${st.bossBeams.map((b) => `${b.time.toFixed(2)}/${b.active}`).join(',')}`);
+});
+
+test('38. si no existe ruta válida, segunda línea cae al aimedBurst de tres', () => {
+  const e = createEngine(390, 720); const { NK, st } = setupBattle(e, 'vega', 390, 720);
+  st.boss.phase = 2;
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
+  st.player.x = 22; st.bossScars.push({ x: 70, halfWidth: 30, born: 0, until: 3 });
+  const playerX = st.player.x;
+  NK.bosses.update(1 / 60);
+  assert.equal(st.player.x, playerX);
+  assert.equal(st.enemyBullets.length, 3);
+  assert.equal(dm.warning, 0, 'no se emite un aviso de haz imposible');
 });
 
 // Medicion informativa: tiempo real hasta romper una roca disparando con el
@@ -798,5 +830,5 @@ for (const phase of [1, 2]) {
   console.log(`  fase ${phase} -> ${(avg * 100).toFixed(1)} % de H en promedio, ${t.toFixed(2)} s, ${rocks.length} rocas`);
 }
 
-console.log(`\nRESULTADO: ${passed}/37`);
-if (passed !== 37) process.exitCode = 1;
+console.log(`\nRESULTADO: ${passed}/38`);
+if (passed !== 38) process.exitCode = 1;

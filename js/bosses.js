@@ -1325,7 +1325,7 @@
 
   function taladroAimX(dm, predicted) {
     const p = state.player;
-    const margin = Math.max(30, (NK.entities && NK.entities.hazardMaxStripWidth ? NK.entities.hazardMaxStripWidth() : 24));
+    const margin = Math.max(30, dm.phase >= 2 ? 29 : 23);
     let x = p ? p.x + (predicted ? (p.vx || 0) * 0.35 : 0) : state.W * 0.5;
     if (dm.signature && dm.signatureLeft === 1 && state.bossScars.length) {
       x = state.bossScars[0].x < state.W * .5 ? state.W * .74 : state.W * .26;
@@ -1333,27 +1333,73 @@
     return U.clamp(x, margin, state.W - margin);
   }
 
-  function taladroMoveFromTrap() {
+  function taladroRouteWidth(dm, candidateX) {
     const p = state.player;
-    if (!p || !state.bossScars) return;
+    if (!p) return 0;
+    let left = 0, right = state.W;
     for (let i = 0; i < state.bossScars.length; i++) {
       const scar = state.bossScars[i];
       if (!scar || scar.cooling) continue;
-      const left = scar.x - scar.halfWidth, right = scar.x + scar.halfWidth;
-      const leftGap = Math.max(0, left), rightGap = Math.max(0, state.W - right);
-      if (leftGap < 110 && p.x < left && p.x >= 0) { p.x = U.clamp(right + 110, 110, state.W - 110); return; }
-      if (rightGap < 110 && p.x > right && p.x <= state.W) { p.x = U.clamp(left - 110, 110, state.W - 110); return; }
+      const a = scar.x - scar.halfWidth, b = scar.x + scar.halfWidth;
+      if (p.x >= a && p.x <= b) return 0;
+      if (b < p.x && b > left) left = b;
+      if (a > p.x && a < right) right = a;
+    }
+    const beamTravel = dm.sweep * (dm.phase >= 2 ? 0.2 : 0.55);
+    const beamLeft = Math.min(candidateX, candidateX + beamTravel) - (dm.phase >= 2 ? 29 : 23);
+    const beamRight = Math.max(candidateX, candidateX + beamTravel) + (dm.phase >= 2 ? 29 : 23);
+    if (p.x >= beamLeft && p.x <= beamRight) {
+      return Math.max(beamLeft - left, right - beamRight);
+    }
+    if (beamRight < p.x && beamRight > left) left = beamRight;
+    if (beamLeft > p.x && beamLeft < right) right = beamLeft;
+    return right - left;
+  }
+
+  function taladroSecondTarget(dm) {
+    const original = dm.targetX;
+    if (taladroRouteWidth(dm, original) >= 110) return original;
+    let best = null, bestDistance = Infinity;
+    const margin = 30;
+    for (let x = margin; x <= state.W - margin; x += 10) {
+      if (taladroRouteWidth(dm, x) < 110) continue;
+      const distance = Math.abs(x - original);
+      if (distance < bestDistance) { best = x; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  function taladroCoolOldestScar() {
+    let oldest = null;
+    for (let i = 0; i < state.bossScars.length; i++) {
+      const scar = state.bossScars[i];
+      if (!scar || scar.cooling) continue;
+      if (!oldest || scar.born < oldest.born) oldest = scar;
+    }
+    if (!oldest) return;
+    oldest.cooling = true;
+    oldest.coolingUntil = state.time + 0.9;
+    if (oldest.stripRef && state.hazard && state.hazard.strips) {
+      const strips = state.hazard.strips;
+      for (let i = strips.length - 1; i >= 0; i--) if (strips[i] === oldest.stripRef) strips.splice(i, 1);
     }
   }
 
-  function startTaladroBore(boss, dm, sweep, predicted) {
+  function startTaladroBore(boss, dm, sweep, predicted, secondOfPair) {
     dm.targetX = taladroAimX(dm, predicted);
     dm.sweep = sweep || 0;
+    if (secondOfPair) {
+      const safeX = taladroSecondTarget(dm);
+      if (!Number.isFinite(safeX)) return false;
+      dm.targetX = safeX;
+    }
+    if (dm.signature && dm.signatureLeft === 1) taladroCoolOldestScar();
     dm.warning = 0.9;
     dm.clock = 0;
     if (DM) DM.emitTelegraph(dm.telegraphs, { kind: 'line', x: dm.targetX, y: 0,
       targetX: dm.targetX, targetY: state.H, duration: dm.warning,
       color: dm.abyss ? '#6b203b' : '#d19a62', core: '#e8e2d2', width: 3 });
+    return true;
   }
 
   function taladroCurtain(boss, dm) {
@@ -1403,15 +1449,6 @@
     if (dm.warning > 0) {
       dm.warning -= sdt;
       if (dm.warning <= 0) {
-        if (dm.signature && dm.signatureLeft === 1 && state.bossScars.length >= 2) {
-          const oldest = state.bossScars[0];
-          oldest.cooling = true;
-          oldest.coolingUntil = state.time + 0.28;
-          if (oldest.stripRef && state.hazard && state.hazard.strips) {
-            const strips = state.hazard.strips;
-            for (let i = strips.length - 1; i >= 0; i--) if (strips[i] === oldest.stripRef) strips.splice(i, 1);
-          }
-        }
         const planned = planBossBeam({ atX: dm.targetX, width: dm.phase >= 2 ? 58 : 46 });
         if (planned) {
           // Un tercer barreno enfria la cicatriz mas antigua antes de ocupar
@@ -1445,12 +1482,16 @@
     }
     if (dm.shot % 2 === 0) {
       dm.signature = dm.signature || (dm.shot > 0 && dm.shot % 6 === 0);
-      const second = dm.shot % 2 === 0 && dm.shot > 0;
-      startTaladroBore(boss, dm, dm.signature ? 0 : (dm.shot % 4 === 0 ? 180 : 0), dm.abyss && second);
+      startTaladroBore(boss, dm, dm.signature ? 0 : (dm.shot % 4 === 0 ? 180 : 0), false, false);
       dm.next = dm.phase >= 2 ? 0.2 : 1.1;
     } else {
-      taladroMoveFromTrap();
-      startTaladroBore(boss, dm, dm.shot % 4 === 1 ? -180 : 0, dm.abyss);
+      const started = startTaladroBore(boss, dm,
+        dm.signature ? 0 : (dm.shot % 4 === 1 ? -180 : 0), dm.abyss && !dm.signature, true);
+      if (!started) {
+        taladroFallback(boss, dm);
+        dm.shot += 1; dm.next = 2.1;
+        return;
+      }
       dm.next = dm.phase >= 2 ? 0.2 : 1.1;
     }
     if (DM && dm.phase >= 2 && dm.shot % 2 === 0) {
