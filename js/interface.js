@@ -4239,7 +4239,10 @@
 
   function speakerPortraitFor(key, fury) {
     if (!key) return '';
-    if (fury && SPEAKER_FURY_PORTRAITS[key]) return SPEAKER_FURY_PORTRAITS[key];
+    // En PROTOCOLO ABISMO el retrato es siempre la variante roja de furia,
+    // desde la fase 1 (KRAKEN ya ha leido al piloto).
+    const abismo = NK.state && NK.state.diff && NK.state.diff.key === 'maximo';
+    if ((fury || abismo) && SPEAKER_FURY_PORTRAITS[key]) return SPEAKER_FURY_PORTRAITS[key];
     return SPEAKER_PORTRAITS[key] || '';
   }
 
