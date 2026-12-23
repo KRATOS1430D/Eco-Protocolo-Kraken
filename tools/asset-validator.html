@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eco · Validador de assets</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #0d1322;
+    --panel-2: #101a2d;
+    --line: #2e3e5c;
+    --ok: #78d8c2;
+    --warn: #d19a62;
+    --err: #a84e58;
+    --text: #d9e4f2;
+    --muted: #8394b2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  h1, h2 { margin: 0; font-weight: 600; }
+  .top {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+    padding: 16px 22px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1424, #080d1a);
+  }
+  .top h1 { font-size: 18px; letter-spacing: .14em; color: var(--ok); }
+  .top h1 span { color: var(--text); letter-spacing: .08em; font-weight: 500; }
+  .sub { margin: 0; color: var(--muted); font-size: 12px; }
+  .layout {
+    display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px;
+    padding: 16px 22px 40px; align-items: start;
+  }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .controls { padding: 6px 14px 16px; position: sticky; top: 12px; }
+  @media (max-width: 980px) { .controls { position: static; } }
+  .block { padding: 12px 0; border-bottom: 1px solid #1b2740; }
+  .block:last-child { border-bottom: 0; }
+  .block h2 {
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; text-align: center; padding: 22px 12px; cursor: pointer;
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--muted);
+    transition: border-color .15s, background .15s;
+  }
+  .drop strong { color: var(--text); font-size: 13px; }
+  .drop span { font-size: 12px; }
+  .drop:hover, .drop:focus-visible, .drop.over { border-color: var(--ok); background: #0f1c28; outline: none; }
+  .drop.over { border-style: solid; }
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .preset {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 6px; padding: 8px 4px; font: 600 13px var(--mono); cursor: pointer;
+  }
+  .preset small { display: block; font: 400 10px var(--mono); color: var(--muted); margin-top: 2px; }
+  .preset:hover { border-color: var(--ok); }
+  .preset.active { border-color: var(--ok); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+  .preset.active small { color: var(--ok); }
+  .row { display: flex; gap: 8px; align-items: flex-end; }
+  .row label {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 11px; color: var(--muted); min-width: 0;
+  }
+  .row .grow { flex: 1; }
+  input[type="number"], select {
+    background: #0a1120; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; font: 13px var(--mono); width: 100%;
+  }
+  input[type="number"] { width: 76px; }
+  button { font: inherit; }
+  button:not(.preset):not(.cell) {
+    background: #142036; border: 1px solid var(--line); color: var(--text);
+    border-radius: 6px; padding: 8px 12px; cursor: pointer;
+  }
+  button:not(.preset):not(.cell):hover { border-color: var(--ok); }
+  .wide { width: 100%; margin-top: 8px; }
+  .ghost { background: transparent !important; color: var(--muted); }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0; }
+  input[type="checkbox"] { accent-color: var(--ok); width: 15px; height: 15px; }
+  .zoom { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .zoom input[type="range"] { flex: 1; accent-color: var(--ok); min-width: 40px; }
+  .zoom output { font: 12px var(--mono); color: var(--text); min-width: 34px; text-align: right; }
+  .workspace { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .preview { padding: 12px 14px 10px; }
+  .preview-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .filename { font: 600 13px var(--mono); word-break: break-all; }
+  .meta { color: var(--muted); }
+  .small { font-size: 12px; }
+  .preview-wrap {
+    overflow: auto; max-height: min(62vh, 560px); min-height: 180px;
+    border: 1px solid #1b2740; border-radius: 8px; background: #070b14; padding: 8px;
+    display: flex; align-items: flex-start; justify-content: flex-start;
+  }
+  #previewCanvas { image-rendering: pixelated; display: block; cursor: crosshair; }
+  .legend {
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    font-size: 12px; color: var(--muted); margin-top: 8px;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--err); }
+  .pill {
+    font: 600 10px var(--mono); letter-spacing: .08em; padding: 3px 8px;
+    border-radius: 999px; border: 1px solid; white-space: nowrap;
+  }
+  .pill.ok { color: var(--ok); border-color: var(--ok); background: rgba(120, 216, 194, .08); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); background: rgba(209, 154, 98, .08); }
+  .pill.err { color: var(--err); border-color: var(--err); background: rgba(168, 78, 88, .08); }
+  .player {
+    display: block; width: 100%; max-width: 192px; height: auto;
+    margin: 0 auto 8px; border: 1px solid #1b2740; border-radius: 8px;
+    image-rendering: pixelated;
+  }
+  .summary { font: 12px var(--mono); color: var(--muted); letter-spacing: .03em; }
+  .results { display: flex; flex-direction: column; gap: 12px; }
+  .empty-state { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; }
+  .card { padding: 12px 14px; border-left: 3px solid var(--ok); background: var(--panel); border-radius: 0 10px 10px 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .card.warn { border-left-color: var(--warn); }
+  .card.err { border-left-color: var(--err); }
+  .card.selected { outline: 1px solid var(--ok); outline-offset: -1px; }
+  .card-head { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; cursor: pointer; margin-bottom: 6px; }
+  .card-head .filename { font-size: 12.5px; }
+  .card-stats { display: flex; gap: 12px; flex-wrap: wrap; font: 11px var(--mono); color: var(--muted); margin-bottom: 8px; }
+  .card-stats .bad { color: var(--err); }
+  .cellmap { display: grid; gap: 2px; margin: 8px 0 10px; width: max-content; max-width: 100%; overflow: auto; padding: 2px; }
+  .cell { width: 16px; height: 16px; border-radius: 2px; border: 1px solid #0a1120; cursor: pointer; padding: 0; background: #1a2438; }
+  .cell.ok { background: #1f4a45; }
+  .cell.warn { background: #5a4227; }
+  .cell.err { background: #5a2630; }
+  .cell.empty { background: #141c2e; box-shadow: inset 0 0 0 1px #2e3e5c; }
+  .cell.sel { box-shadow: 0 0 0 2px var(--ok); }
+  .issues { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow: auto; font: 12px/1.55 var(--mono); display: flex; flex-direction: column; gap: 3px; }
+  .issues li { display: flex; gap: 8px; align-items: baseline; }
+  .issues .tag { flex: none; font-size: 9px; letter-spacing: .06em; padding: 1px 5px; border-radius: 3px; border: 1px solid; }
+  .issues li.err .tag { color: var(--err); border-color: var(--err); }
+  .issues li.warn .tag { color: var(--warn); border-color: var(--warn); }
+  .issues li.ok { color: var(--muted); }
+  .issues li.ok .tag { color: var(--ok); border-color: var(--ok); }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 10;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    background: #101a2d; border: 1px solid var(--ok); color: var(--text);
+    padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    transition: opacity .18s, transform .18s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ECO <span>· VALIDADOR DE ASSETS</span></h1>
+  <p class="sub">Atlas, spritesheets y retratos · 100% local · Canvas 2D</p>
+</header>
+
+<main class="layout">
+  <aside class="panel controls">
+    <section class="block">
+      <h2>1 · Cargar</h2>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Arrastra archivos webp o png">
+        <strong>Arrastra .webp / .png</strong>
+        <span>o haz clic para elegir varios</span>
+        <input id="fileInput" type="file" accept=".webp,.png,image/webp,image/png" multiple hidden>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>2 · Cuadrícula</h2>
+      <div class="presets">
+        <button class="preset" data-cols="4" data-rows="4">4×4<small>512 → 128</small></button>
+        <button class="preset" data-cols="4" data-rows="1">4×1<small>tira</small></button>
+        <button class="preset" data-cols="1" data-rows="1">1×1<small>retrato</small></button>
+      </div>
+      <div class="row">
+        <label>Filas <input id="rowsInput" type="number" min="1" max="64" value="4"></label>
+        <label>Columnas <input id="colsInput" type="number" min="1" max="64" value="4"></label>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>3 · Vista</h2>
+      <label class="check"><input id="chkChecker" type="checkbox" checked> Damero de transparencia</label>
+      <label class="check"><input id="chkGrid" type="checkbox" checked> Cuadrícula superpuesta</label>
+      <label class="zoom">Zoom
+        <input id="zoomRange" type="range" min="0.5" max="8" step="0.25" value="1">
+        <output id="zoomValue">1×</output>
+      </label>
+    </section>
+
+    <section class="block">
+      <h2>4 · Reproductor</h2>
+      <canvas id="playerCanvas" width="192" height="192" class="player"></canvas>
+      <div id="playerMeta" class="meta small">Sin secuencia</div>
+      <div class="row" style="margin-top:8px">
+        <label class="grow">Fila <select id="rowSelect"></select></label>
+        <label>FPS <input id="fpsInput" type="number" min="1" max="30" value="8"></label>
+      </div>
+      <button id="btnPlay" class="wide">▶ Reproducir</button>
+    </section>
+
+    <section class="block">
+      <h2>5 · Reporte</h2>
+      <div class="row">
+        <select id="reportFormat" class="grow">
+          <option value="text">Texto</option>
+          <option value="json">JSON</option>
+        </select>
+        <button id="btnCopy">Copiar reporte</button>
+      </div>
+      <button id="btnClear" class="wide ghost">Vaciar todo</button>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div class="panel preview">
+      <div class="preview-head">
+        <div>
+          <div id="selName" class="filename">Ningún archivo cargado</div>
+          <div id="selMeta" class="meta small">Carga uno o varios atlas para empezar.</div>
+        </div>
+        <span id="selBadge" class="pill ok">OK</span>
+      </div>
+      <div id="previewWrap" class="preview-wrap">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><i class="dot ok"></i>OK</span>
+        <span><i class="dot warn"></i>Aviso</span>
+        <span><i class="dot err"></i>Error</span>
+        <span class="muted">Clic en una celda para inspeccionarla.</span>
+      </div>
+    </div>
+
+    <div id="summary" class="summary">0 imágenes</div>
+    <div id="results" class="results"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const OP = 16;              // alfa mínimo para considerar un píxel opaco
+const SAMPLE_GRID = 24;     // muestras por lado al comparar celdas
+const NEAR_DUPLICATE = 0.98;
+
+const state = {
+  files: [],
+  selectedId: null,
+  cols: 4,
+  rows: 4,
+  zoom: 1,
+  checker: true,
+  showGrid: true,
+  selectedCell: null, // { imgId, r, c }
+  player: { row: 0, fps: 8, playing: false, frame: 0, last: 0, raf: 0 },
+  reportFormat: 'text',
+};
+let nextId = 1;
+
+const el = {
+  drop: $('#drop'),
+  fileInput: $('#fileInput'),
+  colsInput: $('#colsInput'),
+  rowsInput: $('#rowsInput'),
+  zoomRange: $('#zoomRange'),
+  zoomValue: $('#zoomValue'),
+  chkChecker: $('#chkChecker'),
+  chkGrid: $('#chkGrid'),
+  rowSelect: $('#rowSelect'),
+  fpsInput: $('#fpsInput'),
+  btnPlay: $('#btnPlay'),
+  reportFormat: $('#reportFormat'),
+  btnCopy: $('#btnCopy'),
+  btnClear: $('#btnClear'),
+  selName: $('#selName'),
+  selMeta: $('#selMeta'),
+  selBadge: $('#selBadge'),
+  previewWrap: $('#previewWrap'),
+  previewCanvas: $('#previewCanvas'),
+  playerCanvas: $('#playerCanvas'),
+  playerMeta: $('#playerMeta'),
+  results: $('#results'),
+  summary: $('#summary'),
+  toast: $('#toast'),
+};
+
+const SEV = { ok: 0, warn: 1, err: 2 };
+const sevName = { ok: 'OK', warn: 'AVISO', err: 'ERROR' };
+
+function worst(a, b) { return SEV[b] > SEV[a] ? b : a; }
+function fmtKB(bytes) { return (bytes / 1024).toFixed(1) + ' KB'; }
+function clampInt(value, min, max, fallback) {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+function selectedFile() {
+  return state.files.find(f => f.id === state.selectedId) || null;
+}
+let toastTimer = 0;
+function toast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1900);
+}
+
+// ---- carga de archivos ----
+async function addFiles(fileList) {
+  const files = Array.from(fileList).filter(f =>
+    /\.(webp|png)$/i.test(f.name) || /^image\/(webp|png)$/.test(f.type));
+  if (!files.length) { toast('Solo se aceptan .webp o .png'); return; }
+  for (const file of files) {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0);
+      const pixels = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const rec = {
+        id: nextId++,
+        name: file.name,
+        kb: file.size,
+        width: bitmap.width,
+        height: bitmap.height,
+        bitmap,
+        pixels,
+        cols: state.cols,
+        rows: state.rows,
+        cellW: 0,
+        cellH: 0,
+        divisible: true,
+        cells: [],
+        pairs: [],
+        issues: [],
+        severity: 'ok',
+      };
+      state.files.push(rec);
+      if (state.selectedId == null) selectFile(rec.id);
+    } catch (err) {
+      console.error(err);
+      toast('No se pudo leer ' + file.name);
+    }
+  }
+  revalidateAll();
+  renderAll();
+}
+
+function selectFile(id) {
+  state.selectedId = id;
+  state.selectedCell = null;
+  const rec = selectedFile();
+  if (rec) {
+    state.cols = rec.cols;
+    state.rows = rec.rows;
+    el.colsInput.value = rec.cols;
+    el.rowsInput.value = rec.rows;
+    state.player.row = Math.min(state.player.row, rec.rows - 1);
+    state.player.frame = 0;
+  }
+}
+
+function revalidateAll() {
+  for (const rec of state.files) validateImage(rec);
+}
+
+// ---- motor de validación ----
+function addIssue(rec, level, code, cell, text) {
+  rec.issues.push({ level, code, cell: cell ? `r${cell.r}c${cell.c}` : null, text });
+  rec.severity = worst(rec.severity, level);
+}
+
+function validateImage(rec) {
+  rec.cols = clampInt(rec.cols, 1, 64, 4);
+  rec.rows = clampInt(rec.rows, 1, 64, 4);
+  rec.cellW = Math.floor(rec.width / rec.cols);
+  rec.cellH = Math.floor(rec.height / rec.rows);
+  rec.divisible = rec.width % rec.cols === 0 && rec.height % rec.rows === 0;
+  rec.cells = [];
+  rec.pairs = [];
+  rec.issues = [];
+  rec.severity = 'ok';
+
+  if (rec.cellW < 1 || rec.cellH < 1) {
+    addIssue(rec, 'err', 'cell-size', null,
+      `La cuadrícula ${rec.cols}×${rec.rows} no cabe en ${rec.width}×${rec.height} px.`);
+    return;
+  }
+  if (!rec.divisible) {
+    addIssue(rec, 'err', 'dimensions', null,
+      `Dimensiones no divisibles: ${rec.width}×${rec.height} entre ${rec.cols}×${rec.rows} ` +
+      `(sobran ${rec.width % rec.cols}px de ancho y ${rec.height % rec.rows}px de alto).`);
+  }
+
+  for (let r = 0; r < rec.rows; r++) {
+    for (let c = 0; c < rec.cols; c++) {
+      const cell = analyzeCell(rec, r, c);
+      rec.cells.push(cell);
+      classifyCell(rec, cell);
+    }
+  }
+
+  const emptyAll = rec.cells.every(c => c.empty);
+  if (emptyAll && rec.cells.length) {
+    addIssue(rec, 'err', 'empty-image', null, 'Todas las celdas están vacías: el atlas no tiene contenido visible.');
+  }
+
+  findDuplicates(rec);
+}
+
+function analyzeCell(rec, r, c) {
+  const data = rec.pixels;
+  const W = rec.width;
+  const w = rec.cellW;
+  const h = rec.cellH;
+  const x0 = c * w;
+  const y0 = r * h;
+  const total = w * h;
+
+  let opaque = 0;
+  let semi = 0;
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+  let edgeTop = 0, edgeRight = 0, edgeBottom = 0, edgeLeft = 0;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = ((y0 + y) * W + (x0 + x)) * 4;
+      const a = data[i + 3];
+      if (a > OP) {
+        opaque++;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        const rr = data[i], gg = data[i + 1], bb = data[i + 2];
+        if (rr < rMin) rMin = rr;
+        if (rr > rMax) rMax = rr;
+        if (gg < gMin) gMin = gg;
+        if (gg > gMax) gMax = gg;
+        if (bb < bMin) bMin = bb;
+        if (bb > bMax) bMax = bb;
+        if (y === 0) edgeTop++;
+        if (y === h - 1) edgeBottom++;
+        if (x === 0) edgeLeft++;
+        if (x === w - 1) edgeRight++;
+      } else if (a > 0) {
+        semi++;
+      }
+    }
+  }
+
+  const samples = sampleCell(data, W, x0, y0, w, h);
+  return {
+    r, c, x: x0, y: y0, w, h,
+    opaqueRatio: opaque / total,
+    empty: opaque === 0,
+    semi,
+    uniform: opaque > 0 && (rMax - rMin) <= 24 && (gMax - gMin) <= 24 && (bMax - bMin) <= 24,
+    bbox: maxX >= 0 ? { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 } : null,
+    edges: {
+      top: edgeTop / w,
+      right: edgeRight / h,
+      bottom: edgeBottom / w,
+      left: edgeLeft / h,
+    },
+    samples,
+    hash: hashSamples(samples),
+    dups: [],
+    issues: [],
+  };
+}
+
+function classifyCell(rec, cell) {
+  const push = (level, code, text) => {
+    cell.issues.push({ level, code, text });
+    addIssue(rec, level, code, cell, text);
+  };
+
+  if (cell.empty) {
+    push('warn', 'empty', 'Celda vacía (100% transparente).');
+    return;
+  }
+
+  if (cell.opaqueRatio > 0.9) {
+    const pct = (cell.opaqueRatio * 100).toFixed(1);
+    if (cell.uniform) {
+      push('err', 'opaque-bg', `Fondo opaco sólido accidental: ${pct}% de la celda es opaco y de color uniforme.`);
+    } else if (rec.cols * rec.rows > 1) {
+      push('err', 'opaque-cell', `Celda casi totalmente opaca: ${pct}% (¿fondo sólido donde debería haber transparencia?).`);
+    } else {
+      push('warn', 'opaque-portrait', `Retrato casi totalmente opaco: ${pct}% (normal si el fondo es intencional).`);
+    }
+    return;
+  }
+
+  const edges = cell.edges;
+  const maxEdge = Math.max(edges.top, edges.right, edges.bottom, edges.left);
+  if (cell.w >= 4 && cell.h >= 4 && maxEdge > 0.25) {
+    const touched = [
+      ['arriba', edges.top], ['derecha', edges.right],
+      ['abajo', edges.bottom], ['izquierda', edges.left],
+    ].filter(([, v]) => v > 0.05).map(([n, v]) => `${n} ${(v * 100).toFixed(0)}%`).join(', ');
+    push('warn', 'clip', `Píxeles opacos pegados al borde (${touched}) · posible sprite recortado o desalineado.`);
+  }
+}
+
+function sampleCell(data, W, x0, y0, w, h) {
+  const sx = Math.max(1, Math.floor(w / SAMPLE_GRID));
+  const sy = Math.max(1, Math.floor(h / SAMPLE_GRID));
+  const out = [];
+  for (let y = 0; y < h; y += sy) {
+    for (let x = 0; x < w; x += sx) {
+      const i = ((y0 + y) * W + (x0 + x)) * 4;
+      out.push(data[i], data[i + 1], data[i + 2], data[i + 3]);
+    }
+  }
+  return Uint8Array.from(out);
+}
+
+function hashSamples(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s[i] >> 3;
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function sameSamples(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function similarity(a, b) {
+  if (a.length !== b.length || a.length === 0) return 0;
+  let match = 0;
+  const n = a.length / 4;
+  for (let i = 0; i < a.length; i += 4) {
+    const aa = a[i + 3], ba = b[i + 3];
+    if (aa < 8 && ba < 8) { match++; continue; }
+    if (Math.abs(aa - ba) <= 24 &&
+        Math.abs(a[i] - b[i]) <= 24 &&
+        Math.abs(a[i + 1] - b[i + 1]) <= 24 &&
+        Math.abs(a[i + 2] - b[i + 2]) <= 24) match++;
+  }
+  return match / n;
+}
+
+function findDuplicates(rec) {
+  const cells = rec.cells.filter(c => !c.empty);
+  // En cuadrículas enormes se conservan los duplicados exactos y se omite el casi-igual.
+  const near = cells.length * (cells.length - 1) / 2 <= 400000;
+  for (let i = 0; i < cells.length; i++) {
+    for (let j = i + 1; j < cells.length; j++) {
+      const a = cells[i];
+      const b = cells[j];
+      let sim = 0;
+      if (a.hash === b.hash && sameSamples(a.samples, b.samples)) sim = 1;
+      else if (near) sim = similarity(a.samples, b.samples);
+      if (sim < NEAR_DUPLICATE) continue;
+      const pct = (sim * 100).toFixed(1);
+      const label = sim === 1 ? 'idénticos' : `${pct}% de similitud`;
+      const text = `r${a.r}c${a.c} ≈ r${b.r}c${b.c} (${label}).`;
+      addIssue(rec, 'warn', 'duplicate', null, text);
+      a.dups.push(`r${b.r}c${b.c} ${pct}%`);
+      b.dups.push(`r${a.r}c${a.c} ${pct}%`);
+    }
+  }
+}
+
+function cellSeverity(cell) {
+  let s = 'ok';
+  for (const issue of cell.issues) s = worst(s, issue.level);
+  return s;
+}
+
+// ---- render general ----
+function renderAll() {
+  markPresets();
+  renderSelectedHeader();
+  renderPreview();
+  renderRowSelect();
+  renderPlayerMeta();
+  drawPlayer();
+  renderResults();
+  renderSummary();
+}
+
+function markPresets() {
+  const rec = selectedFile();
+  const cols = rec ? rec.cols : state.cols;
+  const rows = rec ? rec.rows : state.rows;
+  $$('.preset').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.cols) === cols && Number(b.dataset.rows) === rows);
+  });
+}
+
+function renderSelectedHeader() {
+  const rec = selectedFile();
+  if (!rec) {
+    el.selName.textContent = 'Ningún archivo cargado';
+    el.selMeta.textContent = 'Carga uno o varios atlas para empezar.';
+    el.selBadge.className = 'pill ok';
+    el.selBadge.textContent = 'OK';
+    return;
+  }
+  el.selName.textContent = rec.name;
+  const cellInfo = rec.cellW ? `celda ${rec.cellW}×${rec.cellH}` : 'celda inválida';
+  el.selMeta.textContent =
+    `${rec.width}×${rec.height} px · ${fmtKB(rec.kb)} · grid ${rec.cols}×${rec.rows} → ${cellInfo}` +
+    (rec.divisible ? '' : ' · NO DIVISIBLE');
+  el.selBadge.className = 'pill ' + rec.severity;
+  el.selBadge.textContent = sevName[rec.severity];
+}
+
+// ---- vista previa ----
+function getCheckerTile() {
+  const tile = document.createElement('canvas');
+  tile.width = 16;
+  tile.height = 16;
+  const tc = tile.getContext('2d');
+  tc.fillStyle = '#0a101e';
+  tc.fillRect(0, 0, 16, 16);
+  tc.fillStyle = '#111a2c';
+  tc.fillRect(0, 0, 8, 8);
+  tc.fillRect(8, 8, 8, 8);
+  return tile;
+}
+
+function drawChecker(ctx, w, h) {
+  ctx.fillStyle = ctx.createPattern(getCheckerTile(), 'repeat');
+  ctx.fillRect(0, 0, w, h);
+}
+
+function renderPreview() {
+  const rec = selectedFile();
+  const canvas = el.previewCanvas;
+  const ctx = canvas.getContext('2d');
+  if (!rec) {
+    canvas.width = 1;
+    canvas.height = 1;
+    canvas.style.width = '0px';
+    canvas.style.height = '0px';
+    return;
+  }
+  const scale = state.zoom;
+  const cssW = Math.max(1, Math.round(rec.width * scale));
+  const cssH = Math.max(1, Math.round(rec.height * scale));
+  const MAX_AREA = 16e6;
+  const dpr = Math.max(0.05, Math.min(
+    2,
+    window.devicePixelRatio || 1,
+    16384 / cssW,
+    16384 / cssH,
+    Math.sqrt(MAX_AREA / (cssW * cssH))
+  ));
+  canvas.width = Math.max(1, Math.round(cssW * dpr));
+  canvas.height = Math.max(1, Math.round(cssH * dpr));
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+
+  ctx.setTransform(canvas.width / cssW, 0, 0, canvas.height / cssH, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, cssW, cssH);
+  if (state.checker) drawChecker(ctx, cssW, cssH);
+  ctx.drawImage(rec.bitmap, 0, 0, cssW, cssH);
+
+  if (!rec.cells.length) return;
+  const cw = rec.cellW * scale;
+  const ch = rec.cellH * scale;
+
+  for (const cell of rec.cells) {
+    const sev = cellSeverity(cell);
+    if (sev === 'ok') continue;
+    ctx.strokeStyle = sev === 'err' ? 'rgba(168, 78, 88, .95)' : 'rgba(209, 154, 98, .95)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cell.c * cw + 0.5, cell.r * ch + 0.5, cw - 1, ch - 1);
+  }
+
+  if (state.showGrid) {
+    ctx.strokeStyle = 'rgba(120, 216, 194, .28)';
+    ctx.lineWidth = 1;
+    for (let c = 1; c < rec.cols; c++) {
+      const x = Math.round(c * cw) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, cssH);
+      ctx.stroke();
+    }
+    for (let r = 1; r < rec.rows; r++) {
+      const y = Math.round(r * ch) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(cssW, y);
+      ctx.stroke();
+    }
+  }
+
+  const sel = state.selectedCell;
+  if (sel && sel.imgId === rec.id) {
+    ctx.fillStyle = 'rgba(120, 216, 194, .14)';
+    ctx.fillRect(sel.c * cw, sel.r * ch, cw, ch);
+    ctx.strokeStyle = '#78d8c2';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sel.c * cw + 1, sel.r * ch + 1, cw - 2, ch - 2);
+  }
+}
+
+function selectCell(imgId, r, c) {
+  const rec = state.files.find(f => f.id === imgId);
+  if (!rec) return;
+  if (state.selectedId !== imgId) selectFile(imgId);
+  state.selectedCell = { imgId, r, c };
+  state.player.row = r;
+  state.player.frame = c;
+  renderAll();
+}
+
+// ---- reproductor ----
+function renderRowSelect() {
+  const rec = selectedFile();
+  el.rowSelect.innerHTML = '';
+  if (!rec) {
+    el.rowSelect.disabled = true;
+    return;
+  }
+  el.rowSelect.disabled = false;
+  const labels = ['IDLE', 'ATAQUE', 'DAÑO'];
+  for (let r = 0; r < rec.rows; r++) {
+    const o = document.createElement('option');
+    o.value = String(r);
+    o.textContent = `Fila ${r}${labels[r] ? ' · ' + labels[r] : ''}`;
+    el.rowSelect.appendChild(o);
+  }
+  el.rowSelect.value = String(Math.min(state.player.row, rec.rows - 1));
+}
+
+function renderPlayerMeta() {
+  const rec = selectedFile();
+  if (!rec || !rec.cols) {
+    el.playerMeta.textContent = 'Sin secuencia';
+    return;
+  }
+  const labels = ['IDLE', 'ATAQUE', 'DAÑO'];
+  const row = Math.min(state.player.row, rec.rows - 1);
+  el.playerMeta.textContent =
+    `${labels[row] || 'Fila ' + row} · ${rec.cols} frames · ${state.player.fps} FPS`;
+}
+
+function drawPlayer() {
+  const canvas = el.playerCanvas;
+  const ctx = canvas.getContext('2d');
+  const S = canvas.width;
+  ctx.clearRect(0, 0, S, S);
+  drawChecker(ctx, S, S);
+  const rec = selectedFile();
+  if (!rec || !rec.cellW) {
+    ctx.fillStyle = '#8394b2';
+    ctx.font = '12px monospace';
+    ctx.fillText('Sin frames', 12, 24);
+    return;
+  }
+  const r = Math.min(state.player.row, rec.rows - 1);
+  const c = state.player.frame % rec.cols;
+  const scale = Math.min(S / rec.cellW, S / rec.cellH, 8);
+  const dw = rec.cellW * scale;
+  const dh = rec.cellH * scale;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(
+    rec.bitmap,
+    c * rec.cellW, r * rec.cellH, rec.cellW, rec.cellH,
+    (S - dw) / 2, (S - dh) / 2, dw, dh
+  );
+}
+
+function tick(ts) {
+  if (!state.player.playing) return;
+  const dt = ts - state.player.last;
+  if (dt >= 1000 / state.player.fps) {
+    state.player.last = ts;
+    const rec = selectedFile();
+    if (rec && rec.cols) {
+      state.player.frame = (state.player.frame + 1) % rec.cols;
+      drawPlayer();
+    }
+  }
+  state.player.raf = requestAnimationFrame(tick);
+}
+
+function setPlaying(on) {
+  if (on && !selectedFile()) { toast('Carga una imagen primero'); return; }
+  state.player.playing = on;
+  el.btnPlay.textContent = on ? '❚❚ Pausar' : '▶ Reproducir';
+  cancelAnimationFrame(state.player.raf);
+  if (on) {
+    state.player.last = performance.now();
+    state.player.raf = requestAnimationFrame(tick);
+  }
+}
+
+// ---- resultados ----
+function renderResults() {
+  el.results.innerHTML = '';
+  if (!state.files.length) {
+    const d = document.createElement('div');
+    d.className = 'empty-state';
+    d.textContent = 'Sin imágenes. Arrastra un atlas .webp o .png para validarlo.';
+    el.results.appendChild(d);
+    return;
+  }
+  for (const rec of state.files) el.results.appendChild(buildCard(rec));
+}
+
+function buildCard(rec) {
+  const card = document.createElement('article');
+  card.className = 'card ' + rec.severity + (rec.id === state.selectedId ? ' selected' : '');
+
+  const head = document.createElement('div');
+  head.className = 'card-head';
+  const name = document.createElement('div');
+  name.className = 'filename';
+  name.textContent = rec.name;
+  const pill = document.createElement('span');
+  pill.className = 'pill ' + rec.severity;
+  pill.textContent = sevName[rec.severity];
+  head.append(name, pill);
+  head.addEventListener('click', () => { selectFile(rec.id); renderAll(); });
+  card.appendChild(head);
+
+  const stats = document.createElement('div');
+  stats.className = 'card-stats';
+  const addStat = (text, cls) => {
+    const s = document.createElement('span');
+    if (cls) s.className = cls;
+    s.textContent = text;
+    stats.appendChild(s);
+  };
+  addStat(`${rec.width}×${rec.height} px`);
+  addStat(fmtKB(rec.kb));
+  addStat(`grid ${rec.cols}×${rec.rows} → ${rec.cellW ? rec.cellW + '×' + rec.cellH : 'inválida'}`);
+  if (!rec.divisible) addStat('dimensiones no divisibles', 'bad');
+  card.appendChild(stats);
+
+  if (rec.cells.length) {
+    const map = document.createElement('div');
+    map.className = 'cellmap';
+    map.style.gridTemplateColumns = `repeat(${rec.cols}, 16px)`;
+    for (const cell of rec.cells) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const sev = cellSeverity(cell);
+      const isSel = state.selectedCell &&
+        state.selectedCell.imgId === rec.id &&
+        state.selectedCell.r === cell.r &&
+        state.selectedCell.c === cell.c;
+      b.className = 'cell' + (cell.empty ? ' empty' : ' ' + sev) + (isSel ? ' sel' : '');
+      const msgs = cell.issues.map(i => `[${sevName[i.level]}] ${i.text}`);
+      if (cell.dups.length) msgs.push(`Duplicados: ${cell.dups.join(', ')}`);
+      b.title = `r${cell.r}c${cell.c} · ${cell.w}×${cell.h}px` + (msgs.length ? '\n' + msgs.join('\n') : '\nOK');
+      b.addEventListener('click', () => selectCell(rec.id, cell.r, cell.c));
+      map.appendChild(b);
+    }
+    card.appendChild(map);
+  }
+
+  const ul = document.createElement('ul');
+  ul.className = 'issues';
+  if (!rec.issues.length) {
+    const li = document.createElement('li');
+    li.className = 'ok';
+    li.innerHTML = '<span class="tag">OK</span><span>Sin incidencias.</span>';
+    ul.appendChild(li);
+  } else {
+    const sorted = rec.issues.slice().sort((a, b) => SEV[b.level] - SEV[a.level]);
+    for (const issue of sorted.slice(0, 300)) {
+      const li = document.createElement('li');
+      li.className = issue.level;
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = sevName[issue.level];
+      const txt = document.createElement('span');
+      txt.textContent = (issue.cell ? issue.cell + ': ' : '') + issue.text;
+      li.append(tag, txt);
+      ul.appendChild(li);
+    }
+    if (sorted.length > 300) {
+      const li = document.createElement('li');
+      li.className = 'ok';
+      li.textContent = `… y ${sorted.length - 300} incidencias más (usa el reporte copiado para verlas todas).`;
+      ul.appendChild(li);
+    }
+  }
+  card.appendChild(ul);
+  return card;
+}
+
+function renderSummary() {
+  const n = state.files.length;
+  const err = state.files.filter(f => f.severity === 'err').length;
+  const warn = state.files.filter(f => f.severity === 'warn').length;
+  const cells = state.files.reduce((a, f) => a + f.cells.length, 0);
+  const badCells = state.files.reduce(
+    (a, f) => a + f.cells.filter(c => cellSeverity(c) !== 'ok').length, 0);
+  el.summary.textContent =
+    `${n} imagen${n === 1 ? '' : 'es'} · ${cells} celdas · ${badCells} con avisos/errores · ` +
+    `${err} con error · ${warn} con aviso`;
+}
+
+// ---- reporte ----
+function buildReportJSON() {
+  const images = state.files
+    .filter(f => f.issues.length)
+    .map(f => ({
+      file: f.name,
+      width: f.width,
+      height: f.height,
+      kb: Number((f.kb / 1024).toFixed(1)),
+      grid: { cols: f.cols, rows: f.rows },
+      cell: { width: f.cellW, height: f.cellH },
+      divisible: f.divisible,
+      severity: f.severity,
+      issues: f.issues.map(i => ({
+        level: i.level, code: i.code, cell: i.cell, message: i.text,
+      })),
+    }));
+  return {
+    tool: 'asset-validator',
+    project: 'Eco - Protocolo Kraken',
+    generated: new Date().toISOString(),
+    images: images,
+  };
+}
+
+function buildReportText() {
+  const lines = [];
+  lines.push('ECO · PROTOCOLO KRAKEN · asset-validator');
+  lines.push(new Date().toISOString());
+  const flagged = state.files.filter(f => f.issues.length);
+  lines.push(`${state.files.length} imágenes revisadas · ${flagged.length} con incidencias`);
+  if (!flagged.length) lines.push('Sin errores ni avisos.');
+  for (const f of flagged) {
+    lines.push('');
+    lines.push(`▸ ${f.name}`);
+    lines.push(`  ${f.width}×${f.height} px · ${fmtKB(f.kb)} · grid ${f.cols}×${f.rows} → celda ${f.cellW}×${f.cellH}${f.divisible ? '' : ' · NO DIVISIBLE'}`);
+    for (const i of f.issues) {
+      lines.push(`  [${sevName[i.level]}]${i.cell ? ' ' + i.cell : ''}: ${i.text}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+async function copyReport() {
+  const text = state.reportFormat === 'json'
+    ? JSON.stringify(buildReportJSON(), null, 2)
+    : buildReportText();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Reporte copiado (' + (state.reportFormat === 'json' ? 'JSON' : 'texto') + ')');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('Reporte copiado');
+    } catch (e) {
+      toast('No se pudo copiar al portapapeles');
+    }
+    ta.remove();
+  }
+}
+
+// ---- acciones ----
+function applyGrid(cols, rows) {
+  state.cols = clampInt(cols, 1, 64, 4);
+  state.rows = clampInt(rows, 1, 64, 4);
+  el.colsInput.value = state.cols;
+  el.rowsInput.value = state.rows;
+  const rec = selectedFile();
+  if (rec) {
+    rec.cols = state.cols;
+    rec.rows = state.rows;
+    validateImage(rec);
+    state.player.row = Math.min(state.player.row, rec.rows - 1);
+    state.player.frame = 0;
+    if (state.selectedCell) {
+      state.selectedCell.r = Math.min(state.selectedCell.r, rec.rows - 1);
+      state.selectedCell.c = Math.min(state.selectedCell.c, rec.cols - 1);
+    }
+  }
+  renderAll();
+}
+
+function clearAll() {
+  for (const f of state.files) {
+    try { f.bitmap.close(); } catch (err) { /* no soportado */ }
+  }
+  state.files = [];
+  state.selectedId = null;
+  state.selectedCell = null;
+  state.player.row = 0;
+  state.player.frame = 0;
+  setPlaying(false);
+  renderAll();
+}
+
+// ---- eventos ----
+el.drop.addEventListener('click', () => el.fileInput.click());
+el.drop.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    el.fileInput.click();
+  }
+});
+['dragenter', 'dragover'].forEach(t => el.drop.addEventListener(t, e => {
+  e.preventDefault();
+  el.drop.classList.add('over');
+}));
+['dragleave', 'dragend'].forEach(t => el.drop.addEventListener(t, () => el.drop.classList.remove('over')));
+el.drop.addEventListener('drop', e => {
+  e.preventDefault();
+  el.drop.classList.remove('over');
+  if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+el.fileInput.addEventListener('change', () => {
+  if (el.fileInput.files.length) addFiles(el.fileInput.files);
+  el.fileInput.value = '';
+});
+
+$$('.preset').forEach(btn => btn.addEventListener('click', () => {
+  applyGrid(Number(btn.dataset.cols), Number(btn.dataset.rows));
+}));
+
+function readGridInputs() {
+  applyGrid(
+    clampInt(el.colsInput.value, 1, 64, 4),
+    clampInt(el.rowsInput.value, 1, 64, 4)
+  );
+}
+el.colsInput.addEventListener('change', readGridInputs);
+el.rowsInput.addEventListener('change', readGridInputs);
+
+el.zoomRange.addEventListener('input', () => {
+  state.zoom = parseFloat(el.zoomRange.value) || 1;
+  el.zoomValue.textContent = state.zoom + '×';
+  renderPreview();
+});
+el.chkChecker.addEventListener('change', () => {
+  state.checker = el.chkChecker.checked;
+  renderPreview();
+  drawPlayer();
+});
+el.chkGrid.addEventListener('change', () => {
+  state.showGrid = el.chkGrid.checked;
+  renderPreview();
+});
+
+el.previewCanvas.addEventListener('click', e => {
+  const rec = selectedFile();
+  if (!rec || !rec.cellW) return;
+  const rect = el.previewCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / state.zoom;
+  const y = (e.clientY - rect.top) / state.zoom;
+  const c = Math.min(rec.cols - 1, Math.max(0, Math.floor(x / rec.cellW)));
+  const r = Math.min(rec.rows - 1, Math.max(0, Math.floor(y / rec.cellH)));
+  selectCell(rec.id, r, c);
+});
+
+el.rowSelect.addEventListener('change', () => {
+  const rec = selectedFile();
+  if (!rec) return;
+  const r = clampInt(el.rowSelect.value, 0, rec.rows - 1, 0);
+  state.player.row = r;
+  state.player.frame = 0;
+  if (state.selectedCell) state.selectedCell.r = r;
+  renderPreview();
+  renderPlayerMeta();
+  drawPlayer();
+});
+
+el.fpsInput.addEventListener('change', () => {
+  state.player.fps = clampInt(el.fpsInput.value, 1, 30, 8);
+  el.fpsInput.value = state.player.fps;
+  renderPlayerMeta();
+});
+
+el.btnPlay.addEventListener('click', () => setPlaying(!state.player.playing));
+el.reportFormat.addEventListener('change', () => { state.reportFormat = el.reportFormat.value; });
+el.btnCopy.addEventListener('click', copyReport);
+el.btnClear.addEventListener('click', clearAll);
+
+// ---- init ----
+renderAll();
+setPlaying(false);
+</script>
+</body>
+</html>

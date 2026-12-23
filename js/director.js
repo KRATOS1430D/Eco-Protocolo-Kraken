@@ -32,53 +32,76 @@
     return scrap;
   }
 
+  /* Modo de prueba por URL (?dev=1): no escribe en el guardado real. */
+  function devDanmakuFromOptions(opts) {
+    if (!opts) return null;
+    const bossId = Number(opts.devBoss) || 0;
+    const rush = !!opts.devRush;
+    if (!rush && !(bossId >= 1 && bossId <= NK.BOSSES.length)) return null;
+    return {
+      active: true,
+      finished: false,
+      rush: rush,
+      queue: rush ? [1, 4, 6, 7] : [bossId],
+      index: 0,
+      abyss: !!opts.devAbyss,
+      pending: 0,
+      timer: 0,
+    };
+  }
+
   function startRun(options) {
     const opts = options || {};
     state.multiplayerSession = !!opts.multiplayerHost;
     const multiplayerHost = state.multiplayerSession;
     const save = NK.save;
+    const dev = devDanmakuFromOptions(opts);
+    const devMode = !!dev;
+    state.devDanmaku = dev;
     try {
       const params = new URLSearchParams(location.search || '');
       const urlSeed = params.get('seed');
       if (urlSeed) NK.rng.setSeed(urlSeed);
-      if (!multiplayerHost && params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
+      if (!multiplayerHost && !devMode && params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
       const requestedDiff = params.get('difficulty');
-      if (!multiplayerHost && requestedDiff && NK.DIFFICULTIES[requestedDiff]
+      if (!multiplayerHost && !devMode && requestedDiff && NK.DIFFICULTIES[requestedDiff]
         && (requestedDiff !== 'maximo' || save.data.maxProtocolUnlocked)) {
         save.data.settings.difficulty = requestedDiff;
       }
-      if (!multiplayerHost && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
+      if (!multiplayerHost && !devMode && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
     } catch (e) { /* sin location */ }
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
-    const requestedDifficulty = multiplayerHost ? (opts.multiplayerDifficulty || 'contencion') : save.data.settings.difficulty;
+    const requestedDifficulty = devMode
+      ? (dev.abyss ? 'maximo' : 'contencion')
+      : multiplayerHost ? (opts.multiplayerDifficulty || 'contencion') : save.data.settings.difficulty;
     const diffKey = NK.DIFFICULTIES[requestedDifficulty]
-      && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked || multiplayerHost)
+      && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked || multiplayerHost || devMode)
       ? requestedDifficulty
       : (requestedDifficulty === 'maximo' ? 'cerco' : 'contencion');
-    if (!multiplayerHost && requestedDifficulty !== diffKey) { save.data.settings.difficulty = diffKey; save.persist(); }
+    if (!multiplayerHost && !devMode && requestedDifficulty !== diffKey) { save.data.settings.difficulty = diffKey; save.persist(); }
     const paint = NK.SCRAP_PAINTS[save.data.settings.paint] || NK.SCRAP_PAINTS.standard;
 
     state.shipKey = shipKey;
     state.ship = Object.assign({}, NK.SHIPS[shipKey], { color: paint.color, color2: paint.color2 });
     state.difficulty = diffKey;
     state.diff = NK.DIFFICULTIES[diffKey];
-    state.countermeasures = multiplayerHost ? {} : NK.save.consumeCountermeasures(diffKey);
+    state.countermeasures = (multiplayerHost || devMode) ? {} : NK.save.consumeCountermeasures(diffKey);
     if (state.countermeasures && (state.countermeasures.bait || state.countermeasures.blindNode)) {
       if (NK.ui) NK.ui.showToast('ECO PREPARÓ SEÑUELO / RUIDO', 'memory');
     }
     state.cycle = Math.max(1, Math.min(NK.MAX_CYCLE, opts.cycle || 1));
 
     // Determinar runMode ANTES de la logica de semilla
-    state.runMode = (opts && opts.runMode) || save.data.settings.runMode || 'campana';
+    state.runMode = devMode ? 'campana' : ((opts && opts.runMode) || save.data.settings.runMode || 'campana');
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
 
     // MODO ESPEJO / NODO 0 / FUSIONES TEMPORALES: estado de incursion.
     // Solo se activan desde ajustes, con desenlaces ya registrados en v14.
-    state.mirrorMode = !!save.data.settings.mirrorMode && (save.data.endings || []).length > 0;
+    state.mirrorMode = !devMode && !!save.data.settings.mirrorMode && (save.data.endings || []).length > 0;
     const soloOrganos = state.runMode === 'descarga' || state.runMode === 'recitados' || state.runMode === 'calibration';
-    state.seedPrologue = !!save.data.settings.seedPrologue && !soloOrganos;
+    state.seedPrologue = !!save.data.settings.seedPrologue && !soloOrganos && !devMode;
     state.seedPending = state.seedPrologue;
     state.fusions = {};
     state.activeFusions = [];
@@ -148,7 +171,7 @@
     state.pendingRoute = null;
     state.activeRoute = null;
     state.anatomy = null;
-    state.runMode = (options && options.runMode) || save.data.settings.runMode || 'campana';
+    state.runMode = devMode ? 'campana' : ((options && options.runMode) || save.data.settings.runMode || 'campana');
     state.sealBroken = false;
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
@@ -234,13 +257,13 @@
     state.echoActor = null;
     state.uid = 1;
 
-    const kit = multiplayerHost ? null : save.consumeRunKit(state.diff.oneLife);
+    const kit = (multiplayerHost || devMode) ? null : save.consumeRunKit(state.diff.oneLife);
     if (kit) {
       state.buffs[kit.buff] = kit.duration;
       if (NK.ui) NK.ui.showToast('ECO IMPRIME - ' + kit.name, 'loot');
     }
 
-    if (!multiplayerHost) {
+    if (!multiplayerHost && !devMode) {
       save.data.stats.runs += 1;
       save.persist();
     }
@@ -256,7 +279,7 @@
       if (NK.ui.setScoreNeon) NK.ui.setScoreNeon('#fff45c');
       if (NK.ui.updateScoreChain) NK.ui.updateScoreChain(0, 1, 0);
       NK.ui.updateThreat();
-      NK.ui.showBanner('NODO 01 - VIGÍA');
+      NK.ui.showBanner(dev ? 'DEV - ' + NK.BOSSES[dev.queue[0] - 1].name : 'NODO 01 - VIGÍA');
       if (state.diff && state.diff.abyss) {
         NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
       }
@@ -270,12 +293,21 @@
     if (NK.narrative) {
       NK.narrative.reset();
       // El prologo de LA SEMILLA va antes del Nodo 1: su apertura espera.
-      if (!state.seedPending) {
+      // El modo dev salta la narrativa para probar el combate sin rodeos.
+      if (!devMode && !state.seedPending) {
         if (state.cycle === 1 && !multiplayerHost) NK.narrative.playOpening();
         NK.narrative.open(1);
       }
     }
     A.sfxLevel();
+    if (dev) {
+      state.nodeIndex = dev.queue[0] - 1;
+      state.threat = 0;
+      state.bossCooldown = 0;
+      state.spawnTimer = 999;
+      if (NK.ui) { NK.ui.hideThreat(false); NK.ui.updateThreat(); }
+      NK.bosses.spawn();
+    }
   }
 
   function addScore(base, x, y, colorOverride) {
@@ -337,6 +369,7 @@
 
   function checkThreshold() {
     if (state.mode !== 'playing') return;
+    if (state.devDanmaku && state.devDanmaku.active) return;
     // En DESCARGA CONTINUA no hay amenaza que contar: la cadena marca el ritmo.
     if (state.runMode === 'descarga') return;
     if (state.bossActive || state.boss || state.miniboss) return;
@@ -701,6 +734,37 @@
   }
 
   function onBossDefeated(def) {
+    const dev = state.devDanmaku;
+    if (dev && dev.active) {
+      // Modo dev: no registra Nodo, reliquias, records ni logros.
+      state.bossActive = false;
+      state.boss = null;
+      if (NK.ui) {
+        NK.ui.hideBossIntro();
+        NK.ui.hideBossBar();
+        NK.ui.hideThreat(false);
+      }
+      if (dev.rush && dev.index < dev.queue.length - 1) {
+        dev.index += 1;
+        dev.pending = dev.queue[dev.index];
+        dev.timer = 1.2;
+        state.nodeIndex = dev.pending - 1;
+        if (NK.ui) {
+          NK.ui.showBanner('DEV RUSH - ' + NK.BOSSES[dev.pending - 1].name + ' EN CAMINO');
+          NK.ui.updateThreat();
+        }
+        A.sfxExplosion(true);
+        return;
+      }
+      dev.finished = true;
+      if (NK.ui) {
+        NK.ui.showBanner('DEV - ' + def.name + ' DESTRUIDO');
+        NK.ui.showToast('MODO DEV: sin progreso guardado. Elige otro jefe en la barra.', 'memory');
+        NK.ui.updateHUD();
+      }
+      A.sfxExplosion(true);
+      return;
+    }
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
     /* NODO 0: cierra el prologo sin tocar el indice de la campana, los
        records ni los desbloqueos de Nodo. Despues vuelve a Amenaza normal. */
@@ -1089,6 +1153,7 @@
 
   function playerDied() {
     if (state.mode !== 'playing') return;
+    const dev = !!(state.devDanmaku && state.devDanmaku.active);
     state.focusToggleLatch = false;
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     // La concentracion se suelta con el piloto: la musica vuelve al abismo.
@@ -1102,14 +1167,14 @@
     }
     for (let i = state.enemies.length - 1; i >= 0; i--) if (state.enemies[i] && state.enemies[i].routeSac) state.enemies.splice(i, 1);
     state.anatomy = null;
-    saveEchoTrace();
+    if (!dev) saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
     state.bossActive = false;
     // La camara archiva como termino la incursion: que patron mato al piloto.
     const deathKey = state.boss ? 'nodo-' + state.boss.def.id : (state.miniboss ? 'guardian-' + state.miniboss.def.key : null);
     // El prologo no ensucia el archivo de muertes de los diez Nodos.
-    if (!state.multiplayerSession && deathKey && deathKey !== 'nodo-0') {
+    if (!dev && !state.multiplayerSession && deathKey && deathKey !== 'nodo-0') {
       NK.save.registerDeath(deathKey, {
         attack: state.lastDamageSource || 'contacto',
         x: state.player ? state.player.x : state.W / 2,
@@ -1122,8 +1187,8 @@
     }
     // Lo que KRAKEN se lleva de esta caida: dos rasgos y su anticuerpo.
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
-    // T3: conversion score -> chatarra (tambien en derrota)
-    const scoreScrap = convertScoreToScrap();
+    // T3: conversion score -> chatarra (tambien en derrota; en dev no se guarda)
+    const scoreScrap = dev ? 0 : convertScoreToScrap();
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
@@ -1152,7 +1217,7 @@
       y: state.player ? Math.round(state.player.y) : 0,
     };
     if (state.multiplayerSession && NK.multiplayer && NK.multiplayer.recordResult) NK.multiplayer.recordResult(state.lastRun);
-    if (!state.multiplayerSession) {
+    if (!dev && !state.multiplayerSession) {
       NK.save.registerWitnessLog(state.witness);
       state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
       announceScorePaints();
@@ -1173,7 +1238,8 @@
   function rescueRun() {
     if (state.mode !== 'over' || state.diff.oneLife || state.rescueUsed) return false;
     if (state.multiplayerSession && state.multiplayerRole === 'guest') return false;
-    if (!NK.save.spendScrap(NK.RESCUE_COST)) return false;
+    const dev = !!(state.devDanmaku && state.devDanmaku.active);
+    if (!dev && !NK.save.spendScrap(NK.RESCUE_COST)) return false;
     state.rescueUsed = true;
     state.mode = 'playing';
     state.lives = 1;
@@ -1229,6 +1295,7 @@
   function spawnWave(dt) {
     // Solo la campana reparte enemigos normales. CONTINUA encadena organos y
     // guardianes: una oleada suelta al abrir rompe la promesa del modo.
+    if (state.devDanmaku && state.devDanmaku.active) return;
     if (state.runMode !== 'campana') return;
     if (state.bossActive || state.boss || state.minibossPending || state.miniboss || state.bossCooldown > 0) return;
     if (state.nodeIndex >= NK.BOSSES.length) return;
@@ -1262,6 +1329,7 @@
   }
 
   function updateDeniedZone(dt) {
+    if (state.devDanmaku && state.devDanmaku.active) return;
     const dz = state.deniedZone;
     const cfg = state.diff && state.diff.abyss && state.diff.abyss.deniedZone;
     if (!dz || !dz.active || !cfg || state.mode !== 'playing') return;
@@ -1337,6 +1405,23 @@
     if (state.minibossPending) startMiniBoss(state.minibossPending);
     if (state.miniboss) NK.entities.updateMiniBoss(dt);
     if (state.boss) NK.bosses.update(dt);
+    // Modo dev: encadena el siguiente jefe sin pasar por la campana.
+    if (state.devDanmaku && state.devDanmaku.active && state.devDanmaku.pending > 0) {
+      const dev = state.devDanmaku;
+      dev.timer -= dt;
+      if (dev.timer <= 0 && !state.boss) {
+        const next = dev.pending;
+        dev.pending = 0;
+        state.nodeIndex = next - 1;
+        state.bossCooldown = 0;
+        state.threat = 0;
+        NK.bosses.spawn();
+        if (NK.ui) {
+          NK.ui.updateThreat();
+          NK.ui.showBanner('DEV - ' + NK.BOSSES[next - 1].name);
+        }
+      }
+    }
     NK.entities.updateBullets(dt);
     NK.entities.updateEnemyBullets(dt);
     NK.entities.updateEffects(dt);

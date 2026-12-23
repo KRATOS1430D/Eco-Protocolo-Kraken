@@ -1191,3 +1191,59 @@
 - Verificacion: 9 checks en verde: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, qa-dialogue-portraits 7/7, check-all 4/4.
 - Pendiente: nada.
 - Riesgos: ninguno nuevo.
+
+## 2026-12-23 - Danmaku core piloto en 01-vigia (rama feature/danmaku-core)
+
+- Paso: se creo `js/danmaku-core.js` (primitivas puras fan/ring/spiral/curtain/aimedBurst, telegrafia en pool fijo, microJuice y tint canon/ABISMO). Se conecto solo a VIGIA (id 1): Fase 1 alterna ring con hueco seguro y fan; Fase 2 espiral 2 brazos (3 en ABISMO) + aimedBurst acotado con respiro. No se tocaron otros jefes ni narrativa/assets/UI.
+- Archivos: `js/danmaku-core.js` (nuevo), `js/bosses.js`, `js/entities.js`, `js/interface.js`, `index.html`, `tools/check-all.js`, `tools/qa-danmaku.js` (nuevo), `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-danmaku.js` -> 7/7; `node tools/qa-combat-damage.js` -> 6/6; `node tools/qa-vigia.js` -> 5 pruebas; `node tools/check-all.js` -> Total: 4/4 passed.
+- Pendiente: revision visual en navegador de VIGIA normal/ABISMO y replicar primitivas en 02-colmena cuando se apruebe.
+- Riesgos: la coreografia piloto anade presion a VIGIA; ajustar cadencia si en juego manual se percibe densa.
+
+## 2026-12-23 - Danmaku core en 06-geminis (rama feature/danmaku-core)
+
+- Paso: aplicar `js/danmaku-core.js` solo a GEMINIS (id 6, shape twin) sin tocar 01-vigia ni otros jefes. Fase 1: fan alternado con tilt opuesto, ring con 2 huecos seguros y desfase A -> B, telegrafia line/pulse que marca el primer gemelo. Fase 2: espiral doble contrarrotante con speedScale smoothstep y aimedBurst alternado con maxSpread acotado y respiro. ABISMO: desfase asimetrico, huecos mas estrechos, mayor giro y tint carmesi/obsidiana con nucleo claro. Respeta partBroken (gemelo izquierdo roto deja de disparar) y conserva HP, dano, drops y transiciones.
+- Archivos: `js/bosses.js`, `tools/qa-danmaku.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-danmaku.js` -> 11/11; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revision visual en navegador de GEMINIS normal y ABISMO.
+- Riesgos: patrones danmaku anadidos conviven con los ataques base de GEMINIS; ajustar cadencia/huecos si en manual se percibe denso.
+
+## 2026-12-23 - Danmaku core en 04-espiral (rama feature/danmaku-core)
+
+- Paso: aplicar `js/danmaku-core.js` solo a ESPIRAL (id 4, shape spiral) sin tocar 01-vigia, 06-geminis, 07-forja ni otros jefes. Fase 1: espiral de 3 brazos con speedScale por smoothstep (petalos que comprimen y expanden), ring ocasional con hueco rotatorio alineado al vortice y telegraph ring antes de cada pulso radial. Fase 2: inversion de vortice alterna con telegraph pulse de 0.5-0.7 s antes de cada giro, mas curtain ondulante ligera y fan de apertura. ABISMO: un brazo extra, inversion mas frecuente, huecos mas estrechos y tint carmesi/obsidiana con nucleo claro. Respeta partBroken (un brazo menos), HP, dano, drops y transiciones; la costura viva sigue activa.
+- Archivos: `js/bosses.js`, `tools/qa-danmaku.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-danmaku.js` -> 20/20; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revision visual en navegador de ESPIRAL normal y ABISMO.
+- Riesgos: la coreografia reemplaza solo la emision continua y los anillos base de ESPIRAL; ajustar cadencia/huecos si en manual se percibe densa.
+
+## 2026-12-23 - Modo dev para probar los 4 jefes danmaku (rama feature/danmaku-core)
+
+- Paso: verificar que VIGIA, ESPIRAL, GEMINIS y FORJA siguen completos y anadir una barra de pruebas solo con `?dev=1` (o `?bossrush=danmaku`): rush encadenado de los 4, salto directo a cada jefe y toggle Normal / PROTOCOLO ABISMO. El modo dev no escribe en `js/save.js` ni en el progreso real: no consume kit, contramedidas, chatarra, records, logros, reliquias ni muertes; tambien evita guardar al morir o rescatar.
+- Archivos: `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificacion: `Select-String` confirma las 4 familias `is*Boss`/`update*Danmaku` en `js/bosses.js` y 20 pruebas en `tools/qa-danmaku.js`; `node tools/qa-danmaku.js` -> 20/20; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK (solo avisos CRLF preexistentes).
+- Pendiente: probar la barra en navegador real con `http://localhost:8000/?dev=1`.
+- Riesgos: el modo dev mantiene la arena vacia al terminar el rush (a proposito, para no reanudar la campana); se sale eligiendo otro jefe o volviendo al menu.
+
+## 2026-12-23 - Danmaku core en 07-forja (rama feature/danmaku-core)
+
+- Paso: aplicar `js/danmaku-core.js` solo a FORJA (id 7, shape forge) sin tocar VIGIA, GEMINIS, ESPIRAL ni otros jefes. Fase 1: telegrafia de 3 carriles con SEGURO en menta `#78d8c2` (flechas `>` y rotulo), peligro en coral `#a84e58` con nucleo `#e8e2d2`, 1-2 senuelos grises discontinuos; el carril seguro rota por `SAFE_LANE_SEQUENCES[7]`; durante el rayo emite `curtain` ondulante que respeta el carril seguro y en la pausa un `fan` ancho de baja densidad. Fase 2: rotacion mas rapida, `ring` con hueco alineado a la zona segura y `aimedBurst` acotado por `maxSpread` solo en la pausa, con ventana de respiro antes del siguiente rayo. ABISMO: 3 senuelos, avisos mas cortos, mayor cadencia en curtain/ring y tint carmesi/obsidiana con nucleo claro. Se desactiva solo para FORJA el `lanePatternTimer` antiguo; HP, dano, drops y transiciones base quedan intactos. El rotulo SEGURO se subio a 0.78 de altura tras la revision visual para no quedar bajo el HUD central.
+- Archivos: `js/danmaku-core.js`, `js/bosses.js`, `tools/qa-danmaku.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-danmaku.js` -> 20/20; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK. Revision visual Playwright 1280x720: carriles menta/coral/gris discontinuos, flechas y SEGURO visibles, rayo activo, pausa con fan, fase 2 con ring/aimed y ABISMO carmesi; capturas en `scratch/forja-pc2-*.png`.
+- Pendiente: validacion manual movil y campana completa de FORJA normal/ABISMO.
+- Riesgos: el arbol de trabajo comparte cambios concurrentes ajenos (VIGIA, GEMINIS, ESPIRAL); la coreografia convive con los ataques base de FORJA, ajustar cadencia si en manual resulta densa.
+
+## 2026-12-23 - Danmaku core en los 8 guardianes (rama feature/danmaku-core)
+
+- Paso: integrar `js/danmaku-core.js` en los 8 minibosses (ALVEOLO, REVERSO, SINCRO, BASTION, PRESAGIO, VESTIGIAL, CRISOL, ANTIFONA) mediante el mapa `GUARDIAN_DM`, sin tocar jefes principales. Telegraph breve line/pulse/ring por guardian, hueco seguro menta y nucleo claro; ABISMO usa un unico multiplicador `ab` (1.18) para giro/cadencia/huecos y tint carmesi/obsidiana. Se conservan HP, dano, drops, progresion y estados de secuencia.
+- Archivos: `js/entities.js`, `js/interface.js`, `tools/qa-pressure.js`, `tools/qa-pattern-identity.js` (cargan danmaku-core), `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-danmaku.js` -> 20/20; `node tools/qa-combat-damage.js` -> 6/6; `node tools/qa-miniboss-stall.js` -> 2/2 OK; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: revision manual en navegador de los 8 guardianes en normal y ABISMO.
+- Riesgos: la densidad y los huecos de los nuevos patrones deben validarse a ojo; `qa-pressure` y `qa-pattern-identity` ahora cargan `danmaku-core.js` en su arnes.
+
+## 2026-12-23 - Auditoria danmaku de los 6 jefes pendientes (rama feature/danmaku-core)
+
+- Paso: auditoria de solo documentacion de lo que aun no se migro a `js/danmaku-core.js`: COLMENA (2), TALADRO (3), CARRONERO (5), CANCERBERO (8), ORACULO (9) y LEVIATAN (10). Cubre estado real de patrones, puntos debiles, hitbox y legibilidad, encajonamientos, rendimiento movil, cobertura de QA y roadmap en sesiones cortas. Detalle con citas de linea en `docs/AUDITORIA_DANMAKU.md`.
+- Archivos: `docs/AUDITORIA_DANMAKU.md` (nuevo), `docs/SESIONES.md`.
+- Verificacion: auditoria de lectura; no se ejecutaron arneses de juego ni Playwright y no se modifico ningun `.js`, `.html` ni `.css`. `git status --short` / `git diff --stat` se usan para confirmar que el trabajo nuevo es solo de docs.
+- Pendiente: validacion manual de los 6 jefes en normal y ABISMO; decidir si se acepta la propuesta de hitbox unico de la seccion 3.1.
+- Riesgos: las cifras de `docs/CALIBRACION_DANMAKU.md` son de una version anterior del motor y no se re-midieron; el arbol de trabajo tiene cambios ajenos sin commit que no se tocaron.

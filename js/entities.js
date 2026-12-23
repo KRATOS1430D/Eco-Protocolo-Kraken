@@ -9,6 +9,7 @@
   const U = NK.utils;
   const A = NK.audio;
   const state = NK.state;
+  const DM = NK.DanmakuCore || null;
 
   function nearestTarget(x, y) {
     let best = null;
@@ -42,6 +43,9 @@
   /* ---------------- particulas (pool preasignado, sin push/splice) ---------------- */
   const JUICE = NK.JUICE || {};
   const PARTICLE_CAP = JUICE.particleCap || 520;
+  // Tope duro de proyectiles enemigos: valvula de rendimiento, no dificultad.
+  // Ajustable con NK.JUICE.maxEnemyBullets sin tocar el motor.
+  const MAX_ENEMY_BULLETS = Math.max(64, Math.round(JUICE.maxEnemyBullets || 480));
   const particlePool = Array.from({ length: PARTICLE_CAP }, () => ({
     active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1,
     size: 1, color: '#e8e2d2', drag: 0.92, grav: 0, spriteCell: null,
@@ -889,6 +893,14 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     return player.r * (focused ? shrink : 1);
   }
 
+  // UNICA FUENTE DEL NUCLEO DE IMPACTO. Es el radio que colisiona con las balas
+  // y el que se dibuja como punto blanco: no puede haber dos verdades.
+  // Graze sigue usando player.r (radio exterior) para conservar el roce.
+  function playerCoreHitRadius(player) {
+    if (!player) return 0;
+    return Math.max(2, hitRadiusFor(player) - 2);
+  }
+
   function damagePilot(player, source, detail) {
     if (state.mode !== 'playing' || !player || player.alive === false || pilotInvuln(player) > 0) return false;
     if (state.runMode === 'recitados' && state.recital) state.recital.clean = false;
@@ -1169,6 +1181,16 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       vestigialWindow: -1,
       auxTimer: 1.2, enraged: false,
     };
+    if (DM) {
+      const abyss = !!(state.diff && state.diff.key === 'maximo');
+      state.miniboss.danmaku = {
+        telegraphs: DM.createTelegraphPool(6),
+        origin: { x: state.miniboss.x, y: state.miniboss.y },
+        abyss: abyss,
+        ab: abyss ? 1.18 : 1,
+        ringRot: 0, ringAngle: 0, spiralAngle: 0, fanFlip: 1,
+      };
+    }
     state.bossActive = true;
     state.enemyBullets.length = 0;
     if (NK.ui) {
@@ -1180,21 +1202,6 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     return true;
   }
 
-  /* Muro de compuerta reutilizable: lo usa el aviso de BASTION/CRISOL y su
-     segundo muro escalonado. Deja siempre una rendija de 52 px. */
-  function emitMiniGateWall(mini, gapX, speed, spacing) {
-    const step = Math.max(26, spacing || 42);
-    const count = Math.ceil((state.W - 48) / step);
-    for (let i = 0; i <= count; i++) {
-      const x = 24 + (i / count) * (state.W - 48);
-      if (Math.abs(x - gapX) < 52) continue;
-      state.enemyBullets.push({
-        x, y: mini.y + mini.r * .45, vx: 0, vy: speed,
-        r: 5, tone: 2, color: mini.def.color,
-      });
-    }
-  }
-
   const GUARDIAN_PROJECTILES = {
     alveolo: 'espora_alveolo',
     reverso: 'anillo_reverso',
@@ -1204,233 +1211,276 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     antifona: 'malla_antifona',
   };
 
-  function fireMiniBossPattern(mini) {
-    const def = mini.def;
-    // El guardian es mas rapido que el resto: su archivo reproduce patrones
-    // con la presion de un organo ya aprendido.
-    const pattern = mini.activePattern || def.pattern;
-    const baseSpeed = pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6;
-    const speed = baseSpeed * state.diff.bullet;
-    // Densidad por ancho activo: en pantallas anchas el patron ocupa el campo
-    // en vez de dejar un desierto alrededor de cinco proyectiles.
-    const density = U.arenaDensity();
-    const pressure = density * (mini.enraged ? 1.12 : 1);
-    const aim = NK.players && NK.players.target ? NK.players.target()
+  /* Guardianes: un mapa corto por guardian elige primitivas de danmaku-core
+     (menos densidad que un jefe, hueco seguro menta y nucleo claro).
+     ABISMO reutiliza un unico multiplicador ab (giro/cadencia/hueco). */
+  const GUARDIAN_DM = {
+    alveolo: { tele: 'ring', prims: [
+      { k: 'ring', n: 11, s: .84, gap: .46, gapMode: 'hatch', turn: .9, layers: 1 },
+      { k: 'fan', n: 5, arc: .58, s: 1.02, step: 10 },
+    ], vars: { wide: { gap: 1.18 }, tight: { gap: .8 }, shift: { turn: 1.5 } } },
+    reverso: { tele: 'ring', spin: .68, prims: [
+      { k: 'spiral', arms: 2, waves: 2, s: .92, accel: -14, advance: .46 },
+      { k: 'ring', n: 10, s: .76, gap: .52, gapMode: 'dual', layers: 1 },
+    ], vars: { clockwise: { spin: .68 }, reverse: { spin: -.68 }, 'reverse-fast': { spin: -.95 } } },
+    sincro: { tele: 'line', prims: [
+      { k: 'fan', n: 5, arc: .42, s: 1.02, step: 12, tilt: .16, lobe: 1, pulse: 0 },
+      { k: 'burst', n: 4, spread: .09, max: .24, s: 1.14, tilt: .04, pulse: 1 },
+    ] },
+    bastion: { tele: 'line', safeTele: 1, prims: [
+      { k: 'curtain', gapPx: 58, step: 48, s: .92, wave: 9, freq: 2.8, echo: 1 },
+      { k: 'burst', n: 2, spread: .06, max: .12, s: 1.02 },
+    ], vars: { left: { echo: 1 }, right: { echo: -1 }, center: { echo: .5 } } },
+    presagio: { tele: 'line', prims: [
+      { k: 'burst', n: 3, spread: .09, max: .24, s: 1.14, aim: 'tell', capsule: 1 },
+      { k: 'ring', n: 11, s: .74, gap: .38, gapMode: 'aim', gapOff: .5, layers: 1 },
+    ] },
+    vestigial: { tele: 'pulse', prims: [
+      { k: 'spiral', arms: 2, waves: 2, s: .92, accel: -10, advance: .5, mode: 'spiral' },
+      { k: 'burst', n: 4, spread: .09, max: .26, s: 1.08, dual: 1, mode: 'lens' },
+    ] },
+    crisol: { tele: 'pulse', prims: [
+      { k: 'ring', n: 12, s: .78, gap: .42, gapMode: 'aim', gapOff: .5, layers: 2 },
+    ], vars: { wide: { gap: 1.18 }, tight: { gap: .8 } } },
+    antifona: { tele: 'ring', spin: -1.05, prims: [
+      { k: 'ring', n: 12, s: .8, gap: .5, gapMode: 'spin', layers: 1 },
+      { k: 'burst', n: 3, spread: .09, max: .24, s: 1.12, lead: .45 },
+    ], vars: { close: { gap: .78 }, open: { gap: 1.24 } } },
+  };
+
+  function miniTarget() {
+    return NK.players && NK.players.target ? NK.players.target()
       : (Array.isArray(state.player) ? state.player[0] : state.player);
-    const make = (x, y, angle, velocity) => state.enemyBullets.push({
-      x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
-      r: 5, tone: 2, color: def.color, family: GUARDIAN_PROJECTILES[def.key] || null,
-    });
-    if (pattern === 'hatch') {
-      const gap = mini.hatchGapAngle;
-      const gapWidth = mini.activeVariant === 'tight' ? .24 : mini.activeVariant === 'wide' ? .39 : .31;
-      const count = Math.round(16 * pressure);
-      for (let i = 0; i < count; i++) {
-        const angle = i * Math.PI * 2 / count + mini.t * .08;
-        let diff = angle - gap;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) > gapWidth) make(mini.x, mini.y, angle, speed * .92);
+  }
+
+  function miniVariant(mini, cfg) {
+    return (cfg.vars && mini.activeVariant && cfg.vars[mini.activeVariant]) || {};
+  }
+
+  function emitMiniCoreShots(mini, shots, color, core) {
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots[i];
+      const b = {
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: s.r == null ? 4.5 : Math.min(5, s.r),
+        tone: s.tone || 1,
+        color: color, core: core,
+        family: GUARDIAN_PROJECTILES[mini.def.key] || null,
+      };
+      if (s.accel) b.accel = s.accel;
+      if (s.waveAmp) {
+        b.waveAmp = s.waveAmp; b.waveFreq = s.waveFreq;
+        b.wavePhase = s.wavePhase || 0; b.waveT = 0; b.waveDisp = 0;
       }
-      const turn = mini.activeVariant === 'shift' ? 1.18 : .82;
-      mini.hatchGapAngle += turn;
-    } else if (pattern === 'spiral') {
-      const count = Math.round(9 * pressure);
-      // REVERSO: dos anillos contrarrotantes con huecos desplazados.
-      const layers = mini.def.key === 'reverso' ? 2 : 1;
-      for (let layer = 0; layer < layers; layer++) {
-        const spin = layer ? -mini.rotation * 1.18 : mini.rotation;
-        const gap = spin + Math.PI + layer * Math.PI;
-        for (let i = 0; i < count; i++) {
-          const angle = spin + i * Math.PI * 2 / count;
-          let diff = angle - gap;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          if (Math.abs(diff) > .42) make(mini.x, mini.y, angle, speed * (layer ? .76 : .92));
-        }
-      }
-      mini.rotation += mini.activeVariant === 'clockwise' ? .68 : mini.activeVariant === 'reverse-fast' ? -.92 : -.68;
-      if (mini.def.key === 'reverso') mini.rotation += mini.activeVariant === 'reverse-fast' ? -.22 : .14;
-    } else if (pattern === 'duet') {
-      // Pulso partido: linea horizontal con hueco. La segunda descarga desplaza
-      // el hueco, de modo que seguir el primer pulso lleva al segundo.
-      const count = Math.max(9, Math.round(11 * pressure));
-      const gapWidth = Math.max(2, Math.round(2 * pressure));
-      if (mini.duetStep === undefined) mini.duetStep = 0;
-      const gapStep = mini.activeVariant === 'cross' ? 3 : 1;
-      const gap = 1 + ((mini.duetStep * gapStep) % Math.max(1, count - gapWidth - 2));
-      mini.duetGap = gap;
-      mini.duetCount = count;
-      mini.duetGapWidth = gapWidth;
-      for (let i = 0; i < count; i++) {
-        if (i >= gap && i < gap + gapWidth) continue;
-        const x = 20 + (i / (count - 1)) * (state.W - 40);
-        make(x, mini.y, Math.PI / 2, speed);
-      }
-      mini.duetStep += 1;
-      // El primer pulso de cada ciclo anuncia el segundo: 0,55 s de aviso con
-      // el hueco ya desplazado.
-      if (mini.duetPhase === 0) {
-        mini.duetPhase = 1;
-        mini.duetPending = 0.55;
-        mini.duetGap = 2 + ((mini.duetStep * 3) % Math.max(1, count - 4));
-      } else {
-        // Pulso alterno en abanico para SINCRO / ANTIFONA.
-        if (aim && (mini.def.key === 'sincro' || mini.def.key === 'antifona')) {
-          const angle = Math.atan2(aim.y - mini.y, aim.x - mini.x);
-          for (let i = -2; i <= 2; i++) make(mini.x, mini.y, angle + i * .12, speed * 1.05);
-        }
-        mini.duetPhase = 0;
-      }
-    } else if (pattern === 'gate') {
-      const spacing = Math.max(26, Math.round(42 / density));
-      emitMiniGateWall(mini, mini.tellX, speed * .92, spacing);
-      // BASTION: segundo muro escalonado que obliga a cruzar de carril.
-      if (mini.def.key === 'bastion') {
-        const offset = (mini.activeVariant === 'left' ? 1 : mini.activeVariant === 'right' ? -1 : .5) * (state.W * .18);
-        mini.gateEcho = { timer: .42, gapX: Math.max(52, Math.min(state.W - 52, mini.tellX + offset)), spacing, speed: speed * .92 };
-      }
-    } else if (pattern === 'predict') {
-      if (mini.def.key === 'presagio') {
-        // Minijefe epico: triple salva predictiva cruzada + anillo de cierre
-        // + capsula que se abre.
-        const target = aim || { x: mini.tellX, y: mini.tellY, vx: 0, vy: 0 };
-        for (const lead of [.35, .6, .9]) {
-          const tx = target.x + (target.vx || 0) * lead;
-          const ty = target.y + (target.vy || 0) * lead;
-          const base = Math.atan2(ty - mini.y, tx - mini.x);
-          for (let i = -2; i <= 2; i++) make(mini.x, mini.y + mini.r * .35, base + i * .09, speed * (1.18 - Math.abs(i) * .03));
-        }
-        const ringCount = Math.round(16 * pressure);
-        const gapAngle = Math.atan2(target.y - mini.y, target.x - mini.x);
-        for (let i = 0; i < ringCount; i++) {
-          const a = (i / ringCount) * Math.PI * 2 + mini.t * .5;
-          let diff = a - gapAngle;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          if (Math.abs(diff) < .30) continue;
-          make(mini.x, mini.y, a, speed * .72);
-        }
-        const splitBase = Math.atan2(target.y - mini.y, target.x - mini.x);
-        state.enemyBullets.push({
-          x: mini.x, y: mini.y,
-          vx: Math.cos(splitBase) * speed * .55, vy: Math.sin(splitBase) * speed * .55,
-          r: 7, tone: 2, color: '#c8bda9', capsule: true,
-          splitAt: 1.0, splitTotal: 1.0, splitCount: 7, splitArc: 1.4,
-          splitSpeed: speed * .8, splitMode: 'fan', splitBase, tag: 'capsula',
-          family: 'capsula_fragmento',
+      state.enemyBullets.push(b);
+    }
+  }
+
+  function guardianGapArgs(mini, o, aim, layer) {
+    const dm = mini.danmaku;
+    const cfg = GUARDIAN_DM[mini.def.key] || {};
+    const v = miniVariant(mini, cfg);
+    const w = Math.max(.18, (o.gap || .42) * (v.gap || 1) / dm.ab);
+    const mode = o.gapMode || 'aim';
+    const l = layer || 0;
+    if (mode === 'dual') {
+      const base = dm.ringAngle + l * .6;
+      return { gaps: [{ angle: base, width: w }, { angle: base + Math.PI, width: w }] };
+    }
+    let angle;
+    if (mode === 'hatch') angle = mini.hatchGapAngle;
+    else if (mode === 'spin') angle = dm.ringAngle + l * .7;
+    else angle = aim + (o.gapOff || 0) + l * Math.PI * .5;
+    return { gapAngle: angle, gapWidth: w };
+  }
+
+  function emitGuardianTelegraph(mini, warn) {
+    const dm = mini.danmaku;
+    const cfg = GUARDIAN_DM[mini.def.key];
+    if (!DM || !dm || !cfg) return;
+    const tint = DM.tint(dm.abyss);
+    const ox = mini.x, oy = mini.y + mini.r * .35;
+    const aim = Math.atan2(mini.tellY - oy, mini.tellX - ox);
+    const kind = cfg.tele || 'pulse';
+    if (kind === 'ring') {
+      const rp = cfg.prims.find((p) => p.k === 'ring') || {};
+      const gap = guardianGapArgs(mini, rp, aim, 0);
+      DM.emitTelegraph(dm.telegraphs, Object.assign({
+        kind: 'ring', x: ox, y: oy, radius: mini.r + 17,
+        duration: warn, color: tint.danger, core: tint.core, width: 2.4,
+      }, gap));
+    } else if (kind === 'line') {
+      if (cfg.safeTele) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'line', x: mini.tellX, y: mini.y + mini.r,
+          targetX: mini.tellX, targetY: state.H * .92,
+          duration: warn, color: tint.safe, core: tint.safe, width: 3.2,
         });
       } else {
-        const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-        const shots = Math.max(5, Math.round(5 * pressure));
-        for (let i = -(shots - 1) / 2; i <= (shots - 1) / 2; i++) {
-          make(mini.x, mini.y + mini.r * .35, angle + i * .075, speed * (1.24 - Math.abs(i) * .035));
-        }
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'line', x: ox, y: oy, targetX: mini.tellX, targetY: mini.tellY,
+          duration: warn, color: tint.accent, core: tint.core, width: 2.4,
+        });
       }
-    } else if (!['net', 'swarm', 'lance', 'pulse', 'vestigial'].includes(pattern)) {
-      const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-      for (let i = -1; i <= 1; i += 2) make(mini.x, mini.y, angle + i * .11, speed * 1.35);
+    } else {
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse', x: ox, y: oy, radius: mini.r + 16,
+        duration: warn, color: tint.accent, core: tint.core, width: 2.6,
+      });
     }
+  }
 
-    if (pattern === 'net') {
-      // RED: anillo con hueco que se cierra en espiral, dos vueltas.
-      const count = Math.round(16 * pressure);
-      const gapHalf = mini.activeVariant === 'close' ? .34 : .50;
-      const gapAngle = mini.t * (mini.activeVariant === 'close' ? 2.0 : 1.6);
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2 + mini.t * .9;
-        let diff = a - gapAngle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) < gapHalf) continue;
-        make(mini.x, mini.y, a, speed * .78);
-      }
-    } else if (pattern === 'swarm') {
-      // ENJAMBRE: espiral rapida con el hueco girando al reves.
-      const count = Math.round(12 * pressure);
-      const spin = mini.activeVariant === 'fast' ? 2.9 : 2.1;
-      const gapHalf = mini.activeVariant === 'wide' ? .52 : .42;
-      const gapAngle = -mini.t * spin;
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2 + mini.t * 1.4;
-        let diff = a - gapAngle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) < gapHalf) continue;
-        make(mini.x, mini.y, a, speed * 1.05);
-      }
-    } else if (pattern === 'lance') {
-      // LANZA: tiros dirigidos en secuencia, con la intencion por delante.
-      const shots = mini.activeVariant === 'triple' ? 5 : 3;
-      for (let i = 0; i < shots; i++) {
-        const lead = .45 + i * .12;
-        const tx = (aim ? aim.x : state.W / 2) + (aim && aim.vx || 0) * lead;
-        const ty = (aim ? aim.y : state.H * .8) + (aim && aim.vy || 0) * lead;
-        const a = Math.atan2(ty - mini.y, tx - mini.x);
-        make(mini.x, mini.y, a, speed * (1.15 - i * .06));
-      }
-    } else if (pattern === 'pulse') {
-      // ONDA: frente expansivo con hueco, y la presion te devuelve hacia el.
-      const target = aim;
-      const step = (mini.pulseStep = (mini.pulseStep || 0) + 1);
-      // CRISOL: anillos concentricos escalonados y cierre progresivo del hueco.
-      const gapHalf = Math.max(.22, (mini.activeVariant === 'tight' ? .34 : .46) - step * .012);
-      const gapAngle = (target ? Math.atan2(target.y - mini.y, target.x - mini.x) : Math.PI / 2) + .5;
-      const rings = mini.def.key === 'crisol' ? 2 : 1;
-      const count = Math.round(20 * pressure);
-      for (let layer = 0; layer < rings; layer++) {
-        const layerGap = gapAngle + layer * Math.PI / 2;
-        for (let i = 0; i < count; i++) {
-          const a = (i / count) * Math.PI * 2 + layer * Math.PI / count;
-          let diff = a - layerGap;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          if (Math.abs(diff) < gapHalf) continue;
-          make(mini.x, mini.y, a, speed * (layer ? .46 : .66));
+  function fireGuardianCurtain(mini, gapX, speed, o, v, tint, ab) {
+    const dm = mini.danmaku;
+    if (!DM || !dm) return;
+    const gap = Math.max(38, (o.gapPx || 58) / ab);
+    const step = Math.max(28, (o.step || 48) / ab);
+    const leftW = gapX - gap / 2 - 24;
+    const rightW = state.W - 24 - (gapX + gap / 2);
+    const segs = [];
+    if (leftW > 8) segs.push({ x: 24, w: leftW });
+    if (rightW > 8) segs.push({ x: gapX + gap / 2, w: rightW });
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i];
+      const n = Math.max(1, Math.round(seg.w / step) + 1);
+      const shots = DM.curtain({
+        count: n, width: seg.w, cx: seg.x + seg.w / 2,
+        y: mini.y + mini.r * .45, angle: Math.PI / 2, speed: speed,
+        waveAmp: (o.wave || 9) * (v.wave || 1), waveFreq: o.freq || 2.6,
+        wavePhaseStep: .55, tone: 1, r: 4.5,
+      }, dm.origin);
+      emitMiniCoreShots(mini, shots, tint.danger, tint.core);
+    }
+  }
+
+  function fireMiniBossPattern(mini) {
+    const cfg = GUARDIAN_DM[mini.def.key];
+    const dm = mini.danmaku;
+    if (!DM || !cfg || !dm) return;
+    const abyss = dm.abyss;
+    const ab = dm.ab;
+    const tint = DM.tint(abyss);
+    const v = miniVariant(mini, cfg);
+    const pressure = U.arenaDensity() * (mini.enraged ? 1.12 : 1);
+    const pattern = mini.activePattern || mini.def.pattern;
+    const baseSpeed = (pattern === 'vestigial' ? 195 + state.nodeIndex * 6 : 165 + state.nodeIndex * 6) * state.diff.bullet;
+    const target = miniTarget();
+    const ox = mini.x, oy = mini.y + mini.r * .35;
+    dm.origin.x = ox; dm.origin.y = oy;
+    const aimLive = target ? Math.atan2(target.y - oy, target.x - ox) : Math.PI / 2;
+    const aimTell = Math.atan2(mini.tellY - oy, mini.tellX - ox);
+    const firePulse = pattern === 'duet' ? (mini.duetPhase | 0) : null;
+    for (let pi = 0; pi < cfg.prims.length; pi++) {
+      const o = cfg.prims[pi];
+      if (pattern === 'duet' && o.pulse != null && o.pulse !== firePulse) continue;
+      if (o.mode && o.mode !== mini.activeVariant) continue;
+      if (o.k === 'ring') {
+        const n = Math.max(4, Math.round(o.n * pressure * (v.n || 1)));
+        const layers = o.layers || 1;
+        const speed = baseSpeed * (o.s || 1);
+        for (let layer = 0; layer < layers; layer++) {
+          const aim = o.gapMode === 'aim' ? aimTell : aimLive;
+          const gap = guardianGapArgs(mini, o, aim, layer);
+          const shots = DM.ring(Object.assign({
+            count: n,
+            speed: speed * (layers > 1 && layer ? .8 : 1),
+            radius: mini.r * .55,
+            rotation: dm.ringRot,
+            speedStep: 6, tone: 1, r: 4.5,
+          }, gap), dm.origin, aim);
+          emitMiniCoreShots(mini, shots, tint.danger, tint.core);
         }
-      }
-      if (target) {
-        const dx = mini.x - target.x;
-        const dy = mini.y - target.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const push = mini.activeVariant === 'tight' ? 18 : 26;
-        target.x = Math.max(22, Math.min(state.W - 22, target.x + (dx / dist) * push));
-        target.y = Math.max(68, Math.min(state.H - 26, target.y + (dy / dist) * push * .46));
+        if (o.gapMode === 'hatch') mini.hatchGapAngle += (o.turn || .85) * (v.turn || 1) * ab;
+      } else if (o.k === 'fan') {
+        const n = Math.max(3, Math.round(o.n * pressure * (v.n || 1)));
+        const flip = dm.fanFlip || 1;
+        const fx = ox + (o.lobe ? flip * mini.r * .42 : 0);
+        const shots = DM.fan({
+          count: n, spread: (o.arc || .5) * (v.arc || 1),
+          speed: baseSpeed * (o.s || 1), speedStep: o.step || 10,
+          aim: true, tilt: (o.tilt || 0) * flip + (v.tilt || 0),
+          tone: 1, r: 4.5,
+        }, { x: fx, y: oy }, aimTell);
+        emitMiniCoreShots(mini, shots, tint.accent, tint.core);
+        if (o.tilt || o.lobe) dm.fanFlip = -flip;
+      } else if (o.k === 'spiral') {
+        const arms = Math.max(1, Math.round((o.arms || 2) * (v.arms || 1)));
+        const waves = Math.max(1, o.waves || 2);
+        for (let w = 0; w < waves; w++) {
+          const shots = DM.spiral({
+            arms: arms, angle: dm.spiralAngle + w * .55,
+            speed: baseSpeed * (o.s || 1),
+            speedScale: .84 + .16 * Math.sin(mini.t * 2.2 + w * .8),
+            accel: o.accel || 0, tone: 1, r: 4.5,
+          }, dm.origin);
+          emitMiniCoreShots(mini, shots, tint.danger, tint.core);
+        }
+        dm.spiralAngle += (o.advance || .5) * ab;
+      } else if (o.k === 'burst') {
+        const n = Math.max(2, Math.round(o.n * (mini.enraged ? 1.1 : 1) * (v.n || 1)));
+        let baseAim = o.aim === 'tell' ? aimTell : aimLive;
+        if (o.lead && target) {
+          const lead = o.lead === true ? ((mini.currentStep && mini.currentStep.lead) || .45) : o.lead;
+          const tx = target.x + (target.vx || 0) * lead;
+          const ty = target.y + (target.vy || 0) * lead;
+          baseAim = Math.atan2(ty - oy, tx - ox);
+        }
+        const sides = o.dual ? [-1, 1] : [0];
+        const spread = (o.spread || .09) * (v.spread || 1);
+        const speedB = baseSpeed * (o.s || 1);
+        for (let si = 0; si < sides.length; si++) {
+          const side = sides[si];
+          const bx = ox + side * mini.r * .42;
+          const shots = DM.aimedBurst({
+            count: n, spread: spread, maxSpread: o.max || .24,
+            speed: speedB, speedStep: 6,
+            tilt: (o.tilt || 0) + side * .12,
+            tone: 2, r: 4.5,
+          }, { x: bx, y: oy }, baseAim + side * .06);
+          emitMiniCoreShots(mini, shots, tint.accent, tint.core);
+        }
+        if (o.capsule && target) {
+          const splitBase = Math.atan2(target.y - oy, target.x - ox);
+          state.enemyBullets.push({
+            x: ox, y: oy,
+            vx: Math.cos(splitBase) * baseSpeed * .55,
+            vy: Math.sin(splitBase) * baseSpeed * .55,
+            r: 7, tone: 2, color: tint.accent, core: tint.core, capsule: true,
+            splitAt: 1.0, splitTotal: 1.0, splitCount: abyss ? 6 : 5, splitArc: 1.4,
+            splitSpeed: baseSpeed * .8, splitMode: 'fan', splitBase, tag: 'capsula',
+            family: 'capsula_fragmento',
+          });
+        }
+      } else if (o.k === 'curtain') {
+        const gapX = Math.max(28, Math.min(state.W - 28, mini.tellX));
+        const speed = baseSpeed * (o.s || 1);
+        fireGuardianCurtain(mini, gapX, speed, o, v, tint, ab);
+        if (o.echo) {
+          const dir = v.echo != null ? v.echo : .5;
+          const echoGap = Math.max(54, Math.min(state.W - 54, gapX + dir * state.W * .18));
+          const echoTimer = .42 / ab;
+          mini.gateEcho = { timer: echoTimer, gapX: echoGap, speed: speed, o: o, v: v, tint: tint };
+          DM.emitTelegraph(dm.telegraphs, {
+            kind: 'line', x: echoGap, y: mini.y + mini.r,
+            targetX: echoGap, targetY: state.H * .92,
+            duration: echoTimer, color: tint.safe, core: tint.safe, width: 3.2,
+          });
+        }
       }
     }
-
-    if (pattern === 'vestigial') {
-      // Solo dispara la memoria cuyo panel se anuncio antes de la descarga.
-      mini.vestigialWindow = mini.activeVariant === 'lens' ? 1 : 0;
-      const dense = Math.round(5 * pressure);
-      if (mini.vestigialWindow === 0) {
-        // Dos rafagas espirales contrarrotantes en vez de cinco bolitas lentas.
-        for (let burstIndex = 0; burstIndex < 2; burstIndex++) {
-          for (let i = 0; i < dense; i++) {
-            const a = mini.t * 1.6 * (burstIndex ? -1 : 1) + (i - (dense - 1) / 2) * .18;
-            make(mini.x - 14, mini.y, a, speed * (.78 + burstIndex * .08));
-          }
-        }
-        // Linea de presion cruzada cada dos descargas.
-        mini.vestigialStep = (mini.vestigialStep || 0) + 1;
-        if (mini.vestigialStep % 2 === 0) {
-          const count = Math.round(18 * pressure);
-          const gap = Math.floor(count * .5);
-          for (let i = 0; i < count; i++) {
-            if (Math.abs(i - gap) < Math.max(2, Math.round(pressure))) continue;
-            make(20 + (i / (count - 1)) * (state.W - 40), mini.y, Math.PI / 2, speed * .55);
-          }
-        }
+    if (pattern === 'duet') {
+      if ((mini.duetPhase | 0) === 0) {
+        mini.duetPhase = 1;
+        mini.duetPending = .46 / ab;
       } else {
-        const angle = Math.atan2(mini.tellY - mini.y, mini.tellX - mini.x);
-        for (const side of [-1, 1]) {
-          for (let i = -1; i <= 1; i++) make(mini.x + side * 14, mini.y, angle + i * 0.10, speed * (side < 0 ? .92 : 1.06));
-        }
+        mini.duetPhase = 0;
       }
     }
-
-    burst(mini.x, mini.y + mini.r * .6, 7, def.color, 110, 2, .32);
+    burst(mini.x, mini.y + mini.r * .6, 5, mini.def.color, 110, 2, .32);
     A.sfxEnemyShoot();
+    DM.microJuice(state, 1.0, { hitstop: 0.008 });
   }
 
   function updateMiniBoss(dt) {
@@ -1439,6 +1489,18 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     mini.t += dt;
     mini.flash = Math.max(0, mini.flash - dt);
     mini.attackFlashTimer = Math.max(0, mini.attackFlashTimer - dt);
+    if (DM && mini.danmaku) {
+      const dm = mini.danmaku;
+      dm.telegraphs.update(dt);
+      const cfg = GUARDIAN_DM[mini.def.key];
+      if (cfg) {
+        const active = mini.activeVariant || (mini.currentStep && mini.currentStep.variant) || null;
+        const v = (cfg.vars && active && cfg.vars[active]) || {};
+        const spin = v.spin != null ? v.spin : (cfg.spin || 0);
+        if (mini.tellTimer <= 0) dm.ringAngle += spin * dm.ab * dt;
+        dm.ringRot += .18 * dm.ab * dt;
+      }
+    }
     if (mini.entering) {
       mini.y = Math.min(mini.targetY, mini.y + 110 * dt);
       if (mini.y >= mini.targetY) mini.entering = false;
@@ -1453,7 +1515,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           mini.activeVariant = step.variant || null;
           fireMiniBossPattern(mini);
           mini.attackFlashTimer = .28;
-          mini.attackTimer = (step.recovery || 1.3) * (mini.enraged ? .62 : .74);
+          const ab = mini.danmaku ? mini.danmaku.ab : 1;
+          mini.attackTimer = (step.recovery || 1.3) * (mini.enraged ? .62 : .74) / ab;
           mini.auxTimer = Math.max(mini.auxTimer === undefined ? 0 : mini.auxTimer, .8);
           mini.sequenceIndex = (mini.sequenceIndex + 1) % mini.def.sequence.length;
           mini.activePattern = null;
@@ -1477,8 +1540,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
             mini.tellX = U.clamp((tellTarget ? tellTarget.x : state.W / 2) + (tellTarget && tellTarget.vx || 0) * lead, 26, state.W - 26);
           }
           mini.tellY = U.clamp((tellTarget ? tellTarget.y : state.H * .8) + (tellTarget && tellTarget.vy || 0) * lead, 90, state.H - 30);
-          mini.tellTimer = step.tell;
-          mini.tellDuration = step.tell;
+          const brief = mini.danmaku ? (mini.danmaku.abyss ? .40 : .54) : (step.tell || .9);
+          const warn = Math.min(step.tell || brief, brief) / (mini.danmaku ? mini.danmaku.ab : 1);
+          mini.tellTimer = warn;
+          mini.tellDuration = warn;
+          emitGuardianTelegraph(mini, warn);
           A.sfxGuardianTell();
         }
       }
@@ -1502,7 +1568,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         if (mini.gateEcho.timer <= 0) {
           const echo = mini.gateEcho;
           mini.gateEcho = null;
-          emitMiniGateWall(mini, echo.gapX, echo.speed, echo.spacing);
+          const ab = mini.danmaku ? mini.danmaku.ab : 1;
+          fireGuardianCurtain(mini, echo.gapX, echo.speed, echo.o, echo.v || {}, echo.tint, ab);
+          if (DM) DM.microJuice(state, 1.0, { hitstop: 0.008 });
         }
       }
     }
@@ -1517,10 +1585,19 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       mini.auxTimer = (mini.auxTimer === undefined ? 1.2 : mini.auxTimer) - dt;
       // Presion entre patrones: un proyectil lento y legible, nunca durante el aviso.
       if (mini.tellTimer <= 0 && mini.auxTimer <= 0) {
-        mini.auxTimer = mini.enraged ? .95 : 1.35;
+        const ab = mini.danmaku ? mini.danmaku.ab : 1;
+        mini.auxTimer = (mini.enraged ? .95 : 1.35) / ab;
         const before = state.enemyBullets.length;
         enemyShootAimed(mini, 1, 0, (mini.enraged ? 185 : 160) * state.diff.bullet, 1, mini.r * .55);
-        for (let b = before; b < state.enemyBullets.length; b++) state.enemyBullets[b].aux = true;
+        for (let b = before; b < state.enemyBullets.length; b++) {
+          const aux = state.enemyBullets[b];
+          aux.aux = true;
+          if (mini.danmaku && DM) {
+            const tint = DM.tint(mini.danmaku.abyss);
+            aux.color = tint.accent;
+            aux.core = tint.core;
+          }
+        }
       }
     }
     for (const player of livePilots()) {
@@ -2620,8 +2697,30 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
   }
 
+  function maxEnemyBullets() {
+    return MAX_ENEMY_BULLETS;
+  }
+
+  // Tope duro: descarta los proyectiles mas recientes. Los que ya estan en
+  // pantalla conservan su trayectoria y el juego nunca se congela.
+  function capEnemyBullets() {
+    const list = state.enemyBullets;
+    if (!list) return 0;
+    let dropped = 0;
+    while (list.length > MAX_ENEMY_BULLETS) { list.pop(); dropped += 1; }
+    return dropped;
+  }
+
+  // Baja un proyectil sin mover el resto del array (swap-and-pop).
+  function removeEnemyBulletAt(index) {
+    const list = state.enemyBullets;
+    const last = list.pop();
+    if (index < list.length) list[index] = last;
+  }
+
   function updateEnemyBullets(dt) {
     const sdt = dt * state.slowFactor;
+    capEnemyBullets();
     for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
       const b = state.enemyBullets[i];
       // El array puede haberse vaciado o reasignado DENTRO del bucle (purga
@@ -2640,16 +2739,45 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         b.vx = Math.cos(angle) * speed;
         b.vy = Math.sin(angle) * speed;
         b.homing -= sdt;
-        if (Math.random() < 0.5) addParticle(b.x, b.y, U.rand(-16, 16), U.rand(-16, 16), 0.28, 1.5, '#d19a62', 0.9, 0);
+        // Estela determinista y barata: una particula cada 0.07 s (aprox. cada
+        // 4 frames a 60 fps) en vez de una moneda al aire por frame.
+        b.trailClock = (b.trailClock || 0) + sdt;
+        if (b.trailClock >= 0.07) {
+          b.trailClock -= 0.07;
+          addParticle(b.x, b.y, U.rand(-16, 16), U.rand(-16, 16), 0.28, 1.5, '#d19a62', 0.9, 0);
+        }
       }
 
       const imprintSlow = state.pilotImprint === 'vigia' && state.focus && state.player
         && U.dist2(b.x, b.y, state.player.x, state.player.y) <= 150 * 150 ? .85 : 1;
-      b.x += b.vx * sdt * imprintSlow;
-      b.y += b.vy * sdt * imprintSlow;
+      // Danmaku core: aceleracion/deceleracion suave y onda lateral sin alloc.
+      if (b.accel) {
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp > 0.001) {
+          const next = Math.max(30, sp + b.accel * sdt);
+          const k = next / sp;
+          b.vx *= k;
+          b.vy *= k;
+        }
+      }
+      let stepX = b.vx * sdt * imprintSlow;
+      let stepY = b.vy * sdt * imprintSlow;
+      if (b.waveAmp) {
+        const wt = (b.waveT || 0) + sdt * (b.waveFreq || 1);
+        b.waveT = wt;
+        const prev = b.waveDisp || 0;
+        const disp = Math.sin(wt + (b.wavePhase || 0)) * b.waveAmp;
+        b.waveDisp = disp;
+        const delta = disp - prev;
+        const baseSpeed = Math.hypot(b.vx, b.vy) || 1;
+        stepX += (-b.vy / baseSpeed) * delta * imprintSlow;
+        stepY += (b.vx / baseSpeed) * delta * imprintSlow;
+      }
+      b.x += stepX;
+      b.y += stepY;
 
       if (b.x < -40 || b.x > state.W + 40 || b.y < -40 || b.y > state.H + 40) {
-        state.enemyBullets.splice(i, 1);
+        removeEnemyBulletAt(i);
         continue;
       }
 
@@ -2675,9 +2803,11 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
               family: b.family || 'capsula_fragmento',
             });
           }
+          // Los hijos recien anadidos no pueden desbordar el tope.
+          capEnemyBullets();
           burst(b.x, b.y, 6, b.color || '#c8bda9', 110, 1.6, .30);
           A.sfxEnemyShoot();
-          state.enemyBullets.splice(i, 1);
+          removeEnemyBulletAt(i);
           continue;
         }
       }
@@ -2738,16 +2868,16 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         let hit = false;
         for (const player of livePilots()) {
           if (pilotInvuln(player) > 0) continue;
-          const rr = b.r + hitRadiusFor(player) - 2;
+          const rr = b.r + playerCoreHitRadius(player);
           if (U.dist2(b.x, b.y, player.x, player.y) >= rr * rr) continue;
           if (player === localPilot() && state.buffs.nacre > 0 && state.nacreCharges > 0) {
-            state.enemyBullets.splice(i, 1);
+            removeEnemyBulletAt(i);
             state.nacreCharges -= 1;
             const angle = -Math.PI / 2 + U.rand(-.12, .12);
             state.bullets.push({ x: player.x, y: player.y - 8, vx: Math.cos(angle) * 280, vy: Math.sin(angle) * 420, r: 3.4, damage: 10, color: '#d4d1c4', homing: true, homingLife: 1.3 });
             burst(player.x, player.y, 4, '#d4d1c4', 90, 1.5, .22);
           } else {
-            state.enemyBullets.splice(i, 1);
+            removeEnemyBulletAt(i);
             damagePilot(player, b.tag ? b.tag : (b.homing ? 'misil' : 'proyectil'), { x: b.x, y: b.y });
           }
           hit = true;
@@ -3477,6 +3607,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     startPlayer,
     hitRadius,
     hitRadiusFor,
+    playerCoreHitRadius,
+    maxEnemyBullets,
     initialShieldFor,
     pilotInvuln,
     livePilots,

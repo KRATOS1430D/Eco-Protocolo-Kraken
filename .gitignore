@@ -83,3 +83,8 @@ js/*.diff_orig
 # Tauri / escritorio
 src-tauri/target/
 dist-desktop/
+
+# Salidas generadas y fuentes locales (no versionar)
+dist-vite/
+src-tauri/gen/
+notebooklm_fuentes_eco_kraken/

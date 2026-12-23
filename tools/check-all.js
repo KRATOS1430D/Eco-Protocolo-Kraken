@@ -20,6 +20,7 @@ const JS_MODULES = [
   'js/relics.js',
   'js/assets.js',
   'js/ship-fx.js',
+  'js/danmaku-core.js',
   'js/entities.js',
   'js/bosses.js',
   'js/director.js',
@@ -89,6 +90,7 @@ const QA_SCRIPTS = [
   'tools/qa-purge-iteration.js',
   'tools/qa-save.js',
   'tools/qa-combat-damage.js',
+  'tools/qa-danmaku.js',
   'tools/qa-hangar-models.js'
 ];
 

@@ -46,7 +46,7 @@ const sandbox = {
 sandbox.window = sandbox; sandbox.window.NK = {}; sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 const load = (file) => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
-load('js/rng.js'); load('js/config.js'); load('js/core.js');
+load('js/rng.js'); load('js/config.js'); load('js/core.js'); load('js/danmaku-core.js');
 const NK = sandbox.window.NK;
 NK.audio = new Proxy({}, { get: () => noop });
 NK.ui = {
