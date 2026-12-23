@@ -2996,6 +2996,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   function updateBossScars() {
     for (let i = state.bossScars.length - 1; i >= 0; i--) {
       const scar = state.bossScars[i];
+      if (scar.cooling) {
+        if (state.time >= scar.coolingUntil) state.bossScars.splice(i, 1);
+        continue;
+      }
       if (state.time > scar.until) { state.bossScars.splice(i, 1); continue; }
       if (state.mode !== 'playing') continue;
       if (!scar.hitPlayers) scar.hitPlayers = new Set();

@@ -3405,13 +3405,14 @@
     drawSpiralSeam(c, st);
     // Cicatrices termicas: mismo dato que hace dano, ahora visible.
     for (const scar of st.bossScars) {
+      if (scar.cooling && ((st.time * 24) | 0) % 2) continue;
       const total = Math.max(.01, scar.until - scar.born);
       const progress = Math.max(0, Math.min(.999, (st.time - scar.born) / total));
       const frame = reduceMotionOn() ? 1 : Math.min(3, Math.floor(progress * 4));
       const x = scar.x - scar.halfWidth;
       const width = Math.max(2, scar.halfWidth * 2);
       c.save();
-      c.globalAlpha = .85 - progress * .45;
+      c.globalAlpha = scar.cooling ? .32 : .85 - progress * .45;
       const drawn = drawTiledBeam3Slice(c, laserAtlas('scar'), frame, x, 0, width, st.H, 8);
       if (!drawn) {
         c.globalAlpha = .25;

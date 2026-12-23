@@ -1306,6 +1306,163 @@
     return !!(boss && boss.def && boss.def.shape === 'hive');
   }
 
+  function isTaladroBoss(boss) { return !!(boss && boss.def && boss.def.id === 3); }
+
+  // TALADRO: cada perforacion fija X al comenzar el aviso. El estado y el pool
+  // son persistentes; las primitivas solo crean descriptores al emitir ataques.
+  function ensureTaladroDanmaku(boss) {
+    if (!DM || !isTaladroBoss(boss)) return null;
+    if (!boss.danmaku || !boss.danmaku.taladro) {
+      boss.danmaku = { taladro: true, phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(4), origin: { x: boss.x, y: boss.y },
+        clock: 0, next: 0.65, warning: 0, targetX: 0, sweep: 0,
+        shot: 0, cycle: 0, event: 0, signature: false, signatureLeft: 0,
+        edge: false, edgePending: 0, fanPending: false, fanTimer: 0 };
+    }
+    return boss.danmaku;
+  }
+
+  function taladroAimX(dm, predicted) {
+    const p = state.player;
+    const margin = Math.max(30, (NK.entities && NK.entities.hazardMaxStripWidth ? NK.entities.hazardMaxStripWidth() : 24));
+    let x = p ? p.x + (predicted ? (p.vx || 0) * 0.35 : 0) : state.W * 0.5;
+    if (dm.signature && dm.signatureLeft === 1 && state.bossScars.length) {
+      x = state.bossScars[0].x < state.W * .5 ? state.W * .74 : state.W * .26;
+    }
+    return U.clamp(x, margin, state.W - margin);
+  }
+
+  function taladroMoveFromTrap() {
+    const p = state.player;
+    if (!p || !state.bossScars) return;
+    for (let i = 0; i < state.bossScars.length; i++) {
+      const scar = state.bossScars[i];
+      if (!scar || scar.cooling) continue;
+      const left = scar.x - scar.halfWidth, right = scar.x + scar.halfWidth;
+      const leftGap = Math.max(0, left), rightGap = Math.max(0, state.W - right);
+      if (leftGap < 110 && p.x < left && p.x >= 0) { p.x = U.clamp(right + 110, 110, state.W - 110); return; }
+      if (rightGap < 110 && p.x > right && p.x <= state.W) { p.x = U.clamp(left - 110, 110, state.W - 110); return; }
+    }
+  }
+
+  function startTaladroBore(boss, dm, sweep, predicted) {
+    dm.targetX = taladroAimX(dm, predicted);
+    dm.sweep = sweep || 0;
+    dm.warning = 0.9;
+    dm.clock = 0;
+    if (DM) DM.emitTelegraph(dm.telegraphs, { kind: 'line', x: dm.targetX, y: 0,
+      targetX: dm.targetX, targetY: state.H, duration: dm.warning,
+      color: dm.abyss ? '#6b203b' : '#d19a62', core: '#e8e2d2', width: 3 });
+  }
+
+  function taladroCurtain(boss, dm) {
+    if (!DM) return;
+    const tint = DM.tint(dm.abyss);
+    const width = Math.max(0, state.W - 110);
+    const count = Math.max(3, Math.floor(width / 110));
+    const shots = DM.curtain({ count, width, cx: state.W / 2, y: boss.y + 18,
+      angle: Math.PI / 2, speed: bulletSpeed(135), waveAmp: 10, waveFreq: 2.1,
+      tone: 1, r: 4.2 }, dm.origin);
+    emitDanmakuShots(boss, shots, dm.abyss ? tint.danger : '#7f8d9a', '#e8e2d2');
+  }
+
+  function taladroFan(boss, dm) {
+    const tint = DM.tint(dm.abyss);
+    const shots = DM.fan({ count: 6, spread: 0.66, speed: bulletSpeed(168),
+      angle: Math.PI / 2, aim: false, tone: 1, r: 4.2 },
+      { x: dm.targetX, y: state.H * 0.86 });
+    emitDanmakuShots(boss, shots, dm.abyss ? tint.danger : '#7f8d9a', '#e8e2d2');
+  }
+
+  function taladroFallback(boss, dm) {
+    const tint = DM.tint(dm.abyss);
+    const origin = { x: boss.x, y: boss.y + 12 * boss.scale };
+    const aim = state.player ? Math.atan2(state.player.y - origin.y, state.player.x - origin.x) : Math.PI / 2;
+    emitDanmakuShots(boss, DM.aimedBurst({ count: 3, spread: 0.12,
+      maxSpread: 0.24, speed: bulletSpeed(195), tone: 1, r: 4.2 }, origin, aim),
+      tint.danger, '#e8e2d2');
+  }
+
+  function updateTaladroDanmaku(boss, sdt) {
+    const dm = ensureTaladroDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x; dm.origin.y = boss.y + 12 * boss.scale;
+    dm.telegraphs.update(sdt);
+    dm.clock += sdt;
+    if (dm.edgePending > 0) {
+      dm.edgePending -= sdt;
+      if (dm.edgePending <= 0) { dm.edgePending = 0; fireEdgeSweep({ alternate: true, tell: .6, duration: 1.4, quiet: true }); }
+    }
+    if (dm.fanPending) {
+      dm.fanTimer -= sdt;
+      if (dm.fanTimer <= 0) { dm.fanPending = false; taladroFan(boss, dm); }
+    }
+    if (dm.warning > 0) {
+      dm.warning -= sdt;
+      if (dm.warning <= 0) {
+        if (dm.signature && dm.signatureLeft === 1 && state.bossScars.length >= 2) {
+          const oldest = state.bossScars[0];
+          oldest.cooling = true;
+          oldest.coolingUntil = state.time + 0.28;
+          if (oldest.stripRef && state.hazard && state.hazard.strips) {
+            const strips = state.hazard.strips;
+            for (let i = strips.length - 1; i >= 0; i--) if (strips[i] === oldest.stripRef) strips.splice(i, 1);
+          }
+        }
+        const planned = planBossBeam({ atX: dm.targetX, width: dm.phase >= 2 ? 58 : 46 });
+        if (planned) {
+          // Un tercer barreno enfria la cicatriz mas antigua antes de ocupar
+          // su plaza. fireBeam conserva la ocupacion reservada del corredor.
+          const spec = { type: 'beam', plannedX: dm.targetX, width: dm.phase >= 2 ? 58 : 46,
+            immediate: true, charge: 0, active: dm.phase >= 2 ? 0.2 : 0.55, sweep: dm.sweep,
+            scarDuration: boss.def.scarLife || 2.4 };
+          fireBeam(spec);
+          if (dm.phase === 1) {
+            taladroCurtain(boss, dm);
+            dm.fanPending = true; dm.fanTimer = .55;
+          }
+          if (dm.signatureLeft > 0) dm.signatureLeft -= 1;
+          if (!dm.signatureLeft) dm.signature = false;
+          dm.shot += 1;
+          if (dm.phase >= 2 && dm.shot % 2 === 0) dm.edgePending = .65;
+          dm.next = dm.phase === 1 ? 3.3
+            : dm.phase >= 2 && dm.shot % 2 === 1 ? 0.2 : (dm.signatureLeft > 0 ? 0.2 : 2.1);
+        } else taladroFallback(boss, dm);
+      }
+      return;
+    }
+    if (dm.next > 0) { dm.next -= sdt; return; }
+    if (dm.phase === 1) {
+      startTaladroBore(boss, dm, 0, false);
+      dm.next = 4.2;
+      return;
+    }
+    if (dm.phase >= 2 && dm.shot > 0 && dm.shot % 6 === 0 && !dm.signatureLeft) {
+      dm.signature = true; dm.signatureLeft = 3;
+    }
+    if (dm.shot % 2 === 0) {
+      dm.signature = dm.signature || (dm.shot > 0 && dm.shot % 6 === 0);
+      const second = dm.shot % 2 === 0 && dm.shot > 0;
+      startTaladroBore(boss, dm, dm.signature ? 0 : (dm.shot % 4 === 0 ? 180 : 0), dm.abyss && second);
+      dm.next = dm.phase >= 2 ? 0.2 : 1.1;
+    } else {
+      taladroMoveFromTrap();
+      startTaladroBore(boss, dm, dm.shot % 4 === 1 ? -180 : 0, dm.abyss);
+      dm.next = dm.phase >= 2 ? 0.2 : 1.1;
+    }
+    if (DM && dm.phase >= 2 && dm.shot % 2 === 0) {
+      const tint = DM.tint(dm.abyss);
+      const gap = Math.atan2((state.player ? state.player.y : state.H * .75) - dm.origin.y,
+        (state.player ? state.player.x : state.W * .5) - dm.origin.x);
+      const shots = DM.ring({ count: 10, speed: bulletSpeed(180), radius: 38 * boss.scale,
+        gapAngle: gap, gapWidth: Math.PI / 4, tone: 1, r: 4.2 }, dm.origin, gap);
+      emitDanmakuShots(boss, shots, tint.danger, '#e8e2d2');
+    }
+  }
+
   function ensureVigiaDanmaku(boss) {
     if (!DM || !isVigiaBoss(boss)) return null;
     if (!boss.danmaku) {
@@ -3351,7 +3508,7 @@
     // TALADRO no acumula mas de dos cicatrices vivas: la tercera se descarta.
     if (state.hazard.strips.length >= 2) return;
     if (!NK.entities.hazardAllowsStrip(x, width / 2)) return;
-    const charge = Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
+    const charge = spec.immediate ? 0 : Math.max(spec.charge || 0.9, BOSS_MIN_TELL.beam);
     const active = spec.active || 0.42;
     const sweep = spec.sweep || 0;
     const scarDuration = spec.scarDuration == null ? 2.4 : spec.scarDuration;
@@ -4137,7 +4294,7 @@
     if (s.shards) {
       boss.pendingEdgeSlag = { timer: tell + life + .18, count: Math.max(2, Math.min(8, Math.round(s.shards))) };
     }
-    if (NK.ui) NK.ui.showBanner('BARRIDO - CONTORNO EN EL BORDE');
+    if (NK.ui && !s.quiet) NK.ui.showBanner('BARRIDO - CONTORNO EN EL BORDE');
   }
 
   function fireSignature(boss) {
@@ -4475,6 +4632,13 @@
     if (boss.recital) {
       updateRecitalSequence(boss, sdt);
     } else {
+    if (isTaladroBoss(boss)) {
+      // Secuencias pendientes (incluidas relecturas) siguen avanzando aunque
+      // la cadencia principal del Nodo use la coreografia propia de TALADRO.
+      if (boss.pendingAimed) updatePendingAimed(boss, sdt);
+      if (boss.pendingVolley) updatePendingVolley(boss, sdt);
+      updateTaladroDanmaku(boss, sdt);
+    } else {
     const silence = NK.audio && typeof NK.audio.silenceInfo === 'function' ? NK.audio.silenceInfo() : null;
     if (boss.def.id === 10 && boss.phase === 3 && silence && silence.active) {
       // Reloj real: el anillo visual y el latido de audio deben ir juntos.
@@ -4653,6 +4817,7 @@
         }
       }
       }
+    }
     }
     }
     if (state.mode !== 'playing' || state.boss !== boss) return;

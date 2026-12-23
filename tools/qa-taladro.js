@@ -107,7 +107,7 @@ function createEngine(W, H) {
   };
   sandbox.window = sandbox; sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  for (const file of ['js/rng.js', 'js/config.js', 'js/core.js', 'js/assets.js',
+  for (const file of ['js/rng.js', 'js/config.js', 'js/core.js', 'js/danmaku-core.js', 'js/assets.js',
     'js/entities.js', 'js/bosses.js', 'js/director.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), sandbox, { filename: file });
   }
@@ -667,6 +667,99 @@ test('29. tope de esquirlas y limpieza tras el ajuste', () => {
   assert.equal(st.bossRocks.length, 0, 'beginDeath limpia rocas');
 });
 
+test('30. TALADRO congela la X al abrir el aviso', () => {
+  const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
+  st.boss.phase = 1;
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  for (let i = 0; i < 60 && !(st.boss.danmaku && st.boss.danmaku.warning > 0); i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku;
+  assert.equal(dm.warning, 0.9); const locked = dm.targetX;
+  st.player.x = 1130;
+  for (let i = 0; i < 60; i++) NK.bosses.update(1 / 60);
+  assert.equal(st.bossBeams[0].x, locked);
+});
+
+test('31. cicatriz enfriada deja de dañar y el limite es dos cicatrices activas', () => {
+  const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
+  const scar = { x: st.player.x, halfWidth: 60, born: st.time, until: st.time + 2.4,
+    cooling: true, coolingUntil: st.time + .2, hitPlayers: new Set() };
+  st.bossScars.push(scar); NK.entities.updateEffects(1 / 60);
+  assert.equal(st.bossScars.length, 1); assert.equal(scar.hit, undefined);
+  st.time += .21; NK.entities.updateEffects(1 / 60); assert.equal(st.bossScars.length, 0);
+  assert.equal(NK.BOSSES.find((b) => b.id === 3).scarLife, 2.4);
+});
+
+test('32. Fase 2 ring convierte 45 grados a radianes en el core', () => {
+  const core = createEngine(390, 720).NK.DanmakuCore;
+  const shots = core.ring({ count: 10, gapAngle: 0, gapWidth: Math.PI / 4, speed: 180 }, { x: 195, y: 100 }, 0);
+  assert.ok(shots.length < 10 && shots.length >= 8);
+  assert.equal(core.wrapAngle(Math.PI / 4), Math.PI / 4);
+});
+
+test('33. Fase 2 desplaza antes de anunciar si cicatriz y pared dejan menos de 110 px', () => {
+  const e = createEngine(390, 720); const { NK, st } = setupBattle(e, 'vega', 390, 720);
+  st.boss.phase = 2;
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
+  st.player.x = 22; st.bossScars.push({ x: 70, halfWidth: 30, born: 0, until: 3 });
+  NK.bosses.update(1 / 60);
+  assert.ok(st.player.x >= 110 && st.player.x <= 280, `x=${st.player.x}`);
+  assert.equal(dm.warning, 0.9);
+});
+
+test('34. hazards llenos disparan aimedBurst de tres como fallback', () => {
+  const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.warning = .01; dm.targetX = 640;
+  st.hazard.strips.push({ center: 250, halfWidth: 80, until: 10 }, { center: 950, halfWidth: 80, until: 10 });
+  NK.bosses.update(1 / 60);
+  assert.equal(st.enemyBullets.length, 3);
+  assert.ok(st.enemyBullets.every((b) => b.core === '#e8e2d2'));
+});
+
+test('35. segundo barreno ABISMO predice x + vx por 0.35 y queda fijado', () => {
+  const e = createEngine(390, 720); const { NK, st } = setupBattle(e, 'vega', 390, 720);
+  st.diff = Object.assign({}, NK.DIFFICULTIES.contencion, { key: 'maximo' });
+  st.boss.phase = 2;
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
+  st.player.x = 150; st.player.vx = 100;
+  NK.bosses.update(1 / 60);
+  assert.equal(dm.targetX, 185);
+  st.player.x = 300;
+  assert.equal(dm.targetX, 185);
+});
+
+test('36. tercera línea de FIRMA enfría la cicatriz antigua y libera su franja', () => {
+  const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.phase = 2; dm.signature = true; dm.signatureLeft = 1;
+  dm.warning = .01; dm.targetX = 950;
+  const strip1 = { center: 250, halfWidth: 30, until: 8 }, strip2 = { center: 950, halfWidth: 30, until: 8 };
+  st.hazard.strips.push(strip1, strip2);
+  st.bossScars.push({ x: 250, halfWidth: 30, born: 0, until: 4, stripRef: strip1 },
+    { x: 950, halfWidth: 30, born: 0, until: 4, stripRef: strip2 });
+  NK.bosses.update(1 / 60);
+  assert.equal(st.bossScars.length, 2);
+  assert.equal(st.bossScars[0].cooling, true);
+  assert.equal(st.hazard.strips.includes(strip1), false);
+});
+
+test('37. barrido de borde espera a que termine el haz en Fase 2', () => {
+  const e = createEngine(1280, 720); const { NK, st } = setupBattle(e, 'vega', 1280, 720);
+  st.boss.phase = 2;
+  for (let i = 0; i < 60 && !st.boss.danmaku; i++) NK.bosses.update(1 / 60);
+  const dm = st.boss.danmaku; dm.phase = 2; dm.shot = 1; dm.next = 0;
+  NK.bosses.update(1 / 60);
+  let dt = 1 / 60;
+  for (let i = 0; i < 100 && !st.bossWalls.length; i++) {
+    st.time += dt; NK.bosses.update(dt); NK.entities.updateEffects(dt);
+  }
+  assert.ok(st.bossWalls.some((w) => w.kind === 'edge'), 'barrido de borde emitido');
+  assert.ok(!st.bossBeams.some((b) => b.time <= b.charge + b.active),
+    `haz ya terminado: ${st.bossBeams.map((b) => `${b.time.toFixed(2)}/${b.active}`).join(',')}`);
+});
+
 // Medicion informativa: tiempo real hasta romper una roca disparando con el
 // ciclo real de updatePlayer + updateBullets (sin tocar las stats de las naves).
 console.log('\nTIEMPO REAL DE DESTRUCCION DE ROCA (hp=3, sin mejoras):');
@@ -705,5 +798,5 @@ for (const phase of [1, 2]) {
   console.log(`  fase ${phase} -> ${(avg * 100).toFixed(1)} % de H en promedio, ${t.toFixed(2)} s, ${rocks.length} rocas`);
 }
 
-console.log(`\nRESULTADO: ${passed}/29`);
-if (passed !== 29) process.exitCode = 1;
+console.log(`\nRESULTADO: ${passed}/37`);
+if (passed !== 37) process.exitCode = 1;
