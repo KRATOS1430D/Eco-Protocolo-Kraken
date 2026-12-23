@@ -1143,3 +1143,43 @@
 - Nota: `assets/generated-imagery/postprocess-test/` sigue sin referencias literales (candidato a limpieza).
 - Pendiente: fusion a main y rebuild del .exe.
 - Riesgos: los .webp de marcos y barras quedan en disco sin uso (no se borraron).
+
+## 2026-12-23 - L3 sin personas (01, 02, 09)
+
+- Paso: se reemplazaron `assets/atlas/l3/atlas-l3-01-vigia.webp`, `02-colmena` y `09-oraculo` desde `eco_kraken_atlas_l3_sin_personas.zip`, tras verificar 1344x756 en las 3.
+- Archivos: los 3 WebP y `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7.
+- Pendiente: push de la rama.
+- Riesgos: ninguna lamina adicional del zip.
+
+## 2026-12-23 - PROTOCOLO ABISMO v2: atlases -max 512x512
+
+- Paso: se instalaron los 10 `boss-*-max.webp` v2 (512x512 RGBA, 4x4 de 128x128) desde `eco_kraken_abismo_max_v2_atlases.zip`, sin tocar `boss-semilla-max.webp` ni las 14 furias. Se retiraron los 10 `boss-*-max.png` duplicados. En `bossAtlasFrame` la fila 2 pasa a ser ataque/sobrecarga (4 columnas) en vez de fila 1. Se cerraron C4 y C13 en `docs/REGLAS_OBSOLETAS.md`.
+- Archivos: `assets/sprites/atlases/boss-*-max.webp` (10), `boss-*-max.png` (10 eliminados), `js/interface.js`, `docs/REGLAS_OBSOLETAS.md`, `docs/SESIONES.md`.
+- Verificacion: los 10 miden 512x512 con alfa (VP8X alpha=true). `node tools/qa-atlas.js` -> 7/7. `node tools/check-all.js` -> 4/4 passed. Capturas Playwright pendientes de esta entrada.
+- Pendiente: capturas de colmena-max, cancerbero-max y leviatan-max.
+- Riesgos: el mapeo de filas es visual; conviene revisar las capturas antes de cerrar.
+
+## 2026-12-23 - 10 retratos de furia unificados
+
+- Paso: se instalaron los 10 `*_furia.webp` (256x256) del zip rojo: vigia, colmena, taladro, espiral, carronero, geminis, forja, cancerbero, oraculo y leviatan. Se registraron los 4 que faltaban en `SPEAKER_FURY_PORTRAITS` (vigia, taladro, espiral, leviatan), quedando 18 variantes. Se actualizo `tools/qa-dialogue-portraits.js`: 18 variantes y el caso de fallback pasa a `eco` (ya sin furia).
+- Archivos: `assets/portraits/speakers/*_furia.webp` (10), `js/interface.js`, `tools/qa-dialogue-portraits.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4 passed.
+- Pendiente: overrides de lore de ABISMO (encuentro, fase 2, derrota, registro) y capturas Playwright de colmena-max, cancerbero-max, leviatan-max y del retrato de furia.
+- Riesgos: los retratos nuevos no llevan canal alfa (VP8 sin alpha), igual que parte de los anteriores.
+
+## 2026-12-23 - Paridad narrativa PROTOCOLO ABISMO
+
+- Paso: añadidos textos propios de encuentro, aparición, furia, caída, lore y memoria para los diez jefes. Los overrides solo se usan con `state.diff.key === 'maximo'`; la pestaña ABISMO del Códice expone lore y memoria. Se añadió descripción al selector. No se modificó `js/narrative-data.js`.
+- Archivos: `js/abyss-lore.js` (nuevo), `js/narrative.js`, `js/bosses.js`, `js/interface.js`, `js/config.js`, `index.html`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4.
+- Pendiente: capturas Playwright `colmena-max`, `cancerbero-max`, `leviatan-max`, furia con retrato rojo y Códice ABISMO.
+- Riesgos: capturas visuales pendientes.
+
+## 2026-12-23 - ABISMO sin herencia narrativa (NK.ABYSS_*)
+
+- Paso: se instalo `js/abyss-narrative-abismo.js` (cargado tras `abyss-lore.js`) con `NK.ABYSS_FIRST_IMPRESSIONS`, `NK.ABYSS_CONVERSATIONS` y `NK.ABYSS_ARRIVALS`. En `js/narrative.js`, cuando `state.diff.key === 'maximo'`, las impresiones, conversaciones (`first`/`repeat`), llegadas de jefe y de guardian se resuelven SOLO desde `NK.ABYSS_*` mediante `pickAbyss` (nunca cae al texto base). Los modos normales siguen usando `js/narrative-data.js` intacto.
+- Archivos: `js/abyss-narrative-abismo.js` (nuevo), `js/narrative.js`, `index.html`, `docs/SESIONES.md`.
+- Verificacion: chequeo Node -> 0 fallbacks (10 jefes con FI, CONV first/repeat y ARR; 8 guardianes completos). `qa-atlas` 7/7. `qa-dialogue-portraits` 7/7. `check-all` 4/4 passed.
+- Pendiente: fusion a main.
+- Riesgos: el guion nuevo vive en un archivo aparte; si falta una clave en maximo, no se muestra texto base (comportamiento buscado).

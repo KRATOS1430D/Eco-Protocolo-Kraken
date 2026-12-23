@@ -26,6 +26,11 @@
     // En el build completo la ruta ya es un data URI incrustado.
     if (/^data:/.test(file)) return file;
     const base = manifest.base || 'assets/scenes';
+    // Variante ABISMO para llegada, caida y registro de los 10 jefes.
+    if (NK.state && NK.state.diff && NK.state.diff.key === 'maximo'
+      && /(^arrival-boss-\d+$|^boss-[a-z]+-(caida|registro)$)/.test(id)) {
+      return base + '/' + file.replace(/(@half)?\.webp$/i, '-abismo$1.webp');
+    }
     return base + '/' + file;
   }
 

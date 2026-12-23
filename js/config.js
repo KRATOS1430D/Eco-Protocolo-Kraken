@@ -357,6 +357,7 @@
       key: 'maximo',
       label: 'PROTOCOLO ABISMO',
       short: 'ABISMO',
+      desc: 'Contención anulada. KRAKEN recuerda tus patrones; el Taller permanece sellado.',
       lives: 2,
       spawn: 0.80,
       speed: 1.18,

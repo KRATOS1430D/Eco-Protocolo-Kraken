@@ -1954,9 +1954,10 @@
       const duration = Math.max(.01, boss.tellDuration || boss.tellTimer);
       col = Math.floor(NK.utils.clamp(1 - boss.tellTimer / duration, 0, .999) * 2);
     } else if (boss.spriteAttackTimer > 0 || boss.spritePose === 'attack') {
-      row = 1;
+      // Fila 2 = ataque / sobrecarga abisal (las 4 columnas son frames).
+      row = 2;
       const duration = Math.max(.01, boss.spriteAttackDuration || .48);
-      col = 2 + Math.floor(NK.utils.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * 2);
+      col = Math.floor(NK.utils.clamp(1 - boss.spriteAttackTimer / duration, 0, .999) * 4);
     } else if (health <= .5 || boss.partBroken || boss.spritePose === 'damaged') {
       row = 2;
       col = NK.utils.clamp(Math.floor((.5 - Math.min(.5, health)) * 8), 0, 3);
@@ -4216,6 +4217,10 @@
   /* Variantes de furia / Fase 2: solo existen para los 14 organos y
      guardianes del paquete; si falta, se cae al retrato normal. */
   const SPEAKER_FURY_PORTRAITS = {
+    vigia: 'assets/portraits/speakers/vigia_furia.webp',
+    taladro: 'assets/portraits/speakers/taladro_furia.webp',
+    espiral: 'assets/portraits/speakers/espiral_furia.webp',
+    leviatan: 'assets/portraits/speakers/leviatan_furia.webp',
     alveolo: 'assets/portraits/speakers/alveolo_furia.webp',
     antifona: 'assets/portraits/speakers/antifona_furia.webp',
     bastion: 'assets/portraits/speakers/bastion_furia.webp',
@@ -4234,7 +4239,10 @@
 
   function speakerPortraitFor(key, fury) {
     if (!key) return '';
-    if (fury && SPEAKER_FURY_PORTRAITS[key]) return SPEAKER_FURY_PORTRAITS[key];
+    // En PROTOCOLO ABISMO el retrato es siempre la variante roja de furia,
+    // desde la fase 1 (KRAKEN ya ha leido al piloto).
+    const abismo = NK.state && NK.state.diff && NK.state.diff.key === 'maximo';
+    if ((fury || abismo) && SPEAKER_FURY_PORTRAITS[key]) return SPEAKER_FURY_PORTRAITS[key];
     return SPEAKER_PORTRAITS[key] || '';
   }
 
@@ -5724,10 +5732,11 @@
         return tabsMarkup() + atlasTabs + archiveLockedPage('Jefes de ABISMO', 'Rompe la pieza débil de los diez jefes en una campaña de PROTOCOLO ABISMO y gana.');
       }
       const variantRows = NK.BOSSES.map((boss) => {
+        const lore = NK.ABYSS_BOSS_TEXT && NK.ABYSS_BOSS_TEXT[boss.shape];
         const poses = [['latido', 'LATIDO'], ['herida', '50% - HERIDA'], ['quiebre', 'AVISO / ATAQUE'], ['colapso', 'COLAPSO']]
           .map((pose) => '<div><canvas class="boss-preview-canvas" width="120" height="100" data-boss-preview="' + boss.id + '" data-boss-preview-max="true" data-pose="' + pose[0] + '" aria-label="' + escapeHtml('ABISMO - ' + boss.name + ' - ' + pose[1]) + '"></canvas><small>' + pose[1] + '</small></div>')
           .join('');
-        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>Atlas visual de PROTOCOLO ABISMO.</p></div><span class="status-label done">ATLAS</span></article>';
+        return '<article class="boss-codex-card boss-codex-abismo"><div class="boss-codex-model"><div class="boss-codex-portraits">' + poses + '</div><span>VARIANTE ABISMO - NODO ' + pad2(boss.id) + '</span></div><div class="boss-codex-copy"><h3>' + pad2(boss.id) + ' - ' + escapeHtml(boss.name) + '</h3><p>' + escapeHtml(lore ? lore.lore : 'Atlas visual de PROTOCOLO ABISMO.') + '</p><p class="memory-line">KRAKEN RECUERDA - ' + escapeHtml(lore ? lore.memory : '') + '</p></div><span class="status-label done">ATLAS</span></article>';
       }).join('');
       return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Jefes de ABISMO</h2><p>Las cuatro poses de cada variante del atlas de los diez Nodos.</p></div><span class="tag">' + NK.BOSSES.length + ' JEFES</span></div><div class="boss-codex-grid boss-codex-abismo-grid">' + variantRows + '</div>';
     }

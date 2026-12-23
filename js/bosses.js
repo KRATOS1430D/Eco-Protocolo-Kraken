@@ -1034,6 +1034,10 @@
   function advancePhase(boss) {
     if (boss.phase >= boss.phases) return;
     setupPhase(boss, boss.phase + 1);
+    if (state.diff && state.diff.key === 'maximo' && NK.ABYSS_BOSS_TEXT) {
+      const text = NK.ABYSS_BOSS_TEXT[boss.def.shape];
+      if (text && NK.ui && NK.ui.showToast) NK.ui.showToast(boss.def.name + ': ' + text.fury, 'memory', 5200);
+    }
     if (boss.def.id === 10 && boss.phase === 3) {
       const riskyRoutes = state.routeHistory.filter((entry) => ['incubator', 'magnetic-field', 'optic-tunnel'].includes(entry.route)).length;
       const safeRoutes = state.routeHistory.length - riskyRoutes;
