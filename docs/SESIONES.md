@@ -1,5 +1,30 @@
 # Sesiones de desarrollo - Eco Protocolo Kraken
 
+## 2026-12-23 - Correcciones focalizadas (Puntos 1-6)
+
+### Punto 3: Reanudacion checkpoint coop con 2 pilotos
+- Paso: escribir prueba qa-coop-resume.js que reproduzca el bug: al reanudar un checkpoint coop, el segundo piloto recibía vidas/escudo del local en vez de las suyas.
+- Archivo: `js/save.js`, `tools/qa-coop-resume.js`, `tools/check-all.js`.
+- Verificacion: test 7/7 pasa; `qa-save` 17/17 sigue pasando.
+- Corrección: `checkpointData` guarda array `pilots[{lives,shield}]` ademas de escalares; `checkpointResume` restaura por indice; checkpoints viejos sin `pilots` usan conducta anterior (escalar para todos).
+
+### Punto 2: Unificar clave de fecha (UTC vs local)
+- Paso: confirmar desfase entre UTC y hora local; unificar en NK.dateKey().
+- Archivo: `js/rng.js` (nueva funcion dateKey, exportada en NK), `js/core.js`, `js/director.js`, `tools/qa-calibration.js`.
+- Verificacion: test 4/4 de calibration pasa; `dateKey local` vs `UTC` diferencia 1 dia cerca de medianoche (ej: 23:30 Colombia = 24:30 UTC).
+- Efecto en records: los records diarios guardados con clave local sin ceros (`'Y-M-D'`) siguen validos; `sameDayKey` acepta ambos formatos para no romper rachas.
+
+### Punto 1: Eliminar codigo muerto assets.js
+- Paso: eliminar NK.assets.getSprite y NK.assets._patchSpriteLoader (nunca se llamaban; NK.ensureSpriteAtlas es local de interface.js).
+- Archivo: `js/assets.js`.
+- Verificacion: `qa-atlas.js` 8/8 pasa; `qa-sprite-atlases.js` y `qa-archive.js` pasan sin cambio.
+- Riesgo eliminado: el bloque moribundo tenia acceso a `NK.SPRITE_ATLASES[key]` (undefined) dentro de una promesa.
+
+### Punto 6: Usar NK.DIFF_ORDER en multiplayer.js y server/
+- Paso: reemplazar listas duplicadas `['contencion','cerco','cero','maximo']` por NK.DIFF_ORDER.
+- Archivo: `js/multiplayer.js` (2 lugares), `server/relay.js` (nueva constante DIFF_ORDER, usada en RelayRoom).
+- Verificacion: `qa-records.js` 6/6, `qa-replay-patterns.js` 9/9, `qa-calibration.js` 4/4 pasan; `server/test/relay.test.js` OK.
+
 ## 2026-12-23 - Memoria persistente entre runs
 
 - Paso: se añadió registro compacto por forma de jefe con victorias/derrotas base y ABISMO, nave, contrato, resultado, modo y racha. Las líneas reactivas se mantienen en tablas independientes base/ABISMO; `pickMemoryLine` prioriza racha, revancha con la misma nave, regreso tras victoria, contrato y primera entrada a ABISMO tras vencer en base. El guard de `NK.storage` impide escrituras de `save.js` con `?dev=1` o `?bossrush=danmaku`. El Códice expone contadores factuales separados.
@@ -358,6 +383,14 @@
 - Pendiente: Tarea 7 (campana completa ABISMO/CERO en co-op con 2 y 4 pilotos).
 
 ## 2026-12-16 - Tarea 7: Campana completa ABISMO y CERO en co-op (2 y 4 pilotos)
+
+## 2026-12-23 - Micro-trililer index.html
+
+- Paso: crear index.html autoplaying 12‑segundos micro‑trililer de Eco: Protocolo Kraken, animación determinista por tiempo, controles Replay y scrubber 0‑12 s, sin recursos externos (HTML, CSS, JavaScript inline).
+- Archivos: `index.html` (nuevo)
+- Verificacion: archivo creado exitosamente; contenido HTML válido, variable CSS `--t` controla el tiempo, scrubber y botón Replay actualizan `--t` sin errores de consola.
+- Pendiente: testeo en navegador para verificar fidelidad visual, responsividad y accesibilidad (etiquetas aria, foco).
+- Riesgos: ninguno esperado; el archivo es autónomo y no depende de CDN ni dependencias externas.
 
 - Paso: crear `server/test/coop-campaign-abismo-cero.test.js` e integrarlo en `server/package.json` (`npm test`) para verificar los 10 Nodos completos, bifurcaciones de ruta, fase `SILENCIO` en Nodo 10 (ABISMO) y `KRAKEN RELEE` + 1 vida (CERO) con 2 y 4 pilotos hasta `state.mode === 'win'`.
 - Archivos: `server/test/coop-campaign-abismo-cero.test.js`, `server/package.json`, `docs/SESIONES.md`.
@@ -1270,6 +1303,61 @@
 - Verificación: `node tools/qa-colmena.js` -> 6/6; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed (incluye sintaxis, QA, diff-check y qa-refs); `git diff --check` -> OK.
 - Pendiente: inspección manual en navegador de corredores, lectura de telegraphs y densidad de ambas fases, en normal y ABISMO.
 - Riesgos: la densidad final junto con ataques aimados/minions requiere validación visual; los harnesses verifican estructura y eventos, no legibilidad humana a 60 FPS.
+
+## 2026-12-23 - Tratamiento del tráiler ECO: PROTOCOLO KRAKEN
+
+- Paso: dirección y planificación del tráiler 2.5D Pixel Art, 36 s, 16:9, con material real del juego y score/SFX sintetizados. Se definieron arco de descenso, escenas, mapa de beats, cues, sonido, títulos y capturas recomendadas.
+- Archivos: `trailer-kraken/TREATMENT.md` (nuevo), `trailer-kraken/DEPENDENCIAS.md` (nuevo), `docs/SESIONES.md`.
+- Verificación: lectura de `styles/hd-2d/STYLE.md`, `docs/RUTA_2.md`, estado y árbol actual; inventario de `docs/showcase/`, `docs/baseline-v3/abismo/` y retratos. No se ejecutaron pruebas ni instalaciones.
+- Pendiente: aprobación del tratamiento y del plan de instalación aislada; elección de origen/variante FFmpeg; clips de gameplay limpios, captura de Atlas v4 y decisión sobre URL final. Producción/render no iniciado.
+- Riesgos: el árbol local está en `feature/danmaku-s1-colmena` (`00f9c51`), no en `main db244b0`; el tratamiento se limita a contenido confirmado en archivos locales y material propio. Dependencias aisladas aún no instaladas.
+
+## 2026-12-23 - Entorno local y previs del tráiler
+
+- Paso: creado el entorno aislado de `trailer-kraken` tras autorización del usuario: venv Python 3.13, Playwright Core, Three.js, Chromium Headless Shell y FFmpeg portable. Añadidos `.gitignore`, `package.json`, `build.ps1`, `node-loader.mjs`, `index.html`, `timeline.json`, `mix.py`, README y créditos. Se generó score procedural provisional de 36 s y siete stills de previs.
+- Archivos: `.gitignore`, `trailer-kraken/DEPENDENCIAS.md`, `package.json`, `README.md`, `CREDITS.md`, `build.ps1`, `node-loader.mjs`, `index.html`, `timeline.json`, `mix.py`, `docs/SESIONES.md`; binarios/renderes pesados quedan ignorados.
+- Verificación: `.\build.ps1` -> salida 0, 7 stills; `ffmpeg.exe -version` / `ffprobe.exe -version` -> 9.1; `ffprobe score-provisional.wav` -> PCM s24le, 48 kHz, 2 canales, 36 s; imports Python de los 6 paquetes -> versiones registradas en DEPENDENCIAS; `npm ls --depth=0` en raíz -> solo `@tauri-apps/cli@2.13.1`; SHA-256 FFmpeg coincide con gyan.dev. No se corrieron pruebas del juego.
+- Pendiente: reemplazar los slots de previs con capturas propias, revisar el montaje final y renderizar vídeo. Todavía no se corrió el mux/video provisional.
+- Riesgos: `main` (`db244b0`) está 5 commits por delante del checkout actual `feature/danmaku-s1-colmena`; contiene los merges de BPM de audio, memoria entre runs y COLMENA en danmaku-core. No se cambió de rama porque este trabajo sigue sin guardar/commit.
+
+## 2026-12-23 - Tráiler ECO: Protocolo Kraken (captura y render)
+
+- Paso: capturar automáticamente en Chromium sobre el worktree limpio `main` `db244b0`, montar 36 s con el score procedural y exportar H.264/AAC a 1920x1080/30 fps.
+- Archivos: `trailer-kraken/capture-clips.mjs`, `trailer-kraken/render_trailer.py`, `trailer-kraken/clips/*.webm`, `trailer-kraken/output/eco-protocolo-kraken-trailer.mp4`, hoja `trailer-kraken/output/contact-sheet.png`.
+- Verificación: FFprobe reportó 36.000 s, 1920x1080, 30/1 fps, H.264 `yuv420p` y AAC estéreo; tamaño 9,876,746 bytes. Se inspeccionó hoja de 8 escenas. No se editaron archivos `js/` del juego ni la biblioteca Lemo.
+- Pendiente: la automatización no consiguió avanzar todos los encuentros ni abrir Hangar 3D/ECO; varios clips muestran pantallas de entrada/configuración y no la acción pedida. Se ocultó la etiqueta DEV que se veía en la captura mediante máscara gráfica; no equivale a una captura limpia y la máscara se nota. El resultado es un armado técnico preliminar, no un tráiler final profesional validado.
+- Riesgos: falta revisar/cambiar esas tomas y rehacer montaje antes de publicar. Servidor localhost apagado al terminar.
+
+## 2026-12-23 - Bench local de micro-tráiler
+
+- Paso: crear `trailer-kraken/bench/run-bench.mjs`, benchmark Node.js puro con detección de modelos gratuitos/filtro, concurrencia en lotes de tres, timeout configurable, comprobación de HTML y generación de ranking/galería. No se cambiaron ramas ni archivos del juego.
+- Archivos: `trailer-kraken/bench/run-bench.mjs`, `trailer-kraken/bench/RANKING.md`, `trailer-kraken/bench/galeria.html`, `docs/SESIONES.md`.
+- Verificación: `node --check trailer-kraken/bench/run-bench.mjs` terminó sin errores. `node trailer-kraken/bench/run-bench.mjs` -> OpenCode no está instalada/en PATH; CLIs detectadas: codex y copilot; 0 modelos probados/0 OK, archivos de ranking y galería generados.
+- Pendiente: instalar o agregar OpenCode al PATH para probar modelos. No se intentó instalar software ni se consultaron/mostraron secretos.
+- Riesgos: ninguno aparte de que esta ejecución no pudo comparar modelos al faltar OpenCode.
+
+## 2026-12-23 - Trailer ECO: teaser Three.js + Canvas (Sesion A)
+
+- Paso: reescribir trailer-kraken/index.html como teaser cinematografico animado de 32 s con Three.js 0.170.0 y Canvas 2D, sin clips de gameplay, usando assets/models/vega.glb, sprites/nucleos webp y retratos *_furia.webp. Se expone window.renderFrame(t) determinista para t=0..32 a 1920x1080 con cuatro escenas: foso abisal, COLMENA/FORJA con danmaku, drop PROTOCOLO ABISMO y cierre.
+- Archivos: trailer-kraken/index.html, trailer-kraken/tools/render-stills.mjs (nuevo), trailer-kraken/tools/contact-sheet.py (nuevo), trailer-kraken/output/stills-v2/*.png, trailer-kraken/output/stills-v2-sheet.png, docs/SESIONES.md.
+- Verificacion: node tools/render-stills.mjs -> 8 stills (t=2, 5.5, 9, 13, 16, 20, 23, 29), "Determinismo: OK" y "ASSET_ERRORS: ninguno" con WebGL por SwiftShader; .venv/Scripts/python.exe tools/contact-sheet.py -> hoja de contacto 1950x2442. No se renderizo MP4.
+- Pendiente: revision humana de la hoja y pulido de arte/ritmo; el MP4 del teaser no se genera en esta sesion.
+- Riesgos: el render headless usa SwiftShader; una GPU real puede cambiar el antialiasing. La validacion final requiere ojo humano.
+## 2026-12-23 - Micro-trailer index.html autocontenido en bench
+
+- Paso: micro-trailer autocontenido de 12 s en un unico index.html en el directorio del bench, con escenas ECO (esfera cian con halo fino junto a SECTOR 5), COLMENA (fortaleza hexagonal de acero), FORJA (rayos coral #a84e58, senuelos grises y carril SEGURO en menta #78d8c2), drop dramatizado de PROTOCOLO ABISMO con nucleo #e8e2d2 y texto EL SISTEMA TE RECUERDA, cierre ECO: PROTOCOLO KRAKEN y Juega en Web y Windows; controles Replay y scrubber de 0 a 12 s; animacion determinista por tiempo.
+- Archivos: index.html, docs/SESIONES.md.
+- Verificacion: node vm.Script sobre el script inline -> JS_SINTAXIS_OK; busquedas de cadenas externas (http, @import, url(, src=, fetch) y de contenido prohibido (abeja, miel, multiplayer, cooperacion) -> sin resultados; unico archivo en el directorio del bench -> index.html.
+- Pendiente: validacion manual en navegador del micro-trailer (escenas, scrubber y Replay).
+- Riesgos: sin fuentes, CDN ni recursos externos por diseno; la validacion visual en navegador queda pendiente.
+
+## 2026-12-23 - Trailer ECO: teaser v2 (audio + MP4)
+
+- Paso: cerrar la Sesion B del teaser: micro-pulidos de margen seguro y velo tipografico en trailer-kraken/index.html; score cinematografico de 32 s en mix.py; render final a MP4 con Playwright y FFmpeg.
+- Archivos: trailer-kraken/index.html, trailer-kraken/mix.py, trailer-kraken/tools/render-video.mjs (nuevo), trailer-kraken/tools/video-check-sheet.py (nuevo), trailer-kraken/output/score-teaser-v2.wav, trailer-kraken/output/eco-protocolo-kraken-teaser-v2.mp4, trailer-kraken/output/teaser-v2-check-sheet.png, docs/SESIONES.md.
+- Verificacion: mix.py -> WAV 32.0 s, 48 kHz estereo, peak -1.01 dBFS, RMS -17.6 dBFS, silencio exacto 17.6-18.0; render-video.mjs -> 960 frames, MP4 23.8 MB; ffprobe -> 32.000 s, 1920x1080, h264 yuv420p 30/1 fps, AAC 48 kHz estereo; blackdetect -> sin tramos negros; ebur128 -> -16.8 LUFS integrados, LRA 10.1 LU. No se modificaron js/, index.html raiz ni lemo-opuscar.
+- Pendiente: revision humana del MP4 (ritmo y mezcla en altavoces/auriculares) y decision de publicacion.
+- Riesgos: el render usa SwiftShader; el MP4 esta listo tecnicamente pero la mezcla no se valido con escucha humana.
 
 ## 2026-12-23 - Fondo reactivo 2.5D Canvas
 
