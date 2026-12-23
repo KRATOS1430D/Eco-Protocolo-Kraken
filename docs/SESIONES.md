@@ -1143,3 +1143,11 @@
 - Nota: `assets/generated-imagery/postprocess-test/` sigue sin referencias literales (candidato a limpieza).
 - Pendiente: fusion a main y rebuild del .exe.
 - Riesgos: los .webp de marcos y barras quedan en disco sin uso (no se borraron).
+
+## 2026-12-23 - L3 sin personas (01, 02, 09)
+
+- Paso: se reemplazaron `assets/atlas/l3/atlas-l3-01-vigia.webp`, `02-colmena` y `09-oraculo` desde `eco_kraken_atlas_l3_sin_personas.zip`, tras verificar 1344x756 en las 3.
+- Archivos: los 3 WebP y `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> RESULTADO ATLAS 7/7.
+- Pendiente: push de la rama.
+- Riesgos: ninguna lamina adicional del zip.
