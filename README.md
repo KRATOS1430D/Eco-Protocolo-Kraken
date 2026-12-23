@@ -41,6 +41,8 @@
 
 - **Hangar 3D:** las 6 naves (`vega`, `titan`, `specter`, `aurora`, `quasar`, `nova`) con modelos GLB, `+Y Up`, morro `-Z` y brillos de tobera calibrados.
 - **Atlas v3 interactivo (3 niveles):** mapa planetario L2 con 10 hotspots, 10 láminas L3 originales y dossier con sprites reales (jefe base/MAX, guardián, debutantes y proyectiles).
+- **Atlas v4:** portada orbital dedicada y láminas L3 limpias (01-VIGÍA, 02-COLMENA, 09-ORÁCULO sin siluetas humanas).
+- **PROTOCOLO ABISMO v2:** 10 atlas `-max` de 512×512 (fila 2 de ataque/sobrecarga), 18 retratos de furia rojos, 60 escenas abisales (1344×756 y `@half`) y narrativa propia (`abyss-lore.js`, `abyss-narrative-abismo.js`) sin herencia del juego base.
 - **Efectos de nave (`js/ship-fx.js`):** propulsores, dash direccional, chispas/humo/micro-fuego por daño y luces de ala con paletas mint/bronce/coral (`assets/effects/ship_fx_sheet.png`).
 - **Sistema de guardado y checkpoint (`js/save.js`):** perfil versionado con backup/checksum, **Exportar / Importar JSON** y reanudación automática en el inicio seguro de cada Nodo (*Continuar partida / Iniciar nueva*).
 - **Soporte móvil:** HUD y Atlas adaptados a pantallas angostas (`390×844`, `360×800`, `844×390`).

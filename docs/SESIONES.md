@@ -1183,3 +1183,11 @@
 - Verificacion: chequeo Node -> 0 fallbacks (10 jefes con FI, CONV first/repeat y ARR; 8 guardianes completos). `qa-atlas` 7/7. `qa-dialogue-portraits` 7/7. `check-all` 4/4 passed.
 - Pendiente: fusion a main.
 - Riesgos: el guion nuevo vive en un archivo aparte; si falta una clave en maximo, no se muestra texto base (comportamiento buscado).
+
+## 2026-12-23 - Cierre de main: PROTOCOLO ABISMO v2 + Atlas L3 sin personas
+
+- Paso: merge --no-ff de `feature/abismo-max-v2` (c195791, incluye `1bf274a` de L3 sin personas) en `main`. README actualizado con Atlas v4, ABISMO v2 (10 atlas -max 512x512, 18 furias rojas, 60 escenas abisales, narrativa propia sin herencia), y el estado de checks/build Tauri 2.
+- Archivos: `README.md`, `docs/SESIONES.md`.
+- Verificacion: 9 checks en verde: qa-save 13/13, qa-combat-damage 6/6, qa-miniboss-stall 2/2 OK, qa-purge-iteration 3/3, qa-ship-fx 13/13, qa-atlas 7/7, qa-hangar-models OK, qa-dialogue-portraits 7/7, check-all 4/4.
+- Pendiente: nada.
+- Riesgos: ninguno nuevo.
