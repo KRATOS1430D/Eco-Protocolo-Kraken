@@ -1270,3 +1270,11 @@
 - Verificación: `node tools/qa-colmena.js` -> 6/6; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed (incluye sintaxis, QA, diff-check y qa-refs); `git diff --check` -> OK.
 - Pendiente: inspección manual en navegador de corredores, lectura de telegraphs y densidad de ambas fases, en normal y ABISMO.
 - Riesgos: la densidad final junto con ataques aimados/minions requiere validación visual; los harnesses verifican estructura y eventos, no legibilidad humana a 60 FPS.
+
+## 2026-12-23 - Fondo reactivo 2.5D Canvas
+
+- Paso: añadir `js/bg-reactive.js` como fondo 2.5D Canvas con grilla lejana sincronizada al BPM, arquitectura geométrica por Nodo, partículas pooled, respuesta a fase/daño, ABISMO y ajustes de movimiento/contraste; integrarlo en `drawWorld` bajo actores y proyectiles.
+- Archivos: `js/bg-reactive.js`, `js/interface.js`, `index.html`, `tools/qa-bg-reactive.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-bg-reactive.js` -> OK (pool fijo de 96, normal/ABISMO, fase, BPM, reduceMotion y alto contraste); `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-combat-damage.js` -> 6/6; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK.
+- Pendiente: inspección visual manual en `http://localhost:8000/?dev=1` y revisión de rendimiento sostenido en PC modesto.
+- Riesgos: el arnés verifica estructura, señales y límites del pool, pero no mide FPS ni sustituye la revisión visual de contraste con balas en movimiento.

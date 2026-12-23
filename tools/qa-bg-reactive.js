@@ -1,0 +1,34 @@
+'use strict';
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const source = fs.readFileSync(require('path').join(__dirname, '..', 'js', 'bg-reactive.js'), 'utf8');
+const NK = { BOSSES: [{ name: 'VIGÍA' }, { name: 'COLMENA' }, { name: 'TALADRO' }, { name: 'ESPIRAL' }, { name: 'SECTOR 5' }, { name: 'REVERSO' }, { name: 'FORJA' }, { name: 'CANCERBERO' }, { name: 'ORÁCULO' }, { name: 'KRAKEN - LEVIATÁN' }],
+  JUICE: { particleCap: 520 }, save: { data: { settings: {} } } };
+const sandbox = { NK, console, globalThis: null }; sandbox.globalThis = sandbox;
+vm.runInNewContext(source, sandbox);
+const calls = { lines: 0, rects: 0 };
+const ctx = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() { calls.lines++; }, closePath() {}, ellipse() {}, arc() {}, stroke() {}, fillRect() { calls.rects++; } };
+const state = (overrides) => Object.assign({ W: 800, H: 600, time: 2, nodeIndex: 1, particleCap: 520, player: { x: 400 }, music: { bpm: 96 }, boss: { phase: 1, hp: 800, maxHp: 1000 }, diff: { key: 'cerco' } }, overrides || {});
+const first = state();
+const normal = Object.assign({}, NK.BGReactive.draw(ctx, first));
+assert.strictEqual(NK.BGReactive.particlePool.length, 96);
+const pool = NK.BGReactive.particlePool;
+for (let i = 0; i < 120; i++) { first.time += 1 / 60; NK.BGReactive.draw(ctx, first); }
+assert.strictEqual(NK.BGReactive.particlePool, pool, 'fixed pool identity');
+assert.strictEqual(pool.length, 96, 'bounded pool');
+const abyss = Object.assign({}, NK.BGReactive.draw(ctx, state({ diff: { key: 'maximo' } })));
+assert.notStrictEqual(abyss.color, normal.color, 'ABISMO palette differs');
+const bpm = Object.assign({}, NK.BGReactive.draw(ctx, state({ music: { bpm: 142 } })));
+assert.notStrictEqual(bpm.beat, normal.beat, 'BPM changes pulse');
+const phaseState = state({ time: 4 }); phaseState.boss.phase = 1;
+NK.BGReactive.draw(ctx, phaseState); phaseState.time += .02; phaseState.boss.phase = 2;
+const phase2 = Object.assign({}, NK.BGReactive.draw(ctx, phaseState));
+assert(phase2.speed > normal.speed, 'phase 2 speeds depth');
+NK.save.data.settings.reduceMotion = true;
+const reduced = Object.assign({}, NK.BGReactive.draw(ctx, state()));
+assert.strictEqual(reduced.quiet, true); assert.strictEqual(reduced.count, 12);
+NK.save.data.settings.reduceMotion = false; NK.save.data.settings.highContrast = true;
+const contrast = Object.assign({}, NK.BGReactive.draw(ctx, state()));
+assert.strictEqual(contrast.quiet, true); assert.strictEqual(contrast.count, 12);
+console.log('OK bg-reactive: pool=96 fijo, normal/ABISMO, fase, BPM, reduceMotion y alto contraste');

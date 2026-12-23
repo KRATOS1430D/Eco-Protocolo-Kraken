@@ -3281,6 +3281,9 @@
     }
     c.globalAlpha = 1;
 
+    // Fondo reactivo modular, siempre bajo proyectiles, naves y avisos.
+    if (NK.BGReactive && typeof NK.BGReactive.draw === 'function') NK.BGReactive.draw(c, st);
+
     // Decorado de profundidad: franjas laterales, pulso de fase, particulas
     // ambientales y recuerdos, siempre debajo de balas, naves y avisos.
     st.phasePulse = updateBossPhasePulse(st);
