@@ -989,7 +989,13 @@
     boss.phase = phase;
     // Capacidad por fase de CARRONERO: 2 en fase 1, 3 en fase 2.
     if (boss.def && boss.def.id === 5) boss.chargeMax = phase >= 2 ? 3 : 2;
-    const specs = boss.def.attacks[phase - 1] || [];
+    const rawSpecs = boss.def.attacks[phase - 1] || [];
+    // ESPIRAL: con danmaku-core activo, espiral/ring/inversion pasan a su
+    // coreografia dedicada; costura y curva cerrada siguen en el organo.
+    const espiralCore = isEspiralBoss(boss) && DM;
+    const specs = espiralCore
+      ? rawSpecs.filter((spec) => spec.type !== 'spiral' && spec.type !== 'ring' && spec.type !== 'split_ring')
+      : rawSpecs;
     boss.secondary = state.runMode === 'recitados' ? null : specs.find((spec) => spec.channel === 'secondary') || null;
     boss.secondaryTimer = boss.secondary ? (boss.secondary.delay || 1) : 0;
     boss.pendingSecondaryPulse = null;
@@ -1020,7 +1026,8 @@
     boss.farewell = null;
     boss.signatureTell = 0;
     boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
-    boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
+    if (isForjaBoss(boss)) boss.lanePatternTimer = 0;
+    else boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
     boss.lanePatternLock = 0;
     boss.silence = null;
     boss.silenceSafeLane = null;
@@ -1028,6 +1035,10 @@
     // El Nodo 1 arma el Archivo desde spawnBoss, cuando ya se sabe si RUIDO
     // DE ECO dejo ciego al organo. En fases posteriores el ciego ya es estable.
     if (phase > 1) armArchivo(boss);
+    if (isVigiaBoss(boss)) resetVigiaDanmaku(boss);
+    if (isGeminisBoss(boss)) resetGeminisDanmaku(boss);
+    if (isForjaBoss(boss)) resetForjaDanmaku(boss);
+    if (isEspiralBoss(boss)) resetEspiralDanmaku(boss);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1113,6 +1124,20 @@
       boss.echoTimer = 0;
       boss.charge = 0;
       boss.recoveryPowerups = [];
+    }
+    if (boss.danmaku) {
+      if (isForjaBoss(boss)) releaseForjaLaneHazards(boss.danmaku);
+      if (isEspiralBoss(boss)) stopEspiralDanmaku(boss.danmaku);
+      boss.danmaku.telegraphs.clear();
+      boss.danmaku.spiralOn = false;
+      boss.danmaku.aimedLeft = 0;
+      boss.danmaku.aimedPending = 0;
+      boss.danmaku.aimedWarn = 0;
+      boss.danmaku.breathTimer = 0;
+      boss.danmaku.warn = 0;
+      boss.danmaku.action = 0;
+      boss.danmaku.laneState = 'idle';
+      boss.danmaku.laneTimer = 0;
     }
     state.enemyBullets = [];
     state.bossBeams = [];
@@ -1244,6 +1269,10 @@
   }
 
   function addBullet(x, y, vx, vy, tone, r) {
+    // Tope duro compartido con entities: si la arena esta llena, el disparo
+    // nuevo se descarta antes de crear el objeto.
+    if (NK.entities && NK.entities.maxEnemyBullets
+      && state.enemyBullets.length >= NK.entities.maxEnemyBullets()) return;
     state.enemyBullets.push({
       x, y, vx, vy,
       tone: tone || 1,
@@ -1258,6 +1287,1678 @@
     const nodePressure = 1.55;
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.bulletMultiplier : 1;
     return base * state.diff.bullet * (1 + (state.cycle - 1) * 0.08) * nodePressure * routePressure;
+  }
+
+  /* ---------------- DANMAKU CORE: SOLO NODO 01 (VIGIA) ----------------
+     Las primitivas viven en js/danmaku-core.js. Aqui se conecta una sola
+     coreografia piloto para VIGIA: Fase 1 alterna anillo con hueco seguro y
+     abanico; Fase 2 combina espiral doble (triple en ABISMO) con rafaga
+     dirigida acotada y ventana de respiro. El resto de Nodos no se toca. */
+  const DM = NK.DanmakuCore || null;
+
+  function isVigiaBoss(boss) {
+    return !!(boss && boss.def && boss.def.id === 1);
+  }
+
+  function ensureVigiaDanmaku(boss) {
+    if (!DM || !isVigiaBoss(boss)) return null;
+    if (!boss.danmaku) {
+      boss.danmaku = {
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(8),
+        origin: { x: boss.x, y: boss.y + 10 * boss.scale },
+        cool: 2.2,
+        warn: 0,
+        action: 0,
+        step: 0,
+        fireAim: Math.PI / 2,
+        spiralOn: false,
+        spiralT: 0,
+        spiralDur: 0,
+        spiralEmit: 0,
+        spiralAngle: 0,
+        aimedLeft: 0,
+        aimedGap: 0,
+        aimedWave: 0,
+        ringRotation: 0,
+        fanFlip: 1,
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetVigiaDanmaku(boss) {
+    const dm = ensureVigiaDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.cool = dm.phase >= 2 ? (dm.abyss ? 2.1 : 2.6) : (dm.abyss ? 1.6 : 2.2);
+    dm.warn = 0;
+    dm.action = 0;
+    dm.step = 0;
+    dm.fireAim = Math.PI / 2;
+    dm.spiralOn = false;
+    dm.spiralT = 0;
+    dm.spiralDur = 0;
+    dm.spiralEmit = 0;
+    dm.spiralAngle = 0;
+    dm.aimedLeft = 0;
+    dm.aimedGap = 0;
+    dm.aimedWave = 0;
+    dm.ringRotation = 0;
+    dm.fanFlip = 1;
+  }
+
+  function updateVigiaOrigin(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 10 * boss.scale;
+  }
+
+  function vigiaPlayerAim(dm) {
+    const p = state.player;
+    if (!p) return Math.PI / 2;
+    return Math.atan2(p.y - dm.origin.y, p.x - dm.origin.x);
+  }
+
+  function addDanmakuBullet(boss, s, color, core) {
+    const b = {
+      x: s.x,
+      y: s.y,
+      vx: Math.cos(s.angle) * s.speed,
+      vy: Math.sin(s.angle) * s.speed,
+      r: s.r == null ? 4.2 : Math.min(4.5, s.r),
+      tone: s.tone || 1,
+      color: color,
+      core: core,
+      dm: 1,
+      family: bossProjectileFamily(),
+    };
+    if (s.accel) b.accel = s.accel;
+    if (s.waveAmp) {
+      b.waveAmp = s.waveAmp;
+      b.waveFreq = s.waveFreq;
+      b.wavePhase = s.wavePhase || 0;
+      b.waveT = 0;
+      b.waveDisp = 0;
+    }
+    state.enemyBullets.push(b);
+  }
+
+  function emitDanmakuShots(boss, shots, color, core) {
+    for (let i = 0; i < shots.length; i++) addDanmakuBullet(boss, shots[i], color, core);
+  }
+
+  function fireVigiaDanmakuRing(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const aim = dm.fireAim;
+    const shots = DM.ring({
+      count: abyss ? 14 : 12,
+      speed: bulletSpeed(abyss ? 166 : 148),
+      radius: 42 * boss.scale,
+      rotation: dm.ringRotation,
+      gapAngle: aim,
+      gapWidth: abyss ? 0.28 : 0.44,
+      speedStep: abyss ? 8 : 5,
+      tone: 1,
+      r: 4.2,
+    }, dm.origin, aim);
+    emitDanmakuShots(boss, shots, tint.danger, tint.core);
+    dm.ringRotation += abyss ? 0.34 : 0.24;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 4, tint.accent, 100, 1.6, 0.25);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.2, { hitstop: 0.012 });
+  }
+
+  function fireVigiaDanmakuFan(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const shots = DM.fan({
+      count: abyss ? 11 : 9,
+      spread: abyss ? 1.12 : 0.96,
+      speed: bulletSpeed(abyss ? 172 : 156),
+      speedStep: abyss ? 16 : 10,
+      aim: true,
+      tilt: 0,
+      tone: 1,
+      r: 4.2,
+    }, dm.origin, dm.fireAim);
+    emitDanmakuShots(boss, shots, tint.accent, tint.core);
+    dm.fanFlip *= -1;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 4, tint.accent, 110, 1.8, 0.25);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.0, { hitstop: 0 });
+  }
+
+  function fireVigiaDanmakuSpiralShot(boss, dm, env) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const shots = DM.spiral({
+      arms: abyss ? 3 : 2,
+      angle: dm.spiralAngle,
+      speed: bulletSpeed(abyss ? 192 : 174),
+      speedScale: env,
+      accel: abyss ? -18 : -12,
+      tone: 1,
+      r: 4.2,
+    }, dm.origin);
+    emitDanmakuShots(boss, shots, tint.danger, tint.core);
+  }
+
+  function fireVigiaDanmakuAimedWave(boss, dm, wave) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const shots = DM.aimedBurst({
+      count: abyss ? 4 : 3,
+      spread: 0.11,
+      maxSpread: 0.34,
+      speed: bulletSpeed(abyss ? 176 : 160),
+      speedStep: abyss ? 5 : 3,
+      tilt: wave === 0 ? 0 : (abyss ? 0.06 : 0.04),
+      tone: 2,
+      r: 4.4,
+    }, dm.origin, dm.fireAim);
+    emitDanmakuShots(boss, shots, tint.accent, tint.core);
+    NK.entities.burst(dm.origin.x, dm.origin.y, 3, tint.accent, 95, 1.5, 0.22);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.4, { hitstop: 0.014 });
+  }
+
+  function startVigiaDanmakuAction(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    updateVigiaOrigin(boss, dm);
+    const origin = dm.origin;
+    const aim = vigiaPlayerAim(dm);
+    const action = dm.phase >= 2 ? (dm.step === 0 ? 3 : 4) : (dm.step === 0 ? 1 : 2);
+    dm.action = action;
+    dm.fireAim = aim;
+    let warn;
+    if (action === 1) {
+      warn = abyss ? 0.36 : 0.52;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'ring',
+        x: origin.x,
+        y: origin.y,
+        radius: 42 * boss.scale,
+        gapAngle: aim,
+        gapWidth: abyss ? 0.28 : 0.44,
+        duration: warn,
+        color: tint.danger,
+        core: tint.core,
+        width: 2.4,
+      });
+    } else if (action === 2) {
+      warn = abyss ? 0.34 : 0.46;
+      dm.fireAim = aim + dm.fanFlip * (abyss ? 0.16 : 0.12);
+      const reach = Math.min(420, Math.max(state.W || 800, state.H || 600) * 0.42);
+      const tx = origin.x + Math.cos(dm.fireAim) * reach;
+      const ty = origin.y + Math.sin(dm.fireAim) * reach;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: origin.x,
+        y: origin.y,
+        targetX: tx,
+        targetY: ty,
+        duration: warn,
+        color: tint.accent,
+        core: tint.core,
+        width: 2.2,
+      });
+    } else if (action === 3) {
+      warn = abyss ? 0.34 : 0.48;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse',
+        x: origin.x,
+        y: origin.y,
+        radius: 54 * boss.scale,
+        duration: warn,
+        color: tint.danger,
+        core: tint.core,
+        width: 2.6,
+      });
+    } else {
+      warn = abyss ? 0.34 : 0.48;
+      const p = state.player;
+      const tx = p ? p.x : origin.x + Math.cos(aim) * 360;
+      const ty = p ? p.y : origin.y + Math.sin(aim) * 360;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: origin.x,
+        y: origin.y,
+        targetX: tx,
+        targetY: ty,
+        duration: warn,
+        color: tint.accent,
+        core: tint.core,
+        width: 2.4,
+      });
+    }
+    dm.warn = warn;
+  }
+
+  function updateVigiaDanmaku(boss, sdt) {
+    const dm = ensureVigiaDanmaku(boss);
+    if (!dm || !DM) return;
+    const abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.abyss = abyss;
+    dm.phase = boss.phase || 1;
+    updateVigiaOrigin(boss, dm);
+    dm.ringRotation += (abyss ? 0.42 : 0.26) * sdt;
+    dm.telegraphs.update(sdt);
+
+    if (dm.aimedLeft > 0) {
+      dm.aimedGap -= sdt;
+      if (dm.aimedGap <= 0) {
+        updateVigiaOrigin(boss, dm);
+        fireVigiaDanmakuAimedWave(boss, dm, dm.aimedWave);
+        dm.aimedWave += 1;
+        dm.aimedLeft -= 1;
+        dm.aimedGap = abyss ? 0.24 : 0.34;
+        if (dm.aimedLeft <= 0) {
+          dm.step = dm.phase >= 2 ? 0 : (dm.step + 1) % 2;
+          dm.cool = dm.phase >= 2 ? (abyss ? 1.0 : 1.55) : (abyss ? 1.25 : 1.8);
+        }
+      }
+      return;
+    }
+
+    if (dm.spiralOn) {
+      dm.spiralT += sdt;
+      const dur = dm.spiralDur || 1.8;
+      const prog = U.clamp(dm.spiralT / dur, 0, 1);
+      // Aceleracion/desaceleracion suave de la emision y del giro.
+      const env = 0.82 + 0.28 * Math.sin(prog * Math.PI);
+      const rot = (abyss ? 3.2 : 2.25) * (0.72 + 0.5 * Math.sin(prog * Math.PI));
+      dm.spiralAngle += rot * sdt;
+      dm.spiralEmit -= sdt;
+      if (dm.spiralEmit <= 0) {
+        dm.spiralEmit = abyss ? 0.105 : 0.145;
+        fireVigiaDanmakuSpiralShot(boss, dm, env);
+      }
+      if (dm.spiralT >= dur) {
+        dm.spiralOn = false;
+        dm.step = 1;
+        dm.cool = abyss ? 0.24 : 0.38;
+      }
+      return;
+    }
+
+    if (dm.warn > 0) {
+      dm.warn -= sdt;
+      if (dm.warn <= 0) {
+        dm.warn = 0;
+        const action = dm.action;
+        dm.action = 0;
+        updateVigiaOrigin(boss, dm);
+        if (action === 1) {
+          fireVigiaDanmakuRing(boss, dm);
+          dm.step = (dm.step + 1) % 2;
+          dm.cool = abyss ? 1.3 : 1.9;
+        } else if (action === 2) {
+          fireVigiaDanmakuFan(boss, dm);
+          dm.step = (dm.step + 1) % 2;
+          dm.cool = abyss ? 1.2 : 1.75;
+        } else if (action === 3) {
+          dm.spiralOn = true;
+          dm.spiralT = 0;
+          dm.spiralDur = abyss ? 1.45 : 1.75;
+          dm.spiralEmit = 0;
+          dm.spiralAngle = dm.fireAim;
+          DM.microJuice(state, 1.6, { hitstop: 0.018 });
+        } else if (action === 4) {
+          dm.aimedWave = 0;
+          dm.aimedLeft = 2;
+          dm.aimedGap = 0;
+        }
+      }
+      return;
+    }
+
+    if (dm.cool > 0) {
+      dm.cool -= sdt * (abyss ? 1.22 : 1);
+      return;
+    }
+    startVigiaDanmakuAction(boss, dm);
+  }
+
+  /* ---------------- DANMAKU CORE: SOLO NODO 06 (GEMINIS) ----------------
+     Identidad de dualidad y sincronia. Fase 1: dos polos espejados (fan con
+     tilt opuesto, ring con dos huecos y desfase A -> B, telegrafia line/pulse
+     que marca que gemelo dispara primero). Fase 2: espiral doble contrarrotante
+     con speedScale smoothstep y aimedBurst alternado con respiro. ABISMO rompe
+     la simetria con desfase asimetrico, huecos mas estrechos, mayor giro y
+     acentos carmesi/obsidiana conservando el nucleo claro. */
+  function isGeminisBoss(boss) {
+    return !!(boss && boss.def && boss.def.id === 6 && boss.def.shape === 'twin');
+  }
+
+  function ensureGeminisDanmaku(boss) {
+    if (!DM || !isGeminisBoss(boss)) return null;
+    if (!boss.danmaku) {
+      boss.danmaku = {
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(8),
+        originL: { x: boss.x - 46 * boss.scale, y: boss.y + 30 * boss.scale },
+        originR: { x: boss.x + 46 * boss.scale, y: boss.y + 30 * boss.scale },
+        cool: 1.55,
+        warn: 0,
+        action: 0,
+        step: 0,
+        fireAim: Math.PI / 2,
+        firstSide: 1,
+        followTimer: 0,
+        followSide: 1,
+        followAction: 0,
+        ringRotation: 0,
+        fanFlip: 1,
+        spiralOn: false,
+        spiralT: 0,
+        spiralDur: 0,
+        spiralEmit: 0,
+        spiralAngleL: 0,
+        spiralAngleR: 0,
+        aimedLeft: 0,
+        aimedGap: 0,
+        aimedWarn: 0,
+        aimedSide: 1,
+        aimedWave: 0,
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetGeminisDanmaku(boss) {
+    const dm = ensureGeminisDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.cool = dm.phase >= 2 ? (dm.abyss ? 1.15 : 1.65) : (dm.abyss ? 1.05 : 1.55);
+    dm.warn = 0;
+    dm.action = 0;
+    dm.step = 0;
+    dm.fireAim = Math.PI / 2;
+    dm.firstSide = 1;
+    dm.followTimer = 0;
+    dm.followSide = 1;
+    dm.followAction = 0;
+    dm.ringRotation = 0;
+    dm.fanFlip = 1;
+    dm.spiralOn = false;
+    dm.spiralT = 0;
+    dm.spiralDur = 0;
+    dm.spiralEmit = 0;
+    dm.spiralAngleL = 0;
+    dm.spiralAngleR = 0;
+    dm.aimedLeft = 0;
+    dm.aimedGap = 0;
+    dm.aimedWarn = 0;
+    dm.aimedSide = 1;
+    dm.aimedWave = 0;
+  }
+
+  function updateGeminisOrigins(boss, dm) {
+    const offX = 46 * boss.scale;
+    const offY = boss.y + 30 * boss.scale;
+    dm.originL.x = boss.x - offX;
+    dm.originL.y = offY;
+    dm.originR.x = boss.x + offX;
+    dm.originR.y = offY;
+  }
+
+  function geminisAimFrom(x, y) {
+    const p = state.player;
+    if (!p) return Math.PI / 2;
+    return Math.atan2(p.y - y, p.x - x);
+  }
+
+  function geminisSideColor(side, tint) {
+    return side < 0 ? tint.danger : tint.accent;
+  }
+
+  function geminisTilt(side, dm) {
+    if (dm.abyss) return side < 0 ? -0.34 : 0.24;
+    return side * 0.26;
+  }
+
+  function geminisStagger(dm, base) {
+    if (!dm.abyss) return base;
+    return base * (dm.firstSide < 0 ? 0.85 : 1.18);
+  }
+
+  function geminisActionStagger(dm) {
+    if (dm.action === 1) return geminisStagger(dm, dm.abyss ? 0.12 : 0.26);
+    return geminisStagger(dm, dm.abyss ? 0.12 : 0.24);
+  }
+
+  function fireGeminisFan(boss, dm, side, aim) {
+    if (boss.partBroken && side < 0) return;
+    const tint = DM.tint(dm.abyss);
+    const origin = side < 0 ? dm.originL : dm.originR;
+    const shots = DM.fan({
+      count: dm.abyss ? 6 : 5,
+      spread: dm.abyss ? 0.86 : 0.78,
+      speed: bulletSpeed(dm.abyss ? 174 : 158),
+      speedStep: dm.abyss ? 12 : 8,
+      aim: true,
+      tilt: geminisTilt(side, dm),
+      tone: 1,
+      r: 4.2,
+    }, origin, aim);
+    emitDanmakuShots(boss, shots, geminisSideColor(side, tint), tint.core);
+    NK.entities.burst(origin.x, origin.y, 4, geminisSideColor(side, tint), 105, 1.7, 0.24);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.0, { hitstop: 0 });
+  }
+
+  function fireGeminisRing(boss, dm, side, aim) {
+    if (boss.partBroken && side < 0) return;
+    const tint = DM.tint(dm.abyss);
+    const origin = side < 0 ? dm.originL : dm.originR;
+    const gapWidth = dm.abyss ? 0.54 : 0.72;
+    const gapSep = dm.abyss ? 0.78 : 0.86;
+    const rhythm = dm.abyss
+      ? (side < 0 ? -0.07 : 0.12)
+      : side * 0.14;
+    const gapA = { angle: aim - gapSep + rhythm, width: gapWidth };
+    const gapB = { angle: aim + gapSep + rhythm, width: gapWidth };
+    const shots = DM.ring({
+      count: dm.abyss ? 12 : 10,
+      speed: bulletSpeed(dm.abyss ? 166 : 150),
+      radius: 36 * boss.scale,
+      rotation: dm.ringRotation + side * (dm.abyss ? 0.14 : 0.08),
+      gaps: [gapA, gapB],
+      speedStep: dm.abyss ? 8 : 5,
+      tone: 1,
+      r: 4.2,
+    }, origin, aim);
+    emitDanmakuShots(boss, shots, geminisSideColor(side, tint), tint.core);
+    NK.entities.burst(origin.x, origin.y, 4, tint.safe, 100, 1.6, 0.24);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.2, { hitstop: 0.01 });
+  }
+
+  function fireGeminisSpiralShot(boss, dm, env) {
+    const tint = DM.tint(dm.abyss);
+    const speed = bulletSpeed(dm.abyss ? 184 : 168);
+    const accel = dm.abyss ? -14 : -10;
+    if (!boss.partBroken) {
+      const leftShots = DM.spiral({
+        arms: 1,
+        angle: dm.spiralAngleL,
+        speed: speed,
+        speedScale: env,
+        accel: accel,
+        tone: 2,
+        r: 4.2,
+      }, dm.originL);
+      emitDanmakuShots(boss, leftShots, tint.danger, tint.core);
+    }
+    const rightShots = DM.spiral({
+      arms: 1,
+      angle: dm.spiralAngleR,
+      speed: speed,
+      speedScale: env,
+      accel: accel,
+      tone: 2,
+      r: 4.2,
+    }, dm.originR);
+    emitDanmakuShots(boss, rightShots, tint.accent, tint.core);
+  }
+
+  function fireGeminisAimedWave(boss, dm, side, aim) {
+    if (boss.partBroken && side < 0) return;
+    const tint = DM.tint(dm.abyss);
+    const origin = side < 0 ? dm.originL : dm.originR;
+    const shots = DM.aimedBurst({
+      count: dm.abyss ? 4 : 3,
+      spread: 0.10,
+      maxSpread: dm.abyss ? 0.30 : 0.34,
+      speed: bulletSpeed(dm.abyss ? 182 : 166),
+      speedStep: dm.abyss ? 6 : 3,
+      tilt: 0,
+      tone: 2,
+      r: 4.4,
+    }, origin, aim);
+    emitDanmakuShots(boss, shots, geminisSideColor(side, tint), tint.core);
+    NK.entities.burst(origin.x, origin.y, 3, geminisSideColor(side, tint), 95, 1.5, 0.22);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.3, { hitstop: 0.012 });
+  }
+
+  function fireGeminisTelegraph(boss, dm, action, firstSide, warn, stagger, aim) {
+    updateGeminisOrigins(boss, dm);
+    const tint = DM.tint(dm.abyss);
+    const firstOrigin = firstSide < 0 ? dm.originL : dm.originR;
+    const secondSide = -firstSide;
+    const secondOrigin = secondSide < 0 ? dm.originL : dm.originR;
+    if (action === 1) {
+      const ang = aim + geminisTilt(firstSide, dm);
+      const reach = 380;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: firstOrigin.x,
+        y: firstOrigin.y,
+        targetX: firstOrigin.x + Math.cos(ang) * reach,
+        targetY: firstOrigin.y + Math.sin(ang) * reach,
+        duration: warn,
+        color: geminisSideColor(firstSide, tint),
+        core: tint.core,
+        width: 2.6,
+      });
+      if (!boss.partBroken) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'pulse',
+          x: secondOrigin.x,
+          y: secondOrigin.y,
+          radius: 40 * boss.scale,
+          duration: warn + stagger,
+          color: geminisSideColor(secondSide, tint),
+          core: tint.core,
+          width: 2.0,
+        });
+      }
+    } else if (action === 2) {
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse',
+        x: firstOrigin.x,
+        y: firstOrigin.y,
+        radius: 54 * boss.scale,
+        duration: warn,
+        color: geminisSideColor(firstSide, tint),
+        core: tint.core,
+        width: 3.0,
+      });
+      if (!boss.partBroken) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'pulse',
+          x: secondOrigin.x,
+          y: secondOrigin.y,
+          radius: 38 * boss.scale,
+          duration: warn + stagger,
+          color: geminisSideColor(secondSide, tint),
+          core: tint.core,
+          width: 1.9,
+        });
+      }
+    } else if (action === 3) {
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse',
+        x: firstOrigin.x,
+        y: firstOrigin.y,
+        radius: 48 * boss.scale,
+        duration: warn,
+        color: geminisSideColor(firstSide, tint),
+        core: tint.core,
+        width: 2.8,
+      });
+      if (!boss.partBroken) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'pulse',
+          x: secondOrigin.x,
+          y: secondOrigin.y,
+          radius: 34 * boss.scale,
+          duration: warn,
+          color: geminisSideColor(secondSide, tint),
+          core: tint.core,
+          width: 1.8,
+        });
+      }
+    } else {
+      const lineAngle = geminisAimFrom(firstOrigin.x, firstOrigin.y);
+      const p = state.player;
+      const tx = p ? p.x : firstOrigin.x + Math.cos(lineAngle) * 360;
+      const ty = p ? p.y : firstOrigin.y + Math.sin(lineAngle) * 360;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: firstOrigin.x,
+        y: firstOrigin.y,
+        targetX: tx,
+        targetY: ty,
+        duration: warn,
+        color: geminisSideColor(firstSide, tint),
+        core: tint.core,
+        width: 2.4,
+      });
+    }
+  }
+
+  function startGeminisAction(boss, dm) {
+    const abyss = dm.abyss;
+    updateGeminisOrigins(boss, dm);
+    dm.firstSide = dm.firstSide < 0 ? 1 : -1;
+    if (boss.partBroken) dm.firstSide = 1;
+    dm.action = dm.phase >= 2 ? (dm.step === 0 ? 3 : 4) : (dm.step === 0 ? 1 : 2);
+    const firstOrigin = dm.firstSide < 0 ? dm.originL : dm.originR;
+    dm.fireAim = geminisAimFrom(firstOrigin.x, firstOrigin.y);
+    let warn;
+    if (dm.action === 1) warn = abyss ? 0.32 : 0.46;
+    else if (dm.action === 2) warn = abyss ? 0.30 : 0.44;
+    else if (dm.action === 3) warn = abyss ? 0.34 : 0.50;
+    else warn = abyss ? 0.28 : 0.42;
+    const stagger = boss.partBroken ? 0 : geminisActionStagger(dm);
+    dm.warn = warn;
+    dm.followTimer = 0;
+    fireGeminisTelegraph(boss, dm, dm.action, dm.firstSide, warn, stagger, dm.fireAim);
+  }
+
+  function updateGeminisDanmaku(boss, sdt) {
+    const dm = ensureGeminisDanmaku(boss);
+    if (!dm || !DM) return;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.phase = boss.phase || 1;
+    updateGeminisOrigins(boss, dm);
+    dm.ringRotation += (dm.abyss ? 0.42 : 0.24) * sdt;
+    dm.telegraphs.update(sdt);
+
+    if (dm.aimedLeft > 0) {
+      if (dm.aimedWarn > 0) {
+        dm.aimedWarn -= sdt;
+        if (dm.aimedWarn <= 0) {
+          dm.aimedWarn = 0;
+          updateGeminisOrigins(boss, dm);
+          let side = dm.aimedSide;
+          if (boss.partBroken) side = 1;
+          const origin = side < 0 ? dm.originL : dm.originR;
+          const aim = geminisAimFrom(origin.x, origin.y);
+          fireGeminisAimedWave(boss, dm, side, aim);
+          dm.aimedLeft -= 1;
+          dm.aimedWave += 1;
+          if (dm.aimedLeft <= 0) {
+            dm.step = (dm.step + 1) % 2;
+            dm.cool = dm.abyss ? 0.85 : 1.25;
+          } else {
+            dm.aimedSide = boss.partBroken ? 1 : -side;
+            dm.aimedGap = dm.abyss ? 0.46 : 0.72;
+          }
+        }
+        return;
+      }
+      if (dm.aimedGap > 0) {
+        dm.aimedGap -= sdt;
+        if (dm.aimedGap <= 0) {
+          dm.aimedGap = 0;
+          updateGeminisOrigins(boss, dm);
+          let side = dm.aimedSide;
+          if (boss.partBroken) side = 1;
+          const origin = side < 0 ? dm.originL : dm.originR;
+          const aim = geminisAimFrom(origin.x, origin.y);
+          const warn = dm.abyss ? 0.22 : 0.34;
+          const tint = DM.tint(dm.abyss);
+          const p = state.player;
+          const tx = p ? p.x : origin.x + Math.cos(aim) * 360;
+          const ty = p ? p.y : origin.y + Math.sin(aim) * 360;
+          DM.emitTelegraph(dm.telegraphs, {
+            kind: 'line',
+            x: origin.x,
+            y: origin.y,
+            targetX: tx,
+            targetY: ty,
+            duration: warn,
+            color: geminisSideColor(side, tint),
+            core: tint.core,
+            width: 2.2,
+          });
+          dm.aimedWarn = warn;
+        }
+        return;
+      }
+      dm.aimedWarn = dm.abyss ? 0.22 : 0.34;
+      return;
+    }
+
+    if (dm.spiralOn) {
+      dm.spiralT += sdt;
+      const dur = dm.spiralDur || 1.7;
+      const prog = DM.clamp(dm.spiralT / dur, 0, 1);
+      const env = 0.72 + 0.28 * Math.sin(Math.PI * DM.smoothstep(prog));
+      const surge = 0.72 + 0.5 * Math.sin(prog * Math.PI);
+      const rot = (dm.abyss ? 3.6 : 2.4) * surge;
+      dm.spiralAngleL += rot * sdt;
+      dm.spiralAngleR -= rot * sdt;
+      dm.spiralEmit -= sdt;
+      if (dm.spiralEmit <= 0) {
+        dm.spiralEmit = dm.abyss ? 0.105 : 0.145;
+        fireGeminisSpiralShot(boss, dm, env);
+      }
+      if (dm.spiralT >= dur) {
+        dm.spiralOn = false;
+        dm.step = 1;
+        dm.cool = dm.abyss ? 0.28 : 0.42;
+      }
+      return;
+    }
+
+    if (dm.followTimer > 0) {
+      dm.followTimer -= sdt;
+      if (dm.followTimer <= 0) {
+        dm.followTimer = 0;
+        updateGeminisOrigins(boss, dm);
+        const side = dm.followSide;
+        const action = dm.followAction;
+        if (!(boss.partBroken && side < 0)) {
+          if (action === 1) fireGeminisFan(boss, dm, side, dm.fireAim);
+          else if (action === 2) fireGeminisRing(boss, dm, side, dm.fireAim);
+        }
+        dm.step = (dm.step + 1) % 2;
+        dm.cool = action === 1 ? (dm.abyss ? 1.05 : 1.55) : (dm.abyss ? 0.95 : 1.35);
+        dm.action = 0;
+        dm.followAction = 0;
+      }
+      return;
+    }
+
+    if (dm.warn > 0) {
+      dm.warn -= sdt;
+      if (dm.warn <= 0) {
+        dm.warn = 0;
+        const action = dm.action;
+        updateGeminisOrigins(boss, dm);
+        if (action === 1 || action === 2) {
+          if (!(boss.partBroken && dm.firstSide < 0)) {
+            if (action === 1) fireGeminisFan(boss, dm, dm.firstSide, dm.fireAim);
+            else fireGeminisRing(boss, dm, dm.firstSide, dm.fireAim);
+          }
+          if (!boss.partBroken) {
+            dm.followTimer = geminisActionStagger(dm);
+            dm.followSide = -dm.firstSide;
+            dm.followAction = action;
+          } else {
+            dm.step = (dm.step + 1) % 2;
+            dm.cool = action === 1 ? (dm.abyss ? 1.05 : 1.55) : (dm.abyss ? 0.95 : 1.35);
+            dm.action = 0;
+          }
+        } else if (action === 3) {
+          dm.spiralOn = true;
+          dm.spiralT = 0;
+          dm.spiralDur = dm.abyss ? 1.35 : 1.7;
+          dm.spiralEmit = 0;
+          dm.spiralAngleL = dm.fireAim;
+          dm.spiralAngleR = dm.fireAim + (dm.abyss ? 0.34 : 0);
+          dm.action = 0;
+          DM.microJuice(state, 1.5, { hitstop: 0.016 });
+        } else if (action === 4) {
+          if (!(boss.partBroken && dm.firstSide < 0)) {
+            const origin = dm.firstSide < 0 ? dm.originL : dm.originR;
+            const aim = geminisAimFrom(origin.x, origin.y);
+            fireGeminisAimedWave(boss, dm, dm.firstSide, aim);
+          }
+          dm.aimedWave = 1;
+          dm.aimedLeft = (dm.abyss ? 3 : 2) - 1;
+          dm.aimedSide = boss.partBroken ? 1 : -dm.firstSide;
+          dm.aimedGap = dm.abyss ? 0.46 : 0.72;
+          dm.aimedWarn = 0;
+          dm.action = 0;
+          if (dm.aimedLeft <= 0) {
+            dm.step = (dm.step + 1) % 2;
+            dm.cool = dm.abyss ? 0.85 : 1.25;
+          }
+        }
+      }
+      return;
+    }
+
+    if (dm.cool > 0) {
+      dm.cool -= sdt * (dm.abyss ? 1.18 : 1);
+      return;
+    }
+    startGeminisAction(boss, dm);
+  }
+
+  /* ---------------- DANMAKU CORE: SOLO NODO 07 (FORJA) ----------------
+     Identidad de yunque y carriles: Fase 1 telegrafia el carril SEGURO en
+     menta con flechas '>' y rotulo, 1-2 senuelos grises discontinuos y los
+     carriles activos en coral; durante el rayo emite curtain ondulante que
+     respeta el carril seguro y, en la pausa, un fan ancho de baja densidad.
+     Fase 2 acelera la rotacion de carriles, anade ring con hueco alineado a
+     la zona segura y aimedBurst acotado (maxSpread) solo durante la pausa,
+     dejando una ventana real de respiro antes del siguiente rayo. ABISMO
+     suma senuelos, acorta avisos, sube cadencia de curtain/ring y tine a
+     carmesi/obsidiana sin perder la lectura menta/coral/gris. */
+  function isForjaBoss(boss) {
+    return !!(boss && boss.def && boss.def.id === 7 && boss.def.shape === 'forge');
+  }
+
+  function ensureForjaDanmaku(boss) {
+    if (!DM || !isForjaBoss(boss)) return null;
+    if (!boss.danmaku) {
+      boss.danmaku = {
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(16),
+        origin: { x: boss.x, y: boss.y + 16 * boss.scale },
+        laneState: 'idle',
+        laneTimer: 0,
+        laneWarn: 0,
+        laneDuration: 0,
+        activeDur: 0,
+        laneStep: 0,
+        safeLane: 0,
+        prevSafeLane: -1,
+        safeLaneChanges: 0,
+        laneWidth: state.W / 3,
+        laneHazards: [],
+        laneBeams: 0,
+        laneCycles: 0,
+        curtainTimer: 0,
+        curtainWaves: 0,
+        curtainInterval: 0,
+        ringTimer: 0,
+        ringWaves: 0,
+        ringInterval: 0,
+        ringRotation: 0,
+        gapAngle: 0,
+        gapWidth: 0,
+        fanPending: 0,
+        fanGap: 0,
+        fanWaves: 0,
+        fanCount: 0,
+        fanSpread: 0,
+        fanFlip: 1,
+        aimedPending: 0,
+        aimedGap: 0,
+        aimedWarn: 0,
+        aimedWaves: 0,
+        aimedAim: Math.PI / 2,
+        aimedMaxSpread: 0,
+        breathTimer: 0,
+        recoverDur: 0,
+        decoyCount: 0,
+        action: 0,
+        warn: 0,
+        step: 0,
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function releaseForjaLaneHazards(dm) {
+    if (!dm || !Array.isArray(dm.laneHazards) || !dm.laneHazards.length) return;
+    const hz = state.hazard;
+    if (hz && Array.isArray(hz.lanes)) {
+      const owned = dm.laneHazards;
+      for (let i = hz.lanes.length - 1; i >= 0; i--) {
+        if (owned.indexOf(hz.lanes[i]) >= 0) hz.lanes.splice(i, 1);
+      }
+    }
+    dm.laneHazards.length = 0;
+  }
+
+  function resetForjaDanmaku(boss) {
+    const dm = ensureForjaDanmaku(boss);
+    if (!dm) return;
+    releaseForjaLaneHazards(dm);
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.laneState = 'idle';
+    // La fase 2 rota carriles antes; ABISMO acorta la espera inicial.
+    dm.laneTimer = dm.phase >= 2 ? (dm.abyss ? 0.30 : 0.42) : (dm.abyss ? 0.45 : 0.65);
+    dm.laneWarn = 0;
+    dm.laneDuration = 0;
+    dm.activeDur = 0;
+    dm.laneStep = 0;
+    dm.safeLane = 0;
+    dm.prevSafeLane = -1;
+    dm.safeLaneChanges = 0;
+    dm.laneWidth = state.W / 3;
+    dm.laneBeams = 0;
+    dm.laneCycles = 0;
+    dm.curtainTimer = 0;
+    dm.curtainWaves = 0;
+    dm.curtainInterval = 0;
+    dm.ringTimer = 0;
+    dm.ringWaves = 0;
+    dm.ringInterval = 0;
+    dm.ringRotation = 0;
+    dm.gapAngle = 0;
+    dm.gapWidth = 0;
+    dm.fanPending = 0;
+    dm.fanGap = 0;
+    dm.fanWaves = 0;
+    dm.fanCount = 0;
+    dm.fanSpread = 0;
+    dm.fanFlip = 1;
+    dm.aimedPending = 0;
+    dm.aimedGap = 0;
+    dm.aimedWarn = 0;
+    dm.aimedWaves = 0;
+    dm.aimedAim = Math.PI / 2;
+    dm.aimedMaxSpread = 0;
+    dm.breathTimer = 0;
+    dm.recoverDur = 0;
+    dm.decoyCount = 0;
+    dm.action = 0;
+    dm.warn = 0;
+    dm.step = 0;
+  }
+
+  function forjaLaneClear(lane) {
+    const hz = state.hazard;
+    if (!hz) return true;
+    const lw = (state.W || 0) / 3;
+    const left = lane * lw;
+    const right = left + lw;
+    const now = Number(state.time) || 0;
+    if (Array.isArray(hz.lanes)) {
+      for (let i = 0; i < hz.lanes.length; i++) {
+        const entry = hz.lanes[i];
+        if (!entry || entry.lane !== lane) continue;
+        if (!Number.isFinite(entry.until) || entry.until > now) return false;
+      }
+    }
+    if (Array.isArray(hz.strips)) {
+      for (let i = 0; i < hz.strips.length; i++) {
+        const strip = hz.strips[i];
+        if (!strip || (Number.isFinite(strip.until) && strip.until <= now)) continue;
+        const half = Number(strip.halfWidth) || 0;
+        const center = Number(strip.center) || 0;
+        if (center + half > left && center - half < right) return false;
+      }
+    }
+    return true;
+  }
+
+  function nextForjaSafeLane(dm) {
+    const sequence = NK.SAFE_LANE_SEQUENCES[7] || [0, 1, 2];
+    let idx = dm.laneStep % sequence.length;
+    let lane = sequence[idx];
+    if (lane === dm.prevSafeLane) {
+      idx = (idx + 1) % sequence.length;
+      lane = sequence[idx];
+    }
+    const candidates = [lane];
+    for (let i = 0; i < 3; i++) if (i !== lane) candidates.push(i);
+    for (let i = 0; i < candidates.length; i++) {
+      if (forjaLaneClear(candidates[i])) return candidates[i];
+    }
+    return -1;
+  }
+
+  function beginForjaLaneCycle(boss, dm) {
+    const safe = nextForjaSafeLane(dm);
+    if (safe < 0) {
+      // No hay carril limpio: se reintenta sin telegrafiar una salida falsa.
+      dm.laneTimer = 0.32;
+      return false;
+    }
+    const p2 = dm.phase >= 2;
+    const abyss = dm.abyss;
+    const laneWidth = (state.W || 0) / 3;
+    const warn = p2 ? (abyss ? 0.78 : 0.96) : (abyss ? 0.94 : 1.16);
+    const activeDur = p2 ? (abyss ? 0.68 : 0.80) : (abyss ? 0.86 : 1.02);
+    const total = warn + activeDur;
+    const tint = DM.tint(abyss);
+    dm.laneWidth = laneWidth;
+    dm.safeLane = safe;
+    dm.laneWarn = warn;
+    dm.laneDuration = total;
+    dm.activeDur = activeDur;
+    dm.warn = warn;
+    dm.action = p2 ? 2 : 1;
+    if (dm.prevSafeLane >= 0 && dm.prevSafeLane !== safe) dm.safeLaneChanges += 1;
+    dm.prevSafeLane = safe;
+    dm.laneStep += 1;
+    dm.laneCycles += 1;
+    releaseForjaLaneHazards(dm);
+
+    for (let lane = 0; lane < 3; lane++) {
+      const left = lane * laneWidth;
+      if (lane === safe) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'lane',
+          mode: 'safe',
+          lane: lane,
+          x: left,
+          y: 0,
+          targetX: laneWidth,
+          targetY: state.H || 640,
+          duration: total,
+          color: tint.safe,
+          core: tint.core,
+          width: 2.4,
+          label: 'SEGURO',
+          arrows: 3,
+        });
+      } else {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'lane',
+          mode: 'danger',
+          lane: lane,
+          x: left,
+          y: 0,
+          targetX: laneWidth,
+          targetY: state.H || 640,
+          duration: total,
+          color: tint.danger,
+          core: tint.core,
+          width: 2.2,
+        });
+      }
+    }
+    const decoys = abyss ? 2 + (dm.laneStep % 2) : 1 + (dm.laneStep % 2);
+    dm.decoyCount = decoys;
+    for (let i = 0; i < decoys; i++) {
+      const dlane = (safe + 1 + (i % 2)) % 3;
+      const frac = i % 2 === 0 ? 0.30 : 0.70;
+      const lx = dlane * laneWidth + laneWidth * frac;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'lane',
+        mode: 'decoy',
+        lane: dlane,
+        x: lx - 10,
+        y: 0,
+        targetX: 20,
+        targetY: state.H || 640,
+        duration: total,
+        color: tint.decoy,
+        core: tint.decoy,
+        width: 1.8,
+        decoy: true,
+        dashed: true,
+      });
+    }
+
+    // Los dos carriles peligrosos cierran; el seguro queda libre y reservado.
+    for (let lane = 0; lane < 3; lane++) {
+      if (lane === safe) continue;
+      const x = (lane + 0.5) * laneWidth;
+      if (NK.entities && NK.entities.spawnBossBeam) {
+        NK.entities.spawnBossBeam(x, laneWidth + 2, warn, activeDur);
+        dm.laneBeams += 1;
+      }
+      if (NK.entities && NK.entities.hazardClaimLane) {
+        NK.entities.hazardClaimLane(lane, total);
+        const hz = state.hazard;
+        const entry = hz && Array.isArray(hz.lanes) && hz.lanes.length ? hz.lanes[hz.lanes.length - 1] : null;
+        if (entry) dm.laneHazards.push(entry);
+      }
+    }
+    boss.lanePatternLock = Math.max(boss.lanePatternLock || 0, total);
+    dm.laneState = 'warn';
+    dm.laneTimer = warn;
+    return true;
+  }
+
+  function fireForjaCurtain(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const laneWidth = dm.laneWidth || ((state.W || 0) / 3);
+    const safeLeft = dm.safeLane * laneWidth;
+    const safeRight = safeLeft + laneWidth;
+    const shots = DM.curtain({
+      count: abyss ? 8 : 7,
+      width: (state.W || 960) - 32,
+      cx: (state.W || 960) / 2,
+      y: Math.max(0, boss.y + 18 * boss.scale),
+      angle: Math.PI / 2,
+      speed: bulletSpeed(abyss ? 152 : 134),
+      waveAmp: abyss ? 22 : 16,
+      waveFreq: abyss ? 3.5 : 3.0,
+      wavePhaseStep: abyss ? 0.62 : 0.50,
+      tone: 1,
+      r: 4.0,
+    }, dm.origin);
+    const margin = 16;
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots[i];
+      if (s.x > safeLeft - margin && s.x < safeRight + margin) continue;
+      addDanmakuBullet(boss, s, tint.danger, tint.core);
+      emitted += 1;
+    }
+    if (emitted) {
+      dm.curtainWaves += 1;
+      NK.entities.burst(dm.origin.x, dm.origin.y, 3, tint.danger, 95, 1.4, 0.2);
+      A.sfxEnemyShoot();
+    }
+  }
+
+  function fireForjaFan(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const p = state.player;
+    const aim = p ? Math.atan2(p.y - dm.origin.y, p.x - dm.origin.x) : Math.PI / 2;
+    const spread = abyss ? 1.30 : 1.18;
+    dm.fanFlip *= -1;
+    const shots = DM.fan({
+      count: abyss ? 6 : 5,
+      spread: spread,
+      speed: bulletSpeed(abyss ? 168 : 150),
+      speedStep: abyss ? 10 : 6,
+      aim: true,
+      tilt: dm.fanFlip * (abyss ? 0.10 : 0.07),
+      tone: 1,
+      r: 4.0,
+    }, dm.origin, aim);
+    emitDanmakuShots(boss, shots, abyss ? tint.accent : tint.danger, tint.core);
+    dm.fanWaves += 1;
+    dm.fanCount = shots.length;
+    dm.fanSpread = spread;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 3, tint.accent, 100, 1.5, 0.2);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 0.8, { hitstop: 0 });
+  }
+
+  function fireForjaRing(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const laneWidth = dm.laneWidth || ((state.W || 0) / 3);
+    const safeX = (dm.safeLane + 0.5) * laneWidth;
+    const targetY = state.player ? state.player.y : (state.H || 640) * 0.78;
+    const safeAim = Math.atan2(targetY - dm.origin.y, safeX - dm.origin.x);
+    const gapWidth = abyss ? 0.58 : 0.72;
+    dm.gapAngle = safeAim;
+    dm.gapWidth = gapWidth;
+    const shots = DM.ring({
+      count: abyss ? 13 : 11,
+      speed: bulletSpeed(abyss ? 178 : 160),
+      radius: 44 * boss.scale,
+      rotation: dm.ringRotation,
+      gaps: [{ angle: safeAim, width: gapWidth }],
+      speedStep: abyss ? 8 : 5,
+      tone: 1,
+      r: 4.0,
+    }, dm.origin, safeAim);
+    emitDanmakuShots(boss, shots, tint.danger, tint.core);
+    dm.ringWaves += 1;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 4, tint.accent, 105, 1.6, 0.24);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.0, { hitstop: 0.008 });
+  }
+
+  function fireForjaAimedTelegraph(boss, dm, warn) {
+    const tint = DM.tint(dm.abyss);
+    const p = state.player;
+    const ox = dm.origin.x;
+    const oy = dm.origin.y;
+    const aim = p ? Math.atan2(p.y - oy, p.x - ox) : Math.PI / 2;
+    dm.aimedAim = aim;
+    const tx = p ? p.x : ox + Math.cos(aim) * 360;
+    const ty = p ? p.y : oy + Math.sin(aim) * 360;
+    DM.emitTelegraph(dm.telegraphs, {
+      kind: 'line',
+      x: ox,
+      y: oy,
+      targetX: tx,
+      targetY: ty,
+      duration: warn,
+      color: tint.danger,
+      core: tint.core,
+      width: 2.2,
+    });
+  }
+
+  function fireForjaAimed(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const maxSpread = abyss ? 0.30 : 0.34;
+    dm.aimedMaxSpread = maxSpread;
+    const shots = DM.aimedBurst({
+      count: abyss ? 4 : 3,
+      spread: 0.10,
+      maxSpread: maxSpread,
+      speed: bulletSpeed(abyss ? 182 : 166),
+      speedStep: abyss ? 5 : 3,
+      tilt: 0,
+      tone: 2,
+      r: 4.0,
+    }, dm.origin, dm.aimedAim);
+    emitDanmakuShots(boss, shots, abyss ? tint.accent : tint.danger, tint.core);
+    dm.aimedWaves += 1;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 3, tint.accent, 95, 1.5, 0.2);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.2, { hitstop: 0.01 });
+  }
+
+  function updateForjaDanmaku(boss, sdt) {
+    const dm = ensureForjaDanmaku(boss);
+    if (!dm || !DM) return;
+    const abyss = !!(state.diff && state.diff.key === 'maximo');
+    const p2 = (boss.phase || 1) >= 2;
+    dm.abyss = abyss;
+    dm.phase = boss.phase || 1;
+    dm.laneWidth = (state.W || 0) / 3;
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 16 * boss.scale;
+    dm.ringRotation += (abyss ? 0.42 : 0.24) * sdt;
+    dm.telegraphs.update(sdt);
+
+    if (dm.laneState === 'idle') {
+      dm.laneTimer -= sdt * (abyss ? 1.1 : 1);
+      if (dm.laneTimer <= 0) {
+        dm.laneTimer = 0;
+        beginForjaLaneCycle(boss, dm);
+      }
+      return;
+    }
+
+    if (dm.laneState === 'warn') {
+      dm.laneTimer -= sdt;
+      dm.warn = Math.max(0, dm.laneTimer);
+      if (dm.laneTimer <= 0) {
+        dm.laneTimer = 0;
+        dm.warn = 0;
+        dm.laneState = 'active';
+        dm.laneTimer = dm.activeDur;
+        dm.curtainTimer = 0;
+        dm.ringTimer = 0;
+        dm.curtainWaves = 0;
+        dm.ringWaves = 0;
+        dm.curtainInterval = abyss ? 0.32 : 0.46;
+        dm.ringInterval = abyss ? 0.34 : 0.50;
+        DM.microJuice(state, 1.2, { hitstop: 0.01 });
+      }
+      return;
+    }
+
+    if (dm.laneState === 'active') {
+      dm.laneTimer -= sdt;
+      if (!p2) {
+        // Fase 1: cortina ondulante moderada, sin invadir el carril seguro.
+        dm.curtainTimer -= sdt;
+        if (dm.curtainTimer <= 0) {
+          const interval = abyss ? 0.32 : 0.46;
+          dm.curtainTimer = interval;
+          dm.curtainInterval = interval;
+          fireForjaCurtain(boss, dm);
+        }
+      } else {
+        // Fase 2: anillo con hueco alineado a la zona segura.
+        dm.ringTimer -= sdt;
+        if (dm.ringTimer <= 0) {
+          const interval = abyss ? 0.34 : 0.50;
+          dm.ringTimer = interval;
+          dm.ringInterval = interval;
+          fireForjaRing(boss, dm);
+        }
+      }
+      if (dm.laneTimer <= 0) {
+        dm.laneTimer = 0;
+        releaseForjaLaneHazards(dm);
+        dm.laneState = 'recover';
+        const recover = p2 ? (abyss ? 1.05 : 1.45) : (abyss ? 1.10 : 1.55);
+        dm.laneTimer = recover;
+        dm.recoverDur = recover;
+        dm.breathTimer = 0;
+        dm.action = p2 ? 4 : 2;
+        if (p2) {
+          dm.aimedPending = 1;
+          dm.aimedGap = abyss ? 0.12 : 0.18;
+          dm.aimedWarn = 0;
+          dm.aimedWaves = 0;
+        } else {
+          dm.fanPending = 1;
+          dm.fanGap = abyss ? 0.22 : 0.30;
+          dm.fanWaves = 0;
+        }
+      }
+      return;
+    }
+
+    // recover = pausa real entre rayos: fan (fase 1) o aimedBurst acotado
+    // (fase 2). La rafaga solo puede existir aqui, nunca durante warn/active.
+    dm.laneTimer -= sdt;
+    if (dm.breathTimer > 0) dm.breathTimer = Math.max(0, dm.breathTimer - sdt);
+    if (!p2) {
+      if (dm.fanPending > 0) {
+        dm.fanGap -= sdt;
+        if (dm.fanGap <= 0) {
+          dm.fanGap = 0;
+          dm.fanPending -= 1;
+          fireForjaFan(boss, dm);
+        }
+      }
+    } else if (dm.aimedPending > 0) {
+      if (dm.aimedWarn > 0) {
+        dm.aimedWarn -= sdt;
+        if (dm.aimedWarn <= 0) {
+          dm.aimedWarn = 0;
+          dm.aimedPending -= 1;
+          fireForjaAimed(boss, dm);
+          // Ventana real de respiro tras la rafaga antes del siguiente rayo.
+          const floor = abyss ? 0.45 : 0.55;
+          if (dm.laneTimer < floor) dm.laneTimer = floor;
+          dm.breathTimer = dm.laneTimer;
+        }
+      } else if (dm.aimedGap > 0) {
+        dm.aimedGap -= sdt;
+        if (dm.aimedGap <= 0) {
+          dm.aimedGap = 0;
+          const warn = abyss ? 0.20 : 0.28;
+          dm.aimedWarn = warn;
+          fireForjaAimedTelegraph(boss, dm, warn);
+        }
+      }
+    }
+    if (dm.laneTimer <= 0) {
+      if (p2 && dm.aimedPending > 0) {
+        dm.laneTimer = 0.12;
+        return;
+      }
+      dm.laneTimer = 0;
+      dm.breathTimer = 0;
+      dm.laneState = 'idle';
+    }
+  }
+
+  /* ---------------- DANMAKU CORE: SOLO NODO 04 (ESPIRAL) ----------------
+     Identidad de hipnosis geometrica, succion y apertura de brazos.
+     Fase 1: espiral de 3 brazos (4 en ABISMO) con speedScale modulada por
+     smoothstep que abre/cierra petalos para respirar y avanzar; ring ocasional
+     con hueco alineado al giro del vortice y telegraph ring/pulse antes de
+     cada pulso radial. Fase 2: inversion de vortice que alterna sentido con
+     telegraph pulse de 0.5-0.7 s antes de girar (nunca en seco); combina
+     curtain ondulante ligera y fan de apertura para empujar a seguir la
+     rotacion. ABISMO: un brazo extra, inversion mas frecuente, huecos mas
+     estrechos y acentos carmesi/obsidiana con nucleo claro. Conserva HP,
+     dano, drops, partBroken (un brazo menos) y transiciones de fase. */
+  function isEspiralBoss(boss) {
+    return !!(boss && boss.def && boss.def.id === 4 && boss.def.shape === 'spiral');
+  }
+
+  function espiralArms(boss, dm) {
+    const base = (dm.phase >= 2 ? 4 : 3) + (dm.abyss ? 1 : 0);
+    return Math.max(2, base - (boss.partBroken ? 1 : 0));
+  }
+
+  function ensureEspiralDanmaku(boss) {
+    if (!DM || !isEspiralBoss(boss)) return null;
+    if (!boss.danmaku) {
+      boss.danmaku = {
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(8),
+        origin: { x: boss.x, y: boss.y + 10 * boss.scale },
+        warmup: 0.8,
+        arms: 3,
+        vortexAngle: Math.PI / 2,
+        vortexSpeed: 1.55,
+        spinDir: 1,
+        petalT: 0,
+        petal: 0,
+        petalScale: 0.78,
+        spiralEmit: 0,
+        spiralInterval: 0.155,
+        spiralWaves: 0,
+        ringTimer: 2.2,
+        ringWarn: 0,
+        ringWarnDuration: 0,
+        ringInterval: 3.8,
+        ringGapAngle: Math.PI / 2,
+        ringWidth: 0.62,
+        ringSlot: null,
+        ringWaves: 0,
+        sweepTimer: 1.2,
+        sweepInterval: 1.75,
+        sweepKind: 0,
+        sweepWaves: 0,
+        curtainWaves: 0,
+        fanWaves: 0,
+        sweepAim: Math.PI / 2,
+        invertTimer: 2.2,
+        invertWarn: 0,
+        invertWarnDuration: 0,
+        invertEvery: 4.8,
+        inversions: 0,
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetEspiralDanmaku(boss) {
+    const dm = ensureEspiralDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 10 * boss.scale;
+    dm.warmup = dm.abyss ? 0.55 : 0.8;
+    dm.arms = espiralArms(boss, dm);
+    dm.vortexAngle = Math.PI / 2;
+    dm.vortexSpeed = dm.abyss ? 1.95 : 1.55;
+    dm.spinDir = 1;
+    dm.petalT = 0;
+    dm.petal = 0;
+    dm.petalScale = 0.78;
+    dm.spiralEmit = 0;
+    dm.spiralInterval = dm.abyss ? 0.125 : 0.155;
+    dm.spiralWaves = 0;
+    dm.ringTimer = dm.phase >= 2 ? (dm.abyss ? 1.6 : 2.0) : (dm.abyss ? 1.7 : 2.2);
+    dm.ringWarn = 0;
+    dm.ringWarnDuration = 0;
+    dm.ringInterval = dm.abyss ? 2.8 : 3.8;
+    dm.ringGapAngle = Math.PI / 2;
+    dm.ringWidth = dm.abyss ? 0.46 : 0.62;
+    dm.ringSlot = null;
+    dm.ringWaves = 0;
+    dm.sweepTimer = dm.abyss ? 0.8 : 1.2;
+    dm.sweepInterval = dm.abyss ? 1.25 : 1.75;
+    dm.sweepKind = 0;
+    dm.sweepWaves = 0;
+    dm.curtainWaves = 0;
+    dm.fanWaves = 0;
+    dm.sweepAim = Math.PI / 2;
+    dm.invertTimer = dm.abyss ? 1.5 : 2.2;
+    dm.invertWarn = 0;
+    dm.invertWarnDuration = 0;
+    dm.invertEvery = dm.abyss ? 2.6 : 4.8;
+    dm.inversions = 0;
+  }
+
+  function stopEspiralDanmaku(dm) {
+    if (!dm) return;
+    dm.warmup = 0;
+    dm.spiralEmit = 0;
+    dm.ringWarn = 0;
+    dm.ringSlot = null;
+    dm.invertWarn = 0;
+    dm.sweepTimer = 0;
+  }
+
+  function fireEspiralSpiralShot(boss, dm) {
+    const tint = DM.tint(dm.abyss);
+    const shots = DM.spiral({
+      arms: dm.arms,
+      angle: dm.vortexAngle,
+      speed: bulletSpeed(dm.abyss ? 154 : 142),
+      speedScale: dm.petalScale,
+      tone: 1,
+      r: 4.2,
+    }, dm.origin);
+    emitDanmakuShots(boss, shots, tint.danger, tint.core);
+    dm.spiralWaves += 1;
+  }
+
+  function beginEspiralRingPulse(boss, dm) {
+    const tint = DM.tint(dm.abyss);
+    const warn = dm.abyss ? 0.42 : 0.55;
+    dm.ringWarn = warn;
+    dm.ringWarnDuration = warn;
+    dm.ringWidth = dm.abyss ? 0.46 : 0.62;
+    dm.ringGapAngle = DM.wrapAngle(dm.vortexAngle);
+    dm.ringSlot = DM.emitTelegraph(dm.telegraphs, {
+      kind: 'ring',
+      x: dm.origin.x,
+      y: dm.origin.y,
+      radius: 42 * boss.scale,
+      gapAngle: dm.ringGapAngle,
+      gapWidth: dm.ringWidth,
+      duration: warn,
+      color: tint.accent,
+      core: tint.core,
+      width: 2.4,
+    });
+  }
+
+  function fireEspiralRingPulse(boss, dm) {
+    const tint = DM.tint(dm.abyss);
+    dm.ringGapAngle = DM.wrapAngle(dm.vortexAngle);
+    const shots = DM.ring({
+      count: dm.abyss ? 16 : 13,
+      speed: bulletSpeed(dm.abyss ? 140 : 128),
+      radius: 42 * boss.scale,
+      rotation: dm.vortexAngle,
+      gaps: [{ angle: dm.ringGapAngle, width: dm.ringWidth }],
+      speedStep: dm.abyss ? 7 : 4,
+      tone: 2,
+      r: 4.2,
+    }, dm.origin, dm.ringGapAngle);
+    emitDanmakuShots(boss, shots, tint.accent, tint.core);
+    dm.ringSlot = null;
+    dm.ringWaves += 1;
+    dm.ringTimer = dm.ringInterval;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 4, tint.accent, 100, 1.6, 0.25);
+    A.sfxEnemyShoot();
+    DM.microJuice(state, 1.2, { hitstop: 0.01 });
+  }
+
+  function fireEspiralCurtain(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const w = state.W || 960;
+    const shots = DM.curtain({
+      count: abyss ? 8 : 6,
+      width: Math.max(240, w - 220),
+      cx: w / 2,
+      y: Math.max(24, dm.origin.y - 90),
+      angle: Math.PI / 2,
+      speed: bulletSpeed(abyss ? 118 : 108),
+      waveAmp: abyss ? 16 : 12,
+      waveFreq: abyss ? 3.2 : 2.6,
+      wavePhaseStep: 0.58,
+      tone: 1,
+      r: 4.0,
+    }, dm.origin);
+    emitDanmakuShots(boss, shots, tint.danger, tint.core);
+    dm.curtainWaves += 1;
+    dm.sweepWaves += 1;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 2, tint.accent, 80, 1.3, 0.18);
+    A.sfxEnemyShoot();
+  }
+
+  function fireEspiralFan(boss, dm) {
+    const abyss = dm.abyss;
+    const tint = DM.tint(abyss);
+    const p = state.player;
+    const aim = p ? Math.atan2(p.y - dm.origin.y, p.x - dm.origin.x) : Math.PI / 2;
+    dm.sweepAim = aim;
+    const shots = DM.fan({
+      count: abyss ? 7 : 5,
+      spread: abyss ? 1.18 : 1.02,
+      speed: bulletSpeed(abyss ? 148 : 132),
+      speedStep: abyss ? 9 : 6,
+      aim: true,
+      tilt: dm.spinDir * (abyss ? 0.24 : 0.18),
+      tone: 2,
+      r: 4.0,
+    }, dm.origin, aim);
+    emitDanmakuShots(boss, shots, tint.accent, tint.core);
+    dm.fanWaves += 1;
+    dm.sweepWaves += 1;
+    NK.entities.burst(dm.origin.x, dm.origin.y, 3, tint.accent, 95, 1.4, 0.2);
+    A.sfxEnemyShoot();
+  }
+
+  function updateEspiralDanmaku(boss, sdt) {
+    const dm = ensureEspiralDanmaku(boss);
+    if (!dm || !DM) return;
+    const abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.abyss = abyss;
+    dm.phase = boss.phase || 1;
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 10 * boss.scale;
+    dm.arms = espiralArms(boss, dm);
+    dm.telegraphs.update(sdt);
+    if (dm.warmup > 0) {
+      dm.warmup = Math.max(0, dm.warmup - sdt);
+      return;
+    }
+
+    // Vortice hipnotico: alterna compresion y expansion con smoothstep.
+    dm.petalT += sdt;
+    const cycle = abyss ? 2.2 : 2.8;
+    const raw = 0.5 - 0.5 * Math.cos((dm.petalT / cycle) * Math.PI * 2);
+    dm.petal = DM.smoothstep(raw);
+    const minScale = abyss ? 0.72 : 0.78;
+    const maxScale = abyss ? 1.14 : 1.12;
+    dm.petalScale = minScale + (maxScale - minScale) * dm.petal;
+    dm.vortexSpeed = abyss ? 1.95 : 1.55;
+    const spinRate = dm.vortexSpeed * (1.18 - 0.36 * dm.petal);
+    dm.vortexAngle += dm.spinDir * spinRate * sdt;
+    if (dm.vortexAngle > Math.PI * 4 || dm.vortexAngle < -Math.PI * 4) {
+      dm.vortexAngle = DM.wrapAngle(dm.vortexAngle);
+    }
+
+    dm.spiralEmit -= sdt;
+    if (dm.spiralEmit <= 0) {
+      dm.spiralInterval = abyss ? 0.125 : 0.155;
+      dm.spiralEmit = dm.spiralInterval;
+      fireEspiralSpiralShot(boss, dm);
+    }
+
+    // Ring ocasional con hueco alineado al vortice + telegraph previo.
+    if (dm.ringWarn > 0) {
+      dm.ringWarn -= sdt;
+      dm.ringGapAngle = DM.wrapAngle(dm.vortexAngle);
+      if (dm.ringSlot) dm.ringSlot.gapAngle = dm.ringGapAngle;
+      if (dm.ringWarn <= 0) {
+        dm.ringWarn = 0;
+        fireEspiralRingPulse(boss, dm);
+      }
+    } else {
+      dm.ringTimer -= sdt;
+      if (dm.ringTimer <= 0) {
+        dm.ringTimer = 0;
+        beginEspiralRingPulse(boss, dm);
+      }
+    }
+
+    if (dm.phase >= 2) {
+      // Inversion de vortice: aviso claro antes de cambiar de sentido.
+      if (dm.invertWarn > 0) {
+        dm.invertWarn -= sdt;
+        if (dm.invertWarn <= 0) {
+          dm.invertWarn = 0;
+          dm.spinDir = -dm.spinDir;
+          dm.inversions += 1;
+          dm.invertTimer = dm.invertEvery;
+          DM.microJuice(state, 1.4, { hitstop: 0.012 });
+        }
+      } else {
+        dm.invertTimer -= sdt;
+        if (dm.invertTimer <= 0) {
+          dm.invertTimer = 0;
+          const warn = abyss ? 0.52 : 0.62;
+          dm.invertWarn = warn;
+          dm.invertWarnDuration = warn;
+          const tint = DM.tint(abyss);
+          DM.emitTelegraph(dm.telegraphs, {
+            kind: 'pulse',
+            x: dm.origin.x,
+            y: dm.origin.y,
+            radius: (abyss ? 82 : 72) * boss.scale,
+            duration: warn,
+            color: tint.accent,
+            core: tint.core,
+            width: 3.0,
+          });
+        }
+      }
+      // Curtain ondulante ligera / fan de apertura para seguir la rotacion.
+      dm.sweepTimer -= sdt;
+      if (dm.sweepTimer <= 0) {
+        dm.sweepTimer = dm.sweepInterval;
+        if (dm.sweepKind % 2 === 0) fireEspiralCurtain(boss, dm);
+        else fireEspiralFan(boss, dm);
+        dm.sweepKind += 1;
+      }
+    }
   }
 
   function twinOffsets() {
@@ -2630,7 +4331,7 @@
       boss.silence = null;
       boss.silenceSafeLane = null;
     }
-    if (boss.lanePatternTimer > 0) {
+    if (!isForjaBoss(boss) && boss.lanePatternTimer > 0) {
       boss.lanePatternTimer -= sdt;
       if (boss.lanePatternTimer <= 0) fireLaneChoreography(boss);
     }
@@ -2800,6 +4501,15 @@
     }
     }
     if (state.mode !== 'playing' || state.boss !== boss) return;
+
+    // Coreografia danmaku piloto: solo Nodo 01 (VIGIA), fuera de recitados.
+    if (isVigiaBoss(boss) && !boss.recital && !boss.farewell) updateVigiaDanmaku(boss, sdt);
+    // Coreografia danmaku: solo Nodo 06 (GEMINIS), fuera de recitados.
+    if (isGeminisBoss(boss) && !boss.recital && !boss.farewell) updateGeminisDanmaku(boss, sdt);
+    // Coreografia danmaku: solo Nodo 07 (FORJA), fuera de recitados.
+    if (isForjaBoss(boss) && !boss.recital && !boss.farewell) updateForjaDanmaku(boss, sdt);
+    // Coreografia danmaku: solo Nodo 04 (ESPIRAL), fuera de recitados.
+    if (isEspiralBoss(boss) && !boss.recital && !boss.farewell) updateEspiralDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.

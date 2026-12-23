@@ -1764,7 +1764,7 @@
       c.beginPath(); c.arc(mini.x, mini.y, r + 13, a + Math.PI, a + Math.PI * 1.55); c.stroke();
       c.restore();
     }
-    if (mini.tellTimer > 0 || mini.duetPending > 0) {
+    if (!mini.danmaku && (mini.tellTimer > 0 || mini.duetPending > 0)) {
       const progress = mini.tellTimer > 0
         ? 1 - mini.tellTimer / tellDuration
         : 1 - mini.duetPending / 0.55;
@@ -3706,6 +3706,13 @@
           c.restore();
         }
       }
+      // Nucleo legible del danmaku core: punto claro sobre el halo/atlas.
+      if (b.core) {
+        c.fillStyle = b.core;
+        c.beginPath();
+        c.arc(b.x, b.y, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
+        c.fill();
+      }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
       if (speed > 300) {
         const k = Math.min(.05, 18 / speed);
@@ -3762,6 +3769,12 @@
     drawMiniBoss(st.miniboss);
     drawEchoProjection(st.echoActor);
     drawBoss(st.boss);
+    if (st.miniboss && st.miniboss.danmaku && NK.DanmakuCore) {
+      NK.DanmakuCore.drawTelegraphs(c, st.miniboss.danmaku.telegraphs, NK.DanmakuCore.tint(!!(st.diff && st.diff.key === 'maximo')));
+    }
+    if (st.boss && st.boss.danmaku && NK.DanmakuCore) {
+      NK.DanmakuCore.drawTelegraphs(c, st.boss.danmaku.telegraphs, NK.DanmakuCore.tint(!!(st.diff && st.diff.key === 'maximo')));
+    }
     // FORJA: el haz hiere en toda la altura, tambien detras del sprite. Se
     // repinta encima del organo para que nunca parezca decorativo.
     if (st.boss && st.boss.def && st.boss.def.id === 7) {
@@ -3937,19 +3950,22 @@
           c.arc(st.player.x, st.player.y, st.player.r + 13 + Math.sin(st.time * 3) * 1.5, 0, Math.PI * 2);
           c.stroke();
         }
-        // El punto blanco es el impacto real: en FOCO la nave se encoge y se
-        // ve exactamente donde te puede tocar.
-        const hr = NK.entities.hitRadius ? NK.entities.hitRadius() : st.player.r;
+        // El punto blanco es el impacto real: mismo radio que la colision
+        // (playerCoreHitRadius), mas pequeno en FOCO. Graze usa el radio
+        // exterior de la nave y no se toca.
+        const core = NK.entities.playerCoreHitRadius
+          ? NK.entities.playerCoreHitRadius(st.player)
+          : Math.max(2, st.player.r - 2);
         c.globalAlpha = .9;
         c.fillStyle = '#ffffff';
         c.beginPath();
-        c.arc(st.player.x, st.player.y, Math.max(2, hr * .28), 0, Math.PI * 2);
+        c.arc(st.player.x, st.player.y, core, 0, Math.PI * 2);
         c.fill();
         c.globalAlpha = .45;
         c.strokeStyle = '#d19a62';
         c.lineWidth = 1;
         c.beginPath();
-        c.arc(st.player.x, st.player.y, hr, 0, Math.PI * 2);
+        c.arc(st.player.x, st.player.y, core, 0, Math.PI * 2);
         c.stroke();
         c.restore();
       }
@@ -6855,7 +6871,7 @@
         console.info('[AUDIO] inicio de partida', diag);
         if (diag.muted && NK.ui && NK.ui.showToast) NK.ui.showToast('AUDIO SILENCIADO - PULSA AUDIO PARA ACTIVARLO', 'memory');
       }
-      NK.director.startRun();
+      NK.director.startRun(opts);
       resetNodeEnvironment();
       // El contrato es un pacto de una sola incursion: se lee y se limpia.
       const contractSel = document.getElementById('kraken-contract');
@@ -6866,7 +6882,7 @@
         const contractDesc = document.getElementById('kraken-contract-desc');
         if (contractDesc && NK.KRAKEN_CONTRACTS) contractDesc.textContent = NK.KRAKEN_CONTRACTS.none.desc;
       }
-      beginOnboarding();
+      if (!opts.devRush && !opts.devBoss) beginOnboarding();
       ui.showHUD(true);
       ui.updateHUD(); ui.updateThreat();
       if (chosenContract && chosenContract !== 'none' && NK.KRAKEN_CONTRACTS && NK.KRAKEN_CONTRACTS[chosenContract]) {
@@ -6889,6 +6905,50 @@
         console.error('No se pudo restaurar el menu despues del fallo:', recoveryError);
       }
     }
+  }
+
+  /* Barra de pruebas: solo existe con ?dev=1 (o ?bossrush=danmaku).
+     Lanza los cuatro jefes con HUD, fases y audio reales sin tocar el guardado. */
+  function installDevDanmakuBar() {
+    if (typeof document === 'undefined' || typeof location === 'undefined') return;
+    let params;
+    try { params = new URLSearchParams(location.search || ''); } catch (e) { return; }
+    if (params.get('dev') !== '1' && params.get('bossrush') !== 'danmaku') return;
+    if (document.getElementById('dev-danmaku-bar')) return;
+    let abyss = params.get('difficulty') === 'maximo';
+    const bar = document.createElement('div');
+    bar.id = 'dev-danmaku-bar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9998;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;padding:5px 8px;background:rgba(8,13,26,.86);border:1px solid #78d8c2;border-radius:6px;font:11px Cascadia Mono,Consolas,monospace;color:#e8e2d2;pointer-events:auto;';
+    const makeButton = (label, onClick, title) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (title) b.title = title;
+      b.style.cssText = 'padding:3px 7px;background:#111728;border:1px solid #302733;border-radius:4px;color:#e8e2d2;font:inherit;cursor:pointer;';
+      b.addEventListener('click', () => {
+        if (NK.audio && NK.audio.sfxClick) NK.audio.sfxClick();
+        onClick();
+      });
+      bar.appendChild(b);
+      return b;
+    };
+    const tag = document.createElement('span');
+    tag.textContent = 'DEV';
+    tag.style.cssText = 'color:#78d8c2;font-weight:bold;letter-spacing:.08em;';
+    bar.appendChild(tag);
+    makeButton('Boss Rush (4 nuevos)', () => startRun({ devRush: true, devAbyss: abyss }), 'VIGIA -> ESPIRAL -> GEMINIS -> FORJA');
+    for (const id of [1, 4, 6, 7]) {
+      const def = NK.BOSSES.find((b) => b.id === id);
+      makeButton((id < 10 ? '0' : '') + id, () => startRun({ devBoss: id, devAbyss: abyss }), def ? def.name : 'Nodo ' + id);
+    }
+    const toggle = makeButton(abyss ? 'PROTOCOLO ABISMO' : 'Normal', () => {
+      abyss = !abyss;
+      toggle.textContent = abyss ? 'PROTOCOLO ABISMO' : 'Normal';
+      toggle.style.borderColor = abyss ? '#8e1f3a' : '#302733';
+      toggle.style.color = abyss ? '#f5efe1' : '#e8e2d2';
+    }, 'Alterna la dificultad de la prueba');
+    toggle.style.borderColor = abyss ? '#8e1f3a' : '#302733';
+    document.body.appendChild(bar);
   }
 
   function pauseRun() {
@@ -7745,6 +7805,7 @@
   } else {
     openMenu('jugar');
   }
+  installDevDanmakuBar();
   // Depuracion: ?scene=<id> previsualiza escenas sin jugar. Admite varios ids
   // separados por coma; ?scene=opening muestra la apertura completa.
   (function sceneDebugFromUrl() {

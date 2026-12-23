@@ -41,7 +41,7 @@ function createHarness() {
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  const files = ['js/rng.js', 'js/config.js', 'js/core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js'];
+  const files = ['js/rng.js', 'js/config.js', 'js/core.js', 'js/danmaku-core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js'];
   for (const file of files) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
   }
