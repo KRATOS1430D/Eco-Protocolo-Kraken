@@ -1159,3 +1159,11 @@
 - Verificacion: los 10 miden 512x512 con alfa (VP8X alpha=true). `node tools/qa-atlas.js` -> 7/7. `node tools/check-all.js` -> 4/4 passed. Capturas Playwright pendientes de esta entrada.
 - Pendiente: capturas de colmena-max, cancerbero-max y leviatan-max.
 - Riesgos: el mapeo de filas es visual; conviene revisar las capturas antes de cerrar.
+
+## 2026-12-23 - 10 retratos de furia unificados
+
+- Paso: se instalaron los 10 `*_furia.webp` (256x256) del zip rojo: vigia, colmena, taladro, espiral, carronero, geminis, forja, cancerbero, oraculo y leviatan. Se registraron los 4 que faltaban en `SPEAKER_FURY_PORTRAITS` (vigia, taladro, espiral, leviatan), quedando 18 variantes. Se actualizo `tools/qa-dialogue-portraits.js`: 18 variantes y el caso de fallback pasa a `eco` (ya sin furia).
+- Archivos: `assets/portraits/speakers/*_furia.webp` (10), `js/interface.js`, `tools/qa-dialogue-portraits.js`, `docs/SESIONES.md`.
+- Verificacion: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4 passed.
+- Pendiente: overrides de lore de ABISMO (encuentro, fase 2, derrota, registro) y capturas Playwright de colmena-max, cancerbero-max, leviatan-max y del retrato de furia.
+- Riesgos: los retratos nuevos no llevan canal alfa (VP8 sin alpha), igual que parte de los anteriores.

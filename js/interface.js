@@ -4217,6 +4217,10 @@
   /* Variantes de furia / Fase 2: solo existen para los 14 organos y
      guardianes del paquete; si falta, se cae al retrato normal. */
   const SPEAKER_FURY_PORTRAITS = {
+    vigia: 'assets/portraits/speakers/vigia_furia.webp',
+    taladro: 'assets/portraits/speakers/taladro_furia.webp',
+    espiral: 'assets/portraits/speakers/espiral_furia.webp',
+    leviatan: 'assets/portraits/speakers/leviatan_furia.webp',
     alveolo: 'assets/portraits/speakers/alveolo_furia.webp',
     antifona: 'assets/portraits/speakers/antifona_furia.webp',
     bastion: 'assets/portraits/speakers/bastion_furia.webp',
