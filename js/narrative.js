@@ -24,6 +24,16 @@
     Object.assign(NK.NARRATIVE.close, NK.NARRATIVE_CLOSES);
   }
 
+  // En PROTOCOLO ABISMO la fuente es exclusivamente NK.ABYSS_*: nunca se cae
+  // al texto base de narrative-data.js.
+  function abyssActive() {
+    return !!(NK.state && NK.state.diff && NK.state.diff.key === 'maximo');
+  }
+  function pickAbyss(abyssTable, baseTable) {
+    if (abyssActive()) return abyssTable || {};
+    return baseTable || {};
+  }
+
   function key(kind, nodeId) {
     return kind + ':' + Number(nodeId);
   }
@@ -150,7 +160,8 @@
 
   /* ---------------- Primeras Impresiones ---------------- */
   function impressionEntry(id) {
-    return NK.FIRST_IMPRESSIONS ? NK.FIRST_IMPRESSIONS[id] : null;
+    const impressions = pickAbyss(NK.ABYSS_FIRST_IMPRESSIONS, NK.FIRST_IMPRESSIONS);
+    return impressions[id] || null;
   }
 
   function impressionSeen(id) {
@@ -169,7 +180,7 @@
   }
 
   function impressionList() {
-    const table = NK.FIRST_IMPRESSIONS || {};
+    const table = pickAbyss(NK.ABYSS_FIRST_IMPRESSIONS, NK.FIRST_IMPRESSIONS);
     return Object.keys(table).map(function (id) {
       const entry = table[id];
       return { id: id, kind: entry.kind, title: entry.title, todo: entry.todo || null, lines: entry.lines, seen: impressionSeen(id) };
@@ -198,7 +209,7 @@
   }
 
   function conversationList() {
-    const table = NK.CONVERSATIONS || {};
+    const table = pickAbyss(NK.ABYSS_CONVERSATIONS, NK.CONVERSATIONS);
     const rows = [];
     Object.keys(table).forEach(function (convKey) {
       const entry = table[convKey];
@@ -299,7 +310,8 @@
 
   function takeConversation(convKey) {
     if (!isCampaign() || isCoop()) return null;
-    const entry = NK.CONVERSATIONS ? NK.CONVERSATIONS[convKey] : null;
+    const conversationTable = pickAbyss(NK.ABYSS_CONVERSATIONS, NK.CONVERSATIONS);
+    const entry = conversationTable[convKey] || null;
     if (!entry) return null;
     const variant = conversationVariant(convKey);
     const lines = entry[variant];
@@ -317,7 +329,8 @@
     const items = [];
     const impression = takeImpression('boss:' + bossId, 'modal');
     if (impression) items.push(impression);
-    const arrival = NK.ARRIVALS && NK.ARRIVALS.boss ? NK.ARRIVALS.boss[bossId] : null;
+    const bossArrivals = pickAbyss(NK.ABYSS_ARRIVALS && NK.ABYSS_ARRIVALS.boss, NK.ARRIVALS && NK.ARRIVALS.boss);
+    const arrival = bossArrivals ? bossArrivals[bossId] : null;
     const abyssText = NK.state && NK.state.diff && NK.state.diff.key === 'maximo' && NK.ABYSS_BOSS_TEXT && NK.ABYSS_BOSS_TEXT[def && def.shape];
     if (abyssText) {
       items.push({id:'abyss-arrival:'+bossId,kind:'arrival',mode:'modal',lines:[{speaker:def.name,text:abyssText.arrival}]});
@@ -351,7 +364,8 @@
   /* Escena de guardian: Primera Impresion + reto (una vez) o reto suelto,
      luego la conversacion. El reto usa su ilustracion cuando existe. */
   function playGuardianScene(guardianKey, def) {
-    const arrival = NK.ARRIVALS && NK.ARRIVALS.guardian ? NK.ARRIVALS.guardian[guardianKey] : null;
+    const guardianArrivals = pickAbyss(NK.ABYSS_ARRIVALS && NK.ABYSS_ARRIVALS.guardian, NK.ARRIVALS && NK.ARRIVALS.guardian);
+    const arrival = guardianArrivals ? guardianArrivals[guardianKey] : null;
     const name = (arrival && arrival.name) || (def && def.name) || 'GUARDIAN';
     const challenge = arrival && arrival.challenge ? [{ speaker: name, text: arrival.challenge }] : [];
     const items = [];
@@ -383,7 +397,8 @@
 
   function playBossDefeat(bossId) {
     if (!isCampaign()) return false;
-    const arrival = NK.ARRIVALS && NK.ARRIVALS.boss ? NK.ARRIVALS.boss[bossId] : null;
+    const bossArrivals = pickAbyss(NK.ABYSS_ARRIVALS && NK.ABYSS_ARRIVALS.boss, NK.ARRIVALS && NK.ARRIVALS.boss);
+    const arrival = bossArrivals ? bossArrivals[bossId] : null;
     if (!arrival) return false;
     // El registro de caida del jefe (una vez) y, en el Nodo 10, la escena de
     // KRAKEN como sistema. Si el visor no esta, se conservan los avisos.
@@ -407,7 +422,8 @@
 
   function playGuardianResult(guardianKey, outcome) {
     if (!isCampaign()) return false;
-    const arrival = NK.ARRIVALS && NK.ARRIVALS.guardian ? NK.ARRIVALS.guardian[guardianKey] : null;
+    const guardianArrivals = pickAbyss(NK.ABYSS_ARRIVALS && NK.ABYSS_ARRIVALS.guardian, NK.ARRIVALS && NK.ARRIVALS.guardian);
+    const arrival = guardianArrivals ? guardianArrivals[guardianKey] : null;
     if (!arrival) return false;
     let lines = null;
     if (outcome === 'victory') lines = [{ speaker: arrival.name, text: arrival.victory }, { speaker: 'IMPRESIÓN', text: arrival.impression }];

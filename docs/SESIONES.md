@@ -1175,3 +1175,11 @@
 - Verificación: `node tools/qa-atlas.js` -> 7/7; `node tools/qa-dialogue-portraits.js` -> 7/7; `node tools/check-all.js` -> 4/4.
 - Pendiente: capturas Playwright `colmena-max`, `cancerbero-max`, `leviatan-max`, furia con retrato rojo y Códice ABISMO.
 - Riesgos: capturas visuales pendientes.
+
+## 2026-12-23 - ABISMO sin herencia narrativa (NK.ABYSS_*)
+
+- Paso: se instalo `js/abyss-narrative-abismo.js` (cargado tras `abyss-lore.js`) con `NK.ABYSS_FIRST_IMPRESSIONS`, `NK.ABYSS_CONVERSATIONS` y `NK.ABYSS_ARRIVALS`. En `js/narrative.js`, cuando `state.diff.key === 'maximo'`, las impresiones, conversaciones (`first`/`repeat`), llegadas de jefe y de guardian se resuelven SOLO desde `NK.ABYSS_*` mediante `pickAbyss` (nunca cae al texto base). Los modos normales siguen usando `js/narrative-data.js` intacto.
+- Archivos: `js/abyss-narrative-abismo.js` (nuevo), `js/narrative.js`, `index.html`, `docs/SESIONES.md`.
+- Verificacion: chequeo Node -> 0 fallbacks (10 jefes con FI, CONV first/repeat y ARR; 8 guardianes completos). `qa-atlas` 7/7. `qa-dialogue-portraits` 7/7. `check-all` 4/4 passed.
+- Pendiente: fusion a main.
+- Riesgos: el guion nuevo vive en un archivo aparte; si falta una clave en maximo, no se muestra texto base (comportamiento buscado).
