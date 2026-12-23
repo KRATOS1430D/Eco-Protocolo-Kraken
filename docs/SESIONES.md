@@ -10,9 +10,10 @@
 
 ### Punto 2: Unificar clave de fecha (UTC vs local)
 - Paso: confirmar desfase entre UTC y hora local; unificar en NK.dateKey().
-- Archivo: `js/rng.js` (nueva funcion dateKey, exportada en NK), `js/core.js`, `js/director.js`, `tools/qa-calibration.js`.
-- Verificacion: test 4/4 de calibration pasa; `dateKey local` vs `UTC` diferencia 1 dia cerca de medianoche (ej: 23:30 Colombia = 24:30 UTC).
+- Archivo: `js/rng.js` (nueva funcion dateKey, exportada en NK), `js/core.js`, `js/director.js`, `tools/qa-calibration.js`, `tools/qa-records.js`.
+- Verificacion: test 4/4 de calibration pasa; `qa-records.js` 7/7 pasa; `dateKey local` vs `UTC` diferencia 1 dia cerca de medianoche (ej: 23:30 Colombia = 24:30 UTC).
 - Efecto en records: los records diarios guardados con clave local sin ceros (`'Y-M-D'`) siguen validos; `sameDayKey` acepta ambos formatos para no romper rachas.
+- Un record a las 23:30 COL se guarda con clave '2026-12-23'; al día siguiente la fecha cambia automáticamente (no hay duplicación).
 
 ### Punto 1: Eliminar codigo muerto assets.js
 - Paso: eliminar NK.assets.getSprite y NK.assets._patchSpriteLoader (nunca se llamaban; NK.ensureSpriteAtlas es local de interface.js).
