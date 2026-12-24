@@ -3823,6 +3823,27 @@
     if (st.boss && st.boss.danmaku && NK.DanmakuCore) {
       NK.DanmakuCore.drawTelegraphs(c, st.boss.danmaku.telegraphs, NK.DanmakuCore.tint(!!(st.diff && st.diff.key === 'maximo')));
     }
+    if (st.boss && st.boss.danmaku && st.boss.danmaku.cancerbero && st.boss.danmaku.turrets) {
+      const dm = st.boss.danmaku;
+      const abyss = !!(st.diff && st.diff.key === 'maximo');
+      const turrets = dm.turrets;
+      const tw = 16;
+      const th = 22;
+      c.save();
+      for (let i = 0; i < 3; i++) {
+        const t = turrets[i];
+        c.fillStyle = t.cooling && !t.lit ? (abyss ? '#2b1622' : '#1b2436') : (abyss ? '#5f2745' : '#2e3e5c');
+        c.fillRect(t.x - tw * 0.5, t.y - th * 0.5, tw, th);
+        c.strokeStyle = abyss ? '#8a8f98' : '#9aa4b2';
+        c.lineWidth = 1.5;
+        c.strokeRect(t.x - tw * 0.5, t.y - th * 0.5, tw, th);
+        if (t.lit) {
+          c.fillStyle = '#e8e2d2';
+          c.fillRect(t.x - 2, t.y - th * 0.35, 4, th * 0.7);
+        }
+      }
+      c.restore();
+    }
     // FORJA: el haz hiere en toda la altura, tambien detras del sprite. Se
     // repinta encima del organo para que nunca parezca decorativo.
     if (st.boss && st.boss.def && st.boss.def.id === 7) {

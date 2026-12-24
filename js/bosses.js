@@ -38,6 +38,10 @@
   const CAPACITOR_DISCHARGE_SPEED = 300;
   const CAPACITOR_MAX_BURST = 7;
   const CAPACITOR_DUTY_MAX = 0.35;
+  const CANCERBERO_HOMING_ALIVE_MAX = 4;
+  const CANCERBERO_TURN_INTERVAL = 0.78;
+  const CANCERBERO_WARN_TIME = 0.45;
+  const CANCERBERO_MIN_DIST_SQ = 90 * 90;
   // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
   // y minions, para que ninguna fuente pueda exceder el presupuesto.
   const graftBudget = 4;
@@ -997,7 +1001,8 @@
     const espiralCore = isEspiralBoss(boss) && DM;
     const colmenaCore = isColmenaBoss(boss) && DM && state.runMode !== 'recitados';
     const carroneroCore = isCarroneroBoss(boss) && DM && state.runMode !== 'recitados';
-    const specs = carroneroCore
+    const cancerberoCore = isCancerberoBoss(boss) && DM && state.runMode !== 'recitados';
+    const specs = (carroneroCore || cancerberoCore)
       ? []
       : espiralCore
       ? rawSpecs.filter((spec) => spec.type !== 'spiral' && spec.type !== 'ring' && spec.type !== 'split_ring')
@@ -1047,6 +1052,7 @@
     if (isForjaBoss(boss)) resetForjaDanmaku(boss);
     if (isEspiralBoss(boss)) resetEspiralDanmaku(boss);
     if (isCarroneroBoss(boss) && DM && state.runMode !== 'recitados') resetCarroneroDanmaku(boss, phase === 1);
+    if (isCancerberoBoss(boss) && DM && state.runMode !== 'recitados') resetCancerberoDanmaku(boss, phase === 1);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1137,6 +1143,10 @@
         boss.danmaku.sigSegLit = 0;
         boss.danmaku.telegraphs.clear();
       }
+    }
+    if (boss.def && boss.def.id === 8 && boss.danmaku && boss.danmaku.cancerbero) {
+      boss.danmaku.state = 'idle';
+      boss.danmaku.telegraphs.clear();
     }
     if (boss.danmaku) {
       if (isForjaBoss(boss)) releaseForjaLaneHazards(boss.danmaku);
@@ -1319,6 +1329,7 @@
 
   function isTaladroBoss(boss) { return !!(boss && boss.def && boss.def.id === 3); }
   function isCarroneroBoss(boss) { return !!(boss && boss.def && boss.def.id === 5); }
+  function isCancerberoBoss(boss) { return !!(boss && boss.def && boss.def.id === 8); }
 
   // TALADRO: cada perforacion fija X al comenzar el aviso. El estado y el pool
   // son persistentes; las primitivas solo crean descriptores al emitir ataques.
@@ -3719,6 +3730,478 @@
     if (spawned) NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
   }
 
+  // S4 CANCERBERO (id 8): monolito de basalto y ceniza fria.
+  // Pool de avisos y arreglos fijos para cero alocaciones por frame.
+  function cancerberoColors(dm) {
+    if (dm && dm.abyss) {
+      return {
+        stone: '#5f2745',  // obsidiana
+        ash: '#8a8f98',    // ceniza fria
+        danger: '#8e1f3a', // carmesi
+        accent: '#a84e58', // borgona
+        safe: '#78d8c2',
+        core: '#e8e2d2',
+      };
+    }
+    return {
+      stone: '#2e3e5c',    // basalto
+      ash: '#9aa4b2',      // ceniza fria
+      danger: '#a84e58',
+      accent: '#9aa4b2',
+      safe: '#78d8c2',
+      core: '#e8e2d2',
+    };
+  }
+
+  function cancerberoTurretOrigin(boss, idx, out) {
+    out.x = boss.x + (idx - 1) * 56 * boss.scale;
+    out.y = boss.y + 30 * boss.scale;
+    return out;
+  }
+
+  function ensureCancerberoDanmaku(boss) {
+    if (!DM || !isCancerberoBoss(boss)) return null;
+    if (!boss.danmaku || !boss.danmaku.cancerbero) {
+      boss.danmaku = {
+        cancerbero: true,
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(24),
+        origin: { x: boss.x, y: boss.y + 30 * boss.scale },
+        turrets: [
+          { x: boss.x - 56 * boss.scale, y: boss.y + 30 * boss.scale, active: false, lit: false, cooling: false },
+          { x: boss.x, y: boss.y + 30 * boss.scale, active: false, lit: false, cooling: false },
+          { x: boss.x + 56 * boss.scale, y: boss.y + 30 * boss.scale, active: false, lit: false, cooling: false },
+        ],
+        state: 'idle',
+        timer: 0,
+        cool: CANCERBERO_TURN_INTERVAL,
+        turn: 0,
+        aims: [Math.PI / 2, Math.PI / 2, Math.PI / 2],
+        activeTurrets: [0, -1],
+        coolingTurret: -1,
+        activeCount: 0,
+        homingAliveMax: CANCERBERO_HOMING_ALIVE_MAX,
+        ringTurns: 0,
+        edgeCooldown: 5.5,
+        edgeActive: false,
+        edgeWithDualViolations: 0,
+        sigStep: 0,
+        sigOrder: [0, 2, 1],
+        sigExitX: boss.x - 56 * boss.scale,
+        sigExitY: state.H * 0.8,
+        sigTargetX: [0, 0, 0],
+        sigStartAt: [0, 0.35, 0.70],
+        sigWarnTimer: [-1, -1, -1],
+        sigElapsed: 0,
+        sigLineX: [0, 0, 0],
+        fallbackCount: 0,
+        lastAction: '',
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetCancerberoDanmaku(boss, resetCombat) {
+    const dm = ensureCancerberoDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.state = 'idle';
+    dm.timer = 0;
+    dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
+    dm.activeTurrets[0] = -1;
+    dm.activeTurrets[1] = -1;
+    dm.coolingTurret = -1;
+    dm.activeCount = 0;
+    dm.edgeActive = false;
+    dm.sigStep = 0;
+    dm.sigElapsed = 0;
+    dm.sigWarnTimer[0] = -1;
+    dm.sigWarnTimer[1] = -1;
+    dm.sigWarnTimer[2] = -1;
+    dm.lastAction = '';
+    for (let i = 0; i < 3; i++) {
+      dm.turrets[i].active = false;
+      dm.turrets[i].lit = false;
+      dm.turrets[i].cooling = false;
+    }
+    if (resetCombat) {
+      dm.turn = 0;
+      dm.ringTurns = 0;
+      dm.edgeCooldown = 5.5;
+      dm.edgeWithDualViolations = 0;
+      dm.fallbackCount = 0;
+    }
+  }
+
+  function countAliveHoming() {
+    const list = state.enemyBullets;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].homing > 0) n += 1;
+    }
+    return n;
+  }
+
+  function emitCancerberoFallback(dm, origin, aim) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    const colors = cancerberoColors(dm);
+    dm.fallbackCount += 1;
+    dm.lastAction = 'fallback';
+    const fallback = DM.aimedBurst({
+      count: 3, spread: 0.10, maxSpread: 0.26,
+      speed: bulletSpeed(215), tone: 1, r: 4.0,
+    }, origin, aim);
+    if (list.length >= maxCap) {
+      let evicted = 0;
+      for (let i = 0; i < list.length && evicted < fallback.length; ) {
+        if (!list[i].homing) { list.splice(i, 1); evicted += 1; }
+        else i += 1;
+      }
+    }
+    let emitted = 0;
+    for (let i = 0; i < fallback.length; i++) {
+      const s = fallback[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < CANCERBERO_MIN_DIST_SQ) continue;
+      list.push({
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: Math.min(4.5, s.r || 4.0),
+        tone: s.tone || 1,
+        color: colors.danger,
+        core: '#e8e2d2',
+        dm: 1,
+        fallback: true,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function emitCancerberoShots(boss, dm, shots, origin, aim, color) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    if (list.length >= maxCap) {
+      return emitCancerberoFallback(dm, origin, aim);
+    }
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      if (list.length >= maxCap) break;
+      const s = shots[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < CANCERBERO_MIN_DIST_SQ) continue;
+      list.push({
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: s.r == null ? 4.2 : Math.min(4.5, s.r),
+        tone: s.tone || 1,
+        color: color,
+        core: '#e8e2d2',
+        dm: 1,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function emitCancerberoHoming(boss, dm, wanted, origin, aim, speed) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const alive = countAliveHoming();
+    if (state.enemyBullets.length >= maxCap || alive >= CANCERBERO_HOMING_ALIVE_MAX) {
+      return emitCancerberoFallback(dm, origin, aim);
+    }
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    if ((origin.x - px) * (origin.x - px) + (origin.y - py) * (origin.y - py) < CANCERBERO_MIN_DIST_SQ) {
+      return 0;
+    }
+    const colors = cancerberoColors(dm);
+    const broken = boss.partBroken ? Math.max(1, wanted - 1) : wanted;
+    const count = Math.min(broken, CANCERBERO_HOMING_ALIVE_MAX - alive);
+    const sp = bulletSpeed(speed);
+    let emitted = 0;
+    for (let i = 0; i < count; i++) {
+      if (state.enemyBullets.length >= maxCap) break;
+      const side = (i % 2 === 0 ? -1 : 1);
+      state.enemyBullets.push({
+        x: origin.x + side * 8,
+        y: origin.y,
+        vx: side * 55,
+        vy: sp,
+        r: 4.5,
+        tone: 3,
+        color: colors.danger,
+        core: '#e8e2d2',
+        homing: 3.0,
+        dm: 1,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function warnCancerberoTurret(boss, dm, idx, tx, ty, colors, thinLine) {
+    const t = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
+    t.active = true;
+    t.lit = true;
+    t.cooling = false;
+    dm.aims[idx] = Math.atan2(ty - t.y, tx - t.x);
+    // Ranura blanca + line de aviso de 0.45 s.
+    DM.emitTelegraph(dm.telegraphs, {
+      kind: 'pulse',
+      x: t.x, y: t.y,
+      radius: 14 * boss.scale,
+      duration: CANCERBERO_WARN_TIME,
+      color: '#e8e2d2',
+      core: '#e8e2d2',
+      width: 2.6,
+    });
+    DM.emitTelegraph(dm.telegraphs, {
+      kind: 'line',
+      x: t.x, y: t.y,
+      targetX: tx, targetY: ty,
+      duration: CANCERBERO_WARN_TIME,
+      color: colors.ash,
+      core: '#e8e2d2',
+      width: thinLine ? 1.2 : 2.2,
+    });
+  }
+
+  function startCancerberoTurn(boss, dm) {
+    const colors = cancerberoColors(dm);
+    const tx = state.player ? state.player.x : boss.x;
+    const ty = state.player ? state.player.y : state.H * 0.8;
+    for (let i = 0; i < 3; i++) {
+      dm.turrets[i].active = false;
+      dm.turrets[i].lit = false;
+      dm.turrets[i].cooling = true;
+    }
+    dm.edgeActive = false;
+    if (dm.phase < 2) {
+      const idx = dm.turn % 3;
+      dm.activeTurrets[0] = idx;
+      dm.activeTurrets[1] = -1;
+      dm.coolingTurret = (idx + 2) % 3;
+      dm.activeCount = 1;
+      warnCancerberoTurret(boss, dm, idx, tx, ty, colors, false);
+      dm.lastAction = 'f1_warn_' + idx;
+    } else {
+      const cool = dm.turn % 3;
+      dm.coolingTurret = cool;
+      const a0 = (cool + 1) % 3;
+      const a1 = (cool + 2) % 3;
+      // El ataque de borde nunca sale con dos torretas activas.
+      if (dm.edgeCooldown <= 0) {
+        dm.edgeCooldown = 6.5;
+        dm.edgeActive = true;
+        dm.activeTurrets[0] = a0;
+        dm.activeTurrets[1] = -1;
+        dm.activeCount = 1;
+        warnCancerberoTurret(boss, dm, a0, tx, ty, colors, false);
+        fireEdgeSweep({ alternate: true, tell: 0.6, duration: 1.4 });
+        dm.lastAction = 'f2_edge_warn';
+      } else {
+        dm.activeTurrets[0] = a0;
+        dm.activeTurrets[1] = a1;
+        dm.activeCount = 2;
+        if (dm.abyss && (a0 === 1 || a1 === 1)) {
+          const lat = a0 === 1 ? a1 : a0;
+          const oppShift = lat === 0 ? 110 : -110;
+          warnCancerberoTurret(boss, dm, lat, tx, ty, colors, false);
+          warnCancerberoTurret(boss, dm, 1, tx + oppShift, ty, colors, true);
+        } else {
+          warnCancerberoTurret(boss, dm, a0, tx, ty, colors, false);
+          warnCancerberoTurret(boss, dm, a1, tx, ty, colors, false);
+        }
+        dm.lastAction = 'f2_warn';
+      }
+    }
+    dm.state = 'warn';
+    dm.timer = CANCERBERO_WARN_TIME;
+  }
+
+  function fireCancerberoTurret(boss, dm, idx, allowHoming) {
+    const colors = cancerberoColors(dm);
+    const origin = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
+    const aim = dm.aims[idx];
+    if (idx === 0) {
+      const count = boss.partBroken ? 2 : 3;
+      const shots = DM.fan({
+        count, spread: 0.44, speed: bulletSpeed(230),
+        aim: true, tone: 3, r: 4.5,
+      }, origin, aim);
+      emitCancerberoShots(boss, dm, shots, origin, aim, colors.danger);
+    } else if (idx === 1) {
+      const shots = DM.aimedBurst({
+        count: 3, spread: 0.11, maxSpread: 0.28,
+        speed: bulletSpeed(220), tone: 1, r: 4.2,
+      }, origin, aim);
+      emitCancerberoShots(boss, dm, shots, origin, aim, colors.ash);
+    } else if (allowHoming) {
+      emitCancerberoHoming(boss, dm, 2, origin, aim, 195);
+    } else {
+      const shots = DM.aimedBurst({
+        count: 3, spread: 0.11, maxSpread: 0.28,
+        speed: bulletSpeed(205), tone: 1, r: 4.2,
+      }, origin, aim);
+      emitCancerberoShots(boss, dm, shots, origin, aim, colors.ash);
+    }
+  }
+
+  function startCancerberoSignature(boss, dm) {
+    const px = state.player ? state.player.x : state.W * 0.5;
+    const py = state.player ? state.player.y : state.H * 0.8;
+    // Normal: izquierda (0), derecha (2), centro (1); salida bajo la primera.
+    // ABISMO: orden determinista segun el lado de la nave (sin azar).
+    if (dm.abyss) {
+      if (px < state.W * 0.5) {
+        dm.sigOrder[0] = 2; dm.sigOrder[1] = 0; dm.sigOrder[2] = 1;
+      } else {
+        dm.sigOrder[0] = 0; dm.sigOrder[1] = 2; dm.sigOrder[2] = 1;
+      }
+    } else {
+      dm.sigOrder[0] = 0; dm.sigOrder[1] = 2; dm.sigOrder[2] = 1;
+    }
+    const first = cancerberoTurretOrigin(boss, dm.sigOrder[0], dm.turrets[dm.sigOrder[0]]);
+    const dir = dm.sigOrder[0] === 0 ? 1 : -1;
+    dm.sigExitX = first.x;
+    dm.sigExitY = py;
+    dm.sigTargetX[0] = dm.sigExitX + dir * 230;
+    dm.sigTargetX[1] = dm.sigExitX + dir * 70;
+    dm.sigTargetX[2] = dm.sigExitX + dir * 150;
+    dm.sigStep = 0;
+    dm.sigElapsed = 0;
+    dm.sigWarnTimer[0] = -1;
+    dm.sigWarnTimer[1] = -1;
+    dm.sigWarnTimer[2] = -1;
+    for (let i = 0; i < 3; i++) {
+      dm.turrets[i].active = false;
+      dm.turrets[i].lit = false;
+      dm.turrets[i].cooling = true;
+      dm.sigLineX[i] = dm.sigTargetX[i];
+    }
+    dm.state = 'sig_seq';
+    dm.timer = 0;
+    dm.lastAction = 'sig_seq';
+    if (NK.ui) NK.ui.showBanner(dm.abyss ? 'ARCHIVO: INTERCEPCION FIJA' : BOSS_SIGNATURES[8].name);
+  }
+
+  function updateCancerberoDanmaku(boss, sdt) {
+    const dm = ensureCancerberoDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 30 * boss.scale;
+    for (let i = 0; i < 3; i++) cancerberoTurretOrigin(boss, i, dm.turrets[i]);
+    dm.telegraphs.update(sdt);
+    if (dm.phase >= 2 && dm.edgeCooldown > 0) dm.edgeCooldown -= sdt;
+    if (dm.edgeActive && dm.activeCount > 1) dm.edgeWithDualViolations += 1;
+
+    if (dm.state === 'warn') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        const colors = cancerberoColors(dm);
+        if (dm.phase < 2) {
+          fireCancerberoTurret(boss, dm, dm.activeTurrets[0], true);
+          dm.lastAction = 'f1_fire_' + dm.activeTurrets[0];
+        } else {
+          const isRingTurn = ((dm.turn + 1) % 3 === 0);
+          fireCancerberoTurret(boss, dm, dm.activeTurrets[0], !isRingTurn);
+          if (dm.activeTurrets[1] >= 0) {
+            fireCancerberoTurret(boss, dm, dm.activeTurrets[1], !isRingTurn);
+          }
+          if (isRingTurn) {
+            const aim = dm.aims[dm.activeTurrets[0]];
+            const shots = DM.ring({
+              count: 14, speed: bulletSpeed(dm.abyss ? 174 : 162),
+              radius: 40 * boss.scale,
+              gaps: [
+                { angle: aim - 0.56, width: 0.62 },
+                { angle: aim + 0.56, width: 0.62 },
+              ],
+              tone: 2, r: 4.2,
+            }, dm.origin, aim);
+            emitCancerberoShots(boss, dm, shots, dm.origin, aim, colors.stone);
+            dm.ringTurns += 1;
+            dm.lastAction = 'f2_ring';
+          } else {
+            dm.lastAction = dm.edgeActive ? 'f2_edge_fire' : 'f2_fire';
+          }
+        }
+        A.sfxEnemyShoot();
+        dm.turn += 1;
+        dm.state = 'idle';
+        dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
+      }
+      return;
+    }
+
+    if (dm.state === 'sig_seq') {
+      const colors = cancerberoColors(dm);
+      let done = 0;
+      for (let i = 0; i < 3; i++) {
+        const w = dm.sigWarnTimer[i];
+        if (w === -2) {
+          done += 1;
+        } else if (w === -1) {
+          if (dm.sigElapsed >= dm.sigStartAt[i]) {
+            const idx = dm.sigOrder[i];
+            warnCancerberoTurret(boss, dm, idx, dm.sigTargetX[i], dm.sigExitY, colors, false);
+            dm.sigWarnTimer[i] = CANCERBERO_WARN_TIME;
+            dm.lastAction = 'sig_warn_' + i;
+          }
+        } else if (w > 0) {
+          const nw = w - sdt;
+          if (nw <= 0) {
+            const idx = dm.sigOrder[i];
+            const o = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
+            const shots = DM.aimedBurst({
+              count: 3, spread: 0.025, maxSpread: 0.05,
+              speed: bulletSpeed(dm.abyss ? 226 : 210),
+              tone: i === 2 ? 2 : 1, r: 4.2,
+            }, o, dm.aims[idx]);
+            emitCancerberoShots(boss, dm, shots, o, dm.aims[idx], i === 2 ? colors.danger : colors.ash);
+            dm.turrets[idx].active = false;
+            dm.turrets[idx].lit = false;
+            dm.turrets[idx].cooling = true;
+            dm.sigWarnTimer[i] = -2;
+            dm.sigStep += 1;
+            dm.lastAction = 'sig_fire_' + i;
+            A.sfxEnemyShoot();
+            done += 1;
+          } else {
+            dm.sigWarnTimer[i] = nw;
+          }
+        }
+      }
+      dm.sigElapsed += sdt;
+      if (done === 3) {
+        dm.state = 'idle';
+        dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
+        dm.lastAction = 'sig_fire';
+      }
+      return;
+    }
+
+    dm.cool -= sdt;
+    if (dm.cool <= 0) startCancerberoTurn(boss, dm);
+  }
+
   // Radio real del campo: unica fuente para atraccion, aviso y QA.
   function carroneroFieldRadius(boss) {
     return (boss && boss.drainRadius) || 480;
@@ -4920,6 +5403,10 @@
       // Three staggered furnace columns leave time to cross between impacts.
       beam(lane - 96, 52, .22, .42); beam(lane, 52, .68, .42); beam(lane + 96, 52, 1.14, .42);
     } else if (id === 8) {
+      if (DM) {
+        const dm = ensureCancerberoDanmaku(boss);
+        if (dm) { startCancerberoSignature(boss, dm); return; }
+      }
       fireHoming({ count: 3, speed: 165, homing: 2.2, tone: 3 });
       fireAimed({ count: 2, spread: .1, speed: 215, tone: 1 });
     } else if (id === 9) {
@@ -5421,6 +5908,8 @@
     if (isColmenaBoss(boss) && !boss.recital && !boss.farewell) updateColmenaDanmaku(boss, sdt);
     // Coreografia danmaku: CARRONERO (Nodo 05, "INVENTARIO").
     if (isCarroneroBoss(boss) && !boss.recital && !boss.farewell) updateCarroneroDanmaku(boss, sdt);
+    // Coreografia danmaku: CANCERBERO (Nodo 08, monolito de basalto y ceniza fria).
+    if (isCancerberoBoss(boss) && !boss.recital && !boss.farewell) updateCancerberoDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
@@ -5532,9 +6021,11 @@
     fireCapsule,
     // Ganchos de CARRONERO (13.1B): misma geometria/funciones que usa el juego.
     CAPACITOR_MAX_BURST,
+    CANCERBERO_HOMING_ALIVE_MAX,
     capacitorSegments: function (boss) { return capacitorSegments(boss); },
     carroneroFieldRadius: function (boss) { return carroneroFieldRadius(boss); },
     carroneroDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null; },
+    cancerberoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.cancerbero ? boss.danmaku : null; },
     recordCarroneroDodge: function (boss, side) { return recordCarroneroDodge(boss, side); },
     dischargeGeometryFor: function (boss, x, y) { return dischargeGeometryFor(boss, x, y); },
     restoreCapacitorPowerups: function (boss) { return restoreCapacitorPowerups(boss); },
