@@ -1731,7 +1731,7 @@
   NK.defaultRecord = function () {
     return { bestScore: 0, bestNode: 0, bestCycle: 1 };
   };
-})(window.NK = window.NK || {});
+})(typeof window !== 'undefined' ? (window.NK = window.NK || {}) : (module.exports = {}));
 
 
 

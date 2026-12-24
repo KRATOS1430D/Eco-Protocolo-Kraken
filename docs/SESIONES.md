@@ -1423,3 +1423,6 @@
   - Verificación: `node tools/qa-danmaku.js` y `node tools/qa-abyss.js` (+ hook check-all en commit). Pendiente: prueba visual/manual en navegador y móvil.
 - **2026-12-23 | FIX S7 LEVIATÁN firma ABISMO** | `js/bosses.js`, `tools/qa-abyss.js`.
   - Tras "centro" en ABISMO, el siguiente paso usa `dm.sigNextSafe` anunciado en lugar de releer `dm.sigSeq[dm.sigStep]`. Verificado con `node tools/qa-abyss.js`.
+
+- 2026-12-24 | Fix deuda tecnica (fix/deuda-racha-records-diff) | js/core.js, js/config.js, server/relay.js, tools/qa-records.js | Racha diaria corregida (mismo dia no suma, ayer->hoy +1, salto 2+ reinicia a 1); qa-records ejecuta codigo real con 8 tests incluyendo local vs UTC; relay.js importa DIFF_ORDER desde js/config.js.
+  Verificacion: pendiente de confirmar en reporte final (pre-commit ejecuta check-all). Riesgo: verificar carga de js/config.js en entorno Node de deploy de server/.
