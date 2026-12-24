@@ -1,5 +1,12 @@
 # Sesiones de desarrollo - Eco Protocolo Kraken
 
+## 2026-12-24 - Textos de códice de los 10 jefes (`fix/codice-jefes`)
+
+- Paso: reemplazo exclusivo de los campos `lore`, `memory` e `intro` de los 10 jefes en `NK.BOSSES` en rama nueva `fix/codice-jefes` desde `origin/main` (`d8507fb`), conservando tildes y sin modificar ningún otro campo.
+- Archivos tocados: `js/config.js` (`NK.BOSSES`), `docs/SESIONES.md`.
+- Verificación: `node --check js/config.js` -> OK (salida 0); `git diff --check js/config.js` -> OK; `git diff js/config.js` -> exactamente +30/-30 líneas en `lore`, `memory`, `intro` de los 10 jefes.
+- Pendiente: revisión y merge de `fix/codice-jefes` (no mergear todavía según solicitud).
+
 ## 2026-12-23 - Correcciones focalizadas (Puntos 1-6)
 
 ### Punto 3: Reanudacion checkpoint coop con 2 pilotos
