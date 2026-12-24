@@ -3,7 +3,7 @@
    stage-desktop.js - Prepara dist-desktop/ para Tauri.
 
    Copia SOLO archivos rastreados por Git dentro de:
-   index.html, atlas.html, css/, js/ y assets/.
+   index.html, atlas.html, manifest.webmanifest, sw.js, css/, js/ y assets/.
    Excluye docs/, tools/, server/, src-tauri/, node_modules/,
    assets/sprites/source/ (fuentes de arte, no se usan en runtime) y
    cualquier archivo sin rastrear.
@@ -16,7 +16,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'dist-desktop');
-const ENTRIES = ['index.html', 'atlas.html', 'css', 'js', 'assets'];
+const ENTRIES = ['index.html', 'atlas.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'assets'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });

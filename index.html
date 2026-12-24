@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#100e15">
+  <meta name="theme-color" content="#080d1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Eco Kraken">
   <title>Eco - Protocolo Kraken</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/ui/apple-touch-icon.png">
   <link rel="icon" id="favicon" href="assets/ui/logo_eco_protocolo_kraken.png">
   <link rel="stylesheet" href="css/game.css">
 </head>
@@ -143,6 +148,36 @@
   <script src="js/interface.js"></script>
   <script src="js/hangar3d.js"></script>
   <script src="js/multiplayer.js"></script>
+  <script>
+    /* PWA: solo se registra en producción HTTPS del mismo origen.
+       En local (localhost / 127.0.0.1) queda apagado por defecto para no
+       chocar con otras apps locales en localhost:8000. Para probarlo ahí:
+       ?sw=1 lo activa; ?sw=0 lo desactiva y desregistra el sw.js propio. */
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var host = location.hostname;
+      var local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+      var httpLocal = location.protocol === 'http:' && local;
+      if (location.protocol !== 'https:' && !httpLocal) return;
+      var params = new URLSearchParams(location.search);
+      if (params.get('sw') === '0') {
+        var own = new URL('sw.js', location.href).href;
+        if (navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (list) {
+            list.forEach(function (reg) {
+              var worker = reg.active || reg.waiting || reg.installing;
+              if (worker && worker.scriptURL === own) reg.unregister();
+            });
+          }).catch(function () {});
+        }
+        return;
+      }
+      if (local && params.get('sw') !== '1') return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    })();
+  </script>
 </body>
 </html>
 

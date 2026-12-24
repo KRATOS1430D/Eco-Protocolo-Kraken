@@ -46,3 +46,9 @@ No se eliminó el historial: se conserva para rastrear decisiones y evidencia. A
 ## Archivo local pendiente de excluir
 
 `opencode.json` contiene configuración local de herramientas y rutas del perfil del equipo. Está incluido en el historial rastreado de Git; `.gitignore` ya lo excluye para el futuro, pero Git seguirá versionándolo hasta que se retire del índice. No publiques el repositorio antes de resolverlo y revisar el historial que ya existe.
+
+## PWA y Service Worker local
+
+- `sw.js` se registra solo en HTTPS del mismo origen. En `localhost`/`127.0.0.1` queda apagado por defecto.
+- Prueba local: `http://localhost:8000/?sw=1` registra `./sw.js`; `...?sw=0` lo desregistra. Si hace falta limpiar la caché, bórrala desde DevTools.
+- Sube `CACHE_VERSION` en `sw.js` cuando cambien `index.html`, el manifest, el shell o cualquier asset que deba invalidarse. Al activarse, el SW borra las cachés `eco-kraken-*` anteriores.

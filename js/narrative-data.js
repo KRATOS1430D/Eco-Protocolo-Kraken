@@ -16,27 +16,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Son muchos y cada uno se mueve a su manera. ¿Se ponen de acuerdo?"
+        "text": "Son muchos y no van juntos. ¿Se ponen de acuerdo?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… no relevante."
+        "text": "No. Cada uno ondula por su cuenta y dispara hacia ti."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso no responde. ¿Se ponen de acuerdo?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…No. Cada uno ondula por su cuenta. Después, algunos disparan hacia ti."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces son muchos que no saben qué hacen. Como yo cuando salí del hangar."
+        "text": "Entonces son muchos que no saben qué hacen."
       },
       {
         "speaker": "ECO",
@@ -54,27 +44,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Este se detiene a lo lejos y se balancea. ¿Está esperando algo?"
+        "text": "Este se queda quieto a distancia. ¿Qué espera?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… no disponible."
+        "text": "Se estaciona y dispara hacia donde estás. Luego se retira."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Se queda a mirarme?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Se estaciona. Dispara a distancia, hacia donde estás. Luego se retira."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como tú cuando observas desde lejos: se queda a distancia y luego se va."
+        "text": "Se queda a mirar, como tú."
       },
       {
         "speaker": "ECO",
@@ -92,32 +72,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Se mueve en zigzag y suelta dos disparos abiertos. ¿Está dibujando algo?"
+        "text": "Se mueve en zigzag y abre dos disparos. ¿Dibuja algo?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Eso… no es de tu interés."
+        "text": "…Registro en curso. No es de tu interés."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Sí lo es: los dos disparos van justo hacia donde yo voy."
+        "text": "Sí lo es: los disparos van hacia donde voy."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Registro… en curso."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dos veces no me contestas. Entonces es \"el que me dibuja el camino\"."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Serpentea. Dispara abierto. Te cierra los lados."
+        "text": "…Serpentea. Te cierra los lados."
       }
     ]
   },
@@ -130,32 +100,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Este viene derecho a mí. No parece tener miedo."
+        "text": "Este viene derecho a mí, sin dudar."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
+        "text": "Defensivo. Ataca lo que no pertenece."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Reservado para quién?"
+        "text": "Entonces me ve como algo ajeno."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Defensivo. Ataca… lo que no pertenece."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces me ve como me viste tú al principio: algo ajeno."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Yo te registré. No te expulsé. Es… distinto."
+        "text": "…Yo te registré. No te expulsé. Es distinto."
       }
     ]
   },
@@ -168,32 +128,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Este es enorme y aguanta muchos disparos. ¿Se enojó?"
+        "text": "Este es enorme y aguanta mucho. ¿Se enojó?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Pregunta… mal formulada."
+        "text": "Pregunta mal formulada. No es blindaje: es masa."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Entonces dime cómo se formula bien."
+        "text": "Como mi casco, pero con más peso."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…No es blindaje. Es masa. Mucha resistencia y un cuerpo grande."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como mi casco, pero con más peso encima."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Tu casco… es liviano. Por eso sigues aquí."
+        "text": "Tu casco es liviano. Por eso sigues aquí."
       }
     ]
   },
@@ -211,27 +161,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… no solicitado."
+        "text": "Eso no se sabe hasta que se rompe."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Qué guarda adentro?"
+        "text": "Cerrada hasta que alguien la abre, como yo al salir."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Eso… no se sabe hasta que se rompe."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como yo antes de salir del hangar: cerrada hasta que alguien la abre."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…No se compara. Registrado: no se compara."
+        "text": "…No se compara. Registrado."
       }
     ]
   },
@@ -244,17 +184,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Ese es rápido y apunta recto. Parece tener prisa."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Datos… escasos. Se omite."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Se omite por qué?"
+        "text": "Este es rápido y apunta recto. ¿Tiene prisa?"
       },
       {
         "speaker": "ECO",
@@ -264,7 +194,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Entonces es lo contrario de mí: yo dudo todo el rato."
+        "text": "Lo contrario de mí: yo dudo todo el rato."
       },
       {
         "speaker": "ECO",
@@ -282,27 +212,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Brilla como si fuera bonito. ¿Es bonito a propósito?"
+        "text": "Brilla como si fuera bonito. ¿Lo es a propósito?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Estética… no relevante."
+        "text": "Nácar. Se forma alrededor de lo que irrita."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Para mí sí es relevante. ¿Por qué brilla así?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Nácar. Se forma alrededor de lo que irrita."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Brilla como la grieta por la que entré, pero cerrada. ¿Se cerró sobre algo?"
+        "text": "Como la grieta por la que entré, pero cerrada."
       },
       {
         "speaker": "ECO",
@@ -320,32 +240,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Flota en arcos como si fingiera ir a otro lado."
+        "text": "Flota en arcos, como si fingiera ir a otro lado."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Clasificación… reservada."
+        "text": "Registro incompleto. No preguntes dos veces."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y qué hace de verdad?"
+        "text": "Entonces es \"la que finge\"."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… incompleto."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dos veces no me dices. Entonces es \"la que finge\"."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Flota. Y dispara adonde estás ahora. Solo ahí."
+        "text": "…Flota. Y dispara adonde estás ahora."
       }
     ]
   },
@@ -358,27 +268,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Se abre y se cierra con un ritmo. ¿Está contando?"
+        "text": "Se abre y se cierra con ritmo. ¿Está contando?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Función… interna. No aplica."
+        "text": "Función interna. Carga y suelta cinco disparos abiertos."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Interna a qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "A la cámara. Carga… y suelta. Cinco disparos abiertos."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como tu núcleo cuando enciende su luz: carga un momento y luego brilla."
+        "text": "Como tu núcleo cuando carga y luego brilla."
       },
       {
         "speaker": "ECO",
@@ -401,22 +301,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Comparación… improcedente."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Contéstame: ¿en qué se diferencia?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
         "text": "…Yo leo para registrar. Ese lente, para anticipar."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Entonces ¿se adelanta a mí?"
+        "text": "¿Se adelanta a mí?"
       },
       {
         "speaker": "ECO",
@@ -439,22 +329,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Clasificación… cautelar."
+        "text": "Quiere decir que suelta zánganos. De a poco."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Quiere decir que sí?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Quiere decir que suelta zánganos. De a poco. Mientras haya espacio."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como el hangar cuando me imprimen: sale algo nuevo siempre del mismo lugar."
+        "text": "Como el hangar cuando me imprimen."
       },
       {
         "speaker": "ECO",
@@ -472,27 +352,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Se queda quieto, brilla un momento y suelta un anillo de disparos. ¿Está limpiando algo?"
+        "text": "Se queda quieto, brilla y suelta un anillo de disparos."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… no disponible."
+        "text": "Reciclador. Lo que carga lo devuelve. En círculo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Por qué se llama así?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Reciclador. Lo que carga… lo devuelve. En círculo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como el hangar con mis piezas: nada se tira, todo vuelve."
+        "text": "Como el hangar con mis piezas: nada se tira."
       },
       {
         "speaker": "ECO",
@@ -510,27 +380,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Se me fue un poder y ese bicho se escapa con él. ¿Es de los tuyos?"
+        "text": "Se llevó un poder mío y se escapa. ¿Es de los tuyos?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Eso… no es asunto."
+        "text": "…Se alimenta de lo que imprimo para ti. Los roba y huye."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Sí lo es: es mío lo que se lleva."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Se alimenta de lo que imprimo para ti. Poderes. Los roba y huye."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dos veces te escapas de decirme. Entonces es \"el que se lleva lo que me das\"."
+        "text": "Dos veces te escapas de decirlo: \"el que se lleva lo que me das\"."
       },
       {
         "speaker": "ECO",
@@ -553,22 +413,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Objetivo… del Nodo uno. Detalles: se reservan."
+        "text": "Objetivo del Nodo uno. Es el que lee las señales."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Reservados por qué? ¿Te da vergüenza?"
+        "text": "¿Y qué decide?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Es el que lee las señales. Decide si se contienen o se borran."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es el primero en decidir qué hacer conmigo."
+        "text": "…Si se contienen o se borran."
       }
     ]
   },
@@ -581,32 +436,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Parece el interior del hangar, pero con cada hueco ocupado."
+        "text": "Parece el hangar, pero con cada hueco ocupado."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Descripción… no solicitada."
+        "text": "Cada celda cumple un turno. Si una se vacía, otra ocupa su lugar."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Hay alguien en las celdas?"
+        "text": "¿Y si una no quiere?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Eso… se revela en su momento."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dices \"su momento\" como si ya hubiera pasado."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Si una celda se vacía, otra ocupa su lugar."
+        "text": "…Hay función o hay vacío."
       }
     ]
   },
@@ -619,22 +464,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Hay una punta enorme girando. Gira como mi nave cuando vira, pero con rabia."
+        "text": "Una punta enorme gira como mi nave, pero con rabia."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Observación… obvia. Sin datos adicionales."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Quiere llegar a algo? ¿Le molesta lo que hay debajo?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Abre rutas. Antes de abrirlas, avisa."
+        "text": "Abre rutas. Antes de abrirlas, avisa."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -657,22 +492,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Todo se enrosca hacia el centro, como si me invitara a entrar."
+        "text": "Todo se enrosca hacia el centro, como si me invitara."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "No… recomendable."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿No recomendable el qué? ¿El centro?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Es hermoso. Por eso contiene."
+        "text": "No recomendable. Es hermoso. Por eso contiene."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -695,32 +520,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Está cubierto de pedazos de naves. Parece un hangar hecho de restos."
+        "text": "Está cubierto de pedazos de naves. ¿Son de otros pilotos?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… incompleto."
+        "text": "De quienes cayeron. Eso sí se confirma."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Algunas piezas tienen forma de casco. ¿Son de otros pilotos?"
+        "text": "Algunos se parecen al mío."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Eso… no se confirma."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Insisto: se parecen al mío. ¿De quién son?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…De quienes cayeron. Eso sí se confirma."
+        "text": "…Por eso están guardados."
       }
     ]
   },
@@ -733,22 +548,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Son dos, pero se mueven como uno. Parecen un reflejo que se adelantó."
+        "text": "Son dos, pero se mueven como uno."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Clasificación… reservada."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Quiere decir que uno de los dos miente?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Dos núcleos. Una sola voluntad."
+        "text": "Dos núcleos. Una sola voluntad."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -758,7 +563,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Correcto. Ambos… deben caer."
+        "text": "Correcto. Ambos deben caer."
       }
     ]
   },
@@ -771,17 +576,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Brilla como tu núcleo cuando se enciende, pero más sucio."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Zona térmica. No… acercarse."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Qué hace ahí dentro?"
+        "text": "Brilla como tu núcleo, pero más sucio."
       },
       {
         "speaker": "ECO",
@@ -791,7 +586,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Para lo que cae? Eso no se entiende. ¿Para quién?"
+        "text": "¿Para quién?"
       },
       {
         "speaker": "ECO",
@@ -814,22 +609,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Observación… no verificable."
+        "text": "No dispara para matar. Dispara para que no te escondas."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Por qué me cuentan? ¿Para qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…No dispara para matar. Dispara para que no te escondas."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es como cuando me miras tú: no es para hacerme daño."
+        "text": "Como cuando me miras tú: no es para hacerme daño."
       },
       {
         "speaker": "ECO",
@@ -847,17 +632,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Este no se mueve. Solo espera, como si ya supiera."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Evaluación… no concluida."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Qué sabe?"
+        "text": "Este no se mueve. Espera, como si ya supiera."
       },
       {
         "speaker": "ECO",
@@ -867,12 +642,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Entonces es como mi sombra: llega antes que yo."
+        "text": "Entonces es como mi sombra: llega antes."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Solo lo impredecible le gana. Registrado."
+        "text": "…Solo lo impredecible le gana."
       }
     ]
   },
@@ -885,17 +660,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Es tan grande que no veo dónde termina. ¿Esa es la voz que me llama infección?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Eso… no se responde aún."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Cuándo, entonces? ¿Cuando llegue?"
+        "text": "Es tan grande que no veo dónde termina. ¿Es la voz que me llama infección?"
       },
       {
         "speaker": "ECO",
@@ -905,7 +670,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Entonces es como el hangar: no lo ves hasta que sales de él."
+        "text": "¿Y qué protege?"
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "Procesos. Tú los interrumpes."
       }
     ]
   },
@@ -923,17 +693,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Función… no confirmada."
+        "text": "Corrige un grado. Tú decides el resto."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Parece una mira. Como el pequeño empujón que me das hacia donde hay que ir."
+        "text": "Como el empujón que me das hacia donde hay que ir."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Sí. Corrige un grado. Tú decides el resto."
+        "text": "…Sí. Un poco de ayuda. No más."
       }
     ]
   },
@@ -946,22 +716,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Una nave pequeña que sigue a la grande. ¿Me va a seguir a mí?"
+        "text": "Una nave pequeña que sigue a la grande. ¿Me seguirá?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… sujeto a instalación."
+        "text": "El dron dispara. Yo solo registro."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Es como tú: flota cerca y no deja de mirar."
+        "text": "Entonces se parece a ti en que flota cerca."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…No. El dron dispara. Yo solo registro."
+        "text": "…En eso sí. No en lo demás."
       }
     ]
   },
@@ -974,12 +744,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Dibuja un círculo de luz alrededor del casco. ¿No se cansa de dar vueltas?"
+        "text": "Dibuja un círculo de luz alrededor del casco."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "No… aplica."
+        "text": "Órbita fija. Sirve de escudo y de filo."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -989,7 +759,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Órbita fija. Sirve de escudo y de filo."
+        "text": "…Eso no lo había registrado."
       }
     ]
   },
@@ -1002,27 +772,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Una chispa que salta de uno a otro. ¿Se conocen entre sí?"
+        "text": "Una chispa que salta de uno a otro. ¿Se conocen?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Descripción… incorrecta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces ¿cómo es la correcta?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Corriente. Pasa de un blanco a otro hasta agotarse."
+        "text": "Corriente. Pasa de un blanco a otro hasta agotarse."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Como mi sombra pasando de pared en pared."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…Registrado."
       }
     ]
   },
@@ -1035,7 +800,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Esto atrae cosas. ¿Atrae también a las que no quiero?"
+        "text": "Esto atrae cosas. ¿También las que no quiero?"
       },
       {
         "speaker": "ECO",
@@ -1063,22 +828,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Un espejo. ¿Me va a devolver lo que me disparan?"
+        "text": "Un espejo. ¿Me devolverá lo que me disparan?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Reflexión… parcial."
+        "text": "Reflexión parcial. Devuelve lo que puede. No todo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como mirarme en el cristal del casco: sale algo, pero cambiado."
+        "text": "Como mirarme en el cristal del casco."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Devuelve lo que puede. No todo."
+        "text": "…Algo sale. Cambiado."
       }
     ]
   },
@@ -1091,22 +856,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Un rayo con una advertencia. ¿Se enoja si lo usas mucho?"
+        "text": "Un rayo con una advertencia. ¿Qué pasa si lo uso mucho?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Advertencia… válida."
+        "text": "Potencia a cambio de calor. Tu casco no lo soporta indefinidamente."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso no dice qué pasa. ¿Qué pasa?"
+        "text": "Entonces es útil con límite."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Potencia a cambio de calor. Tu casco no lo soporta indefinidamente."
+        "text": "…Como casi todo aquí."
       }
     ]
   },
@@ -1124,17 +889,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Sabe… lo que se le marca."
+        "text": "Sabe lo que se le marca. Recuerda dónde estuvo el blanco."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como mis disparos, pero con ganas."
+        "text": "Como mis disparos, pero con memoria."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Con memoria. Recuerda dónde estuvo el blanco."
+        "text": "…Con memoria. Sí."
       }
     ]
   },
@@ -1152,7 +917,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "No frena el tiempo. Frena… tu lectura de él."
+        "text": "No frena el tiempo. Frena tu lectura de él."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1163,11 +928,6 @@
         "speaker": "ECO",
         "voice": null,
         "text": "…Para ti, sí. Para ellos, no."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Se siente como cuando me imprimieron: todo se estiró."
       }
     ]
   },
@@ -1185,17 +945,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Clasificación… reservada hasta el uso."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Ni cuando es peligroso me lo dices."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Peligrosa para ellos. Y para ti, si no calculas."
+        "text": "Peligrosa para ellos. Y para ti, si no calculas."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1219,16 +969,6 @@
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "¿Sincronía con quién? ¿Con otra nave?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Dato… pendiente."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dilo ya, ECO."
       },
       {
         "speaker": "ECO",
@@ -1272,11 +1012,6 @@
         "speaker": "ECO",
         "voice": null,
         "text": "Tu casco arrastra su propio impulso. Siempre lo hizo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es una mano que agarra a la nave del hombro."
       }
     ]
   },
@@ -1294,22 +1029,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Material… recuperado."
+        "text": "Material recuperado. De lo que se perdió."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿De dónde?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…De lo que se perdió. Una parte vuelve a tu casco."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como cuando mi nave vuelve al hangar con una pieza más."
+        "text": "¿Y vuelve a mi casco?"
       },
       {
         "speaker": "ECO",
@@ -1332,22 +1057,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Para salir. Del hangar. Con carga."
+        "text": "Para salir del hangar con carga. La primera descarga ya viene lista."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Carga de qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…De energía. La primera descarga ya viene lista."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como el empujón que me das al salir del hangar."
+        "text": "Como el empujón que me das al salir."
       },
       {
         "speaker": "ECO",
@@ -1370,12 +1085,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Preimpreso… antes de que lo pidieras."
+        "text": "Preimpreso antes de que lo pidieras."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como cuando sabes qué voy a necesitar antes de que lo diga."
+        "text": "Como cuando sabes qué voy a necesitar."
       },
       {
         "speaker": "ECO",
@@ -1398,22 +1113,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
+        "text": "La muestra que KRAKEN guarda de ti en un Nodo. Cada caída deja una."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Qué muestra?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…La que KRAKEN guarda de ti en un Nodo. Cada vez que caes, queda una."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces ¿esto la borra? ¿KRAKEN deja de recordar?"
+        "text": "¿Esto la borra?"
       },
       {
         "speaker": "ECO",
@@ -1447,11 +1152,6 @@
         "speaker": "ECO",
         "voice": null,
         "text": "…Una vez. Quizá."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como mi sombra cuando se adelanta: pone una que no soy yo."
       }
     ]
   },
@@ -1469,17 +1169,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te molesta que lo usen?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Es lo que hago cuando no puedo registrar. Ahora se usa como escudo."
+        "text": "Es lo que hago cuando no puedo registrar. Ahora se usa como escudo."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1563,17 +1253,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te importa que me la ponga?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Es mi muestra. La más estable."
+        "text": "Es mi muestra. La más estable."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1601,17 +1281,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Cáscara de ooteca. Vacía."
+        "text": "Cáscara de ooteca. Vacía. Ya se abrió una vez."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Vacía por qué?"
+        "text": "Un cascarón que sirve de casco."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Porque ya se abrió. Un cascarón sirve de casco. Ya sirvió una vez."
+        "text": "…Ya sirvió una vez."
       }
     ]
   },
@@ -1624,27 +1304,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Otra pintura. Tiene tu luz en líneas finas. ¿Por qué?"
+        "text": "Otra pintura. Tiene tu luz en líneas finas."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Traza de mi señal. Solo color."
+        "text": "Traza de mi señal. Solo color. Se queda en el casco."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Solo color? ¿No deja nada atrás?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Nada. Se queda en el casco."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es como llevar una firma tuya."
+        "text": "Como llevar una firma tuya."
       },
       {
         "speaker": "ECO",
@@ -1662,27 +1332,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Es lo último de la tienda. ¿Por qué se llama \"terminal\"?"
+        "text": "Es lo último de la tienda. ¿Por qué \"terminal\"?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso ya lo dijiste. ¿Por qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Es el color de quien llega al fondo. Solo color. Sin poder."
+        "text": "Es el color de quien llega al fondo. Solo color. Sin poder."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Entonces es \"el manto de los que llegan al fondo\"."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…Sí. Ese es el nombre."
       }
     ]
   },
@@ -1695,27 +1360,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Parece la cápsula donde me imprimieron, pero con poros. ¿Está vivo?"
+        "text": "Parece la cápsula donde me imprimieron, pero con poros."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Clasificación… guardián. No jefe."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y cuál es la diferencia?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Cuida un paso. No el final. …Pero el paso es suyo."
+        "text": "Guardián. No jefe. Cuida un paso, no el final."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Entonces es una puerta con paciencia."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…El paso es suyo."
       }
     ]
   },
@@ -1733,22 +1393,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Dispara en curvas. Poco más… se sabe."
+        "text": "Guardián. Dispara en curvas. Conviene mirarlo antes de moverse."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Poco más? ¿Qué es lo poco?"
+        "text": "Entonces es como mi sombra: primero veo qué hace."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "…Que conviene mirarlo antes de moverse."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es como mi sombra: tengo que ver qué hace para saber qué hago."
+        "text": "…Eso es."
       }
     ]
   },
@@ -1766,27 +1421,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Registro: vestigio."
+        "text": "Guardián. Vestigio de algo que ya no usan. Muerde igual."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Vestigio de qué?"
+        "text": "¿De qué era vestigio?"
       },
       {
         "speaker": "ECO",
         "voice": null,
         "text": "…No consta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Insisto: ¿de qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…De algo que ya no usan. Muerde… igual."
       }
     ]
   },
@@ -1799,27 +1444,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso late. Late dos veces, como si tuviera dos corazones."
+        "text": "Late dos veces, como si tuviera dos corazones."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Patrón doble. Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Reservado porque es peligroso?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Reservado… porque importa el compás. Se aprende mirando."
+        "text": "Guardián. Patrón doble. Importa el compás. Se aprende mirando."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Como tu núcleo cuando parpadea, pero con dos tiempos."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…Parecido."
       }
     ]
   },
@@ -1832,27 +1472,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Está abierto como una boca de horno. ¿Es seguro mirar adentro?"
+        "text": "Está abierto como una boca de horno. ¿Se puede mirar adentro?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Patrón: compuertas. No… recomendable."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Compuertas que se cierran?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Se abren y se cierran. Con lo que esté en medio."
+        "text": "Guardián. Compuertas que se abren y se cierran. No recomendable."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Entonces hay que cruzar cuando están abiertas."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…Si el metal aún no ha cuajado."
       }
     ]
   },
@@ -1870,22 +1505,17 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Compuerta móvil. Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Móvil? Pero no se mueve."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Se mueve… cuando importa. Y cierra el paso."
+        "text": "Guardián. Compuerta móvil. Se mueve cuando importa."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
         "text": "Entonces es un escudo que alguien sentó en medio."
+      },
+      {
+        "speaker": "ECO",
+        "voice": null,
+        "text": "…Y cierra el paso."
       }
     ]
   },
@@ -1898,32 +1528,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Suena distinto a los otros. Como si me preguntara algo."
+        "text": "Suena distinto. Como si me preguntara algo."
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Patrón doble. Emite… antes de recibir."
+        "text": "Guardián. Patrón doble. Emite un patrón y espera algo de vuelta."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Emite qué?"
+        "text": "¿Y si no contesto?"
       },
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Dato… reservado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dilo ya, ECO."
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Un patrón. Espera algo de vuelta."
+        "text": "…Se queda con su mitad."
       }
     ]
   },
@@ -1941,7 +1561,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Guardián. Predicción… activa."
+        "text": "Guardián. Predicción activa. Marca un punto y dispara a lo que dejaste ahí."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1951,17 +1571,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Menor. Marca un punto y dispara a lo que dejaste ahí."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si me quedo en ese punto?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Te alcanza."
+        "text": "…Menor."
       }
     ]
   },
@@ -1979,7 +1589,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Encuentra rumbo. Aunque el rumbo… cambie."
+        "text": "Encuentra rumbo. Aunque el rumbo cambie."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1989,7 +1599,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… no concluyente."
+        "text": "Registro no concluyente."
       }
     ]
   },
@@ -2012,17 +1622,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Resiste todo?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Lo que no resiste, lo absorbe."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es \"el que no retrocede\". Así se queda."
+        "text": "Entonces es \"el que no retrocede\"."
       },
       {
         "speaker": "ECO",
@@ -2045,17 +1645,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Estilete. Dato… no ampliable."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Suena a algo pequeño que entra por donde otros no caben. ¿Es eso?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Hoja corta. Rápida. En foco, certera."
+        "text": "Estilete. Hoja corta. Rápida. En foco, certera."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2065,7 +1655,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… incompleto. Un casco menos. No lo olvides."
+        "text": "Un casco menos. No lo olvides."
       }
     ]
   },
@@ -2088,17 +1678,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y si nadie lo sigue, para qué brilla?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Registro… no concluyente."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es \"el que brilla solo\". Así se queda."
+        "text": "Entonces es \"el que brilla solo\"."
       },
       {
         "speaker": "ECO",
@@ -2126,17 +1706,7 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y si avanza hacia algo que no debía?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "Entonces avanza igual."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es \"el que no se detiene\". Así se queda."
+        "text": "Entonces es \"el que no se detiene\"."
       },
       {
         "speaker": "ECO",
@@ -2159,22 +1729,12 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Material sensible. Responde rápido."
+        "text": "Material sensible. Responde rápido a casi todo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Rápido a qué?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "A casi todo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces es \"el que se prende primero\". Así se queda."
+        "text": "Entonces es \"el que se prende primero\"."
       },
       {
         "speaker": "ECO",
@@ -3300,11 +2860,11 @@
       "arrival": [
         {
           "speaker": "KRAKEN",
-          "text": "Primera cámara de lectura. Cuerpos ajenos: seis. Clasificación: infección."
+          "text": "Primera cámara de lectura. Cuerpo ajeno: infección."
         },
         {
           "speaker": "ECO",
-          "text": "Entrada… confirmada. Diez Nodos. Registro… abierto."
+          "text": "Diez Nodos. Registro abierto."
         },
         {
           "speaker": "IMPRESIÓN",
@@ -3333,15 +2893,15 @@
       "arrival": [
         {
           "speaker": "COLMENA",
-          "text": "Cada celda guarda un turno. Cada turno, una función. Entras en una."
+          "text": "Cada celda guarda un turno. Entras en una."
         },
         {
           "speaker": "ECO",
-          "text": "Celdas… ocupadas. Algo… trabaja dentro."
+          "text": "Celdas ocupadas. Algo trabaja dentro."
         },
         {
           "speaker": "IMPRESIÓN",
-          "text": "Trabajan como si nadie las mirara. ¿Se cansan?"
+          "text": "Trabajan como si nadie las mirara."
         }
       ],
       "appear": "Celdas despiertas. Turno completo.",
@@ -3362,16 +2922,15 @@
       "arrival": [
         {
           "speaker": "TALADRO",
-          "text": "Función: perforar. Tu casco es otra pared más."
+          "text": "Función: perforar. Tu casco es otra pared."
         },
         {
           "speaker": "KRAKEN",
           "text": "Capa tres. Todo lo que baja también puede ser atravesado."
         },
         {
-          "speaker": "ECO",
-          "text": "no retrocede. Se queda mirando el punto donde perfora.",
-          "italic": true
+          "speaker": "IMPRESIÓN",
+          "text": "No retrocedo. Miro dónde perfora."
         }
       ],
       "appear": "Función: abrir. Profundidad: ahora.",
@@ -3381,9 +2940,8 @@
           "text": "Perforación detenida. La pared que abrí no se cierra sola."
         },
         {
-          "speaker": "ECO",
-          "text": "mira el hueco que dejó, sin acercarse",
-          "italic": true
+          "speaker": "IMPRESIÓN",
+          "text": "Miro el hueco que dejó. No me acerco."
         }
       ]
     },
@@ -3393,11 +2951,11 @@
       "arrival": [
         {
           "speaker": "ESPIRAL",
-          "text": "Ya pasaste por aquí. Ya pasarás de nuevo. La memoria es un giro."
+          "text": "Ya pasaste por aquí. Ya pasarás de nuevo."
         },
         {
           "speaker": "ECO",
-          "text": "Mismo… patrón. Otra… vuelta."
+          "text": "Mismo patrón. Otra vuelta."
         },
         {
           "speaker": "IMPRESIÓN",
@@ -3422,15 +2980,15 @@
       "arrival": [
         {
           "speaker": "CARROÑERO",
-          "text": "Lo que cae no se pierde. Yo lo recojo y lo reciclo: naves, restos, esperanzas."
+          "text": "Lo que cae no se pierde. Lo recojo y lo reciclo."
         },
         {
           "speaker": "ECO",
-          "text": "Restos… de casco. Patrón… familiar. Registro… incompleto."
+          "text": "Restos de casco. Patrón familiar. Registro incompleto."
         },
         {
           "speaker": "IMPRESIÓN",
-          "text": "Entonces es \"el que guarda sobras\". Así se queda."
+          "text": "Entonces es \"el que guarda sobras\"."
         }
       ],
       "appear": "Lo que cae vuelve a la cámara. Yo lo recojo.",
@@ -3455,11 +3013,11 @@
         },
         {
           "speaker": "GÉMINIS",
-          "text": "La otra recuerda lo que serás. Ninguna te recuerda completo."
+          "text": "La otra, lo que serás. Ninguna te recuerda completa."
         },
         {
           "speaker": "IMPRESIÓN",
-          "text": "¿Cuál de las dos mientes?"
+          "text": "¿Cuál de las dos miente?"
         }
       ],
       "appear": "Somos dos voces. Una sola lectura de ti.",
@@ -3484,12 +3042,11 @@
         },
         {
           "speaker": "KRAKEN",
-          "text": "Calor de nodo siete. Material ajeno: apto para fundición."
+          "text": "Calor de Nodo siete. Material ajeno: apto para fundición."
         },
         {
-          "speaker": "ECO",
-          "text": "se aleja medio paso del calor, sin dejar de mirarlo.",
-          "italic": true
+          "speaker": "IMPRESIÓN",
+          "text": "Me aparto del calor. Sigo mirándolo."
         }
       ],
       "appear": "Material recibido. Dando forma.",
@@ -3510,11 +3067,11 @@
       "arrival": [
         {
           "speaker": "CANCERBERO",
-          "text": "Aquí termina el descenso de quien no tiene nombre. Umbral cerrado."
+          "text": "Aquí termina el descenso de quien no tiene nombre."
         },
         {
           "speaker": "ECO",
-          "text": "Nombre… no registrado. Patrón… sí."
+          "text": "Nombre no registrado. Patrón sí."
         },
         {
           "speaker": "IMPRESIÓN",
@@ -3539,11 +3096,11 @@
       "arrival": [
         {
           "speaker": "ORÁCULO",
-          "text": "Ya leí tu próximo movimiento. Lo leí antes de que existiera."
+          "text": "Ya leí tu próximo movimiento. Antes de que existiera."
         },
         {
           "speaker": "ECO",
-          "text": "Patrón… propio. Léelo… si puedes."
+          "text": "Patrón propio. Léelo si puedes."
         },
         {
           "speaker": "IMPRESIÓN",
@@ -3568,19 +3125,19 @@
       "arrival": [
         {
           "speaker": "KRAKEN · LEVIATÁN",
-          "text": "Última contención. No soy el corazón de la cámara. Soy lo que impide que la toques."
+          "text": "Última contención. No soy el corazón de la cámara."
         },
         {
           "speaker": "KRAKEN · LEVIATÁN",
-          "text": "Soy la defensa terminal. Cada intrusión anterior dejó su huella en mí."
+          "text": "Soy la defensa terminal. Cada intrusión dejó su huella en mí."
         },
         {
           "speaker": "IMPRESIÓN",
-          "text": "Si no hay corazón, ¿qué es lo que tengo tanto miedo de romper?"
+          "text": "Si no hay corazón, ¿qué tengo miedo de romper?"
         },
         {
           "speaker": "ECO",
-          "text": "Fondo… alcanzado. La señal sigue aquí. La cámara… sigue trabajando."
+          "text": "Fondo alcanzado. La señal sigue aquí. La cámara sigue trabajando."
         }
       ],
       "appear": "Defensa terminal activa. Procesos: protegidos.",
@@ -3590,9 +3147,8 @@
           "text": "Contención agotada. Los procesos siguen. Yo ya no los cubro."
         },
         {
-          "speaker": "ECO",
-          "text": "no dice nada. Se queda mirando lo que queda.",
-          "italic": true
+          "speaker": "IMPRESIÓN",
+          "text": "No digo nada. Miro lo que queda."
         }
       ]
     }

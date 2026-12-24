@@ -365,19 +365,16 @@ parseImpressions(impressionsFile, impressions);
 parseImpressions(guardianImpressionsFile, impressions, 'guardian:');
 parseImpressions(shipImpressionsFile, impressions, 'ship:');
 
-/* CORRECCIONES_AGENTE_ESTILETE_Y_DOCTRINAS.md: reemplazo aprobado de la
-   entrada de la nave `specter`. Las lineas 4 y 6 se ajustan a hechos del
-   codigo: velocidad y cadencia extremas, foco certero y lifeMod -1. */
+/* Impresion corta aprobada de la nave `specter` (ESTILETE), alineada con
+   docs/narrativa/3-impresiones-naves.md (AGUJA). */
 const SHIP_IMPRESSION_OVERRIDES = {
   'ship:specter': {
     title: 'ESTILETE',
     lines: [
       { speaker: 'IMPRESIÓN', voice: null, text: 'Esta se ve más liviana que las otras. ¿Cómo se llama?' },
-      { speaker: 'ECO', voice: null, text: 'Estilete. Dato… no ampliable.' },
-      { speaker: 'IMPRESIÓN', voice: null, text: 'Suena a algo pequeño que entra por donde otros no caben. ¿Es eso?' },
-      { speaker: 'ECO', voice: null, text: '…Hoja corta. Rápida. En foco, certera.' },
+      { speaker: 'ECO', voice: null, text: 'Estilete. Hoja corta. Rápida. En foco, certera.' },
       { speaker: 'IMPRESIÓN', voice: null, text: '¿Y se rompe fácil?' },
-      { speaker: 'ECO', voice: null, text: 'Registro… incompleto. Un casco menos. No lo olvides.' },
+      { speaker: 'ECO', voice: null, text: 'Un casco menos. No lo olvides.' },
     ],
   },
 };

@@ -18,8 +18,8 @@
       title: "VIGÍA",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "La membrana no está midiendo la sala. Ya está midiendo mi respiración." },
-        { speaker: "ECO", voice: null, text: "Nodo 01 sin contención. El registro del Cerco ya está cargado en su lente." }
+        { speaker: "IMPRESIÓN", voice: null, text: "La lente ya no me busca. Me reconoce." },
+        { speaker: "ECO", voice: null, text: "Contención retirada. Su registro coincide con el mío." }
       ]
     },
     "boss:2": {
@@ -28,8 +28,8 @@
       title: "COLMENA",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Acero negro en seis caras. Ninguna compuerta espera en silencio." },
-        { speaker: "ECO", voice: null, text: "Fortaleza hexagonal en sobrepresión. Sin tregua entre celdas." }
+        { speaker: "IMPRESIÓN", voice: null, text: "Las celdas no se cierran. Me hacen un hueco." },
+        { speaker: "ECO", voice: null, text: "Turno reservado. Es tu turno." }
       ]
     },
     "boss:3": {
@@ -38,8 +38,8 @@
       title: "TALADRO",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "El suelo vibra antes de que el eje aparezca." },
-        { speaker: "ECO", voice: null, text: "Taller sellado. El conducto opera sin límite de par." }
+        { speaker: "IMPRESIÓN", voice: null, text: "El eje no perfora. Espera mi entrada." },
+        { speaker: "ECO", voice: null, text: "Ruta antigua. La pared ya la recuerda." }
       ]
     },
     "boss:4": {
@@ -48,8 +48,8 @@
       title: "ESPIRAL",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Gira en contra de lo que recuerdo. Me tira hacia el borde rojo." },
-        { speaker: "ECO", voice: null, text: "Geometría viva en fase abisal. Los anillos devuelven tu propia inercia." }
+        { speaker: "IMPRESIÓN", voice: null, text: "El giro no me arrastra. Me devuelve al principio." },
+        { speaker: "ECO", voice: null, text: "Primera vuelta recuperada. La tuya sigue." }
       ]
     },
     "boss:5": {
@@ -58,8 +58,8 @@
       title: "CARROÑERO",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Aquí no quedó nada que rescatar. Solo hierro que mastica restos." },
-        { speaker: "ECO", voice: null, text: "Foso abierto. Cada fragmento perdido en el Cerco alimenta su núcleo." }
+        { speaker: "IMPRESIÓN", voice: null, text: "Estos restos no son míos. Son de antes." },
+        { speaker: "ECO", voice: null, text: "Los guardaba para reconocerlos, no para fundirlos." }
       ]
     },
     "boss:6": {
@@ -68,8 +68,8 @@
       title: "GÉMINIS",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Uno me apunta a la cara. El otro apunta a donde iba a girar." },
-        { speaker: "ECO", voice: null, text: "Cámara doble desfasada. Lectura predictiva activa en ambos reactores." }
+        { speaker: "IMPRESIÓN", voice: null, text: "Las dos voces dicen lo mismo." },
+        { speaker: "ECO", voice: null, text: "Antes y después coinciden. Eres la misma." }
       ]
     },
     "boss:7": {
@@ -78,8 +78,8 @@
       title: "FORJA",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Los carriles seguros se ven más estrechos. Todo alrededor está en rojo." },
-        { speaker: "ECO", voice: null, text: "El Taller no responde. Aquí solo quedan placas en sobrecarga." }
+        { speaker: "IMPRESIÓN", voice: null, text: "El molde está incompleto, pero espera." },
+        { speaker: "ECO", voice: null, text: "Sacó tu forma. La dejó sin terminar." }
       ]
     },
     "boss:8": {
@@ -88,8 +88,8 @@
       title: "CANCERBERO",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Tres torretas de basalto negro. Ni un ruido, ni una grieta fría." },
-        { speaker: "ECO", voice: null, text: "Monolito geométrico en bloqueo total. Cero margen para detenerse." }
+        { speaker: "IMPRESIÓN", voice: null, text: "No cuenta intentos. Ya tiene mi nombre." },
+        { speaker: "ECO", voice: null, text: "La línea vacía se llenó. Ahora la repite." }
       ]
     },
     "boss:9": {
@@ -98,8 +98,8 @@
       title: "ORÁCULO",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "Antes de que mueva la mano, ya encendió la línea roja." },
-        { speaker: "ECO", voice: null, text: "Pupila predictiva sincronizada con tu historial completo." }
+        { speaker: "IMPRESIÓN", voice: null, text: "No señala lo que haré. Señala el principio." },
+        { speaker: "ECO", voice: null, text: "Tu origen. Ya lo leyó." }
       ]
     },
     "boss:10": {
@@ -108,8 +108,8 @@
       title: "LEVIATÁN",
       todo: null,
       lines: [
-        { speaker: "IMPRESIÓN", voice: null, text: "No es un corazón. Es la última pared que puso el Sector." },
-        { speaker: "ECO", voice: null, text: "Defensa terminal sin contención. KRAKEN sostiene cada trazo aquí." }
+        { speaker: "IMPRESIÓN", voice: null, text: "No es la última pared. Es lo que la contiene." },
+        { speaker: "ECO", voice: null, text: "KRAKEN te reconoce. Aun así cierra el paso." }
       ]
     }
   };
@@ -283,90 +283,90 @@
         id: 1,
         name: "VIGÍA",
         arrival: [
-          { speaker: "KRAKEN", text: "PROTOCOLO ABISMO activo. Contención anulada. Lectura completa abierta." },
-          { speaker: "ECO", text: "Un guardián bloquea cada Nodo antes del jefe. Taller sellado." },
-          { speaker: "IMPRESIÓN", text: "El Sector está vacío y aun así todo apunta directo a mí." }
+          { speaker: "KRAKEN", text: "Protocolo Abismo. Contención retirada. Archivo abierto." },
+          { speaker: "ECO", text: "Coincidencia completa. Ya no te oculto el registro." },
+          { speaker: "IMPRESIÓN", text: "Ninguna alarma. Solo una lectura que ya tiene mi forma." }
         ]
       },
       "2": {
         id: 2,
         name: "COLMENA",
         arrival: [
-          { speaker: "KRAKEN", text: "Fortaleza hexagonal en sobrecarga roja. Cero concesiones de acceso." },
-          { speaker: "ECO", text: "Acero frío, seis frentes armados. No hay pausa entre descargas." },
-          { speaker: "IMPRESIÓN", text: "Que abra las seis caras. Igual voy a pasar." }
+          { speaker: "KRAKEN", text: "Turno reservado confirmado. La celda espera desde antes." },
+          { speaker: "ECO", text: "No es una trampa. Es tu sitio en el registro." },
+          { speaker: "IMPRESIÓN", text: "Me reconoce el hueco. No lo piso." }
         ]
       },
       "3": {
         id: 3,
         name: "TALADRO",
         arrival: [
-          { speaker: "KRAKEN", text: "Conducto de presión liberado. Sin límite térmico en la perforación." },
-          { speaker: "ECO", text: "Ninguna reparación disponible. Cada roce resta margen real." },
-          { speaker: "IMPRESIÓN", text: "Que ruja el eje. No pienso quedarme atrás." }
+          { speaker: "KRAKEN", text: "Ruta antigua restaurada. La pared conoce la entrada." },
+          { speaker: "ECO", text: "Vuelve por donde saliste. Yo no aparto la vista." },
+          { speaker: "IMPRESIÓN", text: "La misma pared. Ahora sé que esperaba." }
         ]
       },
       "4": {
         id: 4,
         name: "ESPIRAL",
         arrival: [
-          { speaker: "KRAKEN", text: "Centrífuga recalibrada contra tus giros previos." },
-          { speaker: "ECO", text: "Anillos en fase invertida. El borde rojo cierra rápido." },
-          { speaker: "IMPRESIÓN", text: "Si me tira hacia afuera, le entro en diagonal." }
+          { speaker: "KRAKEN", text: "Giro inicial recuperado. La vuelta se repite." },
+          { speaker: "ECO", text: "Empieza en ti. La memoria la sigue." },
+          { speaker: "IMPRESIÓN", text: "No me tira el borde. Me devuelve al principio." }
         ]
       },
       "5": {
         id: 5,
         name: "CARROÑERO",
         arrival: [
-          { speaker: "KRAKEN", text: "Foso de chatarra en succión crítica. Todo residuo vuelve al ataque." },
-          { speaker: "ECO", text: "Sin señales externas en el Sector 5. Solo esta mandíbula metálica." },
-          { speaker: "IMPRESIÓN", text: "Que trague humo. Yo sigo bajando." }
+          { speaker: "KRAKEN", text: "Restos catalogados. Coinciden con tu casco anterior." },
+          { speaker: "ECO", text: "No los funde. Los guarda para reconocerte." },
+          { speaker: "IMPRESIÓN", text: "Todos esos cascos vienen del mío. O de uno igual." }
         ]
       },
       "6": {
         id: 6,
         name: "GÉMINIS",
         arrival: [
-          { speaker: "KRAKEN", text: "Cámara doble en espejo abisal. Dos respuestas simultáneas." },
-          { speaker: "ECO", text: "Si fijas un solo núcleo, el segundo te corta la espalda." },
-          { speaker: "IMPRESIÓN", text: "Los parto por el centro antes de que cambien." }
+          { speaker: "KRAKEN", text: "Las dos lecturas coinciden. Una misma memoria." },
+          { speaker: "ECO", text: "Antes y después te llaman igual." },
+          { speaker: "IMPRESIÓN", text: "Dos voces, ninguna discute. Eso es nuevo." }
         ]
       },
       "7": {
         id: 7,
         name: "FORJA",
         arrival: [
-          { speaker: "KRAKEN", text: "Yunque de placas al límite. El Taller permanece sellado." },
-          { speaker: "ECO", text: "Solo los carriles menta marcados son seguros. Ignora las líneas discontinuas." },
-          { speaker: "IMPRESIÓN", text: "Paso limpio entre haces. No hay tiempo para dudar." }
+          { speaker: "KRAKEN", text: "Molde incompleto localizado. Coincide con tu forma." },
+          { speaker: "ECO", text: "No termina tu placa. Solo la reconoce." },
+          { speaker: "IMPRESIÓN", text: "La pieza que falta no está aquí. Ya lo sabía." }
         ]
       },
       "8": {
         id: 8,
         name: "CANCERBERO",
         arrival: [
-          { speaker: "KRAKEN", text: "Monolito de basalto negro desplegado. Tres ejes de fuego continuo." },
-          { speaker: "ECO", text: "Ceniza fría, cero orgánicos. Los pasillos se cierran en triángulo." },
-          { speaker: "IMPRESIÓN", text: "Piedra dura. Mejor, así no se esconde." }
+          { speaker: "KRAKEN", text: "Cuenta abierta. Una línea con nombre." },
+          { speaker: "ECO", text: "La escribió al verte. No la borra." },
+          { speaker: "IMPRESIÓN", text: "Ya no soy una línea vacía. Eso me pesa." }
         ]
       },
       "9": {
         id: 9,
         name: "ORÁCULO",
         arrival: [
-          { speaker: "KRAKEN", text: "Pupila predictiva conectada al historial íntegro." },
-          { speaker: "ECO", text: "Tu siguiente esquiva ya aparece como vector antes de ejecutarla." },
-          { speaker: "IMPRESIÓN", text: "Entonces le rompo la costumbre en el último segundo." }
+          { speaker: "KRAKEN", text: "Principio recuperado. El renglón se completa." },
+          { speaker: "ECO", text: "Lee el origen, no el final. El final se mueve." },
+          { speaker: "IMPRESIÓN", text: "Ahora sabe de dónde vengo. No a dónde voy." }
         ]
       },
       "10": {
         id: 10,
         name: "LEVIATÁN",
         arrival: [
-          { speaker: "KRAKEN", text: "Defensa terminal sin contención. Manto abisal al máximo." },
-          { speaker: "ECO", text: "Última pared del Sector 5. No hay ayuda detrás de esta línea." },
-          { speaker: "IMPRESIÓN", text: "Llegué hasta aquí sin Taller. La termino ahora." }
+          { speaker: "KRAKEN", text: "Clasificación revisada: retorno. Archivo completo abierto." },
+          { speaker: "ECO", text: "KRAKEN te reconoce. La contención ya no es la orden." },
+          { speaker: "IMPRESIÓN", text: "No vine a romper un corazón. Vine a abrir esto." }
         ]
       }
     },
@@ -374,66 +374,66 @@
       alveolo: {
         id: "alveolo",
         name: "ALVÉOLO",
-        challenge: "Sin contención, la cámara cierra antes de que exhales.",
-        victory: "Presión vencida. El conducto queda libre.",
-        retreat: "Sellando válvulas. Nada se filtra hacia el fondo.",
-        impression: "Ni el vacío deja aire de sobra aquí."
+        challenge: "La cámara ya sabe cómo respiras. No cierra.",
+        victory: "Presión retirada. El conducto recuerda tu paso.",
+        retreat: "Válvulas abiertas. No hay nada que ocultar.",
+        impression: "Respira como si siempre hubiera estado aquí."
       },
       reverso: {
         id: "reverso",
         name: "REVERSO",
-        challenge: "Tu propia estela acaba de darte la vuelta.",
-        victory: "Eje invertido neutralizado. Sigue.",
-        retreat: "Retorno completo. El ángulo sigue mío.",
-        impression: "Cada disparo que suelto vuelve con otro filo."
+        challenge: "Reconozco cada giro. Te devuelvo el primero.",
+        victory: "Eje alineado. Tu estela ya no se invierte.",
+        retreat: "El ángulo se rinde. Tu ruta sigue igual.",
+        impression: "Lo que hacía al revés ahora vuelve derecho."
       },
       vestigial: {
         id: "vestigial",
         name: "VESTIGIAL",
-        challenge: "Lo que el Sector descartó todavía sabe bloquear.",
-        victory: "Resto apartado. El Nodo responde.",
-        retreat: "Vuelvo al silencio de la pared.",
-        impression: "Parece chatarra, pero dispara con precisión."
+        challenge: "Lo descartado también te recuerda.",
+        victory: "Resto reconocido. La pared cede.",
+        retreat: "Vuelvo al archivo. No era una amenaza.",
+        impression: "Lo que sobraba era parte de esto."
       },
       sincro: {
         id: "sincro",
         name: "SINCRO",
-        challenge: "Si pierdes el compás por un instante, la red cierra.",
-        victory: "Frecuencia rota. Continúa.",
-        retreat: "Pulso sostenido. No rompiste la cadencia.",
-        impression: "Me está obligando a contar hasta entre balas."
+        challenge: "Tu compás ya está en mi registro.",
+        victory: "Latido compartido. El pasillo se abre.",
+        retreat: "Cambio de compás. No lo pierdo.",
+        impression: "Cuento el pulso sin miedo."
       },
       crisol: {
         id: "crisol",
         name: "CRISOL",
-        challenge: "Sin Taller, el exceso de calor no tiene salida.",
-        victory: "Descarga contenida. Paso abierto.",
-        retreat: "Rejillas cerradas. El calor se queda.",
-        impression: "Un descuido y esta celda te funde el casco."
+        challenge: "No busco fundirte. Busco tu forma completa.",
+        victory: "Molde revisado. La forma queda abierta.",
+        retreat: "El calor espera. No hace falta más.",
+        impression: "La pieza que falta se ve desde aquí."
       },
       bastion: {
         id: "bastion",
         name: "BASTIÓN",
-        challenge: "Muro frontal en bloqueo abisal. No hay atajo limpio.",
-        victory: "Placa caída. Avanza hacia el jefe.",
-        retreat: "El blindaje sostuvo la línea.",
-        impression: "No busca brillar. Solo busca que no pase."
+        challenge: "No te freno. Solo sostengo lo que queda.",
+        victory: "Muro apartado. El paso existía.",
+        retreat: "Sigo en pie. No es una amenaza.",
+        impression: "Custodiaba la puerta, no la cerraba."
       },
       antifona: {
         id: "antifona",
         name: "ANTÍFONA",
-        challenge: "Cada movimiento tuyo tiene respuesta en el lado opuesto.",
-        victory: "Eco silenciado. Ruta despejada.",
-        retreat: "La malla sigue intacta.",
-        impression: "Siento que estoy peleando contra mi propia sombra."
+        challenge: "Tu mitad ya responde conmigo.",
+        victory: "Canto completo. Ya no hay ausencia.",
+        retreat: "El canto sigue abierto. Espera respuesta.",
+        impression: "Me contesta. No me juzga."
       },
       presagio: {
         id: "presagio",
         name: "PRESAGIO",
-        challenge: "Antes de llegar, tu trayectoria ya estaba marcada.",
-        victory: "Aguja quebrada. El Nodo se abre.",
-        retreat: "La lectura coincidió sin margen.",
-        impression: "No falla porque espera justo donde dudo."
+        challenge: "Ya no aviso lo que viene. Cuento lo que vino.",
+        victory: "Presagio cumplido. El resto es tuyo.",
+        retreat: "Dejo de avisar. No hay nada oculto.",
+        impression: "Lo que venía era yo misma."
       }
     }
   };

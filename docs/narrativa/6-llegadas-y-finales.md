@@ -4,8 +4,8 @@
 
 | Hablante | Texto |
 | --- | --- |
-| KRAKEN | Primera cámara de lectura. Cuerpos ajenos: seis. Clasificación: infección. |
-| ECO | Entrada… confirmada. Diez Nodos. Registro… abierto. |
+| KRAKEN | Primera cámara de lectura. Cuerpo ajeno: infección. |
+| ECO | Diez Nodos. Registro abierto. |
 | IMPRESIÓN | Algo me mira y no parpadea. |
 | VIGÍA | Te vi cruzar la grieta. Ahora te leo completo. |
 
@@ -23,9 +23,9 @@
 
 | Hablante | Texto |
 | --- | --- |
-| COLMENA | Cada celda guarda un turno. Cada turno, una función. Entras en una. |
-| ECO | Celdas… ocupadas. Algo… trabaja dentro. |
-| IMPRESIÓN | Trabajan como si nadie las mirara. ¿Se cansan? |
+| COLMENA | Cada celda guarda un turno. Entras en una. |
+| ECO | Celdas ocupadas. Algo trabaja dentro. |
+| IMPRESIÓN | Trabajan como si nadie las mirara. |
 
 ### Intro y derrota
 
@@ -41,9 +41,9 @@
 
 | Hablante | Texto |
 | --- | --- |
-| TALADRO | Función: perforar. Tu casco es otra pared más. |
+| TALADRO | Función: perforar. Tu casco es otra pared. |
 | KRAKEN | Capa tres. Todo lo que baja también puede ser atravesado. |
-| IMPRESIÓN | *(no retrocede. Se queda mirando el punto donde perfora.)* |
+| IMPRESIÓN | No retrocedo. Miro dónde perfora. |
 
 ### Intro y derrota
 
@@ -51,7 +51,7 @@
 | --- | --- |
 | Al aparecer | Función: abrir. Profundidad: ahora. |
 | Al caer | Perforación detenida. La pared que abrí no se cierra sola. |
-| Impresión | *(mira el hueco que dejó, sin acercarse)* |
+| Impresión | Miro el hueco que dejó. No me acerco. |
 
 ## Jefe: ESPIRAL
 
@@ -59,8 +59,8 @@
 
 | Hablante | Texto |
 | --- | --- |
-| ESPIRAL | Ya pasaste por aquí. Ya pasarás de nuevo. La memoria es un giro. |
-| ECO | Mismo… patrón. Otra… vuelta. |
+| ESPIRAL | Ya pasaste por aquí. Ya pasarás de nuevo. |
+| ECO | Mismo patrón. Otra vuelta. |
 | IMPRESIÓN | Eso ya me lo dijiste. ¿O fue otra? |
 
 ### Intro y derrota
@@ -77,9 +77,9 @@
 
 | Hablante | Texto |
 | --- | --- |
-| CARROÑERO | Lo que cae no se pierde. Yo lo recojo y lo reciclo: naves, restos, esperanzas. |
-| ECO | Restos… de casco. Patrón… familiar. Registro… incompleto. |
-| IMPRESIÓN | Entonces es "el que guarda sobras". Así se queda. |
+| CARROÑERO | Lo que cae no se pierde. Lo recojo y lo reciclo. |
+| ECO | Restos de casco. Patrón familiar. Registro incompleto. |
+| IMPRESIÓN | Entonces es "el que guarda sobras". |
 
 ### Intro y derrota
 
@@ -96,8 +96,8 @@
 | Hablante | Texto |
 | --- | --- |
 | GÉMINIS | Somos dos voces. Una recuerda lo que fuiste. |
-| GÉMINIS | La otra recuerda lo que serás. Ninguna te recuerda completo. |
-| IMPRESIÓN | ¿Cuál de las dos mientes? |
+| GÉMINIS | La otra, lo que serás. Ninguna te recuerda completa. |
+| IMPRESIÓN | ¿Cuál de las dos miente? |
 
 ### Intro y derrota
 
@@ -114,8 +114,8 @@
 | Hablante | Texto |
 | --- | --- |
 | FORJA | Todo cuerpo es una forma. Yo doy la forma que la cámara necesita. |
-| KRAKEN | Calor de nodo siete. Material ajeno: apto para fundición. |
-| IMPRESIÓN | *(se aleja medio paso del calor, sin dejar de mirarlo.)* |
+| KRAKEN | Calor de Nodo siete. Material ajeno: apto para fundición. |
+| IMPRESIÓN | Me aparto del calor. Sigo mirándolo. |
 
 ### Intro y derrota
 
@@ -131,8 +131,8 @@
 
 | Hablante | Texto |
 | --- | --- |
-| CANCERBERO | Aquí termina el descenso de quien no tiene nombre. Umbral cerrado. |
-| ECO | Nombre… no registrado. Patrón… sí. |
+| CANCERBERO | Aquí termina el descenso de quien no tiene nombre. |
+| ECO | Nombre no registrado. Patrón sí. |
 | IMPRESIÓN | No tengo nombre, pero tú tampoco dijiste el tuyo primero. |
 
 ### Intro y derrota
@@ -149,8 +149,8 @@
 
 | Hablante | Texto |
 | --- | --- |
-| ORÁCULO | Ya leí tu próximo movimiento. Lo leí antes de que existiera. |
-| ECO | Patrón… propio. Léelo… si puedes. |
+| ORÁCULO | Ya leí tu próximo movimiento. Antes de que existiera. |
+| ECO | Patrón propio. Léelo si puedes. |
 | IMPRESIÓN | Entonces ya sabes lo que voy a preguntar. |
 
 ### Intro y derrota
@@ -167,10 +167,10 @@
 
 | Hablante | Texto |
 | --- | --- |
-| KRAKEN · LEVIATÁN | Última contención. No soy el corazón de la cámara. Soy lo que impide que la toques. |
-| KRAKEN · LEVIATÁN | Soy la defensa terminal. Cada intrusión anterior dejó su huella en mí. |
-| IMPRESIÓN | Si no hay corazón, ¿qué es lo que tengo tanto miedo de romper? |
-| ECO | Fondo… alcanzado. La señal sigue aquí. La cámara… sigue trabajando. |
+| KRAKEN · LEVIATÁN | Última contención. No soy el corazón de la cámara. |
+| KRAKEN · LEVIATÁN | Soy la defensa terminal. Cada intrusión dejó su huella en mí. |
+| IMPRESIÓN | Si no hay corazón, ¿qué tengo miedo de romper? |
+| ECO | Fondo alcanzado. La señal sigue aquí. La cámara sigue trabajando. |
 
 ### Intro y derrota
 
@@ -178,7 +178,7 @@
 | --- | --- |
 | Al aparecer | Defensa terminal activa. Procesos: protegidos. |
 | Al caer | Contención agotada. Los procesos siguen. Yo ya no los cubro. |
-| Impresión | *(no dice nada. Se queda mirando lo que queda.)* |
+| Impresión | No digo nada. Miro lo que queda. |
 
 ## Guardián previo: ALVÉOLO · guardián
 
