@@ -1471,5 +1471,6 @@
 - Paso: `tools/qa-sprite-atlases.js` usa `os.path.basename` en el script de Pillow para aceptar rutas con `/` de Linux; antes solo funcionaba con `\` de Windows. `.github/workflows/pages.yml` se activa también en push a `main` y publica solo el runtime.
 - Archivos: `tools/qa-sprite-atlases.js`, `.github/workflows/pages.yml`, `docs/SESIONES.md`.
 - Verificación: `node tools/qa-sprite-atlases.js` -> `11/11`; pendiente confirmar CI y Deploy Pages en GitHub tras push.
+- Corrección de prueba: `server/test/coop-lifecycle.test.js` esperaba 3.2 s de invulnerabilidad tras el rescate, pero el commit `64aea70` acotó el rescate a 2,2 s; la prueba se actualizó a 2,2 s.
 - Pendiente: comprobar que Pages ya no expone docs/tools/server/opencode tras el nuevo despliegue.
 - Riesgos: si el despliegue de Actions falla, Pages queda sirviendo el despliegue anterior.

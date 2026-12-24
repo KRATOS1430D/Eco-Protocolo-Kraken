@@ -129,7 +129,7 @@ function startCoop(difficulty) {
   assert.strictEqual(remote.alive, true, 'el rescate revive al invitado');
   assert.strictEqual(local.lives, 1, 'el rescate deja 1 vida al anfitrion');
   assert.strictEqual(remote.lives, 1, 'el rescate deja 1 vida al invitado');
-  assert.ok(local.invuln >= 3.2 - 1e-9 && remote.invuln >= 3.2 - 1e-9, 'el rescate da 3.2 s de invulnerabilidad');
+  assert.ok(local.invuln >= 2.2 - 1e-9 && remote.invuln >= 2.2 - 1e-9, 'el rescate da 2.2 s de invulnerabilidad');
 }
 
 /* 5. Reaparicion segura a los 2,5 s de un piloto caido si otro sigue vivo. */
