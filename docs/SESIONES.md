@@ -1417,3 +1417,9 @@
 ## 2026-12-23 - S5 ORÁCULO (Nodo 09)
 - Cambios: `js/bosses.js` (lectura 0,5 s congelada con `T = 0,5 + dist/vel` máx. 1,2, `ring` 12 hueco 45° fuera de calibración, espiral lenta 1 brazo F2, firma `P1-P3` cada 0,4 s sin minions, pieza rota +0,2 s / -2 balas, ABISMO historial 4 SEGUIR/INVERTIR), `js/interface.js` (marcadores círculo/rombo `P1-P3`), `tools/qa-danmaku.js`.
 - Verificación: `node tools/qa-danmaku.js` y `check-all` del hook pre-commit. Pendiente: revisión manual en `?dev=1` normal y ABISMO.
+
+- **2026-12-23 | S6-S7 LEVIATÁN (Nodo 10)** | Archivos: `js/config.js`, `js/bosses.js`, `tools/qa-danmaku.js`, `tools/qa-abyss.js`.
+  - F1 (ring 40° alcanzable + aimedBurst 4 sin tapar hueco), F2 (spiral 2 brazos smoothstep + inversión 0,6 s sin balas + homing 4 fuera de inversiones), F3 (3 carriles, ring 3 huecos / escoria / tentáculo 0,8 s secuenciales, sin beam genérico ni minions), firma [0,1,2,1] (0,7595 s ABISMO / 1,519 s normal) y SILENCIO solo ABISMO (carril adyacente + preaviso 1 latido + limpia balas).
+  - Verificación: `node tools/qa-danmaku.js` y `node tools/qa-abyss.js` (+ hook check-all en commit). Pendiente: prueba visual/manual en navegador y móvil.
+- **2026-12-23 | FIX S7 LEVIATÁN firma ABISMO** | `js/bosses.js`, `tools/qa-abyss.js`.
+  - Tras "centro" en ABISMO, el siguiente paso usa `dm.sigNextSafe` anunciado en lugar de releer `dm.sigSeq[dm.sigStep]`. Verificado con `node tools/qa-abyss.js`.

@@ -1638,19 +1638,17 @@
       move: { pattern: 'throb', reach: 1, speed: 0.72, vertical: 12, depth: 'avance', depthAmount: 0.26, depthSpeed: 0.22 },
       attacks: [
         [
-          { type: 'aimed', delay: 1.1, interval: 1.5, count: 4, spread: 0.12, speed: 258, tone: 1 },
-          { type: 'ring', delay: 2.2, interval: 3.2, count: 12, speed: 205, tone: 1 },
+          { type: 'ring', delay: 1.0, interval: 2.2, count: 16, gapDeg: 40, speed: 205, tone: 1 },
+          { type: 'aimed', delay: 1.8, interval: 2.2, count: 4, spread: 0.10, maxSpread: 0.30, speed: 235, tone: 1 },
         ],
         [
-          { type: 'spiral', delay: 1.2, interval: 0.20, rate: 0.44, speed: 218, arms: 2, step: 0.34, tone: 2 },
-          { type: 'homing', delay: 1.8, interval: 4.0, count: 4, speed: 190, homing: 3.2, tone: 3 },
+          { type: 'spiral', delay: 0.9, interval: 0.18, rate: 0.44, speed: 210, arms: 2, invertWarn: 0.6, tone: 2 },
+          { type: 'homing', delay: 2.4, interval: 4.2, count: 4, speed: 185, homing: 3.0, tone: 3 },
         ],
         [
-          { type: 'beam', delay: 1.0, interval: 3.0, charge: 0.85, active: 0.50, width: 70, atPlayer: true },
-          { type: 'ring', delay: 1.6, interval: 2.4, count: 18, speed: 222, tone: 2 },
-          { type: 'minions', delay: 2.2, interval: 5.0, count: 3, kinds: ['weaver', 'kamikaze', 'recycler'] },
-          { type: 'tentacle_close', delay: 4.0, interval: 12.0 },
-          { type: 'slag', delay: 5.5, interval: 13.0, count: 9 },
+          { type: 'ring', delay: 1.4, interval: 4.5, count: 18, gapCount: 3, gapWidth: 0.65, speed: 205, tone: 2 },
+          { type: 'slag', delay: 3.8, interval: 8.5, count: 7 },
+          { type: 'tentacle_close', delay: 6.2, interval: 10.5, warn: 0.8 },
         ],
       ],
     },
