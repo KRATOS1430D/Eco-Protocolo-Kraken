@@ -16,8 +16,22 @@
 
 ## Jugar
 
-- **En el navegador (GitHub Pages):** <https://kratos1430d.github.io/Eco-Protocolo-Kraken/>
-- **Offline:** descarga `Eco_Protocolo_Kraken_v3.0.0.html` desde la pestaña [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) y ábrelo con doble clic. Es un único archivo HTML autónomo: no necesita servidor ni conexión.
+Elige una de las tres opciones:
+
+| Opción | Qué descargas | Para |
+|---|---|---|
+| **Windows (instalador)** | `ECO - Protocolo Kraken_3.2.0_x64-setup.exe` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC con Windows. Instala el juego como aplicación de escritorio. |
+| **Celular (web app)** | Abre <https://kratos1430d.github.io/Eco-Protocolo-Kraken/> en el navegador del móvil y añádelo a la pantalla de inicio | Android y iPhone. Funciona como PWA sin instalar nada. |
+| **HTML offline (PC)** | `Eco_Protocolo_Kraken_v3.2.0.html` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC sin conexión. Único archivo HTML autónomo: ábrelo con doble clic, no necesita servidor. |
+
+> **Nota:** el instalador de Windows **no está firmado** digitalmente. Windows puede mostrar una advertencia al ejecutarlo la primera vez; es seguro ignorarla si descargas desde este repositorio oficial.
+
+**Pasos para instalar como app en el móvil:**
+
+- **Android (Chrome):** abre la URL de GitHub Pages → menú de Chrome (⋮) → "Añadir a pantalla de inicio" → confirma el nombre y el icono.
+- **iPhone (Safari):** abre la URL de GitHub Pages → botón Compartir (□↑) → "En la pantalla de inicio" → confirma el nombre.
+
+Ambas opciones crean un icono en tu pantalla de inicio que abre el juego directamente.
 
 ## Galería
 
