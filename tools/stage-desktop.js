@@ -4,7 +4,8 @@
 
    Copia SOLO archivos rastreados por Git dentro de:
    index.html, atlas.html, css/, js/ y assets/.
-   Excluye docs/, tools/, server/, src-tauri/, node_modules/ y
+   Excluye docs/, tools/, server/, src-tauri/, node_modules/,
+   assets/sprites/source/ (fuentes de arte, no se usan en runtime) y
    cualquier archivo sin rastrear.
    ============================================================ */
 'use strict';
@@ -25,7 +26,9 @@ const listed = execFileSync('git', ['ls-files', '-z', '--', ...ENTRIES], {
   encoding: 'buffer',
   maxBuffer: 64 * 1024 * 1024,
 });
-const tracked = listed.toString('utf8').split('\0').filter(Boolean);
+const EXCLUDED_PREFIXES = ['assets/sprites/source/'];
+const tracked = listed.toString('utf8').split('\0').filter(Boolean)
+  .filter((relative) => !EXCLUDED_PREFIXES.some((prefix) => relative.startsWith(prefix)));
 
 let files = 0;
 let bytes = 0;

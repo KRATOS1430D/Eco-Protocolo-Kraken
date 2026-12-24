@@ -1,6 +1,6 @@
 [package]
 name = "eco-protocolo-kraken"
-version = "3.0.0"
+version = "3.2.0"
 description = "ECO - Protocolo Kraken (escritorio)"
 edition = "2021"
 

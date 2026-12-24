@@ -3684,7 +3684,7 @@
       {
         "label": "Panel 3",
         "caption": "LA CÁMARA VUELVE A RESPIRAR",
-        "dialogue": "*(sin diálogo final; silencio deliberado)*"
+        "dialogue": ""
       }
     ]
   },
@@ -3706,7 +3706,7 @@
       {
         "label": "Panel 3",
         "caption": "UNA SEÑAL ATRAVIESA EL MANTO",
-        "dialogue": "*(sin diálogo final; la ambigüedad queda abierta a propósito)*"
+        "dialogue": ""
       }
     ]
   },
@@ -3728,7 +3728,7 @@
       {
         "label": "Panel 3",
         "caption": "ECO ELIGE ESPERAR",
-        "dialogue": "*(sin diálogo final)*"
+        "dialogue": ""
       }
     ]
   },
@@ -3750,7 +3750,7 @@
       {
         "label": "Panel 3",
         "caption": "LA CÁMARA SE VACÍA",
-        "dialogue": "*(sin diálogo final; final \"colonial\", sin triunfo)*"
+        "dialogue": ""
       }
     ]
   }

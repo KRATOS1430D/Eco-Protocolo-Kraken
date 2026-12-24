@@ -267,7 +267,6 @@
 **Panel 3**
 
 - **Rótulo:** "LA CÁMARA VUELVE A RESPIRAR"
-- **Diálogo:** *(sin diálogo final; silencio deliberado)*
 
 ## BREACH · "UNA SEÑAL ATRAVIESA EL MANTO" (hablante: ECO)
 
@@ -284,7 +283,6 @@
 **Panel 3**
 
 - **Rótulo:** "UNA SEÑAL ATRAVIESA EL MANTO"
-- **Diálogo:** *(sin diálogo final; la ambigüedad queda abierta a propósito)*
 
 ## ECHO · "ECO ELIGE ESPERAR" (hablante: ECO)
 
@@ -301,7 +299,6 @@
 **Panel 3**
 
 - **Rótulo:** "ECO ELIGE ESPERAR"
-- **Diálogo:** *(sin diálogo final)*
 
 ## DISCHARGE · "LA CÁMARA SE VACÍA" (hablante: KRAKEN)
 
@@ -318,7 +315,6 @@
 **Panel 3**
 
 - **Rótulo:** "LA CÁMARA SE VACÍA"
-- **Diálogo:** *(sin diálogo final; final "colonial", sin triunfo)*
 
 ## Cierres
 

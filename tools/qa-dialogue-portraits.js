@@ -91,7 +91,7 @@ const NK = createEngine();
 const map = NK.ui.speakerPortraits || {};
 const furyMap = NK.ui.speakerFuryPortraits || {};
 check('hay 20 retratos base (19 + IMPRESIÓN)', Object.keys(map).length === 20, 'claves=' + Object.keys(map).length);
-check('hay 18 variantes de furia', Object.keys(furyMap).length === 18, 'claves=' + Object.keys(furyMap).length);
+check('hay 19 variantes de furia', Object.keys(furyMap).length === 19, 'claves=' + Object.keys(furyMap).length);
 
 const cases = [
   ['VIGÍA', 'vigia'], ['CARROÑERO', 'carronero'], ['GÉMINIS', 'geminis'],
@@ -106,12 +106,12 @@ check('normaliza acentos, mayusculas y nombres compuestos', wrong.length === 0, 
 
 check('furia usa la variante cuando existe', NK.ui.speakerPortraitFor('reverso', true).endsWith('reverso_furia.webp'),
   NK.ui.speakerPortraitFor('reverso', true));
-check('furia cae al retrato normal si no hay variante', NK.ui.speakerPortraitFor('eco', true).endsWith('eco.webp'),
-  NK.ui.speakerPortraitFor('eco', true));
+check('furia cae al retrato normal si no hay variante', NK.ui.speakerPortraitFor('impresion', true).endsWith('impresion.webp'),
+  NK.ui.speakerPortraitFor('impresion', true));
 
 const allPortraits = Object.values(map).concat(Object.values(furyMap));
 const missingFiles = allPortraits.filter((relative) => !fs.existsSync(path.join(ROOT, relative)));
-check('los 38 WebP existen en disco', missingFiles.length === 0, missingFiles.join(',') || 'todos');
+check('los 39 WebP existen en disco', missingFiles.length === 0, missingFiles.join(',') || 'todos');
 check('los retratos viven en assets/portraits/speakers',
   allPortraits.every((relative) => relative.startsWith('assets/portraits/speakers/')),
   Object.values(map).slice(0, 2).join(' '));
