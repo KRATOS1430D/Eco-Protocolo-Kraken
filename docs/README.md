@@ -43,9 +43,9 @@ Estos documentos son útiles como evidencia, análisis o contexto de diseño, pe
 
 No se eliminó el historial: se conserva para rastrear decisiones y evidencia. Antes de reutilizar una propuesta, confirma que sigue aprobada y no contradice `AGENTS.md` ni el código.
 
-## Archivo local pendiente de excluir
+## Archivo local retirado
 
-`opencode.json` contiene configuración local de herramientas y rutas del perfil del equipo. Está incluido en el historial rastreado de Git; `.gitignore` ya lo excluye para el futuro, pero Git seguirá versionándolo hasta que se retire del índice. No publiques el repositorio antes de resolverlo y revisar el historial que ya existe.
+`opencode.json` ya no está en el árbol de `main`; se retiró del índice y `.gitignore` lo excluye. Sigue presente en commits anteriores del historial, pero no contiene credenciales: solo rutas locales y el nombre de usuario. No se reescribió el historial.
 
 ## PWA y Service Worker local
 

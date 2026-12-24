@@ -19,6 +19,14 @@ jobs:
         with:
           node-version: 20
 
+      - name: Python y Pillow
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias de QA
+        run: python -m pip install --disable-pip-version-check Pillow
+
       - name: Instalar dependencias del servidor
         run: npm --prefix server ci
 

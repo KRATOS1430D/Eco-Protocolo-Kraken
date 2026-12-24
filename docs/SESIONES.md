@@ -1457,3 +1457,11 @@
 - Verificación: `node tools/qa-pwa-touch.js` -> `RESULTADO PWA-TOUCH 37/37`; `node tools/qa-narrative.js` -> `47/47`; `node tools/qa-dialogue-portraits.js` -> `7/7`; `node tools/qa-save.js` -> `17/17`; `node tools/qa-touch-screen.js` -> `146/146`; `node tools/qa-touch-reach.js` -> `540/540`; `node tools/qa-layout.js` -> `20/20`; `node --check` en core/interface/abyss-lore/sw/qa-pwa-touch -> OK; `check-all` del hook pre-commit -> `Total: 4/4 passed`.
 - Pendiente: revisión visual en móvil real por HTTPS (instalación Android/iOS, safe-area y offline); merge y publicación en GitHub Pages cuando se apruebe.
 - Riesgos: con Auto-disparo apagado en táctil, tocar/arrastrar sigue disparando como disparo manual; falta comprobar en dispositivo físico el icono maskable y el SW.
+
+## 2026-12-24 - Publicación: licencias, retiro de opencode y CI/Pages
+
+- Paso: se retiró `opencode.json` del índice (sigue en commits anteriores, revisado sin credenciales: solo rutas locales y nombre de usuario). Se añadieron `LICENSE` (MIT para código) y `LICENSE-ART.md` (CC BY-NC 4.0 para arte, textos y recursos originales), con enlaces en `README.md` y actualización de `docs/README.md` y `docs/ESTADO_ACTUAL.md`. Se corrigió `.github/workflows/ci.yml` instalando Python 3.11 y Pillow para `qa-sprite-atlases.js`; se creó `.github/workflows/pages.yml` para publicar solo el runtime.
+- Archivos: `.github/workflows/ci.yml`, `.github/workflows/pages.yml`, `LICENSE`, `LICENSE-ART.md`, `README.md`, `docs/README.md`, `docs/ESTADO_ACTUAL.md`, `docs/SESIONES.md`; `opencode.json` retirado del índice.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `node tools/qa-sprite-atlases.js` -> `11/11`; pendiente confirmar CI y Pages en GitHub tras push.
+- Pendiente: cambiar Pages a GitHub Actions, desplegar y comprobar que el sitio no expone docs/tools/server/opencode.
+- Riesgos: el historial conserva rutas locales de `opencode.json` (sin secretos); el workflow de Pages aún no se ejecuta.

@@ -38,8 +38,9 @@ Esta actualización documental no vuelve a ejecutar las pruebas del juego.
 
 1. Jugar y revisar una campaña completa de CERO y otra de ABISMO; revisar controles y presentación en móvil.
 2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante.
-3. Decidir licencia para código, arte y demás recursos.
-4. Si se anuncia CO-OP como función disponible por Internet, desplegar y probar el relay con dos ubicaciones reales; aún no hay endpoint público confirmado.
-5. Preparar capturas reales del juego y una portada del repositorio que corresponda a la versión actual.
+3. Si se anuncia CO-OP como función disponible por Internet, desplegar y probar el relay con dos ubicaciones reales; aún no hay endpoint público confirmado.
+4. Preparar capturas reales del juego y una portada del repositorio que corresponda a la versión actual.
+
+La licencia quedó definida: código MIT (`LICENSE`) y arte/recursos originales CC BY-NC 4.0 (`LICENSE-ART.md`).
 
 No hay cambios de canon ni de mecánicas en este documento.

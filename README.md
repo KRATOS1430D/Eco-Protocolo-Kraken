@@ -115,6 +115,12 @@ tools/              build del standalone y suites de QA
 docs/               lore, baseline v3, showcase y documentación de sesiones
 ```
 
+## Licencia
+
+- **Código fuente, HTML, CSS, JavaScript y herramientas:** MIT; ver [LICENSE](LICENSE).
+- **Arte, textos narrativos, modelos 3D y recursos sonoros originales:** CC BY-NC 4.0; ver [LICENSE-ART.md](LICENSE-ART.md).
+- **Dependencias y recursos de terceros:** conservan sus licencias propias.
+
 ---
 
 ECO · Protocolo Kraken · Sector 5 · Una señal no debería volver. Tú sí.
