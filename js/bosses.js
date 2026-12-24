@@ -46,6 +46,10 @@
   const ORACULO_BROKEN_EXTRA = 0.2;
   const ORACULO_MIN_DIST_SQ = 90 * 90;
   const ORACULO_GAP_45_RAD = Math.PI / 4;
+  const LEVIATHAN_MIN_DIST_SQ = 90 * 90;
+  const LEVIATHAN_GAP_40_RAD = (40 * Math.PI) / 180;
+  const LEVIATHAN_INVERT_WARN = 0.6;
+  const LEVIATHAN_HOMING_ALIVE_MAX = 4;
   // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
   // y minions, para que ninguna fuente pueda exceder el presupuesto.
   const graftBudget = 4;
@@ -1007,7 +1011,8 @@
     const carroneroCore = isCarroneroBoss(boss) && DM && state.runMode !== 'recitados';
     const cancerberoCore = isCancerberoBoss(boss) && DM && state.runMode !== 'recitados';
     const oraculoCore = isOraculoBoss(boss) && DM && state.runMode !== 'recitados';
-    const specs = (carroneroCore || cancerberoCore)
+    const leviathanCore = isLeviathanBoss(boss) && DM && state.runMode !== 'recitados';
+    const specs = (carroneroCore || cancerberoCore || leviathanCore)
       ? []
       : oraculoCore
       ? rawSpecs.filter((spec) => spec.type !== 'predict' && spec.type !== 'ring' && spec.type !== 'spiral' && spec.type !== 'capsule')
@@ -1061,6 +1066,7 @@
     if (isCarroneroBoss(boss) && DM && state.runMode !== 'recitados') resetCarroneroDanmaku(boss, phase === 1);
     if (isCancerberoBoss(boss) && DM && state.runMode !== 'recitados') resetCancerberoDanmaku(boss, phase === 1);
     if (isOraculoBoss(boss) && DM && state.runMode !== 'recitados') resetOraculoDanmaku(boss, phase === 1);
+    if (isLeviathanBoss(boss) && DM && state.runMode !== 'recitados') resetLeviathanDanmaku(boss, phase === 1);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1160,6 +1166,10 @@
       boss.danmaku.state = 'idle';
       boss.danmaku.marker.active = false;
       for (let i = 0; i < 3; i++) boss.danmaku.sigPoints[i].active = false;
+      boss.danmaku.telegraphs.clear();
+    }
+    if (boss.def && boss.def.id === 10 && boss.danmaku && boss.danmaku.leviathan) {
+      boss.danmaku.state = 'idle';
       boss.danmaku.telegraphs.clear();
     }
     if (boss.danmaku) {
@@ -1345,6 +1355,7 @@
   function isCarroneroBoss(boss) { return !!(boss && boss.def && boss.def.id === 5); }
   function isCancerberoBoss(boss) { return !!(boss && boss.def && boss.def.id === 8); }
   function isOraculoBoss(boss) { return !!(boss && boss.def && boss.def.id === 9); }
+  function isLeviathanBoss(boss) { return !!(boss && boss.def && boss.def.id === 10); }
 
   // TALADRO: cada perforacion fija X al comenzar el aviso. El estado y el pool
   // son persistentes; las primitivas solo crean descriptores al emitir ataques.
@@ -4588,6 +4599,348 @@
     if (dm.cool <= 0) startCancerberoTurn(boss, dm);
   }
 
+  /* ---------------- S6-S7 LEVIATAN (id 10) ---------------- */
+  function leviathanColors(dm) {
+    if (dm && dm.abyss) {
+      return {
+        accent: '#8e1f3a',
+        danger: '#a84e58',
+        safe: '#78d8c2',
+        stone: '#5f2745',
+        core: '#e8e2d2',
+      };
+    }
+    return {
+      accent: '#78d8c2',
+      danger: '#a84e58',
+      safe: '#78d8c2',
+      stone: '#524550',
+      core: '#e8e2d2',
+    };
+  }
+
+  function ensureLeviathanDanmaku(boss) {
+    if (!DM || !isLeviathanBoss(boss)) return null;
+    if (!boss.danmaku || !boss.danmaku.leviathan) {
+      boss.danmaku = {
+        leviathan: true,
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(24),
+        origin: { x: boss.x, y: boss.y + 34 * boss.scale },
+        state: 'idle',
+        timer: 0,
+        // F1: hueco de 40 deg en secuencia fija alcanzable (radianes desde +PI/2).
+        f1Offsets: [-0.36, 0, 0.36, 0],
+        f1Step: 0,
+        f1RingTimer: 0.9,
+        f1AimedTimer: 1.8,
+        f1LastGap: Math.PI / 2,
+        f1GapWaves: 0,
+        f1AimedWaves: 0,
+        // F2: espiral de 2 brazos con smoothstep + inversion 0.6 s sin balas nuevas.
+        spiralAngle: 0,
+        spiralPhase: 0,
+        spiralTimer: 0.5,
+        spiralDir: 1,
+        spiralWaves: 0,
+        spiralScaleMin: 1,
+        spiralScaleMax: 1,
+        invertCycle: 4.0,
+        invertTimer: 0,
+        invertWarn: 0,
+        inversions: 0,
+        homingTimer: 2.2,
+        homingWaves: 0,
+        // F3 / Firma / Telemetria QA
+        f3Timer: 1.2,
+        f3Step: 0,
+        f3LaneTimer: 2.2,
+        f3LastKind: '',
+        sigActive: false,
+        sigStep: 0,
+        sigTimer: 0,
+        sigSeq: [0, 1, 2, 1],
+        sigNextSafe: 1,
+        sigSafe: 0,
+        fallbackShots: 0,
+        lastAction: 'idle',
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetLeviathanDanmaku(boss, fresh) {
+    const dm = ensureLeviathanDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 34 * boss.scale;
+    dm.state = 'idle';
+    dm.timer = 0;
+    dm.telegraphs.clear();
+    dm.f1Step = 0;
+    dm.f1RingTimer = 0.8;
+    dm.f1AimedTimer = 1.7;
+    dm.f1LastGap = Math.PI / 2;
+    dm.spiralTimer = 0.5;
+    dm.spiralDir = 1;
+    dm.spiralPhase = 0;
+    dm.invertTimer = 0;
+    dm.invertWarn = 0;
+    dm.homingTimer = 2.0;
+    dm.f3Timer = 1.0;
+    dm.f3Step = 0;
+    dm.f3LaneTimer = 1.4;
+    dm.f3LastKind = '';
+    dm.sigActive = false;
+    dm.sigStep = 0;
+    dm.sigTimer = 0;
+    if (fresh) {
+      dm.spiralAngle = 0;
+      dm.spiralWaves = 0;
+      dm.inversions = 0;
+      dm.f1GapWaves = 0;
+      dm.f1AimedWaves = 0;
+      dm.homingWaves = 0;
+      dm.fallbackShots = 0;
+    }
+  }
+
+  function emitLeviathanFallback(dm, origin, aim) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    if (list.length >= maxCap) return 0;
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    const shots = DM.aimedBurst({
+      count: 3, spread: 0.11, maxSpread: 0.28,
+      speed: bulletSpeed(215), tone: 1, r: 4.2,
+    }, origin, aim);
+    const colors = leviathanColors(dm);
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      if (list.length >= maxCap) break;
+      const s = shots[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < LEVIATHAN_MIN_DIST_SQ) continue;
+      list.push({
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: 4.2, tone: 1,
+        color: colors.accent, core: '#e8e2d2',
+        dm: 1, family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    dm.fallbackShots += emitted;
+    return emitted;
+  }
+
+  function emitLeviathanShots(dm, shots, color, aim) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    if (list.length >= maxCap) {
+      return emitLeviathanFallback(dm, dm.origin, aim);
+    }
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      if (list.length >= maxCap) break;
+      const s = shots[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < LEVIATHAN_MIN_DIST_SQ) continue;
+      list.push({
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: s.r == null ? 4.2 : Math.min(4.5, s.r),
+        tone: s.tone || 1,
+        color: color,
+        core: '#e8e2d2',
+        dm: 1,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function updateLeviathanDanmaku(boss, sdt) {
+    const dm = ensureLeviathanDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 34 * boss.scale;
+    dm.telegraphs.update(sdt);
+    if (boss.transition > 0) return;
+
+    const colors = leviathanColors(dm);
+    const px = state.player ? state.player.x : state.W * 0.5;
+    const py = state.player ? state.player.y : state.H * 0.8;
+    const rawAim = Math.atan2(py - dm.origin.y, px - dm.origin.x);
+
+    // F1: ring con hueco de 40 deg en secuencia fija alcanzable;
+    // aimedBurst de 4 entre anillos sin tapar el hueco.
+    if (dm.phase === 1) {
+      dm.f1RingTimer -= sdt;
+      if (dm.f1RingTimer <= 0) {
+        const gapOffset = dm.f1Offsets[dm.f1Step % dm.f1Offsets.length];
+        dm.f1Step += 1;
+        const gapAngle = Math.PI / 2 + gapOffset;
+        dm.f1LastGap = gapAngle;
+        const count = boss.partBroken ? 14 : 16;
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'ring',
+          x: dm.origin.x, y: dm.origin.y,
+          radius: 56 * boss.scale,
+          gapAngle: gapAngle,
+          gapWidth: LEVIATHAN_GAP_40_RAD,
+          duration: 0.45,
+          color: colors.safe,
+          core: '#e8e2d2',
+          width: 2.2,
+        });
+        const shots = DM.ring({
+          count: count,
+          speed: bulletSpeed(dm.abyss ? 195 : 180),
+          radius: 38 * boss.scale,
+          gapAngle: gapAngle,
+          gapWidth: LEVIATHAN_GAP_40_RAD,
+          safeAim: false,
+          tone: 1,
+          r: 4.2,
+        }, dm.origin, gapAngle);
+        emitLeviathanShots(dm, shots, colors.accent, rawAim);
+        dm.f1GapWaves += 1;
+        dm.f1RingTimer = dm.abyss ? 1.8 : 2.2;
+        dm.f1AimedTimer = dm.f1RingTimer * 0.5;
+        dm.lastAction = 'f1_ring';
+        A.sfxEnemyShoot();
+      }
+      dm.f1AimedTimer -= sdt;
+      if (dm.f1AimedTimer <= 0) {
+        const maxSpread = 0.30;
+        const halfGapBlock = LEVIATHAN_GAP_40_RAD * 0.5 + maxSpread * 0.5 + 0.08;
+        const diff = DM.wrapAngle(rawAim - dm.f1LastGap);
+        const burstAim = Math.abs(diff) < halfGapBlock
+          ? dm.f1LastGap + (diff >= 0 ? halfGapBlock : -halfGapBlock)
+          : rawAim;
+        const shots = DM.aimedBurst({
+          count: 4, spread: 0.10, maxSpread: maxSpread,
+          speed: bulletSpeed(dm.abyss ? 228 : 212),
+          tone: 2, r: 4.2,
+        }, dm.origin, burstAim);
+        emitLeviathanShots(dm, shots, colors.danger, burstAim);
+        dm.f1AimedWaves += 1;
+        dm.f1AimedTimer = dm.abyss ? 1.8 : 2.2;
+        dm.lastAction = 'f1_aimed';
+        A.sfxEnemyShoot();
+      }
+      return;
+    }
+
+    // F2: spiral de 2 brazos con smoothstep; inversion con aviso de 0.6 s
+    // sin balas nuevas; homing 4 solo fuera de inversiones.
+    if (dm.phase === 2) {
+      if (dm.invertWarn > 0) {
+        dm.invertWarn -= sdt;
+        dm.lastAction = 'f2_invert_warn';
+        if (dm.invertWarn <= 0) {
+          dm.invertWarn = 0;
+          dm.spiralDir = -dm.spiralDir;
+          dm.inversions += 1;
+          dm.invertTimer = dm.abyss ? 3.2 : 4.0;
+          dm.spiralTimer = 0.12;
+          dm.lastAction = 'f2_invert';
+        }
+        return;
+      }
+
+      dm.invertTimer += sdt;
+      if (dm.invertTimer >= dm.invertCycle) {
+        dm.invertTimer = 0;
+        dm.invertWarn = LEVIATHAN_INVERT_WARN;
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'pulse',
+          x: dm.origin.x, y: dm.origin.y,
+          radius: 74 * boss.scale,
+          duration: LEVIATHAN_INVERT_WARN,
+          color: colors.danger,
+          core: '#e8e2d2',
+          width: 3.0,
+        });
+        dm.lastAction = 'f2_invert_warn';
+        return;
+      }
+
+      dm.spiralPhase += sdt * 1.1;
+      const tri = Math.abs(((dm.spiralPhase) % 2) - 1);
+      const speedScale = 0.72 + DM.smoothstep(0, 1, tri) * 0.44;
+      if (speedScale < dm.spiralScaleMin) dm.spiralScaleMin = speedScale;
+      if (speedScale > dm.spiralScaleMax) dm.spiralScaleMax = speedScale;
+      dm.spiralAngle += dm.spiralDir * sdt * (1.25 + speedScale * 0.55);
+
+      dm.spiralTimer -= sdt;
+      if (dm.spiralTimer <= 0) {
+        const arms = boss.partBroken ? 1 : 2;
+        const shots = DM.spiral({
+          arms: arms,
+          angle: dm.spiralAngle,
+          speed: bulletSpeed(dm.abyss ? 196 : 182),
+          speedScale: speedScale,
+          tone: 2,
+          r: 4.2,
+        }, dm.origin);
+        emitLeviathanShots(dm, shots, colors.accent, rawAim);
+        dm.spiralWaves += 1;
+        dm.spiralTimer = dm.abyss ? 0.16 : 0.20;
+        dm.lastAction = 'f2_spiral';
+      }
+
+      dm.homingTimer -= sdt;
+      if (dm.homingTimer <= 0) {
+        const maxCap = NK.entities && NK.entities.maxEnemyBullets
+          ? NK.entities.maxEnemyBullets() : 9999;
+        const alive = countAliveHoming();
+        if (state.enemyBullets.length >= maxCap) {
+          emitLeviathanFallback(dm, dm.origin, rawAim);
+        } else if (alive < LEVIATHAN_HOMING_ALIVE_MAX &&
+            (dm.origin.x - px) * (dm.origin.x - px) + (dm.origin.y - py) * (dm.origin.y - py) >= LEVIATHAN_MIN_DIST_SQ) {
+          const wanted = Math.min(4, LEVIATHAN_HOMING_ALIVE_MAX - alive);
+          const sp = bulletSpeed(175);
+          for (let i = 0; i < wanted; i++) {
+            if (state.enemyBullets.length >= maxCap) break;
+            const side = (i % 2 === 0 ? -1 : 1);
+            const spread = (i - (wanted - 1) * 0.5) * 24;
+            state.enemyBullets.push({
+              x: dm.origin.x + spread,
+              y: dm.origin.y,
+              vx: side * 48,
+              vy: sp,
+              r: 4.4,
+              tone: 3,
+              color: colors.danger,
+              core: '#e8e2d2',
+              homing: 2.8,
+              dm: 1,
+              family: bossProjectileFamily(),
+            });
+          }
+          dm.homingWaves += 1;
+          dm.lastAction = 'f2_homing';
+          A.sfxEnemyShoot();
+        }
+        dm.homingTimer = dm.abyss ? 3.6 : 4.4;
+      }
+      return;
+    }
+  }
+
   // Radio real del campo: unica fuente para atraccion, aviso y QA.
   function carroneroFieldRadius(boss) {
     return (boss && boss.drainRadius) || 480;
@@ -6302,6 +6655,8 @@
     if (isCancerberoBoss(boss) && !boss.recital && !boss.farewell) updateCancerberoDanmaku(boss, sdt);
     // Coreografia danmaku: ORACULO (Nodo 09).
     if (isOraculoBoss(boss) && !boss.recital && !boss.farewell) updateOraculoDanmaku(boss, sdt);
+    // Coreografia danmaku: LEVIATAN (Nodo 10).
+    if (isLeviathanBoss(boss) && !boss.recital && !boss.farewell) updateLeviathanDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
@@ -6419,6 +6774,7 @@
     carroneroDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null; },
     cancerberoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.cancerbero ? boss.danmaku : null; },
     oraculoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.oraculo ? boss.danmaku : null; },
+    leviathanDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.leviathan ? boss.danmaku : null; },
     oraculoPredictForQA: function (boss, offsetT) {
       const dm = ensureOraculoDanmaku(boss);
       if (!dm) return null;

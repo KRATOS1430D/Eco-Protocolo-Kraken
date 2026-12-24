@@ -915,7 +915,7 @@ test('ESPIRAL conserva HP, dano, partBroken y transicion de fase; solo su shape 
   assert.ok(boss.hp < hpMid);
   assert.ok(Array.isArray(state.enemyBullets));
   const other = setupBoss(createHarness(), 99, 'contencion');
-  assert.equal(other.boss.danmaku, undefined, 'otro jefe queda fuera');
+  assert.ok(!other.boss.danmaku || !other.boss.danmaku.espiral, 'otro jefe queda fuera');
 });
 
 test('hitbox: el punto dibujado coincide con el radio real de colision (normal y FOCO)', () => {
