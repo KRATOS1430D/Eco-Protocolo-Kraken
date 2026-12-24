@@ -4,7 +4,7 @@
    No intercepta otros orígenes, ni POST, ni peticiones fuera del alcance. */
 'use strict';
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = 'eco-kraken-' + CACHE_VERSION;
 const CACHE_PREFIX = 'eco-kraken-';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest'];

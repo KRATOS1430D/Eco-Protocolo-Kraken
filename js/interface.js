@@ -613,8 +613,8 @@
   function applyUiMode() {
     const mode = NK.layout.resolve(NK.save.data.settings.uiMode, inputEnv());
     document.documentElement.dataset.uiMode = mode;
-    // En tactil el disparo es continuo mientras juegas; en PC no cambia nada.
-    state.touchAutoFire = mode === 'touch';
+    // En tactil Auto-disparo empieza activado la primera vez; luego manda el ajuste.
+    if (mode === 'touch' && NK.save && NK.save.ensureTouchAutoFireDefault) NK.save.ensureTouchAutoFireDefault();
     return mode;
   }
   function watchUiMode() {
@@ -5745,7 +5745,7 @@
       apagado: 'Desactiva franjas laterales y partículas ambientales; conserva el fondo, las estrellas y la textura tenue.',
     };
     const controlLines = currentUiMode() === 'touch'
-      ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
+      ? 'MOVER - ARRASTRA &nbsp; DISPARAR - AUTO (AJUSTES) O AL ARRASTRAR<br>FOCO - BOTON FOCO &nbsp; EVADIR - BOTON EVADIR &nbsp; PAUSA - BOTON PAUSA'
       : 'MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M';
     return '<div class="section-head"><div><span class="eyebrow">ECO - AJUSTES DE SEÑAL</span><h2>Audio y accesibilidad</h2><p>Los cambios se guardan en este dispositivo.</p></div><span class="tag">CONFIGURACION</span></div>' +
       '<h3 class="settings-section">Interfaz y pantalla</h3>' +
@@ -5775,6 +5775,7 @@
       '<label><span class="field-label">Alto contraste</span><input class="check-control" id="high-contrast" type="checkbox" ' + (save.highContrast ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
+      '<p class="ship-desc">En táctil empieza activado. Si lo desmarcas, disparas al tocar o arrastrar.</p>' +
       '<div class="control-note">MOVER - FLECHAS / WASD &nbsp; DISPARAR - ESPACIO / Z<br>EVADIR - DOBLE ESPACIO - PAUSA - ESC / P - SILENCIO - M</div></div>' +
       '<h3 class="settings-section">Sistemas</h3>' +
       '<div class="settings-card"><span class="field-label">Sistemas nuevos</span>' +
@@ -7448,7 +7449,7 @@
     if (event.target.id === 'reduce-motion') NK.save.saveSetting('reduceMotion', event.target.checked);
     if (event.target.id === 'high-contrast') { NK.save.saveSetting('highContrast', event.target.checked); if (event.target.checked) document.body.classList.add('high-contrast'); else document.body.classList.remove('high-contrast'); }
     if (event.target.id === 'focus-toggle') NK.save.saveSetting('focusToggle', event.target.checked);
-    if (event.target.id === 'auto-fire') NK.save.saveSetting('autoFire', event.target.checked);
+    if (event.target.id === 'auto-fire') NK.save.setAutoFire(event.target.checked);
     if (event.target.id === 'mirror-mode') {
       if ((NK.save.data.endings || []).length || !event.target.checked) {
         NK.save.saveSetting('mirrorMode', event.target.checked);
@@ -7611,14 +7612,16 @@
     const focusOn = (event) => {
       event.preventDefault();
       if (state.mode !== 'playing') return;
-      if (focusToggleEnabled()) toggleFocusLatch();
-      else if (currentUiMode() === 'touch') { state.focusTouch = false; toggleFocusLatch(); }
-      else state.focusTouch = true;
+      const changed = NK.input && NK.input.focusPress
+        ? NK.input.focusPress(currentUiMode() === 'touch', focusToggleEnabled())
+        : false;
+      if (changed) {
+        if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(state.focusToggleLatch);
+        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      }
     };
     const focusOff = () => {
-      if (focusToggleEnabled()) return;
-      if (currentUiMode() === 'touch') return;
-      state.focusTouch = false;
+      if (NK.input && NK.input.focusRelease) NK.input.focusRelease(currentUiMode() === 'touch', focusToggleEnabled());
     };
     focusButton.addEventListener('pointerdown', focusOn);
     focusButton.addEventListener('pointerup', focusOff);

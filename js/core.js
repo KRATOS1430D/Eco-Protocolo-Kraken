@@ -212,6 +212,7 @@
         focusToggle: false,
         pilotImprint: 'base',
         autoFire: false,
+        autoFireChosen: false, // Marca si el jugador ya eligio Auto-disparo.
         // 0 = automatico segun el Nodo; 1..10 = fondo fijado en el menu.
         fixedVista: 0,
         uiMode: 'auto',
@@ -391,6 +392,7 @@
       if (['completo', 'reducido', 'apagado'].indexOf(this.data.settings.decoration) < 0) this.data.settings.decoration = 'completo';
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
       if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
+      if (typeof this.data.settings.autoFireChosen !== 'boolean') this.data.settings.autoFireChosen = false;
       if (typeof this.data.settings.mirrorMode !== 'boolean') this.data.settings.mirrorMode = false;
       if (typeof this.data.settings.seedPrologue !== 'boolean') this.data.settings.seedPrologue = false;
       // Sin desenlace no hay modo espejo, aunque venga de una copia externa.
@@ -992,6 +994,21 @@
       if (this.evaluateMaxProtocolUnlock()) changed = true;
       if (changed) this.persist();
       return changed;
+    },
+
+    setAutoFire(value) {
+      this.data.settings.autoFire = !!value;
+      this.data.settings.autoFireChosen = true;
+      this.persist();
+    },
+
+    ensureTouchAutoFireDefault() {
+      const settings = this.data.settings;
+      if (settings.autoFireChosen) return false;
+      settings.autoFire = true;
+      settings.autoFireChosen = true;
+      this.persist();
+      return true;
     },
 
     saveSetting(key, value) {
@@ -2352,7 +2369,7 @@
 
     keys: Object.create(null),
     touch: { active: false, thumb: false, x: 0, y: 0, dedoX: 0, dedoY: 0, naveX: 0, naveY: 0, targetX: 0, targetY: 0 },
-    touchAutoFire: false,    // Lo activa la interfaz en modo tactil; en escritorio no cambia nada.
+    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
     // y tactil sin borrar una pulsacion que sigue activa.
     gamepad: { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false },
     dodgeTap: false,
@@ -2782,7 +2799,6 @@
     },
     isFiring() {
       if (NK.state.mode !== 'playing') return false;
-      if (NK.state.touchAutoFire) return true;
       if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire) return true;
       const local = this.forPlayer(0);
       return !!(local.fire || NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
@@ -2794,6 +2810,22 @@
       }
       const local = this.forPlayer(0);
       return !!(local.focus || NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusToggleLatch || NK.state.focusTouch || NK.state.gamepad.focus);
+    },
+    focusPress(isTouch, toggleEnabled) {
+      const st = NK.state;
+      if (toggleEnabled || isTouch) {
+        st.focusTouch = false;
+        st.focusToggleLatch = !st.focusToggleLatch;
+        return true;
+      }
+      st.focusTouch = true;
+      return false;
+    },
+    focusRelease(isTouch, toggleEnabled) {
+      if (toggleEnabled || isTouch) return false;
+      if (!NK.state.focusTouch) return false;
+      NK.state.focusTouch = false;
+      return true;
     },
     touchBegin(screenX, screenY) {
       const st = NK.state;

@@ -1645,17 +1645,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Estilete. Dato… no ampliable."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Suena a algo pequeño que entra por donde otros no caben. ¿Es eso?"
-      },
-      {
-        "speaker": "ECO",
-        "voice": null,
-        "text": "…Hoja corta. Rápida. En foco, certera."
+        "text": "Estilete. Hoja corta. Rápida. En foco, certera."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -1665,7 +1655,7 @@
       {
         "speaker": "ECO",
         "voice": null,
-        "text": "Registro… incompleto. Un casco menos. No lo olvides."
+        "text": "Un casco menos. No lo olvides."
       }
     ]
   },

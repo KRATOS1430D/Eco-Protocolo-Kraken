@@ -33,6 +33,7 @@ const QA_SCRIPTS = [
   'tools/qa-layout.js',
   'tools/qa-touch-screen.js',
   'tools/qa-touch-reach.js',
+  'tools/qa-pwa-touch.js',
   'tools/qa-visible-width.js',
   'tools/qa-volley.js',
   'tools/qa-pressure.js',
