@@ -1,5 +1,13 @@
 # Sesiones de desarrollo - Eco Protocolo Kraken
 
+## 2026-12-24 - Conversaciones de ABISMO (`fix/abismo-conversaciones`)
+
+- Paso: reemplazo exclusivo de `title`, `first` y `repeat` de `boss:1` a `boss:10` en `NK.ABYSS_CONVERSATIONS` dentro de `js/abyss-narrative-abismo.js` (rama `fix/abismo-conversaciones` desde `origin/main` `64d18a4`), conservando `id`, `kind`, `entity` y `{ speaker, voice: null, text }`. Se actualizó la cabecera del archivo para reflejar el formato `Jefe <-> IMPRESIÓN <-> ECO`.
+- Comprobación de `ECO`: `speakerPortraitKey('ECO')` resuelve a `'eco'` y muestra el nombre `ECO`. En ABISMO los jefes usan `*_furia.webp` (variante roja), pero no existe `assets/portraits/speakers/eco_furia.webp`; por tanto `speakerPortraitFor('eco', fury)` cae a `assets/portraits/speakers/eco.webp` (verificado por `tools/qa-dialogue-portraits.js`, que además exige 18 variantes de furia y ese fallback).
+- Archivos tocados: `js/abyss-narrative-abismo.js`, `docs/SESIONES.md`.
+- Verificación: `node --check js/abyss-narrative-abismo.js` -> OK; `git diff --check js/abyss-narrative-abismo.js` -> OK; `node tools/qa-dialogue-portraits.js` -> `RESULTADO 7/7`; `node tools/qa-narrative.js` -> `RESULTADO NARRATIVE: 47/47`.
+- Pendiente: decisión de si crear `assets/portraits/speakers/eco_furia.webp` para ABISMO; revisión y merge de `fix/abismo-conversaciones` (no mergear todavía según solicitud).
+
 ## 2026-12-24 - Textos de códice de los 10 jefes (`fix/codice-jefes`)
 
 - Paso: reemplazo exclusivo de los campos `lore`, `memory` e `intro` de los 10 jefes en `NK.BOSSES` en rama nueva `fix/codice-jefes` desde `origin/main` (`d8507fb`), conservando tildes y sin modificar ningún otro campo.
