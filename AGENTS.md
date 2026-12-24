@@ -71,3 +71,11 @@ Actualizado 2026-12-18. La fuente vigente es el código; `docs/README.md` separa
 - Antes de publicar quedan: campañas manuales CERO/ABISMO, revisión móvil, regenerar el HTML autónomo, decidir licencia de código y arte, y capturas reales. No asumas que el README o un informe antiguo cubren estos puntos.
 
 KRAKEN RELEE sigue restringido a PROTOCOLO CERO; la sesión en memoria `NK.sessionLog` conserva su límite de 300 eventos y no se persiste. Estos comportamientos están documentados en las entradas de `docs/SESIONES.md`.
+
+## Nombres de ramas
+- Formato: tipo/que-hace, en español, minúsculas, con guiones, máximo 5 palabras.
+- Tipos: nuevo/ (función), arreglo/ (bug), prueba/ (experimento que quizá no se use), docs/ (solo documentación).
+- Sin nombres en clave, códigos (S2, P1) ni versiones sueltas. Ejemplo: arreglo/succion-carronero.
+- main es la única rama principal y vive en C:\Dev\Kraken.
+- Antes de crear una rama, dime su nombre y para qué sirve.
+- Al mergearla, pregúntame si la borras.
