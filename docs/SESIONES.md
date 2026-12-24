@@ -1483,3 +1483,25 @@
 - Verificación: Playwright sin errores de consola; service worker `sw.js` registrado en el sitio HTTPS; 8 JPG reemplazados con las mismas dimensiones (1280x720; móvil 390x844); `check-all` del hook pre-commit.
 - Pendiente: revisión visual en un dispositivo móvil real; las capturas de combate y checkpoint usan estado inyectado en memoria, no una partida manual completa.
 - Riesgos: si cambian la copia o el HUD, hay que regenerar las capturas.
+
+## 2026-12-24 - Prueba local de la PWA con service worker (`?sw=1`)
+
+- Paso: probar `sw.js` en local con `http://127.0.0.1:8765/?sw=1` y un servidor estático (`python -m http.server`), usando Playwright Chromium 159 con perfil temporal. Se verificó el registro del service worker, la recarga sin conexión y el borrado de la caché anterior al subir `CACHE_VERSION` de `v2` a `v3` (cambio temporal en `sw.js`, restaurado después).
+- Archivos: `docs/SESIONES.md` (sin cambios en `sw.js`, `index.html` ni el resto del runtime).
+- Verificación:
+  - Registro: SW activo en `http://127.0.0.1:8765/sw.js`, scope `http://127.0.0.1:8765/`; tras recargar, la página queda controlada y `eco-kraken-v2` guarda 131 entradas (`index.html`, `js/config.js`, CSS del juego).
+  - Sin conexión: con el contexto en offline, la recarga carga el juego (título `Eco - Protocolo Kraken`, `NK.VERSION` `3.0.0`, canvas y 37 botones, página controlada por el SW); sin errores de consola ni de página.
+  - Subida de versión: al cambiar `CACHE_VERSION` a `v3` y ejecutar `registration.update()`, se activa el SW nuevo y quedan solo `eco-kraken-v3` (3 recursos del núcleo) y `eco-kraken-v2` se borra. `sw.js` quedó de nuevo en `v2` y el árbol limpio.
+- Pendiente: revisión en dispositivo móvil real por HTTPS (instalación Android/iOS, safe-area y offline); sigue pendiente la prueba en el sitio publicado.
+- Riesgos: el SW usa red primero y caché de respaldo; en una primera visita sin conexión no hay caché previa. En local el SW solo se registra con `?sw=1`; sin el parámetro queda apagado por diseño.
+
+## 2026-12-24 - Prueba del service worker contra GitHub Pages (`?sw=1`)
+
+- Paso: repetir la prueba del SW contra el sitio publicado `https://kratos1430d.github.io/Eco-Protocolo-Kraken/?sw=1` con Playwright Chromium 159 y perfil temporal, en dos fases: (1) directo contra Pages para registro, caché y recarga sin conexión; (2) mismo perfil con un proxy HTTPS local que reenvía el sitio publicado y solo sustituye `sw.js` por su contenido con `CACHE_VERSION` cambiado de `v2` a `v3`, para simular la subida de versión sin modificar el runtime publicado. El certificado local se aceptó solo en ese navegador de prueba.
+- Archivos: `docs/SESIONES.md` (sin cambios en el repositorio ni en el sitio publicado; `sw.js` publicado sigue en `v2`).
+- Verificación:
+  - Registro: SW con scope `https://kratos1430d.github.io/Eco-Protocolo-Kraken/` y script `https://kratos1430d.github.io/Eco-Protocolo-Kraken/sw.js`; tras dos recargas la página queda controlada y `eco-kraken-v2` guarda 131 entradas (`index.html`, `js/config.js`, `js/interface.js` y CSS).
+  - Sin conexión: con el contexto en offline, la recarga carga el juego (título `Eco - Protocolo Kraken`, `NK.VERSION` `3.0.0`, canvas y 37 botones, controlado por el SW de Pages); sin errores de consola, de página ni de peticiones.
+  - Subida de versión: el proxy sirvió `sw.js` en `v3` (1 petición); `registration.update()` activó el SW nuevo, borró `eco-kraken-v2` y dejó solo `eco-kraken-v3` (3 recursos del núcleo). Tras recargar, el SW v3 quedó controlando la página y su caché guardó 126 entradas (`index.html`, `js/config.js`, `js/interface.js`, CSS), con el juego cargado y sin errores. El `sw.js` real de Pages seguía en `v2` antes y después.
+- Pendiente: revisión en dispositivo móvil real por HTTPS (instalación Android/iOS, safe-area y offline).
+- Riesgos: la subida de `CACHE_VERSION` se probó con un proxy local que sustituye solo `sw.js`; no se desplegó ninguna versión nueva en Pages. Las pruebas usan Chromium de escritorio y perfil limpio.
