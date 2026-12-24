@@ -3844,6 +3844,49 @@
       }
       c.restore();
     }
+    if (st.boss && st.boss.danmaku && st.boss.danmaku.oraculo) {
+      const dm = st.boss.danmaku;
+      const abyss = !!(st.diff && st.diff.key === 'maximo');
+      const ox = dm.origin.x;
+      const oy = dm.origin.y;
+      c.save();
+      c.strokeStyle = abyss ? '#8e1f3a' : '#78d8c2';
+      c.fillStyle = '#e8e2d2';
+      c.lineWidth = 1.8;
+      c.font = 'bold 11px Cascadia Mono, Consolas, monospace';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      if (dm.marker && dm.marker.active) {
+        const mx = dm.marker.x;
+        const my = dm.marker.y;
+        c.beginPath(); c.moveTo(ox, oy); c.lineTo(mx, my); c.globalAlpha = 0.25; c.stroke();
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        if (dm.marker.mode === -1) {
+          c.moveTo(mx, my - 13); c.lineTo(mx + 13, my); c.lineTo(mx, my + 13); c.lineTo(mx - 13, my); c.closePath();
+        } else {
+          c.arc(mx, my, 12, 0, Math.PI * 2);
+        }
+        c.stroke();
+      }
+      if (dm.sigPoints) {
+        for (let i = 0; i < 3; i++) {
+          const pt = dm.sigPoints[i];
+          if (!pt.active) continue;
+          c.beginPath(); c.moveTo(ox, oy); c.lineTo(pt.x, pt.y); c.globalAlpha = 0.22; c.stroke();
+          c.globalAlpha = 0.95;
+          c.beginPath();
+          if (pt.mode === -1) {
+            c.moveTo(pt.x, pt.y - 14); c.lineTo(pt.x + 14, pt.y); c.lineTo(pt.x, pt.y + 14); c.lineTo(pt.x - 14, pt.y); c.closePath();
+          } else {
+            c.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
+          }
+          c.stroke();
+          c.fillText(pt.label, pt.x, pt.y);
+        }
+      }
+      c.restore();
+    }
     // FORJA: el haz hiere en toda la altura, tambien detras del sprite. Se
     // repinta encima del organo para que nunca parezca decorativo.
     if (st.boss && st.boss.def && st.boss.def.id === 7) {

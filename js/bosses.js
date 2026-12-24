@@ -42,6 +42,10 @@
   const CANCERBERO_TURN_INTERVAL = 0.78;
   const CANCERBERO_WARN_TIME = 0.45;
   const CANCERBERO_MIN_DIST_SQ = 90 * 90;
+  const ORACULO_READ_TIME = 0.5;
+  const ORACULO_BROKEN_EXTRA = 0.2;
+  const ORACULO_MIN_DIST_SQ = 90 * 90;
+  const ORACULO_GAP_45_RAD = Math.PI / 4;
   // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
   // y minions, para que ninguna fuente pueda exceder el presupuesto.
   const graftBudget = 4;
@@ -1002,8 +1006,11 @@
     const colmenaCore = isColmenaBoss(boss) && DM && state.runMode !== 'recitados';
     const carroneroCore = isCarroneroBoss(boss) && DM && state.runMode !== 'recitados';
     const cancerberoCore = isCancerberoBoss(boss) && DM && state.runMode !== 'recitados';
+    const oraculoCore = isOraculoBoss(boss) && DM && state.runMode !== 'recitados';
     const specs = (carroneroCore || cancerberoCore)
       ? []
+      : oraculoCore
+      ? rawSpecs.filter((spec) => spec.type !== 'predict' && spec.type !== 'ring' && spec.type !== 'spiral' && spec.type !== 'capsule')
       : espiralCore
       ? rawSpecs.filter((spec) => spec.type !== 'spiral' && spec.type !== 'ring' && spec.type !== 'split_ring')
       : colmenaCore ? rawSpecs.filter((spec) => spec.type !== 'ring') : rawSpecs;
@@ -1053,6 +1060,7 @@
     if (isEspiralBoss(boss)) resetEspiralDanmaku(boss);
     if (isCarroneroBoss(boss) && DM && state.runMode !== 'recitados') resetCarroneroDanmaku(boss, phase === 1);
     if (isCancerberoBoss(boss) && DM && state.runMode !== 'recitados') resetCancerberoDanmaku(boss, phase === 1);
+    if (isOraculoBoss(boss) && DM && state.runMode !== 'recitados') resetOraculoDanmaku(boss, phase === 1);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1146,6 +1154,12 @@
     }
     if (boss.def && boss.def.id === 8 && boss.danmaku && boss.danmaku.cancerbero) {
       boss.danmaku.state = 'idle';
+      boss.danmaku.telegraphs.clear();
+    }
+    if (boss.def && boss.def.id === 9 && boss.danmaku && boss.danmaku.oraculo) {
+      boss.danmaku.state = 'idle';
+      boss.danmaku.marker.active = false;
+      for (let i = 0; i < 3; i++) boss.danmaku.sigPoints[i].active = false;
       boss.danmaku.telegraphs.clear();
     }
     if (boss.danmaku) {
@@ -1330,6 +1344,7 @@
   function isTaladroBoss(boss) { return !!(boss && boss.def && boss.def.id === 3); }
   function isCarroneroBoss(boss) { return !!(boss && boss.def && boss.def.id === 5); }
   function isCancerberoBoss(boss) { return !!(boss && boss.def && boss.def.id === 8); }
+  function isOraculoBoss(boss) { return !!(boss && boss.def && boss.def.id === 9); }
 
   // TALADRO: cada perforacion fija X al comenzar el aviso. El estado y el pool
   // son persistentes; las primitivas solo crean descriptores al emitir ataques.
@@ -3711,6 +3726,7 @@
   function spawnMinions(spec) {
     const boss = state.boss;
     if (!boss) return;
+    if (boss.danmaku && boss.danmaku.oraculo && (boss.danmaku.state === 'sig_warn' || boss.danmaku.state === 'sig_seq')) return;
     const kinds = spec.kinds || ['grunt'];
     const maxAlive = Number.isFinite(spec.maxAlive) ? Math.max(0, spec.maxAlive) : Infinity;
     let spawned = 0;
@@ -3728,6 +3744,376 @@
       }
     }
     if (spawned) NK.entities.burst(boss.x, boss.y + 36, 10, boss.def.palette.accent, 150, 2, 0.4);
+  }
+
+  // S5 ORACULO (id 9): lectura predictiva, ring 45°, espiral lenta 1 brazo
+  // y firma de 3 puntos P1-P3. Pool fijo para cero alocaciones por frame.
+  function oraculoColors(dm) {
+    if (dm && dm.abyss) {
+      return {
+        accent: '#8e1f3a',
+        danger: '#a84e58',
+        safe: '#78d8c2',
+        ring: '#5f2745',
+        core: '#e8e2d2',
+      };
+    }
+    return {
+      accent: '#78d8c2',
+      danger: '#a84e58',
+      safe: '#78d8c2',
+      ring: '#2e3e5c',
+      core: '#e8e2d2',
+    };
+  }
+
+  function ensureOraculoDanmaku(boss) {
+    if (!DM || !isOraculoBoss(boss)) return null;
+    if (!boss.danmaku || !boss.danmaku.oraculo) {
+      boss.danmaku = {
+        oraculo: true,
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(24),
+        origin: { x: boss.x, y: boss.y + 30 * boss.scale },
+        state: 'idle',
+        timer: 0,
+        cool: 1.0,
+        ringCool: 2.2,
+        spiralTimer: 0.25,
+        spiralAngle: Math.PI / 2,
+        predX: 0, predY: 0, predT: 0, predAim: Math.PI / 2, predMode: 1, lockVxSign: 0,
+        history: [0, 0, 0, 0],
+        historyIdx: 0,
+        historyCount: 0,
+        marker: { active: false, x: 0, y: 0, mode: 1 },
+        sigPoints: [
+          { x: 0, y: 0, aim: Math.PI / 2, mode: 1, lockVxSign: 0, active: false, fired: false, label: 'P1' },
+          { x: 0, y: 0, aim: Math.PI / 2, mode: 1, lockVxSign: 0, active: false, fired: false, label: 'P2' },
+          { x: 0, y: 0, aim: Math.PI / 2, mode: 1, lockVxSign: 0, active: false, fired: false, label: 'P3' },
+        ],
+        sigStep: 0,
+        sigTimer: 0,
+        fallbackCount: 0,
+        lastAction: '',
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetOraculoDanmaku(boss, resetCombat) {
+    const dm = ensureOraculoDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.state = 'idle';
+    dm.timer = 0;
+    dm.cool = 0.9;
+    dm.ringCool = 2.2;
+    dm.spiralTimer = 0.25;
+    dm.marker.active = false;
+    dm.sigStep = 0;
+    dm.sigTimer = 0;
+    dm.lastAction = '';
+    for (let i = 0; i < 3; i++) {
+      dm.sigPoints[i].active = false;
+      dm.sigPoints[i].fired = false;
+    }
+    if (resetCombat) {
+      dm.history[0] = 0;
+      dm.history[1] = 0;
+      dm.history[2] = 0;
+      dm.history[3] = 0;
+      dm.historyIdx = 0;
+      dm.historyCount = 0;
+      dm.fallbackCount = 0;
+      dm.spiralAngle = Math.PI / 2;
+    }
+  }
+
+  function oraculoPredictMode(dm) {
+    if (!dm || !dm.abyss) return 1; // Normal: siempre SEGUIR (+v*T)
+    let seguir = 0;
+    let invertir = 0;
+    for (let i = 0; i < dm.historyCount; i++) {
+      if (dm.history[i] === -1) invertir += 1;
+      else if (dm.history[i] === 1) seguir += 1;
+    }
+    // Empate: SEGUIR.
+    return invertir > seguir ? -1 : 1;
+  }
+
+  function oraculoRecordOutcome(dm, lockVxSign) {
+    if (!dm || !dm.abyss) return;
+    const vx = state.player ? (state.player.vx || 0) : 0;
+    const curSign = Math.abs(vx) < 1e-3 ? 0 : (vx > 0 ? 1 : -1);
+    const outcome = (lockVxSign !== 0 && curSign === -lockVxSign) ? -1 : 1;
+    dm.history[dm.historyIdx] = outcome;
+    dm.historyIdx = (dm.historyIdx + 1) & 3;
+    if (dm.historyCount < 4) dm.historyCount += 1;
+  }
+
+  function computeOraculoPoint(dm, out, extraDelay, rawSpeed, uncappedT) {
+    const px = state.player ? state.player.x : state.W * 0.5;
+    const py = state.player ? state.player.y : state.H * 0.8;
+    const vx = state.player ? (state.player.vx || 0) : 0;
+    const vy = state.player ? (state.player.vy || 0) : 0;
+    const spd = Math.max(1, bulletSpeed(rawSpeed || 250));
+    const mode = oraculoPredictMode(dm);
+    const delay = ORACULO_READ_TIME + (extraDelay || 0);
+    let dist = Math.hypot(px - dm.origin.x, py - dm.origin.y);
+    let baseT = delay + dist / spd;
+    let T = uncappedT ? baseT : Math.min(1.2, baseT);
+    let tx = U.clamp(px + vx * T * mode, 24, state.W - 24);
+    let ty = U.clamp(py + vy * T * mode, 68, state.H - 26);
+    if (uncappedT) {
+      // Un paso de punto fijo para que la bala intercepte exactamente la trayectoria recta.
+      dist = Math.hypot(tx - dm.origin.x, ty - dm.origin.y);
+      T = delay + dist / spd;
+      tx = U.clamp(px + vx * T * mode, 24, state.W - 24);
+      ty = U.clamp(py + vy * T * mode, 68, state.H - 26);
+    }
+    out.x = tx;
+    out.y = ty;
+    out.aim = Math.atan2(out.y - dm.origin.y, out.x - dm.origin.x);
+    out.mode = mode;
+    out.lockVxSign = Math.abs(vx) < 1e-3 ? 0 : (vx > 0 ? 1 : -1);
+    out.t = T;
+  }
+
+  function emitOraculoShots(dm, shots, origin, aim, color) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    if (list.length >= maxCap) {
+      dm.fallbackCount += 1;
+      dm.lastAction = 'fallback';
+      const fallback = DM.aimedBurst({
+        count: 3, spread: 0.08, maxSpread: 0.22,
+        speed: bulletSpeed(215), tone: 1, r: 4.0,
+      }, origin, aim);
+      let evicted = 0;
+      for (let i = 0; i < list.length && evicted < fallback.length; ) {
+        if (!list[i].dm) { list.splice(i, 1); evicted += 1; }
+        else i += 1;
+      }
+      if (list.length >= maxCap) list.splice(0, Math.min(list.length, fallback.length));
+      let emitted = 0;
+      for (let i = 0; i < fallback.length; i++) {
+        const s = fallback[i];
+        if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < ORACULO_MIN_DIST_SQ) continue;
+        list.push({
+          x: s.x, y: s.y,
+          vx: Math.cos(s.angle) * s.speed,
+          vy: Math.sin(s.angle) * s.speed,
+          r: Math.min(4.5, s.r || 4.0),
+          tone: s.tone || 1,
+          color: color,
+          core: '#e8e2d2',
+          dm: 1,
+          fallback: true,
+          family: bossProjectileFamily(),
+        });
+        emitted += 1;
+      }
+      return emitted;
+    }
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      if (list.length >= maxCap) break;
+      const s = shots[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < ORACULO_MIN_DIST_SQ) continue;
+      list.push({
+        x: s.x, y: s.y,
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: s.r == null ? 4.2 : Math.min(4.5, s.r),
+        tone: s.tone || 1,
+        color: color,
+        core: '#e8e2d2',
+        dm: 1,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function startOraculoRead(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 30 * boss.scale;
+    const colors = oraculoColors(dm);
+    const out = dm.marker;
+    const readDur = ORACULO_READ_TIME + (boss.partBroken ? ORACULO_BROKEN_EXTRA : 0);
+    computeOraculoPoint(dm, out, boss.partBroken ? ORACULO_BROKEN_EXTRA : 0, 250, false);
+    dm.predX = out.x;
+    dm.predY = out.y;
+    dm.predT = out.t;
+    dm.predAim = out.aim;
+    dm.predMode = out.mode;
+    dm.lockVxSign = out.lockVxSign;
+    dm.marker.active = true;
+    DM.emitTelegraph(dm.telegraphs, {
+      kind: 'pulse',
+      x: dm.predX, y: dm.predY,
+      radius: 18,
+      duration: readDur,
+      color: dm.predMode === -1 ? colors.danger : colors.accent,
+      core: '#e8e2d2',
+      width: 2.2,
+    });
+    dm.state = 'read';
+    dm.timer = readDur;
+    dm.lastAction = 'read';
+  }
+
+  function startOraculoSignature(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 30 * boss.scale;
+    const colors = oraculoColors(dm);
+    const readDur = ORACULO_READ_TIME + (boss.partBroken ? ORACULO_BROKEN_EXTRA : 0);
+    dm.marker.active = false;
+    // 3 puntos P1-P3 numerados, dibujados a la vez y disparados cada 0.4 s.
+    for (let i = 0; i < 3; i++) {
+      const pt = dm.sigPoints[i];
+      const extra = (boss.partBroken ? ORACULO_BROKEN_EXTRA : 0) + i * 0.4;
+      computeOraculoPoint(dm, pt, extra, 260, true);
+      pt.active = true;
+      pt.fired = false;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse',
+        x: pt.x, y: pt.y,
+        radius: 16,
+        duration: readDur + i * 0.4,
+        color: pt.mode === -1 ? colors.danger : colors.accent,
+        core: '#e8e2d2',
+        width: 2.0,
+      });
+    }
+    dm.sigStep = 0;
+    dm.sigTimer = readDur;
+    dm.state = 'sig_seq';
+    dm.lastAction = 'sig_warn';
+    if (NK.ui) NK.ui.showBanner(dm.abyss ? 'ARCHIVO: VECTORES P1-P3' : BOSS_SIGNATURES[9].name);
+  }
+
+  function updateOraculoDanmaku(boss, sdt) {
+    const dm = ensureOraculoDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x;
+    dm.origin.y = boss.y + 30 * boss.scale;
+    dm.telegraphs.update(sdt);
+
+    const colors = oraculoColors(dm);
+
+    // F2: espiral lenta de 1 brazo.
+    if (dm.phase >= 2) {
+      dm.spiralTimer -= sdt;
+      if (dm.spiralTimer <= 0) {
+        dm.spiralTimer = dm.abyss ? 0.24 : 0.30;
+        const aim = dm.origin;
+        const shots = DM.spiral({
+          arms: 1,
+          angle: dm.spiralAngle,
+          speed: bulletSpeed(dm.abyss ? 175 : 158),
+          tone: 2,
+          r: 4.2,
+        }, aim);
+        emitOraculoShots(dm, shots, aim, dm.spiralAngle, colors.ring);
+        dm.spiralAngle += dm.abyss ? 0.40 : 0.32;
+      }
+    }
+
+    if (dm.state === 'sig_seq') {
+      dm.sigTimer -= sdt;
+      if (dm.sigTimer <= 0) {
+        const pt = dm.sigPoints[dm.sigStep];
+        const aim = Math.atan2(pt.y - dm.origin.y, pt.x - dm.origin.x);
+        const baseCount = dm.phase >= 2 ? 4 : 3;
+        const count = boss.partBroken ? Math.max(1, baseCount - 2) : baseCount;
+        const shots = DM.aimedBurst({
+          count,
+          spread: 0.04,
+          maxSpread: 0.08,
+          speed: bulletSpeed(260),
+          tone: 2,
+          r: 4.2,
+        }, dm.origin, aim);
+        emitOraculoShots(dm, shots, dm.origin, aim, pt.mode === -1 ? colors.danger : colors.accent);
+        oraculoRecordOutcome(dm, pt.lockVxSign);
+        pt.fired = true;
+        pt.active = false;
+        A.sfxEnemyShoot();
+        dm.sigStep += 1;
+        dm.lastAction = 'sig_fire_' + (dm.sigStep - 1);
+        if (dm.sigStep >= 3) {
+          dm.state = 'idle';
+          dm.cool = 1.0;
+          dm.lastAction = 'sig_fire';
+        } else {
+          dm.sigTimer = 0.4;
+        }
+      }
+      return;
+    }
+
+    if (dm.state === 'read') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        const baseCount = dm.phase >= 2 ? 5 : 4;
+        const count = boss.partBroken ? Math.max(1, baseCount - 2) : baseCount;
+        const shots = DM.aimedBurst({
+          count,
+          spread: 0.08,
+          maxSpread: 0.28,
+          speed: bulletSpeed(250),
+          tone: 2,
+          r: 4.2,
+        }, dm.origin, dm.predAim);
+        emitOraculoShots(dm, shots, dm.origin, dm.predAim, dm.predMode === -1 ? colors.danger : colors.accent);
+        oraculoRecordOutcome(dm, dm.lockVxSign);
+        dm.marker.active = false;
+        A.sfxEnemyShoot();
+        dm.state = 'idle';
+        dm.cool = dm.abyss ? 0.95 : 1.25;
+        dm.lastAction = 'pred_fire';
+      }
+      return;
+    }
+
+    // F1: ring de 12 con hueco de 45° hacia donde estaba la nave; no sale en calibracion.
+    if (dm.phase < 2) {
+      dm.ringCool -= sdt;
+      if (dm.ringCool <= 0) {
+        const calibrating = Array.isArray(state.calibrationLines) && state.calibrationLines.length > 0;
+        if (!calibrating) {
+          const px = state.player ? state.player.x : state.W * 0.5;
+          const py = state.player ? state.player.y : state.H * 0.8;
+          const gapAim = Math.atan2(py - dm.origin.y, px - dm.origin.x);
+          const shots = DM.ring({
+            count: 12,
+            speed: bulletSpeed(dm.abyss ? 186 : 172),
+            radius: 36 * boss.scale,
+            gapAngle: gapAim,
+            gapWidth: ORACULO_GAP_45_RAD,
+            tone: 2,
+            r: 4.2,
+          }, dm.origin, gapAim);
+          emitOraculoShots(dm, shots, dm.origin, gapAim, colors.ring);
+          A.sfxEnemyShoot();
+          dm.lastAction = 'ring_fire';
+        }
+        dm.ringCool = calibrating ? 0.6 : (dm.abyss ? 2.6 : 3.2);
+      }
+    }
+
+    dm.cool -= sdt;
+    if (dm.cool <= 0) startOraculoRead(boss, dm);
   }
 
   // S4 CANCERBERO (id 8): monolito de basalto y ceniza fria.
@@ -5410,6 +5796,10 @@
       fireHoming({ count: 3, speed: 165, homing: 2.2, tone: 3 });
       fireAimed({ count: 2, spread: .1, speed: 215, tone: 1 });
     } else if (id === 9) {
+      if (DM) {
+        const dm = ensureOraculoDanmaku(boss);
+        if (dm) { startOraculoSignature(boss, dm); return; }
+      }
       firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
       fireRing({ count: 9, speed: 165, tone: 2 });
     } else {
@@ -5910,6 +6300,8 @@
     if (isCarroneroBoss(boss) && !boss.recital && !boss.farewell) updateCarroneroDanmaku(boss, sdt);
     // Coreografia danmaku: CANCERBERO (Nodo 08, monolito de basalto y ceniza fria).
     if (isCancerberoBoss(boss) && !boss.recital && !boss.farewell) updateCancerberoDanmaku(boss, sdt);
+    // Coreografia danmaku: ORACULO (Nodo 09).
+    if (isOraculoBoss(boss) && !boss.recital && !boss.farewell) updateOraculoDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
@@ -6026,6 +6418,14 @@
     carroneroFieldRadius: function (boss) { return carroneroFieldRadius(boss); },
     carroneroDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null; },
     cancerberoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.cancerbero ? boss.danmaku : null; },
+    oraculoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.oraculo ? boss.danmaku : null; },
+    oraculoPredictForQA: function (boss, offsetT) {
+      const dm = ensureOraculoDanmaku(boss);
+      if (!dm) return null;
+      const out = { x: 0, y: 0, aim: 0, mode: 1, lockVxSign: 0, t: 0 };
+      computeOraculoPoint(dm, out, offsetT || 0, 250, false);
+      return out;
+    },
     recordCarroneroDodge: function (boss, side) { return recordCarroneroDodge(boss, side); },
     dischargeGeometryFor: function (boss, x, y) { return dischargeGeometryFor(boss, x, y); },
     restoreCapacitorPowerups: function (boss) { return restoreCapacitorPowerups(boss); },

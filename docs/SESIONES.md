@@ -1412,3 +1412,8 @@
 ## 2026-12-23 - S4 CANCERBERO (Nodo 08)
 - Cambios: `js/bosses.js` (torretas F1/F2 con aviso 0,45 s, `homingAliveMax=4`, `ring` cada 3 turnos sin homing, borde nunca con 2 torretas, firma izq/der/centro y orden determinista + 2ª línea fina en ABISMO, fallback `aimedBurst(3)`, `core: '#e8e2d2'`, filtro `< 90 px`) y `tools/qa-danmaku.js`.
 - Verificación: `node tools/qa-danmaku.js` y `check-all` del hook pre-commit. Pendiente: revisión manual en `?dev=1` normal y ABISMO.
+
+
+## 2026-12-23 - S5 ORÁCULO (Nodo 09)
+- Cambios: `js/bosses.js` (lectura 0,5 s congelada con `T = 0,5 + dist/vel` máx. 1,2, `ring` 12 hueco 45° fuera de calibración, espiral lenta 1 brazo F2, firma `P1-P3` cada 0,4 s sin minions, pieza rota +0,2 s / -2 balas, ABISMO historial 4 SEGUIR/INVERTIR), `js/interface.js` (marcadores círculo/rombo `P1-P3`), `tools/qa-danmaku.js`.
+- Verificación: `node tools/qa-danmaku.js` y `check-all` del hook pre-commit. Pendiente: revisión manual en `?dev=1` normal y ABISMO.
