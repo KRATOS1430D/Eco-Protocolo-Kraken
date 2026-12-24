@@ -1465,3 +1465,11 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `node tools/qa-sprite-atlases.js` -> `11/11`; pendiente confirmar CI y Pages en GitHub tras push.
 - Pendiente: cambiar Pages a GitHub Actions, desplegar y comprobar que el sitio no expone docs/tools/server/opencode.
 - Riesgos: el historial conserva rutas locales de `opencode.json` (sin secretos); el workflow de Pages aún no se ejecuta.
+
+## 2026-12-24 - Fix CI Linux y Pages en cada push
+
+- Paso: `tools/qa-sprite-atlases.js` usa `os.path.basename` en el script de Pillow para aceptar rutas con `/` de Linux; antes solo funcionaba con `\` de Windows. `.github/workflows/pages.yml` se activa también en push a `main` y publica solo el runtime.
+- Archivos: `tools/qa-sprite-atlases.js`, `.github/workflows/pages.yml`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-sprite-atlases.js` -> `11/11`; pendiente confirmar CI y Deploy Pages en GitHub tras push.
+- Pendiente: comprobar que Pages ya no expone docs/tools/server/opencode tras el nuevo despliegue.
+- Riesgos: si el despliegue de Actions falla, Pages queda sirviendo el despliegue anterior.

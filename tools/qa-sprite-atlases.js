@@ -287,13 +287,13 @@ test('6. integridad de transparencia (cabecera + pixeles reales via Pillow)', ()
     assert.equal(info.alphaUsed, true, `${s.key} sin canal alpha`);
   }
   const script = [
-    'import json,sys',
+    'import json,os,sys',
     'from PIL import Image',
     'out=[]',
     'for n in sys.argv[1:]:',
     ' im=Image.open(n).convert("RGBA")',
     ' a=im.getchannel("A")',
-    ' out.append({"name":n.split("\\\\")[-1],"transparent":sum(1 for v in a.get_flattened_data() if v==0),',
+    ' out.append({"name":os.path.basename(n),"transparent":sum(1 for v in a.get_flattened_data() if v==0),',
     '  "bbox":list(a.getbbox()),"size":list(im.size)})',
     'print(json.dumps(out))',
   ].join('\n');
