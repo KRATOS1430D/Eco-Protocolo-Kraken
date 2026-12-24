@@ -1050,7 +1050,7 @@
     boss.farewell = null;
     boss.signatureTell = 0;
     boss.signatureTimer = phase === 1 ? 2.6 : 2.4;
-    if (isForjaBoss(boss)) boss.lanePatternTimer = 0;
+    if (isForjaBoss(boss) || isLeviathanBoss(boss)) boss.lanePatternTimer = 0;
     else boss.lanePatternTimer = phase >= 2 && state.nodeIndex >= 6 ? 2.7 : phase >= 2 && state.nodeIndex >= 3 ? 7.5 : 0;
     boss.lanePatternLock = 0;
     boss.silence = null;
@@ -1084,9 +1084,10 @@
       const profile = NK.LEVIATHAN_MEMORIES.find((entry) => entry.key === key) || NK.LEVIATHAN_MEMORIES[0];
       boss.memoryPattern = { key: profile.key, name: profile.name, lanes: profile.lanes.slice(), step: 0 };
       state.leviathanMemory = profile;
-       if (NK.audio && NK.audio.musicSilence) {
+       if (state.diff && state.diff.key === 'maximo' && NK.audio && NK.audio.musicSilence) {
          const silenceCfg = state.diff && state.diff.abyss && state.diff.abyss.silence;
          NK.audio.musicSilence(silenceCfg && Number.isFinite(silenceCfg.duration) ? silenceCfg.duration : 12);
+         state.enemyBullets = [];
        }
     }
     boss.transition = 1.25;
@@ -3704,32 +3705,119 @@
     return safeLane;
   }
 
-  /* Paso 7: SILENCIO del LEVIATAN. Cada latido (el mismo pulso del audio)
-     cierra dos carriles y deja uno abierto; el anillo del HUD marca el ritmo
-     para quien juega sin sonido. */
+  function leviathanLaneGeometry() {
+    const W = Math.max(1, state.W || 390);
+    const laneW = Math.min(W / 3, 168);
+    const leftEdge = (W - laneW * 3) * 0.5;
+    return { W, laneW, leftEdge };
+  }
+
+  function leviathanLeastOccupiedSide() {
+    const mid = (state.W || 390) * 0.5;
+    let left = 0;
+    let right = 0;
+    const bullets = state.enemyBullets || [];
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
+      if (!b) continue;
+      if (b.x < mid) left += 1;
+      else if (b.x > mid) right += 1;
+    }
+    return left <= right ? 0 : 2;
+  }
+
+  function leviathanNextAdjacentLane(prev) {
+    if (prev === 0) return 1;
+    if (prev === 2) return 1;
+    return leviathanLeastOccupiedSide();
+  }
+
+  function leviathanCloseLaneBeam(lane, charge, active) {
+    const geom = leviathanLaneGeometry();
+    const l0 = geom.leftEdge;
+    const w = geom.laneW;
+    if (lane === 0) {
+      const right = l0 + w;
+      NK.entities.spawnBossBeam(right * 0.5, right + 2, charge, active);
+    } else if (lane === 1) {
+      NK.entities.spawnBossBeam(l0 + w * 1.5, w + 2, charge, active);
+    } else {
+      const left = l0 + w * 2;
+      const bw = Math.max(w, geom.W - left);
+      NK.entities.spawnBossBeam(left + bw * 0.5, bw + 2, charge, active);
+    }
+  }
+
+  function leviathanLaneCenter(lane) {
+    const geom = leviathanLaneGeometry();
+    return geom.leftEdge + (lane + 0.5) * geom.laneW;
+  }
+
+  function leviathanEmitLanePreview(boss, dm, lane, duration) {
+    if (!dm || !dm.telegraphs) return;
+    const geom = leviathanLaneGeometry();
+    const cx = geom.leftEdge + (lane + 0.5) * geom.laneW;
+    DM.emitTelegraph(dm.telegraphs, {
+      kind: 'pulse',
+      x: cx, y: (state.H || 600) * 0.78,
+      radius: geom.laneW * 0.36,
+      duration: Math.max(0.2, duration),
+      color: '#78d8c2',
+      core: '#e8e2d2',
+      width: 2.6,
+      mode: 'safe',
+      lane: lane,
+      label: 'SEGURO',
+    });
+  }
+
+  /* Paso 7: SILENCIO del LEVIATAN (solo ABISMO). Cada latido (0.7595 s)
+     cierra dos carriles, mueve el carril seguro a uno adyacente, lo marca un
+     latido antes y no emite ataques extra ni fallback. Jugable sin audio. */
   function updateSilenceLanes(boss, dt) {
     const cfg = state.diff && state.diff.abyss && state.diff.abyss.silence;
     const beat = NK.audio && typeof NK.audio.musicBeat === 'function'
       ? NK.audio.musicBeat((cfg && cfg.beats) || 2, 'jefe-10')
       : 60 / 158 * 2;
-    if (!boss.silence) boss.silence = { timer: 0, step: 0, safe: null };
+    if (!boss.silence) {
+      if (state.enemyBullets && state.enemyBullets.length) state.enemyBullets = [];
+      const sequence = boss.memoryPattern && boss.memoryPattern.lanes && boss.memoryPattern.lanes.length
+        ? boss.memoryPattern.lanes
+        : (NK.SAFE_LANE_SEQUENCES[10] || [0, 1, 2]);
+      const firstSafe = sequence[0];
+      const firstNext = leviathanNextAdjacentLane(firstSafe);
+      boss.silence = {
+        timer: 0,
+        step: 0,
+        safe: firstSafe,
+        nextSafe: firstNext,
+        beat: beat,
+        clearedOnEntry: true,
+      };
+      boss.silenceSafeLane = firstSafe;
+      boss.silenceNextSafeLane = firstNext;
+    }
     const st = boss.silence;
+    st.beat = beat;
     st.timer -= dt;
     if (st.timer > 0) return boss.silenceSafeLane;
     st.timer += beat;
-    const sequence = boss.memoryPattern && boss.memoryPattern.lanes && boss.memoryPattern.lanes.length
-      ? boss.memoryPattern.lanes
-      : (NK.SAFE_LANE_SEQUENCES[10] || [0, 1, 2]);
-    const safe = sequence[st.step++ % sequence.length];
+    const safe = st.step === 0 ? st.safe : st.nextSafe;
+    const nextSafe = leviathanNextAdjacentLane(safe);
     st.safe = safe;
-    const laneWidth = state.W / 3;
+    st.nextSafe = nextSafe;
+    st.step += 1;
     const charge = Math.max(minTellFor('beam'), 0.82);
     for (let lane = 0; lane < 3; lane++) {
       if (lane === safe) continue;
-      NK.entities.spawnBossBeam((lane + .5) * laneWidth, laneWidth + 2, charge, 0.02);
+      leviathanCloseLaneBeam(lane, charge, 0.02);
       NK.entities.hazardClaimLane(lane, charge + 0.04);
     }
     boss.silenceSafeLane = safe;
+    boss.silenceNextSafeLane = nextSafe;
+    if (boss.danmaku && boss.danmaku.leviathan) {
+      leviathanEmitLanePreview(boss, boss.danmaku, nextSafe, beat);
+    }
     if (st.step === 1 && NK.ui) NK.ui.showBanner('SILENCIO - KRAKEN ABRE UN CARRIL');
     return safe;
   }
@@ -4769,6 +4857,25 @@
     return emitted;
   }
 
+  function startLeviathanSignature(boss, dm) {
+    const beat = dm.abyss
+      ? (NK.audio && typeof NK.audio.musicBeat === 'function' ? NK.audio.musicBeat(2, 'jefe-10') : 60 / 158 * 2)
+      : (NK.audio && typeof NK.audio.musicBeat === 'function' ? NK.audio.musicBeat(4, 'jefe-10') : 60 / 158 * 4);
+    dm.sigSeq[0] = 0;
+    dm.sigSeq[1] = 1;
+    dm.sigSeq[2] = 2;
+    dm.sigSeq[3] = 1;
+    dm.sigActive = true;
+    dm.sigStep = 0;
+    dm.sigBeat = beat;
+    dm.sigTimer = 0;
+    dm.sigSafe = dm.sigSeq[0];
+    dm.sigNextSafe = dm.sigSeq[1];
+    dm.lastAction = 'sig_start';
+    leviathanEmitLanePreview(boss, dm, dm.sigSafe, beat);
+    if (NK.ui) NK.ui.showBanner(dm.abyss ? 'ARCHIVO: CIERRE ABISAL' : 'CIERRE ABISAL - SECUENCIA FIJA');
+  }
+
   function updateLeviathanDanmaku(boss, sdt) {
     const dm = ensureLeviathanDanmaku(boss);
     if (!dm) return;
@@ -4778,6 +4885,48 @@
     dm.origin.y = boss.y + 34 * boss.scale;
     dm.telegraphs.update(sdt);
     if (boss.transition > 0) return;
+
+    // SILENCIO (solo ABISMO): sin ningun ataque extra ni fallback.
+    const silence = NK.audio && typeof NK.audio.silenceInfo === 'function' ? NK.audio.silenceInfo() : null;
+    if (dm.phase === 3 && dm.abyss && ((silence && silence.active) || boss.silence)) {
+      dm.lastAction = 'silence_hold';
+      return;
+    }
+
+    // Firma: izquierda, centro, derecha, centro (ABISMO: 0.7595 s, normal: 1.519 s).
+    if (dm.sigActive) {
+      dm.sigTimer -= sdt;
+      if (dm.sigTimer <= 0) {
+        if (dm.sigStep >= dm.sigSeq.length) {
+          dm.sigActive = false;
+          dm.lastAction = 'sig_done';
+        } else {
+          const beat = dm.sigBeat || (dm.abyss ? 60 / 158 * 2 : 60 / 158 * 4);
+          let safe = dm.sigSeq[dm.sigStep];
+          let nextSafe;
+          if (dm.abyss && safe === 1 && dm.sigStep > 0) {
+            nextSafe = leviathanLeastOccupiedSide();
+          } else {
+            nextSafe = dm.sigSeq[(dm.sigStep + 1) % dm.sigSeq.length];
+          }
+          dm.sigSafe = safe;
+          dm.sigNextSafe = nextSafe;
+          const charge = Math.max(0.45, Math.min(beat * 0.62, 0.85));
+          const active = 0.28;
+          for (let lane = 0; lane < 3; lane++) {
+            if (lane === safe) continue;
+            leviathanCloseLaneBeam(lane, charge, active);
+            NK.entities.hazardClaimLane(lane, charge + active);
+          }
+          leviathanEmitLanePreview(boss, dm, nextSafe, beat);
+          dm.sigStep += 1;
+          dm.sigTimer += beat;
+          dm.lastAction = 'sig_lane_' + safe;
+          A.sfxEnemyShoot();
+        }
+      }
+      return;
+    }
 
     const colors = leviathanColors(dm);
     const px = state.player ? state.player.x : state.W * 0.5;
@@ -4854,7 +5003,8 @@
           dm.invertWarn = 0;
           dm.spiralDir = -dm.spiralDir;
           dm.inversions += 1;
-          dm.invertTimer = dm.abyss ? 3.2 : 4.0;
+          dm.invertTimer = 0;
+          dm.invertCycle = dm.abyss ? 3.2 : 4.0;
           dm.spiralTimer = 0.12;
           dm.lastAction = 'f2_invert';
         }
@@ -4938,6 +5088,61 @@
         dm.homingTimer = dm.abyss ? 3.6 : 4.4;
       }
       return;
+    }
+
+    // F3: 3 carriles con aviso real; ring de 3 huecos, escoria y tentaculo
+    // (aviso 0.8 s) de uno en uno. Conserva memoria de muertes sin cerrar
+    // el carril seguro anunciado.
+    if (dm.phase === 3) {
+      dm.f3LaneTimer -= sdt;
+      if (dm.f3LaneTimer <= 0) {
+        const mem = boss.memoryPattern;
+        const seq = mem && mem.lanes && mem.lanes.length ? mem.lanes : (NK.SAFE_LANE_SEQUENCES[10] || [0, 1, 2, 1]);
+        const safe = mem ? mem.lanes[mem.step++ % mem.lanes.length] : seq[boss.lanePatternStep % seq.length];
+        boss.lanePatternStep += 1;
+        const charge = 0.95;
+        for (let lane = 0; lane < 3; lane++) {
+          if (lane === safe) continue;
+          leviathanCloseLaneBeam(lane, charge, 0.36);
+          NK.entities.hazardClaimLane(lane, charge + 0.36);
+        }
+        leviathanEmitLanePreview(boss, dm, safe, charge + 0.36);
+        dm.f3LaneTimer = dm.abyss ? 4.8 : 6.0;
+        dm.lastAction = 'f3_lanes_' + safe;
+      }
+
+      dm.f3Timer -= sdt;
+      if (dm.f3Timer <= 0) {
+        const step = dm.f3Step % 3;
+        dm.f3Step += 1;
+        if (step === 0) {
+          const count = boss.partBroken ? 15 : 18;
+          const shots = DM.ring({
+            count: count,
+            speed: bulletSpeed(dm.abyss ? 202 : 186),
+            radius: 40 * boss.scale,
+            gapCount: 3,
+            gapWidth: 0.65,
+            safeAim: false,
+            rotation: dm.f3Step * 0.25,
+            tone: 2,
+            r: 4.2,
+          }, dm.origin, rawAim);
+          emitLeviathanShots(dm, shots, colors.accent, rawAim);
+          dm.f3LastKind = 'ring3';
+          dm.f3Timer = dm.abyss ? 2.8 : 3.4;
+          A.sfxEnemyShoot();
+        } else if (step === 1) {
+          fireSlag({ count: 7, quiet: true });
+          dm.f3LastKind = 'slag';
+          dm.f3Timer = dm.abyss ? 3.2 : 3.8;
+        } else {
+          fireTentacleClose({ warn: 0.8 });
+          dm.f3LastKind = 'tentacle';
+          dm.f3Timer = dm.abyss ? 3.4 : 4.0;
+        }
+        dm.lastAction = 'f3_' + dm.f3LastKind;
+      }
     }
   }
 
@@ -6042,11 +6247,12 @@
   }
 
   function fireTentacleClose(spec) {
-    const boss = state.boss;
+    const warn = spec && Number.isFinite(spec.warn) ? Math.max(0.6, spec.warn) : 0.8;
     state.bossTentacles.push({
-      life: 2.5,
-      t: 0,
+      life: 2.5 + warn,
+      t: -warn,
       side: state.bossTentacleSide || -1,
+      warning: true,
     });
     state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
     if (NK.ui) NK.ui.showBanner('LEVIATÁN - CIERRE DE TENTÁCULOS');
@@ -6156,12 +6362,12 @@
       firePredict({ count: 6, spread: .08, speed: 240, lead: .82, tone: 2 });
       fireRing({ count: 9, speed: 165, tone: 2 });
     } else {
-      // LEVIATAN: antes de cerrar los carriles, los tentaculos se estrechan.
-      // La compresion avisa de que la salida va a cambiar de lado.
-      // El tentaculo de aviso debe sobrevivir al aviso: 0,6 s de aviso y despues
-      // 2,5 s de cierre. Con la vida justa se evaporaba al empezar a dano.
+      if (DM) {
+        const dm = ensureLeviathanDanmaku(boss);
+        if (dm) { startLeviathanSignature(boss, dm); return; }
+      }
       if (state.bossTentacles.length === 0) {
-        state.bossTentacles.push({ life: 3.1, t: -0.6, side: state.bossTentacleSide || -1, warning: true });
+        state.bossTentacles.push({ life: 3.3, t: -0.8, side: state.bossTentacleSide || -1, warning: true });
         state.bossTentacleSide = (state.bossTentacleSide || -1) * -1;
       }
       const safeLane = fireLaneChoreography(boss);
@@ -6457,7 +6663,7 @@
       updateTaladroDanmaku(boss, sdt);
     } else {
     const silence = NK.audio && typeof NK.audio.silenceInfo === 'function' ? NK.audio.silenceInfo() : null;
-    if (boss.def.id === 10 && boss.phase === 3 && silence && silence.active) {
+    if (isLeviathanBoss(boss) && boss.phase === 3 && silence && silence.active && state.diff && state.diff.key === 'maximo') {
       // Reloj real: el anillo visual y el latido de audio deben ir juntos.
       updateSilenceLanes(boss, dt);
       // El SILENCIO manda: la coreografia normal espera para no encadenar dos
@@ -6466,6 +6672,7 @@
     } else if (boss.silence) {
       boss.silence = null;
       boss.silenceSafeLane = null;
+      boss.silenceNextSafeLane = null;
     }
     if (!isForjaBoss(boss) && boss.lanePatternTimer > 0) {
       boss.lanePatternTimer -= sdt;
@@ -6775,6 +6982,9 @@
     cancerberoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.cancerbero ? boss.danmaku : null; },
     oraculoDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.oraculo ? boss.danmaku : null; },
     leviathanDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.leviathan ? boss.danmaku : null; },
+    leviathanLaneGeometry,
+    leviathanLaneCenter,
+    leviathanLeastOccupiedSide,
     oraculoPredictForQA: function (boss, offsetT) {
       const dm = ensureOraculoDanmaku(boss);
       if (!dm) return null;

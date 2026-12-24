@@ -1170,4 +1170,75 @@ test('S5 ORACULO: lectura 0.5s, ring 45° bloqueado en calibracion, pieza rota, 
   assert.ok(pInvert.x < 500 && pFollow1.x > 500, 'INVERTIR predice lado opuesto a SEGUIR');
 });
 
+test('S6-S7 LEVIATAN: F1 hueco 40° alcanzable + aimedBurst sin taparlo; F2 smoothstep e inversion 0.6s sin balas nuevas', () => {
+  const h = setupBoss(createHarness(), 10, 'contencion');
+  h.state.boss.signatureTimer = 9999;
+  const dm = h.NK.bosses.leviathanDanmakuFor(h.state.boss);
+  assert.ok(dm && dm.leviathan, 'danmaku leviatan activo');
+  assert.equal(h.state.boss.attacks.length, 0, 'sin ataques legacy que tapen coreografia');
+  const gap40 = (40 * Math.PI) / 180;
+  let sawRing = false;
+  let sawAimed = false;
+  let aimedClearOfGap = true;
+  let lastGap = dm.f1LastGap;
+  let maxGapStep = 0;
+  for (let i = 0; i < 400; i++) {
+    const beforeRings = dm.f1GapWaves;
+    const beforeAimed = dm.f1AimedWaves;
+    const beforeLen = h.state.enemyBullets.length;
+    h.NK.bosses.update(1 / 60);
+    if (dm.f1GapWaves > beforeRings) {
+      sawRing = true;
+      const step = Math.abs(DMwrap(h.NK, dm.f1LastGap - lastGap));
+      if (step > maxGapStep) maxGapStep = step;
+      lastGap = dm.f1LastGap;
+      const fresh = h.state.enemyBullets.slice(beforeLen).filter((b) => b.dm === 1);
+      assert.ok(fresh.length >= 10 && fresh.every((b) => b.core === '#e8e2d2'));
+      for (const b of fresh) {
+        const a = Math.atan2(b.vy, b.vx);
+        assert.ok(Math.abs(DMwrap(h.NK, a - dm.f1LastGap)) >= gap40 * 0.5 - 1e-4, 'bala fuera de hueco 40 deg');
+      }
+    }
+    if (dm.f1AimedWaves > beforeAimed) {
+      sawAimed = true;
+      const fresh = h.state.enemyBullets.slice(beforeLen).filter((b) => b.dm === 1);
+      assert.equal(fresh.length, 4, 'aimedBurst de 4');
+      for (const b of fresh) {
+        const a = Math.atan2(b.vy, b.vx);
+        if (Math.abs(DMwrap(h.NK, a - dm.f1LastGap)) < gap40 * 0.5) aimedClearOfGap = false;
+      }
+    }
+  }
+  assert.ok(sawRing && sawAimed, 'F1 emite ring y aimedBurst');
+  assert.ok(maxGapStep <= 0.40, 'hueco en secuencia fija alcanzable');
+  assert.ok(aimedClearOfGap, 'aimedBurst no tapa el hueco de 40 deg');
+
+  // F2: spiral 2 brazos con smoothstep; inversion con aviso 0.6 s sin balas nuevas; homing fuera de inversiones
+  h.NK.bosses.setPhaseForQA(h.state.boss, 2);
+  h.state.boss.signatureTimer = 9999;
+  h.state.boss.transition = 0;
+  h.state.enemyBullets = [];
+  let sawInvertWarn = false;
+  let emittedDuringWarn = 0;
+  let sawHoming = false;
+  for (let i = 0; i < 420; i++) {
+    const beforeLen = h.state.enemyBullets.length;
+    const wasWarn = dm.invertWarn > 0;
+    const prevHoming = dm.homingWaves;
+    h.NK.bosses.update(1 / 60);
+    if (dm.invertWarn > 0) sawInvertWarn = true;
+    if (wasWarn && dm.invertWarn > 0) {
+      emittedDuringWarn += Math.max(0, h.state.enemyBullets.length - beforeLen);
+    }
+    if (dm.homingWaves > prevHoming) {
+      assert.equal(dm.invertWarn, 0, 'homing solo fuera de inversiones');
+      sawHoming = true;
+    }
+  }
+  assert.ok(dm.spiralScaleMax - dm.spiralScaleMin > 0.15, 'spiral modula con smoothstep');
+  assert.ok(sawInvertWarn && dm.inversions >= 1, 'inversion telegrafiada 0.6 s');
+  assert.equal(emittedDuringWarn, 0, 'sin balas nuevas durante aviso de inversion');
+  assert.ok(sawHoming, 'homing emitido fuera de inversiones');
+});
+
 console.log(`\nRESULTADO DANMAKU: ${passed}/${passed}`);

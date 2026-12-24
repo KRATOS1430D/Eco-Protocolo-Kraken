@@ -38,6 +38,7 @@ function createEnvironment() {
   load('js/rng.js');
   load('js/config.js');
   load('js/core.js');
+  load('js/danmaku-core.js');
   sandbox.window.NK.ui = new Proxy({ showBanner: noop, updateHUD: noop, showToast: noop, showKrakenNote: noop, updateBossBar: noop, showBossBar: noop, showBossIntro: noop, hideFarewell: noop, showFarewell: noop }, { get: (t, p) => (p in t ? t[p] : noop) });
   load('js/entities.js');
   load('js/bosses.js');
@@ -165,14 +166,92 @@ NK.entities.spawnBossBeam = function () { beams++; return originalBeam.apply(NK.
 const silenceBoss = { def: { id: 10 }, phase: 3, memoryPattern: { lanes: [2, 0, 1], step: 0 }, silence: null };
 NK.state.W = 900;
 NK.state.H = 600;
+NK.state.enemyBullets = [{ x: 100, y: 100, vx: 0, vy: 50, r: 4 }];
 const safe1 = NK.bosses.tickSilenceLanes(silenceBoss, 0.9);
+const clearedBullets = NK.state.enemyBullets.length === 0;
+const prewarn1 = silenceBoss.silenceNextSafeLane;
 const firstBeams = beams;
 const safe2 = NK.bosses.tickSilenceLanes(silenceBoss, 0.9);
 NK.entities.spawnBossBeam = originalBeam;
+check('SILENCIO: limpia balas al entrar', clearedBullets);
 check('SILENCIO: cada latido cierra dos carriles', firstBeams === 2, 'beams=' + firstBeams);
-check('SILENCIO: el carril seguro rota', safe1 === 2 && safe2 === 0, 'safe=' + safe1 + ',' + safe2);
-check('SILENCIO: el carril seguro queda en el jefe', silenceBoss.silenceSafeLane === 0,
+check('SILENCIO: el carril seguro pasa a uno adyacente', safe1 === 2 && safe2 === 1 && Math.abs(safe2 - safe1) === 1, 'safe=' + safe1 + ',' + safe2);
+check('SILENCIO: el preaviso marca el proximo carril un latido antes', prewarn1 === safe2, 'prewarn=' + prewarn1 + ' safe2=' + safe2);
+check('SILENCIO: el carril seguro queda en el jefe', silenceBoss.silenceSafeLane === 1,
   'lane=' + silenceBoss.silenceSafeLane);
+
+/* 6b. Anchura de carril y deriva de 60 s con dt irregular <= 1 frame. */
+NK.state.W = 390;
+const geom390 = NK.bosses.leviathanLaneGeometry();
+check('LEVIATAN: ruta >= 110 px en 390 px', geom390.laneW >= 110, 'laneW=' + geom390.laneW);
+NK.state.W = 1280;
+const geom1280 = NK.bosses.leviathanLaneGeometry();
+const crossTime = geom1280.laneW / NK.SHIPS.titan.speed;
+check('LEVIATAN: cambiar de carril con la nave mas lenta <= 0.45 s', crossTime <= 0.45, 't=' + crossTime.toFixed(3));
+
+const driftBoss = { def: { id: 10 }, phase: 3, memoryPattern: { lanes: [0, 1, 2], step: 0 }, silence: null };
+const expectedBeat = NK.audio.musicBeat(2, 'jefe-10');
+let elapsed = 0;
+let beatsSeen = 0;
+let prevLane = null;
+const dts = [0.011, 0.023, 0.017, 0.009, 0.027, 0.013, 0.019];
+for (let i = 0; elapsed < 60; i++) {
+  const dt = dts[i % dts.length];
+  elapsed += dt;
+  const cur = NK.bosses.tickSilenceLanes(driftBoss, dt);
+  if (cur !== prevLane) { beatsSeen += 1; prevLane = cur; }
+}
+const driftError = Math.abs(elapsed - (beatsSeen - 1) * expectedBeat);
+const idealBeats = Math.floor(60 / expectedBeat) + 1;
+check('SILENCIO: deriva de 60 s con dt irregular <= 1 frame', Math.abs(beatsSeen - idealBeats) <= 1,
+  'beats=' + beatsSeen + ' ideal=' + idealBeats + ' err=' + driftError.toFixed(4));
+
+/* 6c. Firma: nave quieta recibe dano; nave que sigue la secuencia no. */
+function runSignatureSim(followSequence) {
+  const e2 = createEnvironment();
+  const N = e2.NK;
+  N.save.data.maxProtocolUnlocked = true;
+  N.save.data.settings.difficulty = 'maximo';
+  N.director.startRun();
+  N.state.W = 1280;
+  N.state.H = 720;
+  N.state.nodeIndex = 9;
+  N.state.mode = 'playing';
+  N.state.player = { x: N.bosses.leviathanLaneCenter(1), y: 580, r: 15, shield: 1, invuln: 0 };
+  N.state.enemyBullets = [];
+  N.state.bossBeams = [];
+  N.bosses.spawn(N.BOSSES[9]);
+  const b = N.state.boss;
+  N.bosses.setPhaseForQA(b, 3);
+  b.transition = 0;
+  b.farewells.forEach((f) => { f.done = true; });
+  b.farewell = null;
+  N.audio.cancelSilence();
+  const dm = N.bosses.leviathanDanmakuFor(b);
+  N.bosses.executeAttack({ type: 'signature' });
+  let hits = 0;
+  for (let i = 0; i < 650; i++) {
+    const dt = 0.01;
+    if (followSequence) {
+      const targetLane = dm.sigActive ? dm.sigSafe : 1;
+      N.state.player.x = N.bosses.leviathanLaneCenter(targetLane);
+    }
+    N.bosses.update(dt);
+    for (let j = N.state.bossBeams.length - 1; j >= 0; j--) {
+      const beam = N.state.bossBeams[j];
+      beam.t = (beam.t || 0) + dt;
+      if (beam.t >= beam.charge && beam.t < beam.charge + beam.active) {
+        if (Math.abs(N.state.player.x - beam.x) <= beam.width * 0.5 + N.state.player.r) {
+          hits += 1;
+        }
+      }
+      if (beam.t >= beam.charge + beam.active) N.state.bossBeams.splice(j, 1);
+    }
+  }
+  return hits;
+}
+check('FIRMA: nave quieta recibe dano', runSignatureSim(false) > 0);
+check('FIRMA: nave que sigue la secuencia no recibe dano', runSignatureSim(true) === 0);
 
 /* 7. Fuera de ABISMO no hay zona negada. */
 NK.save.data.settings.difficulty = 'cerco';
