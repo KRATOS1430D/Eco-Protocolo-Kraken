@@ -4107,6 +4107,7 @@
     dm.abyss = !!(state.diff && state.diff.key === 'maximo');
     dm.origin.x = boss.x;
     dm.origin.y = boss.y + 30 * boss.scale;
+    for (let i = 0; i < 3; i++) cancerberoTurretOrigin(boss, i, dm.turrets[i]);
     dm.telegraphs.update(sdt);
     if (dm.phase >= 2 && dm.edgeCooldown > 0) dm.edgeCooldown -= sdt;
     if (dm.edgeActive && dm.activeCount > 1) dm.edgeWithDualViolations += 1;

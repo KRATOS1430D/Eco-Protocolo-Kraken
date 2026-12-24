@@ -1080,6 +1080,14 @@ test('S4 CANCERBERO: F1/F2 ritmo 0.78s, aviso 0.45s, ring cada 3 turnos, edge so
   for (let i = 0; i < cap; i++) ab.state.enemyBullets.push({ x: 50, y: 50, vx: 0, vy: 50, r: 4, tone: 1 });
   for (let i = 0; i < 60 && abDm.fallbackCount === 0; i++) ab.NK.bosses.update(0.01);
   assert.ok(abDm.fallbackCount >= 1, 'fallback aimedBurst 3 con cupo lleno');
+  // Torretas siguen a boss.x cada frame
+  const prevTurretX = abDm.turrets[1].x;
+  ab.state.boss.x = 777;
+  ab.NK.bosses.update(0.01);
+  assert.notEqual(abDm.turrets[1].x, prevTurretX);
+  assert.equal(abDm.turrets[0].x, ab.state.boss.x - 56 * ab.state.boss.scale);
+  assert.equal(abDm.turrets[1].x, ab.state.boss.x);
+  assert.equal(abDm.turrets[2].x, ab.state.boss.x + 56 * ab.state.boss.scale);
 });
 
 console.log(`\nRESULTADO DANMAKU: ${passed}/${passed}`);
