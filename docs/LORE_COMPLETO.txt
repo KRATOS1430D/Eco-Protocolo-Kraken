@@ -94,3 +94,16 @@ ESTADO DEL ENVIO (19 dic 2026)
 
 Ya hay texto final (no plantilla) para: espina argumental; comic de apertura; 4 comics de final; 10 escenas de llegada; 10 intro/derrota de jefe; 8 guardianes (reto, victoria y retirada); 3 de las 18 conversaciones largas (Vigia, Colmena, Taladro); Primeras Impresiones de las 6 naves; y los textos de ECO explicador (tutorial, nacimiento de copia, 10 reliquias). Estan en archivos .md generados fuera del repo, listos para pegar.
 Pendiente para un lote posterior: 15 conversaciones, Primeras Impresiones de enemigos, jefes y tienda, y los nombres reales de las Doctrinas. El silencio sobre una pieza no significa que no exista en el canon.
+
+================================================================
+DECISIONES DE CANON - 2026-12-24 (DIALOGOS Y LORE RECONSTRUIDOS)
+================================================================
+
+Estas decisiones cierran la historia central y se registran para que el canon escrito no quede desactualizado. No cambian mecanicas ni codigo de combate.
+
+- KRAKEN es una máquina que se comporta como un organismo. En pantalla, sin fauna.
+- La exploradora original vino a reparar a KRAKEN, que pidió ayuda; su defensa la trató como infección.
+- ECO borró el registro para que KRAKEN no la reconociera. Se revela por capas y del todo en ECO ELIGE ESPERAR.
+- ABISMO: KRAKEN la reconoce; ECO deja de esquivar.
+- Los Navis son el linaje; la Navecitas es la nave colonia.
+- Finales: reparación, ECO calla; ruptura, el registro sale al exterior; memoria, ECO confiesa; descarga, solo ECO lo sabe.

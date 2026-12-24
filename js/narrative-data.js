@@ -2200,7 +2200,7 @@
       {
         "speaker": "VIGÍA",
         "voice": null,
-        "text": "Te vi desde el primer corte. Nunca estuviste completa."
+        "text": "Desde el primer corte. Nunca estuviste completa."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2210,37 +2210,17 @@
       {
         "speaker": "VIGÍA",
         "voice": null,
-        "text": "Como todo lo que entra aquí. Yo solo anoto la forma."
+        "text": "Yo solo anoto la forma."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Anotaste a alguien más como yo?"
+        "text": "¿Anotaste otra como yo?"
       },
       {
         "speaker": "VIGÍA",
         "voice": null,
-        "text": "Cada cara es distinta. Ninguna ha vuelto a repetirse."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces no hay otra igual a mí."
-      },
-      {
-        "speaker": "VIGÍA",
-        "voice": null,
-        "text": "Hay muchas parecidas. Ninguna igual. Eso también lo anoto."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y qué haces con lo que anotas?"
-      },
-      {
-        "speaker": "VIGÍA",
-        "voice": null,
-        "text": "Nada. Solo queda. Como tú, en un momento, quedarás."
+        "text": "Parecidas, muchas. Igual, ninguna."
       }
     ],
     "repeat": [
@@ -2252,37 +2232,17 @@
       {
         "speaker": "VIGÍA",
         "voice": null,
-        "text": "Siempre yo. Solo cambia el contorno que traes."
+        "text": "Siempre yo. Cambia tu contorno."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Se parece al de antes?"
+        "text": "Entonces eres \"el que mira y no sabe\"."
       },
       {
         "speaker": "VIGÍA",
         "voice": null,
-        "text": "Menos cada vez. Eso también lo anoto."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Por qué sigues anotando si ya sabes cómo termina?"
-      },
-      {
-        "speaker": "VIGÍA",
-        "voice": null,
-        "text": "No sé cómo termina. Solo sé cómo empieza."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que mira pero no sabe\"."
-      },
-      {
-        "speaker": "VIGÍA",
-        "voice": null,
-        "text": "…Soy el que mira. Lo que no sé, no lo disimulo."
+        "text": "…No lo disimulo."
       }
     ]
   },
@@ -2300,27 +2260,7 @@
       {
         "speaker": "ALVÉOLO",
         "voice": null,
-        "text": "Con lo que yo suelto. Lo que tú sueltes también cuenta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Respiras despacio, como el hangar cuando me imprimen."
-      },
-      {
-        "speaker": "ALVÉOLO",
-        "voice": null,
-        "text": "Espero lo que entra. Si es compatible, lo dejo; si no, lo cierro."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te duele cuando cierras?"
-      },
-      {
-        "speaker": "ALVÉOLO",
-        "voice": null,
-        "text": "Cerrar no duele. Es lo que quedo haciendo."
+        "text": "Con lo que yo suelto."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2330,64 +2270,39 @@
       {
         "speaker": "ALVÉOLO",
         "voice": null,
-        "text": "Con lo que respiro yo."
+        "text": "Con la flota. Tú aún no respiras como ella."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso da vueltas. ¿Con qué exactamente?"
+        "text": "¿Ni con ECO?"
       },
       {
         "speaker": "ALVÉOLO",
         "voice": null,
-        "text": "Con la flota. Tú todavía no respiras como ella. Prueba."
+        "text": "A ECO lo conozco. Lo tuyo no se compara."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "Ya me conoces. ¿Por qué no paso?"
+      },
+      {
         "speaker": "ALVÉOLO",
         "voice": null,
-        "text": "Cerré antes de que llegaras al borde. Otra vez."
+        "text": "Conocerte no es respirarte."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Por qué no me dejas pasar si ya me conoces?"
+        "text": "¿Puedo pasar siendo la misma?"
       },
       {
         "speaker": "ALVÉOLO",
         "voice": null,
-        "text": "Conocerte no es respirarte. Tu aire no se parece al de nadie."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Ni siquiera al de ECO?"
-      },
-      {
-        "speaker": "ALVÉOLO",
-        "voice": null,
-        "text": "Al de ECO me lo sé. El tuyo no tiene con qué compararse."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si aprendo a respirar como tú?"
-      },
-      {
-        "speaker": "ALVÉOLO",
-        "voice": null,
-        "text": "Pasarías. Pero ya no serías la que vino."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no es lo que pregunté. ¿Se puede pasar siendo la misma?"
-      },
-      {
-        "speaker": "ALVÉOLO",
-        "voice": null,
-        "text": "…No lo sé. Nadie ha pasado sin compartir mi aire."
+        "text": "…Nadie lo ha hecho."
       }
     ]
   },
@@ -2405,17 +2320,17 @@
       {
         "speaker": "COLMENA",
         "voice": null,
-        "text": "No solas. Cada una cumple un turno."
+        "text": "Cada una cumple un turno."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y si una no quiere cumplirlo?"
+        "text": "¿Y si una no quiere?"
       },
       {
         "speaker": "COLMENA",
         "voice": null,
-        "text": "No hay \"no quiere\". Hay función, o hay vacío."
+        "text": "Hay función o hay vacío."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2425,27 +2340,7 @@
       {
         "speaker": "COLMENA",
         "voice": null,
-        "text": "Decido integrar. Lo ajeno también puede cumplir un turno."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Un turno como cuál?"
-      },
-      {
-        "speaker": "COLMENA",
-        "voice": null,
-        "text": "Uno que ya tengo libre. Entra, y verás."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "No voy a entrar en tu celda."
-      },
-      {
-        "speaker": "COLMENA",
-        "voice": null,
-        "text": "Entonces sigue bajando. El turno seguirá esperando."
+        "text": "Decido integrar. Tengo un turno libre."
       }
     ],
     "repeat": [
@@ -2457,37 +2352,17 @@
       {
         "speaker": "COLMENA",
         "voice": null,
-        "text": "Te sigo esperando en ella. No hay prisa."
+        "text": "Te espero en ella."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Por qué no se la das a otra copia?"
+        "text": "Eres \"la que guarda turno a quien no vuelve\"."
       },
       {
         "speaker": "COLMENA",
         "voice": null,
-        "text": "Porque ninguna otra llegó dos veces hasta aquí."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Yo tampoco, en realidad. No recuerdo haber llegado antes."
-      },
-      {
-        "speaker": "COLMENA",
-        "voice": null,
-        "text": "Yo sí. Por las dos, si hace falta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"la que guarda turno a quien no vuelve a pedirlo\"."
-      },
-      {
-        "speaker": "COLMENA",
-        "voice": null,
-        "text": "…Guardo turnos. Eso no cambia porque lo nombres."
+        "text": "…Guardo turnos. Por las dos."
       }
     ]
   },
@@ -2505,7 +2380,7 @@
       {
         "speaker": "TALADRO",
         "voice": null,
-        "text": "Había algo. Una ruta, ya abierta, hace mucho."
+        "text": "Había una ruta."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2515,7 +2390,7 @@
       {
         "speaker": "TALADRO",
         "voice": null,
-        "text": "Alguien que no llegó a cerrarla. Yo sí."
+        "text": "Alguien que no llegó a cerrarla."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2525,59 +2400,19 @@
       {
         "speaker": "TALADRO",
         "voice": null,
-        "text": "Entonces vuelvo a cerrarla. Es lo único que hago."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿No te cansa hacer siempre lo mismo?"
-      },
-      {
-        "speaker": "TALADRO",
-        "voice": null,
-        "text": "Función: abrir o cerrar. No incluye cansancio."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que no se cansa de repetir\"."
-      },
-      {
-        "speaker": "TALADRO",
-        "voice": null,
-        "text": "…Repito lo necesario. Nada más."
+        "text": "Vuelvo a cerrarla."
       }
     ],
     "repeat": [
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Ya perforaste esta pared antes."
+        "text": "Ya perforaste esta pared."
       },
       {
         "speaker": "TALADRO",
         "voice": null,
-        "text": "La misma pared. El mismo punto, cada vez."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Por qué el mismo punto?"
-      },
-      {
-        "speaker": "TALADRO",
-        "voice": null,
-        "text": "Porque siempre entras por ahí. No elijo yo el lugar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces el error es mío."
-      },
-      {
-        "speaker": "TALADRO",
-        "voice": null,
-        "text": "No hay error. Hay ruta. La misma, para quien repite."
+        "text": "La misma. Siempre entras por aquí."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2587,7 +2422,7 @@
       {
         "speaker": "TALADRO",
         "voice": null,
-        "text": "Entonces dejo de perforar. Hasta ahora, no ha pasado."
+        "text": "Dejo de perforar. Aún no pasa."
       }
     ]
   },
@@ -2605,27 +2440,7 @@
       {
         "speaker": "REVERSO",
         "voice": null,
-        "text": "Si avanzas, retrocedo tu avance. Si retrocedes, avanzo tu retroceso."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como mirarme en un cristal, pero el cristal contesta."
-      },
-      {
-        "speaker": "REVERSO",
-        "voice": null,
-        "text": "No contesto. Devuelvo. Lo que haces, al revés."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te enoja lo que te hago?"
-      },
-      {
-        "speaker": "REVERSO",
-        "voice": null,
-        "text": "No hay enojo. Hay inversión."
+        "text": "Devuelvo tu avance, al revés."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2635,64 +2450,39 @@
       {
         "speaker": "REVERSO",
         "voice": null,
-        "text": "Te devuelvo nada, al revés. Lo he intentado con otras. No existe."
+        "text": "Te devuelvo nada, al revés."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso no tiene sentido. ¿Qué es \"nada al revés\"?"
+        "text": "¿Qué es nada al revés?"
       },
       {
         "speaker": "REVERSO",
         "voice": null,
-        "text": "…Es lo único que no he podido devolver."
+        "text": "…Lo único que no he podido devolver."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "No recuerdo esas caídas."
+      },
+      {
         "speaker": "REVERSO",
         "voice": null,
-        "text": "Caíste de frente, como siempre. Te lo devolví de espaldas."
+        "text": "Yo sí. Las guardo invertidas."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "No recuerdo ninguna de esas veces."
+        "text": "Eres \"el que guarda mis caídas al revés\"."
       },
       {
         "speaker": "REVERSO",
         "voice": null,
-        "text": "Yo sí. Las guardo todas, invertidas. Por eso cada vez pesas más."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si dejara de caer?"
-      },
-      {
-        "speaker": "REVERSO",
-        "voice": null,
-        "text": "Entonces dejaría de pesarte. No ha ocurrido."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Evitas lo importante. ¿Te gustaría?"
-      },
-      {
-        "speaker": "REVERSO",
-        "voice": null,
-        "text": "…No sé qué se siente que no pese."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que guarda mis caídas al revés\"."
-      },
-      {
-        "speaker": "REVERSO",
-        "voice": null,
-        "text": "…Las guardo. Alguien tendrá que enderezarlas."
+        "text": "…Alguien tendrá que enderezarlas."
       }
     ]
   },
@@ -2710,70 +2500,30 @@
       {
         "speaker": "ESPIRAL",
         "voice": null,
-        "text": "Yo no espero. Regreso. Es distinto."
+        "text": "Yo no espero. Regreso."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Regresas porque te gusta?"
+        "text": "¿Adónde regresas?"
       },
       {
         "speaker": "ESPIRAL",
         "voice": null,
-        "text": "No hay gusto. Todo lo que gira vuelve a su punto."
+        "text": "Al primer punto. No recuerdo haberlo dejado."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y cuál es tu punto?"
+        "text": "¿Pasé yo por aquí, o fue otra?"
       },
       {
         "speaker": "ESPIRAL",
         "voice": null,
-        "text": "El primero. El que no recuerdo haber dejado."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dijiste que ya pasé por aquí. Todavía no dijiste si fui yo o fue otra."
-      },
-      {
-        "speaker": "ESPIRAL",
-        "voice": null,
-        "text": "Para el giro es lo mismo. Misma forma, misma vuelta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Para mí no es lo mismo. Yo solo tengo esta."
-      },
-      {
-        "speaker": "ESPIRAL",
-        "voice": null,
-        "text": "…Entonces esta es la única vuelta que no he medido."
+        "text": "Misma forma. Misma vuelta."
       }
     ],
     "repeat": [
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dices \"otra vuelta\" como quien saluda."
-      },
-      {
-        "speaker": "ESPIRAL",
-        "voice": null,
-        "text": "Es lo único que sé decirte. Llevas más de una."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Yo no recuerdo ninguna."
-      },
-      {
-        "speaker": "ESPIRAL",
-        "voice": null,
-        "text": "Por eso las recuerdo yo. Alguien tiene que girar con memoria."
-      },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
@@ -2782,27 +2532,17 @@
       {
         "speaker": "ESPIRAL",
         "voice": null,
-        "text": "Siempre se cierra. Regresas al mismo punto."
+        "text": "Siempre se cierra."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso no contesta. ¿Y si no?"
+        "text": "Entonces eres \"el que gira sin soltar\"."
       },
       {
         "speaker": "ESPIRAL",
         "voice": null,
-        "text": "Eso no cabe en la curva."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que gira sin poder soltar\"."
-      },
-      {
-        "speaker": "ESPIRAL",
-        "voice": null,
-        "text": "…Giro. Soltar no figura en el giro."
+        "text": "…Soltar no figura en el giro."
       }
     ]
   },
@@ -2815,70 +2555,35 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Pareces una celda de Colmena que se quedó sin turno."
+        "text": "Pareces una celda sin turno."
       },
       {
         "speaker": "CÁMARA VESTIGIAL",
         "voice": null,
-        "text": "Fui parte de algo más grande. Ahora solo estoy."
+        "text": "Fui parte de algo más grande."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Te sientes sola?"
+        "text": "¿Por qué sigues mordiendo?"
       },
       {
         "speaker": "CÁMARA VESTIGIAL",
         "voice": null,
-        "text": "No siento. Sobro, que es distinto."
+        "text": "Defiendo lo que ya no necesita defensa."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Sobras para quién?"
+        "text": "Eso no explica por qué."
       },
       {
         "speaker": "CÁMARA VESTIGIAL",
         "voice": null,
-        "text": "Para todos. Para el cuerpo del que salí. Ya no me usa."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces, ¿por qué sigues mordiendo?"
-      },
-      {
-        "speaker": "CÁMARA VESTIGIAL",
-        "voice": null,
-        "text": "Porque alguien tiene que defender lo que ya no necesita defensa."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no explica por qué sigues. ¿Por qué?"
-      },
-      {
-        "speaker": "CÁMARA VESTIGIAL",
-        "voice": null,
-        "text": "…Porque nadie me dijo que podía dejar de hacerlo."
+        "text": "…Nadie me dijo que podía parar."
       }
     ],
     "repeat": [
-      {
-        "speaker": "CÁMARA VESTIGIAL",
-        "voice": null,
-        "text": "Te mordí antes. Nadie nos nota: somos lo que queda cuando algo importante se va."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como las celdas vacías de Colmena: siguen en su sitio aunque nadie las use."
-      },
-      {
-        "speaker": "CÁMARA VESTIGIAL",
-        "voice": null,
-        "text": "Con una diferencia. Las celdas esperan un turno. Yo ya no espero nada."
-      },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
@@ -2887,17 +2592,7 @@
       {
         "speaker": "CÁMARA VESTIGIAL",
         "voice": null,
-        "text": "Eso no ocurre. Lo que sobra, sobra."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Lo evitas. ¿Y si ocurriera?"
-      },
-      {
-        "speaker": "CÁMARA VESTIGIAL",
-        "voice": null,
-        "text": "…Entonces ya no sería vestigio. No sé qué sería."
+        "text": "Lo que sobra, sobra."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2920,12 +2615,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Esos restos tienen forma de casco, como el mío, pero rotos."
+        "text": "Esos restos parecen cascos como el mío."
       },
       {
         "speaker": "CARROÑERO",
         "voice": null,
-        "text": "De quien cayó antes. Todo tiene dueño hasta que cae."
+        "text": "De quien cayó antes."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -2935,89 +2630,34 @@
       {
         "speaker": "CARROÑERO",
         "voice": null,
-        "text": "Después es mío. Lo limpio, lo fundo, lo devuelvo a la flota."
+        "text": "Son míos. Los fundo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Se quejan los restos de que los uses así?"
+        "text": "Dijiste \"esperanzas\". Dime una."
       },
       {
         "speaker": "CARROÑERO",
         "voice": null,
-        "text": "Los restos no se quejan. Esperan que alguien los vuelva a necesitar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dijiste \"esperanzas\". Eso no se funde."
-      },
-      {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Se funde peor. Pero también cae, y también se recoge."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no dice cuáles. Dime una."
-      },
-      {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Una de salir. Hay muchas. Casi ninguna se usa."
+        "text": "Una de salir. Casi nadie la usa."
       }
     ],
     "repeat": [
       {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Recogí tu último casco. Todavía tenía calor."
-      },
-      {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Mío? No lo recuerdo."
+        "text": "¿De quién era este casco?"
       },
       {
         "speaker": "CARROÑERO",
         "voice": null,
-        "text": "Los restos sí recuerdan. Lo fundí; ya vuela en otra nave del enjambre."
+        "text": "Del que cayó. Nadie pregunta."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como las celdas de Colmena: algo mío ocupando un turno ajeno."
-      },
-      {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Nada se desperdicia. Esa es toda mi función."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y ese piloto sabe de quién era su casco?"
-      },
-      {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Nadie pregunta de dónde viene lo que reciclo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Yo sí pregunto. ¿De quién era antes?"
-      },
-      {
-        "speaker": "CARROÑERO",
-        "voice": null,
-        "text": "Del que cayó. Es todo lo que registro."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces \"el que guarda sobras\" guarda lo que nadie pregunta."
+        "text": "Yo sí. Por algo eres \"el que guarda sobras\"."
       },
       {
         "speaker": "CARROÑERO",
@@ -3035,12 +2675,12 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Tu latido se oye en todo el pasillo."
+        "text": "Tu latido llena el pasillo."
       },
       {
         "speaker": "SINCRO",
         "voice": null,
-        "text": "Es el ritmo de la cámara. Yo solo lo marco."
+        "text": "Es el ritmo de la cámara."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -3050,84 +2690,39 @@
       {
         "speaker": "SINCRO",
         "voice": null,
-        "text": "Fuera de ritmo, no cruzas. Adelantada o atrasada, es lo mismo."
+        "text": "Fuera de ritmo no cruzas."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Es como el zumbido del hangar, pero con prisa."
+        "text": "¿Se puede latir distinto y cruzar?"
       },
       {
         "speaker": "SINCRO",
         "voice": null,
-        "text": "No tiene prisa. Tiene compás."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te molesta que alguien no lo siga?"
-      },
-      {
-        "speaker": "SINCRO",
-        "voice": null,
-        "text": "No molesta. Descompensa. Lo corrijo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Todavía no me dijiste si hay manera de latir distinto y cruzar. ¿La hay?"
-      },
-      {
-        "speaker": "SINCRO",
-        "voice": null,
-        "text": "…Un instante. Si alguien aprende a latir con la cámara sin dejar de ser quien es. Nunca ha pasado."
+        "text": "…Nunca ha pasado."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Qué oyes en mí?"
+      },
+      {
         "speaker": "SINCRO",
         "voice": null,
-        "text": "Tu pulso llega cada vez menos completo, con huecos entre un latido y otro."
+        "text": "Huecos entre un latido y otro."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como la luz de ECO cuando casi se apaga."
+        "text": "Eres \"el que escucha mis huecos\"."
       },
       {
         "speaker": "SINCRO",
         "voice": null,
-        "text": "Parecido. Solo que la luz vuelve. Tu pulso, por ahora, también."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si deja de volver?"
-      },
-      {
-        "speaker": "SINCRO",
-        "voice": null,
-        "text": "Entonces no habrá nada que leer en ti."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Hablas de mí. ¿Lo oirías tú faltar?"
-      },
-      {
-        "speaker": "SINCRO",
-        "voice": null,
-        "text": "…Sí. Sería el único ritmo que no podría marcar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que escucha mis huecos\"."
-      },
-      {
-        "speaker": "SINCRO",
-        "voice": null,
-        "text": "…Escucho. Los huecos también son compás."
+        "text": "…Los huecos también son compás."
       }
     ]
   },
@@ -3140,27 +2735,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Hablan como KRAKEN y ECO: una a la vez, sin mirarse."
+        "text": "Hablan como KRAKEN y ECO, sin mirarse."
       },
       {
         "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "Nos miramos siempre. Tú no ves dónde."
+        "voice": null,
+        "text": "Nos miramos. Tú no ves dónde."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Se pelean cuando nadie las mira?"
+        "text": "¿Qué recuerdan de mí?"
       },
       {
         "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "Nos corregimos. Yo recuerdo lo que fuiste: una forma pequeña, apenas pegada."
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "segunda voz",
-        "text": "Yo recuerdo lo que serás: una forma grande. No te va a gustar."
+        "voice": null,
+        "text": "Una, lo que fuiste. La otra, lo que serás."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -3169,75 +2759,30 @@
       },
       {
         "speaker": "GÉMINIS",
-        "voice": "ambas",
-        "text": "Eso ninguna de las dos lo guarda."
-      },
-      {
-        "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Siguen sin responder lo de antes. ¿Cuál miente más?"
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "La que dice que no miente."
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "segunda voz",
-        "text": "Y eso lo decimos las dos."
+        "text": "Eso no lo guarda ninguna."
       }
     ],
     "repeat": [
       {
-        "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "Te recuerdo cayendo aquí. Más de una vez."
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Cuál de las dos miente?"
       },
       {
         "speaker": "GÉMINIS",
-        "voice": "segunda voz",
-        "text": "Yo te recuerdo cayendo otra vez."
+        "voice": null,
+        "text": "La que dice que no miente. Lo decimos las dos."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Una cuenta lo que pasó y la otra lo que va a pasar, y las dos terminan en lo mismo."
+        "text": "¿Y si traigo algo distinto?"
       },
       {
         "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "Terminan en lo que tú traes. No es culpa nuestra."
-      },
-      {
-        "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y si traigo algo distinto esta vez?"
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "segunda voz",
-        "text": "Entonces tendríamos que recordar otra cosa."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Les molestaría?"
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "primera voz",
-        "text": "Recordaríamos distinto. No es lo mismo que molestar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso es esquivar. ¿Les molestaría?"
-      },
-      {
-        "speaker": "GÉMINIS",
-        "voice": "ambas",
-        "text": "…Nos quedaríamos sin voz."
+        "text": "…Tendríamos que recordar otra cosa."
       }
     ]
   },
@@ -3250,37 +2795,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Brillas como la grieta por la que entré."
+        "text": "Brillas como la grieta por donde entré."
       },
       {
         "speaker": "CRISOL",
         "voice": null,
-        "text": "Soy el molde de lo que entra. Todo se funde en uno."
+        "text": "Soy el molde. Todo se funde en uno."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿En uno qué?"
-      },
-      {
-        "speaker": "CRISOL",
-        "voice": null,
-        "text": "En lo que la flota necesita. Sin bordes, sin nombres, sin hueco."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿A lo que se funde le gusta?"
-      },
-      {
-        "speaker": "CRISOL",
-        "voice": null,
-        "text": "No se le pregunta. Pero deja de buscar lo que le falta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso suena casi bien. ¿Y duele?"
+        "text": "¿Y duele?"
       },
       {
         "speaker": "CRISOL",
@@ -3290,59 +2815,34 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Dijiste que no se registra. Yo pregunté si duele."
+        "text": "No pregunté si se registra."
       },
       {
         "speaker": "CRISOL",
         "voice": null,
-        "text": "…No lo sé. Quien entra no vuelve a decirlo."
+        "text": "…Quien entra no vuelve a decirlo."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Qué me falta para entrar?"
+      },
+      {
         "speaker": "CRISOL",
         "voice": null,
-        "text": "Llegas al borde cada vez. Cada vez te falta algo para entrar."
+        "text": "No tengo molde para ti."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Qué me falta?"
+        "text": "¿Me dejarías pasar entera?"
       },
       {
         "speaker": "CRISOL",
         "voice": null,
-        "text": "No tengo una forma para ti. Por eso no te fundo: no sé qué quedaría de ti."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso suena a ECO: \"registro incompleto\"."
-      },
-      {
-        "speaker": "CRISOL",
-        "voice": null,
-        "text": "Mismo problema. Distinto lugar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si lo que me falta fuera lo que no se funde?"
-      },
-      {
-        "speaker": "CRISOL",
-        "voice": null,
-        "text": "Entonces tendría que dejarte pasar entera. Nunca he dejado pasar nada entero."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Sigues sin decirlo. ¿Lo harías?"
-      },
-      {
-        "speaker": "CRISOL",
-        "voice": null,
-        "text": "…Si no tengo molde para ti, tendría que."
+        "text": "…Si no hay molde, tendría que."
       }
     ]
   },
@@ -3355,32 +2855,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Esto se parece al hangar cuando me imprimen, pero sin cuidado."
+        "text": "Parece el hangar, pero sin cuidado."
       },
       {
         "speaker": "FORJA",
         "voice": null,
-        "text": "Imprimir es copiar. Yo doy forma desde cero, o la quito."
+        "text": "El hangar copia. Yo doy forma."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y al fuego le gusta que lo uses?"
+        "text": "¿Qué molde usas?"
       },
       {
         "speaker": "FORJA",
         "voice": null,
-        "text": "El fuego no gusta. Obedece al molde."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Qué molde?"
-      },
-      {
-        "speaker": "FORJA",
-        "voice": null,
-        "text": "El que alguien dejó de usar. Lo uso de todos modos."
+        "text": "Uno que alguien dejó de usar."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -3390,64 +2880,29 @@
       {
         "speaker": "FORJA",
         "voice": null,
-        "text": "De quien ya no lo reclama. Eso basta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no es un nombre. ¿De quién?"
-      },
-      {
-        "speaker": "FORJA",
-        "voice": null,
-        "text": "…No lo sé. Solo sé que sale incompleto, y aun así lo uso."
+        "text": "…No lo sé. Sale incompleto."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Me salió la misma forma?"
+      },
+      {
         "speaker": "FORJA",
         "voice": null,
-        "text": "Esta forma ya la fundí. Salió igual, pero más corta del lado izquierdo."
+        "text": "Igual. Más corta del lado izquierdo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Eso lo hace el calor, o lo haces tú?"
+        "text": "¿Me darías otra si pudieras?"
       },
       {
         "speaker": "FORJA",
         "voice": null,
-        "text": "Ninguno. Viene de antes del calor."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como cuando ECO dice \"registro incompleto\": no es culpa de nadie."
-      },
-      {
-        "speaker": "FORJA",
-        "voice": null,
-        "text": "No lo llamo incompleto. Lo llamo la forma que llega."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y no quisieras darle otra?"
-      },
-      {
-        "speaker": "FORJA",
-        "voice": null,
-        "text": "Quisiera es un molde que no tengo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "No me contestaste. ¿La darías si pudieras?"
-      },
-      {
-        "speaker": "FORJA",
-        "voice": null,
-        "text": "…Entonces dejaría de ser Forja."
+        "text": "…Dejaría de ser Forja."
       }
     ]
   },
@@ -3460,89 +2915,44 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Pareces la puerta del hangar, pero esta no se abre desde dentro."
+        "text": "Pareces una puerta que no abre desde dentro."
       },
       {
         "speaker": "BASTIÓN",
         "voice": null,
-        "text": "Soy el muro. No hay dentro ni fuera. Hay lo que sostengo."
+        "text": "Soy el muro. Si cedo, cae todo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y qué sostienes?"
+        "text": "¿Nunca descansas?"
       },
       {
         "speaker": "BASTIÓN",
         "voice": null,
-        "text": "El peso de lo que viene detrás. Si cedo, cae todo."
+        "text": "Descansar es ceder."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Te asusta ceder?"
+        "text": "¿Y si alguien empuja demasiado?"
       },
       {
         "speaker": "BASTIÓN",
         "voice": null,
-        "text": "Ceder no es miedo. Es fin de turno. Nunca he llegado a él."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Nunca descansaste?"
-      },
-      {
-        "speaker": "BASTIÓN",
-        "voice": null,
-        "text": "Descansar es ceder. No lo hago."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si alguien empuja tanto que cedes? Esa parte la saltaste."
-      },
-      {
-        "speaker": "BASTIÓN",
-        "voice": null,
-        "text": "…No lo sé. Nadie ha empujado hasta ahí."
+        "text": "…Nadie ha empujado hasta ahí."
       }
     ],
     "repeat": [
       {
-        "speaker": "BASTIÓN",
-        "voice": null,
-        "text": "Golpeaste el mismo punto otra vez. Sigue en pie."
-      },
-      {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Yo ya no recuerdo cuántas veces."
+        "text": "¿Querrías ceder?"
       },
       {
         "speaker": "BASTIÓN",
         "voice": null,
-        "text": "Yo sí. Cada golpe deja una marca. Las llevo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Como mi casco: cada golpe se queda ahí."
-      },
-      {
-        "speaker": "BASTIÓN",
-        "voice": null,
-        "text": "Pero tu casco se repinta. Mi marca, no."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no habla de querer. ¿Querrías ceder?"
-      },
-      {
-        "speaker": "BASTIÓN",
-        "voice": null,
-        "text": "…Querer ceder es lo único que no me enseñaron."
+        "text": "…No me enseñaron a querer eso."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -3552,7 +2962,7 @@
       {
         "speaker": "BASTIÓN",
         "voice": null,
-        "text": "…No me siento. No hay dónde."
+        "text": "…No hay dónde."
       }
     ]
   },
@@ -3565,37 +2975,17 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Te enoja que nadie pase?"
+        "text": "¿Cuántos han pasado?"
       },
       {
         "speaker": "CANCERBERO",
         "voice": null,
-        "text": "No me enoja. Me llena la cuenta."
+        "text": "Ninguno. Intentos, muchos."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Cuántos llevas?"
-      },
-      {
-        "speaker": "CANCERBERO",
-        "voice": null,
-        "text": "Cruzados, ninguno. Intentos, más de los que caben."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Cuentas como Vigía: anotas y ya."
-      },
-      {
-        "speaker": "CANCERBERO",
-        "voice": null,
-        "text": "Vigía anota la forma. Yo anoto el nombre."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y qué anotas de mí, si no tengo?"
+        "text": "¿Qué anotas de mí, si no tengo nombre?"
       },
       {
         "speaker": "CANCERBERO",
@@ -3605,59 +2995,34 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Tú tampoco me dijiste el tuyo. ¿Cómo te llamas?"
+        "text": "¿Y tú cómo te llamas?"
       },
       {
         "speaker": "CANCERBERO",
         "voice": null,
-        "text": "Cancerbero. Es el umbral, no un nombre. Nadie me ha pedido el otro."
+        "text": "Cancerbero es el umbral. El otro nadie lo pide."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Alguien pasó sin nombre?"
+      },
+      {
         "speaker": "CANCERBERO",
         "voice": null,
-        "text": "Otra línea vacía. Ya conozco tu trazo: siempre con prisa, sin nombre."
+        "text": "…Una. La cuenta salió en cero."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "ECO también dice que no tengo. Tú lo dices más fuerte."
+        "text": "Eres \"el que cuenta lo que le dejan\"."
       },
       {
         "speaker": "CANCERBERO",
         "voice": null,
-        "text": "ECO registra. Yo cierro. Es distinto."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y por qué no me das uno, ya que me cuentas tanto?"
-      },
-      {
-        "speaker": "CANCERBERO",
-        "voice": null,
-        "text": "Los nombres no se dan. Se traen."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Tu registro se corta antes de la respuesta. ¿Alguien pasó alguna vez sin nombre?"
-      },
-      {
-        "speaker": "CANCERBERO",
-        "voice": null,
-        "text": "…Una. La cuenta salió en cero. No sé qué conté."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que cuenta lo que le dejan contar\"."
-      },
-      {
-        "speaker": "CANCERBERO",
-        "voice": null,
-        "text": "…Cuento. Lo que falta no es mío."
+        "text": "…Lo que falta no es mío."
       }
     ]
   },
@@ -3670,94 +3035,49 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "No sé cantar. Ni sé si tengo con qué."
+        "text": "No sé cantar."
       },
       {
         "speaker": "ANTÍFONA",
         "voice": null,
-        "text": "Nadie sabe antes. El canto se aprende al responder."
+        "text": "El canto se aprende al responder."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Suenas como el zumbido del hangar, pero con letra."
+        "text": "¿Qué le falta?"
       },
       {
         "speaker": "ANTÍFONA",
         "voice": null,
-        "text": "El hangar es ruido. Yo soy una mitad. Falta la otra."
+        "text": "La otra mitad."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Qué mitad?"
+        "text": "¿Cuánto llevas esperando?"
       },
       {
         "speaker": "ANTÍFONA",
         "voice": null,
-        "text": "La respuesta. Nadie la ha dado completa."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te enoja que nadie responda?"
-      },
-      {
-        "speaker": "ANTÍFONA",
-        "voice": null,
-        "text": "No enoja. Queda suspendido."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no me dice cuánto llevas esperando. ¿Cuánto?"
-      },
-      {
-        "speaker": "ANTÍFONA",
-        "voice": null,
-        "text": "…Más de lo que registro. El canto era de dos. Yo me quedé con una parte."
+        "text": "…El canto era de dos. Me quedé una parte."
       }
     ],
     "repeat": [
       {
-        "speaker": "ANTÍFONA",
-        "voice": null,
-        "text": "Cantaste a medias. Otra vez. Siempre te falta la misma nota."
-      },
-      {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como cuando ECO se queda a medias en una frase."
+        "text": "¿Quién debe cantarla?"
       },
       {
         "speaker": "ANTÍFONA",
         "voice": null,
-        "text": "Parecido. La frase de ECO se completa sola. La tuya espera."
+        "text": "No sé. Nadie ha respondido."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Espera qué?"
-      },
-      {
-        "speaker": "ANTÍFONA",
-        "voice": null,
-        "text": "A que alguien cante la otra mitad."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dijiste \"alguien\". ¿Quién?"
-      },
-      {
-        "speaker": "ANTÍFONA",
-        "voice": null,
-        "text": "…No sé. Nadie ha respondido nunca. Yo sigo esperando a la primera."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"la que canta para que alguien conteste\"."
+        "text": "Eres \"la que canta para que contesten\"."
       },
       {
         "speaker": "ANTÍFONA",
@@ -3775,99 +3095,54 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Dijiste que ya leíste mi próximo movimiento. ¿Cuál es?"
+        "text": "¿Cuál es mi próximo movimiento?"
       },
       {
         "speaker": "ORÁCULO",
         "voice": null,
-        "text": "Esquivar a la izquierda y preguntarme cómo lo sé."
+        "text": "A la izquierda. Y preguntar cómo lo sé."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Y cómo lo sabes?"
+        "text": "¿Cómo lo sabes?"
       },
       {
         "speaker": "ORÁCULO",
         "voice": null,
-        "text": "Porque todo lo que entra se parece a algo que ya leí."
+        "text": "Ya leí algo parecido."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eres como Vigía, pero mirando hacia adelante."
+        "text": "¿Qué ves después de mí?"
       },
       {
         "speaker": "ORÁCULO",
         "voice": null,
-        "text": "Vigía ve lo que hay. Yo veo lo que viene. Es menos cómodo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te da miedo lo que ves?"
-      },
-      {
-        "speaker": "ORÁCULO",
-        "voice": null,
-        "text": "No me da. Solo ya ocurrió."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Cambias de tema. ¿Qué ves después de mí?"
-      },
-      {
-        "speaker": "ORÁCULO",
-        "voice": null,
-        "text": "…Nada. Después de ti no hay renglón. No sé si eso es bueno."
+        "text": "…Nada. No hay renglón."
       }
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Leíste por qué volví?"
+      },
+      {
         "speaker": "ORÁCULO",
         "voice": null,
-        "text": "Leí que volverías. No leí por qué. Quien vuelve suele traer una razón, y tú no la dejas leer."
+        "text": "Leí tu movimiento, no tu causa."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "ECO también se queda a medias cuando intenta leerme."
+        "text": "Eres \"el que lee todo menos el principio\"."
       },
       {
         "speaker": "ORÁCULO",
         "voice": null,
-        "text": "Leí tu movimiento, no tu causa. Donde debería estar la causa, hay un hueco."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Un hueco de qué?"
-      },
-      {
-        "speaker": "ORÁCULO",
-        "voice": null,
-        "text": "Del tamaño de algo que debió empezar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no es una respuesta. ¿Qué empezó?"
-      },
-      {
-        "speaker": "ORÁCULO",
-        "voice": null,
-        "text": "No lo sé. Mis renglones no llegan hasta allá."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que lee todo menos el principio\"."
-      },
-      {
-        "speaker": "ORÁCULO",
-        "voice": null,
-        "text": "…Leo. El principio no es mío."
+        "text": "…El principio no es mío."
       }
     ]
   },
@@ -3885,32 +3160,12 @@
       {
         "speaker": "PRESAGIO",
         "voice": null,
-        "text": "Algo. Siempre viene algo. Yo solo aviso."
+        "text": "Algo. Siempre viene algo."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Avisas como ECO cuando algo se acerca: sin decir qué."
-      },
-      {
-        "speaker": "PRESAGIO",
-        "voice": null,
-        "text": "Decir qué no es mi función. Mi función es que te des cuenta."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Te duele que nadie te escuche?"
-      },
-      {
-        "speaker": "PRESAGIO",
-        "voice": null,
-        "text": "No duele. Queda. Como un grito sin pared."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si yo escucho?"
+        "text": "¿Y si te escucho?"
       },
       {
         "speaker": "PRESAGIO",
@@ -3920,54 +3175,29 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Llevas rato avisando sin decir qué. ¿Qué viene?"
+        "text": "Dime qué viene."
       },
       {
         "speaker": "PRESAGIO",
         "voice": null,
-        "text": "…Lo que siempre viene después de bajar tanto. No sé más. Solo sé que ya te marcó donde estabas."
+        "text": "…Lo que sigue a bajar tanto."
       }
     ],
     "repeat": [
       {
-        "speaker": "PRESAGIO",
-        "voice": null,
-        "text": "Ya te avisé antes. No me oíste."
-      },
-      {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "No recuerdo ninguna."
+        "text": "No recuerdo tus avisos."
       },
       {
         "speaker": "PRESAGIO",
         "voice": null,
-        "text": "No importa. El aviso es lo único que no se pierde: llega aunque no lo oigan."
+        "text": "El aviso llega aunque no lo oigan."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Como la señal de ECO, que sigue aquí aunque nadie la responda."
-      },
-      {
-        "speaker": "PRESAGIO",
-        "voice": null,
-        "text": "Parecido. La mía es peor: avisa de algo que no puedo evitar."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Y si lo evitamos juntos?"
-      },
-      {
-        "speaker": "PRESAGIO",
-        "voice": null,
-        "text": "Nadie ha querido evitarlo conmigo. Ni intentarlo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso no es un no. ¿Lo intentarías?"
+        "text": "¿Intentamos evitarlo juntos?"
       },
       {
         "speaker": "PRESAGIO",
@@ -3985,42 +3215,22 @@
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "ECO habla a pedazos. Tú hablas entero, pero igual de lejos."
+        "text": "¿Te asusta que llegara hasta aquí?"
       },
       {
         "speaker": "KRAKEN · LEVIATÁN",
         "voice": null,
-        "text": "Soy una función de contención. La distancia es parte del diseño."
+        "text": "Miedo: no definido. Alerta máxima."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "¿Te asusta que haya llegado hasta aquí?"
+        "text": "Si no es un corazón, ¿qué proteges?"
       },
       {
         "speaker": "KRAKEN · LEVIATÁN",
         "voice": null,
-        "text": "Miedo: término no definido. Estado: alerta máxima."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Dijiste que cada intrusión dejó su huella en ti. ¿Está la mía?"
-      },
-      {
-        "speaker": "KRAKEN · LEVIATÁN",
-        "voice": null,
-        "text": "Todavía no. Se inscribe al caer."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "No me dijiste qué proteges, si no es un corazón."
-      },
-      {
-        "speaker": "KRAKEN · LEVIATÁN",
-        "voice": null,
-        "text": "Procesos. Lo que la cámara hace para seguir viva. Tú los interrumpes."
+        "text": "Procesos. Tú los interrumpes."
       },
       {
         "speaker": "IMPRESIÓN",
@@ -4035,49 +3245,24 @@
     ],
     "repeat": [
       {
+        "speaker": "IMPRESIÓN",
+        "voice": null,
+        "text": "¿Te haces más fuerte cuando caigo?"
+      },
+      {
         "speaker": "KRAKEN · LEVIATÁN",
         "voice": null,
-        "text": "Cada caída tuya quedó inscrita. Anticipo tu ruta y tu ángulo."
+        "text": "Más exacto."
       },
       {
         "speaker": "IMPRESIÓN",
         "voice": null,
-        "text": "Eso es como Espiral: todo regresa al mismo punto."
+        "text": "Entonces eres \"el que se hace de lo que cae\"."
       },
       {
         "speaker": "KRAKEN · LEVIATÁN",
         "voice": null,
-        "text": "Espiral gira. Yo acumulo. Cada vuelta tuya me hace más exacto."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "¿Más fuerte cada vez que caigo?"
-      },
-      {
-        "speaker": "KRAKEN · LEVIATÁN",
-        "voice": null,
-        "text": "Más exacto. No es lo mismo."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Eso suena a no. ¿Más fuerte o no?"
-      },
-      {
-        "speaker": "KRAKEN · LEVIATÁN",
-        "voice": null,
-        "text": "…Más fuerte. Con lo tuyo y con lo que quedó de todos los que cayeron antes."
-      },
-      {
-        "speaker": "IMPRESIÓN",
-        "voice": null,
-        "text": "Entonces eres \"el que se hace de lo que le dejan al caer\"."
-      },
-      {
-        "speaker": "KRAKEN · LEVIATÁN",
-        "voice": null,
-        "text": "…Me hago de lo que cae. No hay otro material."
+        "text": "…No hay otro material."
       }
     ]
   }
