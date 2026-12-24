@@ -545,6 +545,10 @@ html[data-ui-mode="touch"] .touch-hint{
   background:rgba(8,13,26,.92);
   white-space:nowrap;
 }
+/* Con la barra del jefe visible, el hint sube por encima de ella (y de la safe-area). */
+html[data-ui-mode="touch"] body:has(.boss-hud:not([hidden])) .touch-hint{
+  bottom:calc(var(--safe-b) + 158px);
+}
 html[data-ui-mode="touch"] .onboarding-hint{bottom:calc(var(--safe-b) + 150px)}
 html[data-ui-mode="touch"] .toast-stack{
   right:calc(var(--safe-r) + 10px);
@@ -869,7 +873,7 @@ body.atlas-overlay-open{overflow:hidden}
 @media(max-width:700px){
   .boss-hud{top:auto;bottom:120px;width:min(420px,94vw)}
 }
-html[data-ui-mode="touch"] .boss-hud{top:auto;bottom:120px}
+html[data-ui-mode="touch"] .boss-hud{top:auto;bottom:calc(var(--safe-b) + 120px)}
 
 /* SELLO INTACTO en una sola linea. */
 .hud-seal{white-space:nowrap}
