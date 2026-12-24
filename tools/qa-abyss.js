@@ -253,6 +253,59 @@ function runSignatureSim(followSequence) {
 check('FIRMA: nave quieta recibe dano', runSignatureSim(false) > 0);
 check('FIRMA: nave que sigue la secuencia no recibe dano', runSignatureSim(true) === 0);
 
+/* 6d. ABISMO firma: tras centro, el carril real coincide con el preaviso. */
+function runAbyssCenterFollowup(bulletSide) {
+  const e2 = createEnvironment();
+  const N = e2.NK;
+  N.save.data.maxProtocolUnlocked = true;
+  N.save.data.settings.difficulty = 'maximo';
+  N.director.startRun();
+  N.state.W = 1280;
+  N.state.H = 720;
+  N.state.nodeIndex = 9;
+  N.state.mode = 'playing';
+  N.state.player = { x: N.bosses.leviathanLaneCenter(1), y: 580, r: 15, shield: 1, invuln: 0 };
+  N.state.enemyBullets = [];
+  N.state.bossBeams = [];
+  N.bosses.spawn(N.BOSSES[9]);
+  const b = N.state.boss;
+  N.bosses.setPhaseForQA(b, 3);
+  b.transition = 0;
+  b.farewells.forEach((f) => { f.done = true; });
+  b.farewell = null;
+  N.audio.cancelSilence();
+  const bx = bulletSide === 'right' ? N.state.W * 0.8 : N.state.W * 0.2;
+  for (let k = 0; k < 6; k++) N.state.enemyBullets.push({ x: bx, y: 300, vx: 0, vy: 0, r: 4 });
+  const dm = N.bosses.leviathanDanmakuFor(b);
+  N.bosses.executeAttack({ type: 'signature' });
+  const steps = [];
+  let prevStep = 0;
+  for (let i = 0; i < 650 && dm.sigActive; i++) {
+    const prevBeamLen = N.state.bossBeams.length;
+    const prevTimers = dm.telegraphs.slots.map((s) => (s.active ? s.timer : -1));
+    N.bosses.update(0.01);
+    if (dm.sigStep > prevStep) {
+      prevStep = dm.sigStep;
+      const freshBeams = N.state.bossBeams.slice(prevBeamLen);
+      const openLanes = [0, 1, 2].filter((lane) => {
+        const cx = N.bosses.leviathanLaneCenter(lane);
+        return !freshBeams.some((beam) => Math.abs(cx - beam.x) <= beam.width * 0.5);
+      });
+      const safeSlot = dm.telegraphs.slots.find((s, idx) => s.active && s.mode === 'safe' && s.timer > prevTimers[idx]);
+      steps.push({ realSafe: openLanes.length === 1 ? openLanes[0] : -1, announcedNext: safeSlot ? safeSlot.lane : -1 });
+    }
+  }
+  return steps;
+}
+const rightImb = runAbyssCenterFollowup('right');
+const leftImb = runAbyssCenterFollowup('left');
+check('FIRMA ABISMO (balas a la derecha): paso 2 coincide con preaviso del centro',
+  rightImb.length >= 3 && rightImb[1].realSafe === 1 && rightImb[1].announcedNext === 0 && rightImb[2].realSafe === rightImb[1].announcedNext,
+  JSON.stringify(rightImb.slice(0, 3)));
+check('FIRMA ABISMO (balas a la izquierda): paso 2 coincide con preaviso del centro',
+  leftImb.length >= 3 && leftImb[1].realSafe === 1 && leftImb[1].announcedNext === 2 && leftImb[2].realSafe === leftImb[1].announcedNext,
+  JSON.stringify(leftImb.slice(0, 3)));
+
 /* 7. Fuera de ABISMO no hay zona negada. */
 NK.save.data.settings.difficulty = 'cerco';
 NK.director.startRun();

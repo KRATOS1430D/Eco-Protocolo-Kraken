@@ -4902,7 +4902,7 @@
           dm.lastAction = 'sig_done';
         } else {
           const beat = dm.sigBeat || (dm.abyss ? 60 / 158 * 2 : 60 / 158 * 4);
-          let safe = dm.sigSeq[dm.sigStep];
+          const safe = dm.sigStep === 0 ? dm.sigSeq[0] : dm.sigNextSafe;
           let nextSafe;
           if (dm.abyss && safe === 1 && dm.sigStep > 0) {
             nextSafe = leviathanLeastOccupiedSide();

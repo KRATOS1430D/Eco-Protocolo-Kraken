@@ -1421,3 +1421,5 @@
 - **2026-12-23 | S6-S7 LEVIATÁN (Nodo 10)** | Archivos: `js/config.js`, `js/bosses.js`, `tools/qa-danmaku.js`, `tools/qa-abyss.js`.
   - F1 (ring 40° alcanzable + aimedBurst 4 sin tapar hueco), F2 (spiral 2 brazos smoothstep + inversión 0,6 s sin balas + homing 4 fuera de inversiones), F3 (3 carriles, ring 3 huecos / escoria / tentáculo 0,8 s secuenciales, sin beam genérico ni minions), firma [0,1,2,1] (0,7595 s ABISMO / 1,519 s normal) y SILENCIO solo ABISMO (carril adyacente + preaviso 1 latido + limpia balas).
   - Verificación: `node tools/qa-danmaku.js` y `node tools/qa-abyss.js` (+ hook check-all en commit). Pendiente: prueba visual/manual en navegador y móvil.
+- **2026-12-23 | FIX S7 LEVIATÁN firma ABISMO** | `js/bosses.js`, `tools/qa-abyss.js`.
+  - Tras "centro" en ABISMO, el siguiente paso usa `dm.sigNextSafe` anunciado en lugar de releer `dm.sigSeq[dm.sigStep]`. Verificado con `node tools/qa-abyss.js`.
