@@ -2351,7 +2351,8 @@
     particleCap: NK.JUICE ? NK.JUICE.particleCap : 520,
 
     keys: Object.create(null),
-    touch: { active: false, x: 0, y: 0, dedoX: 0, dedoY: 0, naveX: 0, naveY: 0, targetX: 0, targetY: 0 },    // El mando nunca escribe sobre keys: asi puede convivir con teclado, raton
+    touch: { active: false, thumb: false, x: 0, y: 0, dedoX: 0, dedoY: 0, naveX: 0, naveY: 0, targetX: 0, targetY: 0 },
+    touchAutoFire: false,    // Lo activa la interfaz en modo tactil; en escritorio no cambia nada.
     // y tactil sin borrar una pulsacion que sigue activa.
     gamepad: { connected: false, index: null, left: false, right: false, up: false, down: false, fire: false, focus: false },
     dodgeTap: false,
@@ -2781,6 +2782,7 @@
     },
     isFiring() {
       if (NK.state.mode !== 'playing') return false;
+      if (NK.state.touchAutoFire) return true;
       if (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.autoFire) return true;
       const local = this.forPlayer(0);
       return !!(local.fire || NK.state.keys.Space || NK.state.keys.KeyZ || NK.state.keys.KeyJ || NK.state.touch.active || NK.state.gamepad.fire);
@@ -2791,12 +2793,13 @@
         return !!(NK.state.focusToggleLatch || NK.state.focusTouch);
       }
       const local = this.forPlayer(0);
-      return !!(local.focus || NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusTouch || NK.state.gamepad.focus);
+      return !!(local.focus || NK.state.keys.ShiftLeft || NK.state.keys.ShiftRight || NK.state.keys.KeyX || NK.state.focusToggleLatch || NK.state.focusTouch || NK.state.gamepad.focus);
     },
     touchBegin(screenX, screenY) {
       const st = NK.state;
       if (!st.player) return;
       st.touch.active = true;
+      st.touch.thumb = false;
       st.touch.dedoX = screenX; st.touch.dedoY = screenY;
       st.touch.naveX = st.player.x; st.touch.naveY = st.player.y;
       st.touch.targetX = st.player.x; st.touch.targetY = st.player.y;
@@ -2811,19 +2814,21 @@
         factor = st.viewW / (rect.width || st.viewW);
       }
       const W = st.W, H = st.H;
-      let tx = st.touch.naveX + (screenX - st.touch.dedoX) * factor;
-      let ty = st.touch.naveY + (screenY - st.touch.dedoY) * factor;
+      const t = st.touch;
+      // Un toque quieto no desplaza la nave; el offset entra cuando ya hay arrastre.
+      if (!t.thumb && Math.hypot(screenX - t.dedoX, screenY - t.dedoY) > 6) t.thumb = true;
+      const lift = t.thumb ? (NK.THUMB_OFFSET_Y || 0) : 0;
+      let tx = t.naveX + (screenX - t.dedoX) * factor;
+      let ty = t.naveY + (screenY - t.dedoY) * factor - lift;
       const cx = Math.max(22, Math.min(W - 22, tx));
       const cy = Math.max(68, Math.min(H - 26, ty));
       if (cx !== tx || cy !== ty) {
-        st.touch.dedoX = screenX - (cx - st.touch.naveX) / factor;
-        st.touch.naveX = cx;
-        st.touch.dedoY = screenY - (cy - st.touch.naveY) / factor;
-        st.touch.naveY = cy;
+        t.dedoX = screenX; t.naveX = cx;
+        t.dedoY = screenY - lift / factor; t.naveY = cy;
         tx = cx; ty = cy;
       }
-      st.touch.targetX = tx; st.touch.targetY = ty;
-      st.touch.x = screenX; st.touch.y = screenY;
+      t.targetX = tx; t.targetY = ty;
+      t.x = screenX; t.y = screenY;
     },
     touchEnd() {
       const st = NK.state;

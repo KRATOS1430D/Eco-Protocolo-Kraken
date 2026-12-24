@@ -613,6 +613,8 @@
   function applyUiMode() {
     const mode = NK.layout.resolve(NK.save.data.settings.uiMode, inputEnv());
     document.documentElement.dataset.uiMode = mode;
+    // En tactil el disparo es continuo mientras juegas; en PC no cambia nada.
+    state.touchAutoFire = mode === 'touch';
     return mode;
   }
   function watchUiMode() {
@@ -7604,13 +7606,20 @@
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
   }
   if (focusButton) {
+    // En tactil un toque alterna FOCO (una mano, sin mantener pulsado).
+    // El ajuste "FOCO por toggle" y el hold de escritorio siguen igual.
     const focusOn = (event) => {
       event.preventDefault();
       if (state.mode !== 'playing') return;
       if (focusToggleEnabled()) toggleFocusLatch();
+      else if (currentUiMode() === 'touch') { state.focusTouch = false; toggleFocusLatch(); }
       else state.focusTouch = true;
     };
-    const focusOff = () => { if (!focusToggleEnabled()) state.focusTouch = false; };
+    const focusOff = () => {
+      if (focusToggleEnabled()) return;
+      if (currentUiMode() === 'touch') return;
+      state.focusTouch = false;
+    };
     focusButton.addEventListener('pointerdown', focusOn);
     focusButton.addEventListener('pointerup', focusOff);
     focusButton.addEventListener('pointercancel', focusOff);

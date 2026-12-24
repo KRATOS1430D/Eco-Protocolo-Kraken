@@ -13,7 +13,11 @@
      scroll horizontal, asi que el jefe y su patron siempre quedan en cuadro.
      Si se sube por encima de 1 vuelve la camara y el jefe puede salir de vista. */
   NK.WORLD_SCALE = 1;
-  NK.TOUCH_SPEED_MULT = 2.5;  NK.MAX_CYCLE = 99;
+  NK.TOUCH_SPEED_MULT = 2.5;
+  /* Thumb offset: al arrastrar, la nave queda estos px de mundo por encima
+     de la linea relativa del dedo para que el pulgar no tape el hitbox. */
+  NK.THUMB_OFFSET_Y = 28;
+  NK.MAX_CYCLE = 99;
 
   /* T4: ancho maximo para modo 'centered' (pantallas grandes) */
   NK.MAX_GAME_WIDTH = 1920;
