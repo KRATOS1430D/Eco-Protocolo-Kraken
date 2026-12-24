@@ -914,7 +914,7 @@ test('ESPIRAL conserva HP, dano, partBroken y transicion de fase; solo su shape 
   assert.equal(boss.danmaku.phase, 2, 'coreografia se reinicia en fase 2');
   assert.ok(boss.hp < hpMid);
   assert.ok(Array.isArray(state.enemyBullets));
-  const other = setupBoss(createHarness(), 5, 'contencion');
+  const other = setupBoss(createHarness(), 8, 'contencion');
   assert.equal(other.boss.danmaku, undefined, 'otro jefe queda fuera');
 });
 

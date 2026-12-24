@@ -1399,3 +1399,11 @@
 - Verificación: `node tools/qa-taladro.js` -> RESULTADO: 38/38; `node tools/qa-danmaku.js` -> RESULTADO DANMAKU: 23/23; `node tools/qa-combat-damage.js` -> RESULTADO COMBAT-DAMAGE: 10/10; `node tools/check-all.js` -> Total: 4/4 passed; `git diff --check` -> OK. `node tools/qa-sprite-atlases.js` -> 11/11 tanto en esta rama como en `main` (`72d21ad`).
 - Pendiente: inspección manual en `http://localhost:8000/?dev=1`, normal y ABISMO.
 - Riesgos: falta validar visualmente la ruta conectada al piloto en una pantalla de 390 px y el parpadeo durante los 0,9 s del tercer aviso.
+
+## 2026-12-23 - S3 CARROÑERO (Nodo 05, "INVENTARIO")
+
+- Paso: coreografía danmaku de CARROÑERO sobre `js/danmaku-core.js`: F1 con aviso `line` de 1,0 s desde 4-6 restos hacia la boca (sin daño, origen nunca por debajo de la nave) seguido de `aimedBurst(5)` y `fan(9)`; F2 alternando estrictamente `(A)` marca de olor + `fan(9)` y `(B)` `homing(4)` + `ring` con 2 huecos; FIRMA con pausa 0,5 s, segmentos uno a uno y 3 `ring` alineados a las líneas de succión; ciclo del capacitor conservado (<= 35 % del combate, `CAPACITOR_MAX_BURST = 7`); sesgo determinista en ABISMO (dos esquivas seguidas al mismo lado inclinan la descarga y encienden antes esa bobina, reinicio por combate); fallback `aimedBurst(3)` al tope de proyectiles; balas nuevas con `core: '#e8e2d2'`.
+- Archivos: `js/bosses.js`, `tools/qa-carronero.js`, `tools/qa-danmaku.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-carronero.js` -> 28/28; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-taladro.js` -> 38/38; `node tools/qa-combat-damage.js` -> 10/10; `node tools/check-all.js` -> `Total: 4/4 passed`; `git diff --check` -> OK.
+- Pendiente: revisión manual en `?dev=1`, normal y ABISMO (legibilidad de avisos, succión a FOCO, 390 px).
+- Riesgos: falta inspección visual real de las bobinas en ABISMO y del ritmo de succión en partida manual.
