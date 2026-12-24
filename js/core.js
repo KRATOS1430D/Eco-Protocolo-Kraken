@@ -231,11 +231,20 @@
   /* Compara claves de fecha por dia calendario aceptando formatos viejos:
      'Y-M-D' (local, actual) y 'YYYY-MM-DD' (UTC con ceros, historico).
      Evita resetear la racha al unificar el formato de fecha. */
+  function dayNumber(value) {
+    const parts = String(value || '').split('-').map((part) => Number(part));
+    if (parts.length !== 3) return null;
+    const [y, m, d] = parts;
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || y < 1 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return Math.floor(dt.getTime() / 86400000);
+  }
+
   function sameDayKey(a, b) {
-    const parse = (value) => String(value || '').split('-').map((part) => Number(part));
-    const [ay, am, ad] = parse(a);
-    const [by, bm, bd] = parse(b);
-    return !!(ay && by && ay === by && am === bm && ad === bd);
+    const an = dayNumber(a);
+    const bn = dayNumber(b);
+    return an !== null && bn !== null && an === bn;
   }
 
   NK.save = {
@@ -525,8 +534,10 @@
       const today = this.dailyKey();
       if (score > rec.bestScore) rec.bestScore = score;
       if (nodeIndex > rec.bestNode) rec.bestNode = nodeIndex;
-      if (sameDayKey(today, rec.lastDate)) { rec.streak = (rec.streak || 0) + 1; }
-      else if (rec.lastDate && rec.streak && rec.streak > 0) { rec.streak = 1; }
+      const todayNum = dayNumber(today);
+      const lastNum = dayNumber(rec.lastDate);
+      if (sameDayKey(today, rec.lastDate)) { rec.streak = Math.max(1, Number(rec.streak) || 0); }
+      else if (todayNum !== null && lastNum !== null && (todayNum - lastNum) === 1) { rec.streak = (Number(rec.streak) || 0) + 1; }
       else { rec.streak = 1; }
       rec.lastDate = today;
       if (!Array.isArray(rec.dailyHistory)) rec.dailyHistory = [];

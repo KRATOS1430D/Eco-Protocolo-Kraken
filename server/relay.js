@@ -11,7 +11,8 @@ const SNAPSHOT_MIN_INTERVAL_MS = 35;
 const RESUME_MS = 30000;
 const PAUSE_COUNTDOWN_TICKS = 90;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const DIFF_ORDER = ['contencion', 'cerco', 'cero', 'maximo'];
+// js/config.js no depende de DOM/window; reutiliza la lista canonica sin duplicarla.
+const { DIFF_ORDER } = require('../js/config.js');
 const EMOTE_IDS = ['water', 'trust', 'lag', 'skill', 'serious', 'carry'];
 
 function quantizeSnapshot(value, key) {
