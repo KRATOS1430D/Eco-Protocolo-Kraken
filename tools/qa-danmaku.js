@@ -1090,4 +1090,84 @@ test('S4 CANCERBERO: F1/F2 ritmo 0.78s, aviso 0.45s, ring cada 3 turnos, edge so
   assert.equal(abDm.turrets[2].x, ab.state.boss.x + 56 * ab.state.boss.scale);
 });
 
+test('S5 ORACULO: lectura 0.5s, ring 45° bloqueado en calibracion, pieza rota, firma recta/frenado y ABISMO determinista', () => {
+  // F1: reemplaza predict/ring/spiral/capsule, conserva beam_calibration
+  const h = setupBoss(createHarness(), 9, 'contencion');
+  h.state.boss.signatureTimer = 9999;
+  const dm = h.NK.bosses.oraculoDanmakuFor(h.state.boss);
+  assert.ok(dm && dm.oraculo, 'danmaku oraculo activo');
+  assert.ok(h.state.boss.attacks.some((a) => a.type === 'beam_calibration'), 'conserva beam_calibration');
+  assert.ok(!h.state.boss.attacks.some((a) => ['predict', 'ring', 'spiral', 'capsule'].includes(a.type)));
+  // Ring no sale durante calibracion
+  h.state.calibrationLines = [{ x: 100, y: 100 }];
+  dm.ringCool = 0.01;
+  dm.cool = 999;
+  h.state.enemyBullets = [];
+  h.NK.bosses.update(0.02);
+  assert.equal(h.state.enemyBullets.length, 0, 'ring no sale en calibracion');
+  h.state.calibrationLines = [];
+  dm.ringCool = 0.01;
+  h.NK.bosses.update(0.02);
+  assert.ok(h.state.enemyBullets.filter((b) => b.dm).length >= 8 && h.state.enemyBullets.every((b) => b.core === '#e8e2d2'));
+  // Pieza rota: lectura +0.2 s y 2 proyectiles menos
+  h.state.boss.partBroken = true;
+  dm.cool = 0.01;
+  dm.state = 'idle';
+  h.state.enemyBullets = [];
+  h.NK.bosses.update(0.02);
+  assert.equal(dm.state, 'read');
+  assert.ok(Math.abs(dm.timer - 0.7) < 0.01, 'lectura +0.2 s con pieza rota');
+  for (let i = 0; i < 80 && dm.state === 'read'; i++) h.NK.bosses.update(0.01);
+  assert.equal(h.state.enemyBullets.filter((b) => b.dm).length, 2, 'pieza rota quita 2 balas (4 -> 2)');
+  // Firma: nave recta recibe >= 1 impacto; nave que frena en seco sale ilesa
+  const simSig = (stopImmediately) => {
+    const sh = setupBoss(createHarness(), 9, 'contencion');
+    const sdm = sh.NK.bosses.oraculoDanmakuFor(sh.state.boss);
+    sh.state.boss.signatureTimer = 9999;
+    sh.state.player.x = 500;
+    sh.state.player.y = 580;
+    sh.state.player.vx = 180;
+    sh.state.player.vy = 0;
+    sh.state.enemyBullets = [];
+    sh.NK.bosses.executeAttack({ type: 'signature' });
+    assert.ok(sdm.sigPoints.every((p) => p.active), 'P1-P3 activos a la vez');
+    if (stopImmediately) sh.state.player.vx = 0;
+    let hits = 0;
+    const hitR = 16;
+    for (let i = 0; i < 360; i++) {
+      const dt = 0.01;
+      if (!stopImmediately) sh.state.player.x += sh.state.player.vx * dt;
+      sh.NK.bosses.update(dt);
+      for (let j = sh.state.enemyBullets.length - 1; j >= 0; j--) {
+        const b = sh.state.enemyBullets[j];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (Math.hypot(b.x - sh.state.player.x, b.y - sh.state.player.y) <= hitR) {
+          hits += 1;
+          sh.state.enemyBullets.splice(j, 1);
+        }
+      }
+    }
+    return hits;
+  };
+  assert.ok(simSig(false) >= 1, 'nave recta recibe al menos un impacto en la firma');
+  assert.equal(simSig(true), 0, 'nave que frena en seco sale ilesa en la firma');
+  // ABISMO: mismo historial = misma prediccion; INVERTIR vs SEGUIR
+  const makeAb = (hist) => {
+    const ah = setupBoss(createHarness(), 9, 'maximo');
+    ah.state.player.x = 500; ah.state.player.y = 580; ah.state.player.vx = 180;
+    const adm = ah.NK.bosses.oraculoDanmakuFor(ah.state.boss);
+    for (let i = 0; i < hist.length; i++) { adm.history[i] = hist[i]; }
+    adm.historyCount = hist.length;
+    return ah.NK.bosses.oraculoPredictForQA(ah.state.boss, 0);
+  };
+  const pFollow1 = makeAb([1, -1, 1, -1]); // empate -> SEGUIR
+  const pFollow2 = makeAb([1, -1, 1, -1]);
+  assert.equal(pFollow1.mode, 1, 'empate -> SEGUIR');
+  assert.equal(pFollow1.x, pFollow2.x, 'mismo historial = misma prediccion');
+  const pInvert = makeAb([-1, -1, -1, 1]);
+  assert.equal(pInvert.mode, -1, 'mayoria invertir -> -v*T');
+  assert.ok(pInvert.x < 500 && pFollow1.x > 500, 'INVERTIR predice lado opuesto a SEGUIR');
+});
+
 console.log(`\nRESULTADO DANMAKU: ${passed}/${passed}`);
