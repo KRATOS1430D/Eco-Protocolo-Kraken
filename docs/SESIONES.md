@@ -1545,3 +1545,19 @@
 - Verificación: `node --check tools/qa-service-worker.js` -> OK; dos ejecuciones locales con `NODE_PATH` y `CHROMIUM_PATH` (Chromium 1255) -> `RESULTADO SW-E2E 9/9`, exit 0 en ambas. `git diff --check` -> OK.
 - Pendiente: confirmar el paso nuevo en GitHub Actions tras commit y push.
 - Riesgos: la prueba sigue descargando Playwright y Chromium en cada job de CI; en local exige `NODE_PATH` con `playwright`/`playwright-core` y `CHROMIUM_PATH` si se usa `playwright-core`. Solo cubre Chromium de escritorio.
+
+## 2026-12-24 - Primera versión de la landing promocional en landing/
+
+- Paso: se creó la landing promocional estática en `landing/` (ignorada por git) sin tocar el runtime (`index.html`, `js/`, `css/`, `assets/`, `sw.js`). Incluye hero vivo (fondo de portada, capa de polvo animada, canvas de partículas, barrido de señal, nave flotante con HUD y tarjetas de datos), CTA “Jugar ahora” hacia `../index.html`, sección “Qué es”, clip en bucle con 5 capturas reales y pausa/reanudación, Hangar con las 6 naves, Nodos con los 10 jefes recortados a su fotograma base, Dificultades (CONTENCIÓN, CERCO, CERO y ABISMO con sus reglas del canon), Sello, sección Offline/PWA con captura móvil, CTA final con LEVIATÁN y footer. Recursos copiados a `landing/assets/` para que la carpeta sea autocontenida; estilos e interacciones propios en `landing.css` y `landing.js`, sin librerías externas y con `prefers-reduced-motion`.
+- Archivos: `landing/index.html`, `landing/landing.css`, `landing/landing.js`, `landing/assets/**` (capturas de `docs/showcase`, `portada-*.webp`, naves, jefes recortados a 160x160, logo e iconos), `docs/SESIONES.md`.
+- Verificación: servida en `http://127.0.0.1:8766/landing/` y revisada con Playwright Chromium 159 en 1440x900 y 390x844: sin errores de consola ni de red, 29 imágenes cargadas (`broken: []`), sin desbordamiento horizontal en móvil (`scrollWidth=390`), menú móvil abre/cierra, botón del clip pausa/reanuda, y los enlaces internos `../index.html` y `../atlas.html` responden 200. Capturas de control revisadas por secciones. `git diff --check` sin cambios en el runtime.
+- Pendiente: decidir cómo publicarla (la carpeta `landing/` está ignorada en `.gitignore` y el workflow de Pages solo publica runtime), sustituir el `og:image` relativo por una URL absoluta al desplegar, y añadir más adelante las tarjetas compartibles y el mini-juego.
+- Riesgos: los enlaces `../index.html` y `../atlas.html` asumen que la landing se sirve desde `/landing/` en el mismo origen que el juego; si se publica en otro dominio o subdominio hay que actualizarlos. El clip es una secuencia CSS de capturas (no hay vídeo en el repo).
+
+## 2026-12-24 - Documento de diseño de tarjetas compartibles y mini-juego
+
+- Paso: se guardó como referencia `docs/DISENO_TARJETAS_Y_MINIJUEGO_LANDING.md` con el diseño de las tarjetas compartibles de incursión (datos, formatos, composición, generación en canvas, entrega con Web Share/descarga, privacidad y fases) y del mini-juego de prueba de la landing (ubicación, mecánica de 20 s, sello, oleadas, final/CTA, implementación aislada, accesibilidad y criterios de aceptación). Sin implementación ni cambios en el runtime.
+- Archivos: `docs/DISENO_TARJETAS_Y_MINIJUEGO_LANDING.md` (nuevo), `docs/SESIONES.md`.
+- Verificación: documento revisado contra la landing actual y el canon del juego; `git diff --check` sin errores.
+- Pendiente: implementar el MVP (tarjeta 1080×1080 y mini-juego con un patrón), decidir la publicación de `landing/` y completar el resto de fases.
+- Riesgos: el diseño asume que la landing se sirve junto al juego; si se despliega en otro dominio hay que ajustar enlaces y `og:image`.
