@@ -4342,9 +4342,10 @@
     presagio: 'assets/portraits/speakers/presagio.webp',
   };
 
-  /* Variantes de furia / Fase 2: solo existen para los 14 organos y
-     guardianes del paquete; si falta, se cae al retrato normal. */
+  /* Variantes de furia / Fase 2: existen para los organos, guardianes y ECO;
+     si falta, se cae al retrato normal. */
   const SPEAKER_FURY_PORTRAITS = {
+    eco: 'assets/portraits/speakers/eco_furia.webp',
     vigia: 'assets/portraits/speakers/vigia_furia.webp',
     taladro: 'assets/portraits/speakers/taladro_furia.webp',
     espiral: 'assets/portraits/speakers/espiral_furia.webp',
