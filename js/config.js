@@ -7,7 +7,7 @@
 (function (NK) {
   'use strict';
 
-  NK.VERSION = '3.0.0';
+  NK.VERSION = '3.2.0';
   NK.MAX_LIVES = 5;
   /* Mapa completo: el mundo mide exactamente lo que la pantalla. No hay
      scroll horizontal, asi que el jefe y su patron siempre quedan en cuadro.

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión v3.0.0" src="https://img.shields.io/badge/version-v3.0.0-78d8c2">
+  <img alt="Versión v3.2.0" src="https://img.shields.io/badge/version-v3.2.0-78d8c2">
   <img alt="HTML5 y Web Audio" src="https://img.shields.io/badge/HTML5-Web%20Audio-d19a62">
   <img alt="Standalone offline" src="https://img.shields.io/badge/Offline-Standalone-a84e58">
   <img alt="Co-op 2 a 4 jugadores" src="https://img.shields.io/badge/Co--op-2--4P-8e8492">
@@ -96,7 +96,7 @@ Para apuntar a un relay desplegado: abre el juego con `?relay=wss://tu-servicio.
 
 ```bash
 node tools/check-all.js                     # sintaxis + suites de QA
-powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v3.0.0.html
+powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v3.2.0.html
 ```
 
 El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript cargados en este orden desde `index.html`. Todas las rutas son relativas, así que funciona igual servido desde la raíz o desde un subdirectorio (GitHub Pages).

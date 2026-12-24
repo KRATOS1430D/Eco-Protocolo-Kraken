@@ -1505,3 +1505,11 @@
   - Subida de versión: el proxy sirvió `sw.js` en `v3` (1 petición); `registration.update()` activó el SW nuevo, borró `eco-kraken-v2` y dejó solo `eco-kraken-v3` (3 recursos del núcleo). Tras recargar, el SW v3 quedó controlando la página y su caché guardó 126 entradas (`index.html`, `js/config.js`, `js/interface.js`, CSS), con el juego cargado y sin errores. El `sw.js` real de Pages seguía en `v2` antes y después.
 - Pendiente: revisión en dispositivo móvil real por HTTPS (instalación Android/iOS, safe-area y offline).
 - Riesgos: la subida de `CACHE_VERSION` se probó con un proxy local que sustituye solo `sw.js`; no se desplegó ninguna versión nueva en Pages. Las pruebas usan Chromium de escritorio y perfil limpio.
+
+## 2026-12-24 - Unificar version visible en 3.2.0
+
+- Paso: se unificó la versión visible del proyecto en `3.2.0`, el número que ya usaban `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`. Se actualizaron `NK.VERSION` en `js/config.js` (antes `3.0.0`) y el badge del `README.md` (antes `v3.0.0`), además del nombre de salida del build autónomo en el README (`v3.2.0.html`, derivado de `NK.VERSION`).
+- Archivos: `js/config.js`, `README.md`, `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed` (incluye `git diff --check` OK); comprobación con Node confirma `package.json` `3.2.0`, `NK.VERSION` `3.2.0` y badge `v3.2.0` (`match=true`).
+- Pendiente: el enlace de descarga del README apunta al asset publicado `Eco_Protocolo_Kraken_v3.0.0.html` de la Release `v3.0.0-baseline`, que no se renombró; regenerar y publicar un standalone `v3.2.0` cuando se aborde el punto 5 del plan.
+- Riesgos: la versión del juego cambia en la UI/runtime sin subir `CACHE_VERSION` de `sw.js` (sigue en `v2`); el SW usa red primero y actualiza la caché al visitar en línea, pero un cliente offline conserva la copia anterior.
