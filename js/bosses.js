@@ -3790,6 +3790,10 @@
         sigOrder: [0, 2, 1],
         sigExitX: boss.x - 56 * boss.scale,
         sigExitY: state.H * 0.8,
+        sigTargetX: [0, 0, 0],
+        sigStartAt: [0, 0.35, 0.70],
+        sigWarnTimer: [-1, -1, -1],
+        sigElapsed: 0,
         sigLineX: [0, 0, 0],
         fallbackCount: 0,
         lastAction: '',
@@ -3806,13 +3810,17 @@
     dm.telegraphs.clear();
     dm.state = 'idle';
     dm.timer = 0;
-    dm.cool = CANCERBERO_TURN_INTERVAL;
+    dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
     dm.activeTurrets[0] = -1;
     dm.activeTurrets[1] = -1;
     dm.coolingTurret = -1;
     dm.activeCount = 0;
     dm.edgeActive = false;
     dm.sigStep = 0;
+    dm.sigElapsed = 0;
+    dm.sigWarnTimer[0] = -1;
+    dm.sigWarnTimer[1] = -1;
+    dm.sigWarnTimer[2] = -1;
     dm.lastAction = '';
     for (let i = 0; i < 3; i++) {
       dm.turrets[i].active = false;
@@ -4010,8 +4018,15 @@
         dm.activeTurrets[0] = a0;
         dm.activeTurrets[1] = a1;
         dm.activeCount = 2;
-        warnCancerberoTurret(boss, dm, a0, tx, ty, colors, false);
-        warnCancerberoTurret(boss, dm, a1, tx, ty, colors, false);
+        if (dm.abyss && (a0 === 1 || a1 === 1)) {
+          const lat = a0 === 1 ? a1 : a0;
+          const oppShift = lat === 0 ? 110 : -110;
+          warnCancerberoTurret(boss, dm, lat, tx, ty, colors, false);
+          warnCancerberoTurret(boss, dm, 1, tx + oppShift, ty, colors, true);
+        } else {
+          warnCancerberoTurret(boss, dm, a0, tx, ty, colors, false);
+          warnCancerberoTurret(boss, dm, a1, tx, ty, colors, false);
+        }
         dm.lastAction = 'f2_warn';
       }
     }
@@ -4048,7 +4063,6 @@
   }
 
   function startCancerberoSignature(boss, dm) {
-    const colors = cancerberoColors(dm);
     const px = state.player ? state.player.x : state.W * 0.5;
     const py = state.player ? state.player.y : state.H * 0.8;
     // Normal: izquierda (0), derecha (2), centro (1); salida bajo la primera.
@@ -4063,33 +4077,26 @@
       dm.sigOrder[0] = 0; dm.sigOrder[1] = 2; dm.sigOrder[2] = 1;
     }
     const first = cancerberoTurretOrigin(boss, dm.sigOrder[0], dm.turrets[dm.sigOrder[0]]);
+    const dir = dm.sigOrder[0] === 0 ? 1 : -1;
     dm.sigExitX = first.x;
     dm.sigExitY = py;
+    dm.sigTargetX[0] = dm.sigExitX + dir * 230;
+    dm.sigTargetX[1] = dm.sigExitX + dir * 70;
+    dm.sigTargetX[2] = dm.sigExitX + dir * 150;
     dm.sigStep = 0;
+    dm.sigElapsed = 0;
+    dm.sigWarnTimer[0] = -1;
+    dm.sigWarnTimer[1] = -1;
+    dm.sigWarnTimer[2] = -1;
     for (let i = 0; i < 3; i++) {
-      const idx = dm.sigOrder[i];
-      const o = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
-      dm.sigLineX[i] = o.x;
-      const isCenter = idx === 1;
-      const tx = (dm.abyss && isCenter) ? dm.sigExitX : o.x;
-      const ty = (dm.abyss && isCenter) ? dm.sigExitY : py;
-      warnCancerberoTurret(boss, dm, idx, tx, ty, colors, false);
-      if (dm.abyss && isCenter) {
-        // 2a linea fina apuntando a la salida en ABISMO.
-        DM.emitTelegraph(dm.telegraphs, {
-          kind: 'line',
-          x: o.x, y: o.y,
-          targetX: dm.sigExitX, targetY: dm.sigExitY,
-          duration: CANCERBERO_WARN_TIME,
-          color: colors.danger,
-          core: '#e8e2d2',
-          width: 1.2,
-        });
-      }
+      dm.turrets[i].active = false;
+      dm.turrets[i].lit = false;
+      dm.turrets[i].cooling = true;
+      dm.sigLineX[i] = dm.sigTargetX[i];
     }
-    dm.state = 'sig_warn';
-    dm.timer = CANCERBERO_WARN_TIME;
-    dm.lastAction = 'sig_warn';
+    dm.state = 'sig_seq';
+    dm.timer = 0;
+    dm.lastAction = 'sig_seq';
     if (NK.ui) NK.ui.showBanner(dm.abyss ? 'ARCHIVO: INTERCEPCION FIJA' : BOSS_SIGNATURES[8].name);
   }
 
@@ -4138,28 +4145,53 @@
         A.sfxEnemyShoot();
         dm.turn += 1;
         dm.state = 'idle';
-        dm.cool = CANCERBERO_TURN_INTERVAL;
+        dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
       }
       return;
     }
 
-    if (dm.state === 'sig_warn') {
-      dm.timer -= sdt;
-      if (dm.timer <= 0) {
-        const colors = cancerberoColors(dm);
-        for (let i = 0; i < 3; i++) {
-          const idx = dm.sigOrder[i];
-          const o = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
-          const shots = DM.aimedBurst({
-            count: 3, spread: 0.08, maxSpread: 0.22,
-            speed: bulletSpeed(dm.abyss ? 226 : 210),
-            tone: i === 2 ? 2 : 1, r: 4.2,
-          }, o, dm.aims[idx]);
-          emitCancerberoShots(boss, dm, shots, o, dm.aims[idx], i === 2 ? colors.danger : colors.ash);
+    if (dm.state === 'sig_seq') {
+      const colors = cancerberoColors(dm);
+      let done = 0;
+      for (let i = 0; i < 3; i++) {
+        const w = dm.sigWarnTimer[i];
+        if (w === -2) {
+          done += 1;
+        } else if (w === -1) {
+          if (dm.sigElapsed >= dm.sigStartAt[i]) {
+            const idx = dm.sigOrder[i];
+            warnCancerberoTurret(boss, dm, idx, dm.sigTargetX[i], dm.sigExitY, colors, false);
+            dm.sigWarnTimer[i] = CANCERBERO_WARN_TIME;
+            dm.lastAction = 'sig_warn_' + i;
+          }
+        } else if (w > 0) {
+          const nw = w - sdt;
+          if (nw <= 0) {
+            const idx = dm.sigOrder[i];
+            const o = cancerberoTurretOrigin(boss, idx, dm.turrets[idx]);
+            const shots = DM.aimedBurst({
+              count: 3, spread: 0.025, maxSpread: 0.05,
+              speed: bulletSpeed(dm.abyss ? 226 : 210),
+              tone: i === 2 ? 2 : 1, r: 4.2,
+            }, o, dm.aims[idx]);
+            emitCancerberoShots(boss, dm, shots, o, dm.aims[idx], i === 2 ? colors.danger : colors.ash);
+            dm.turrets[idx].active = false;
+            dm.turrets[idx].lit = false;
+            dm.turrets[idx].cooling = true;
+            dm.sigWarnTimer[i] = -2;
+            dm.sigStep += 1;
+            dm.lastAction = 'sig_fire_' + i;
+            A.sfxEnemyShoot();
+            done += 1;
+          } else {
+            dm.sigWarnTimer[i] = nw;
+          }
         }
-        A.sfxEnemyShoot();
+      }
+      dm.sigElapsed += sdt;
+      if (done === 3) {
         dm.state = 'idle';
-        dm.cool = CANCERBERO_TURN_INTERVAL;
+        dm.cool = Math.max(0, CANCERBERO_TURN_INTERVAL - CANCERBERO_WARN_TIME);
         dm.lastAction = 'sig_fire';
       }
       return;

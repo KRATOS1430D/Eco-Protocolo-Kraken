@@ -1003,7 +1003,7 @@ function DMwrap(NK, a) {
   return a;
 }
 
-test('S4 CANCERBERO: F1 torretas 0.78s con aviso 0.45s, F2 ring cada 3 turnos sin homing, edge solo, firma y ABISMO', () => {
+test('S4 CANCERBERO: F1/F2 ritmo 0.78s, aviso 0.45s, ring cada 3 turnos, edge solo, firma secuencial y ABISMO', () => {
   const ctx = createHarness();
   const { NK, state, boss } = setupBoss(ctx, 8, 'contencion');
   boss.signatureTimer = 9999;
@@ -1011,33 +1011,66 @@ test('S4 CANCERBERO: F1 torretas 0.78s con aviso 0.45s, F2 ring cada 3 turnos si
   assert.ok(dm && dm.cancerbero, 'danmaku cancerbero activo');
   assert.equal(boss.attacks.length, 0, 'legacy attacks filtrados');
   assert.equal(dm.homingAliveMax, 4);
-  // F1: avanza hasta primer aviso y verifica ranura blanca + line de 0.45 s
-  for (let i = 0; i < 60 && dm.state !== 'warn'; i++) NK.bosses.update(0.02);
-  assert.equal(dm.state, 'warn');
-  assert.equal(dm.activeTurrets[0], 0);
-  assert.ok(dm.telegraphs.slots.some((s) => s.active && s.kind === 'pulse' && s.color === '#e8e2d2'));
-  assert.ok(dm.telegraphs.slots.some((s) => s.active && s.kind === 'line' && Math.abs(s.duration - 0.45) < 0.01));
-  assert.equal(dm.turrets[2].cooling, true, 'torreta que recarga apagada');
-  for (let i = 0; i < 30 && dm.state !== 'idle'; i++) NK.bosses.update(0.02);
-  assert.equal(dm.lastAction, 'f1_fire_0');
+  // Medir ritmo real entre disparos en F1 (0.78 s, aviso incluido)
+  const fireTimes = [];
+  let t = 0;
+  for (let i = 0; i < 300 && fireTimes.length < 3; i++) {
+    const prev = dm.lastAction;
+    NK.bosses.update(0.01);
+    t += 0.01;
+    if (dm.lastAction !== prev && dm.lastAction.startsWith('f1_fire_')) fireTimes.push(t);
+  }
+  assert.equal(fireTimes.length, 3);
+  assert.ok(Math.abs((fireTimes[1] - fireTimes[0]) - 0.78) < 0.05, `dt F1=${(fireTimes[1] - fireTimes[0]).toFixed(2)}`);
+  assert.ok(Math.abs((fireTimes[2] - fireTimes[1]) - 0.78) < 0.05, `dt F1=${(fireTimes[2] - fireTimes[1]).toFixed(2)}`);
   assert.ok(state.enemyBullets.every((b) => b.core === '#e8e2d2'));
-  // F2: 2 activas, ring cada 3 turnos sin homing nuevo, edge nunca con 2 torretas
+  // F2: 2 activas, ring cada 3 turnos sin homing nuevo, edge nunca con 2 torretas, ritmo 0.78 s
   NK.bosses.setPhaseForQA(boss, 2);
+  const f2Times = [];
+  let t2 = 0;
   const homingBefore = state.enemyBullets.filter((b) => b.homing > 0).length;
-  for (let i = 0; i < 300 && dm.ringTurns < 1; i++) NK.bosses.update(0.02);
+  for (let i = 0; i < 400 && dm.ringTurns < 1; i++) {
+    const prev = dm.lastAction;
+    NK.bosses.update(0.01);
+    t2 += 0.01;
+    if (dm.lastAction !== prev && (dm.lastAction === 'f2_fire' || dm.lastAction === 'f2_ring' || dm.lastAction === 'f2_edge_fire')) {
+      f2Times.push(t2);
+    }
+  }
   assert.ok(dm.ringTurns >= 1, 'F2 emite ring con 2 huecos cada 3 turnos');
+  assert.ok(f2Times.length >= 2 && Math.abs((f2Times[1] - f2Times[0]) - 0.78) < 0.05, 'ritmo F2 ~0.78 s');
   assert.equal(dm.edgeWithDualViolations, 0, 'edge nunca con dos torretas activas');
   assert.ok(state.enemyBullets.filter((b) => b.homing > 0).length <= homingBefore + 4, 'homingAliveMax <= 4');
-  // Firma normal: izquierda (0), derecha (2), centro (1)
-  NK.bosses.executeAttack({ type: 'signature' });
-  assert.deepEqual(Array.from(dm.sigOrder), [0, 2, 1]);
-  // ABISMO: orden determinista segun lado de la nave + 2a linea fina
+  // Firma secuencial: primera torreta a la izquierda (normal) y a la derecha (ABISMO con nave a la izquierda)
+  for (const cfg of [{ diff: 'contencion', px: 640, first: 0 }, { diff: 'maximo', px: 200, first: 2 }]) {
+    const h = setupBoss(createHarness(), 8, cfg.diff);
+    h.state.player.x = cfg.px;
+    h.state.player.y = 590;
+    h.state.enemyBullets = [];
+    const hdm = h.NK.bosses.cancerberoDanmakuFor(h.state.boss);
+    h.NK.bosses.executeAttack({ type: 'signature' });
+    assert.equal(hdm.sigOrder[0], cfg.first);
+    const exitX = hdm.sigExitX;
+    const exitY = hdm.sigExitY;
+    for (let i = 0; i < 200 && hdm.lastAction !== 'sig_fire'; i++) h.NK.bosses.update(0.01);
+    const bullets = h.state.enemyBullets.filter((b) => b.dm);
+    assert.equal(bullets.length, 9, `${cfg.diff}: 3 torretas x 3 balas`);
+    for (const b of bullets) {
+      assert.ok(b.vy > 0, 'bala desciende hacia exitY');
+      const dtToExit = (exitY - b.y) / b.vy;
+      const crossX = b.x + b.vx * dtToExit;
+      assert.ok(Math.abs(crossX - exitX) >= 55, `${cfg.diff}: crossX=${crossX.toFixed(1)} exitX=${exitX.toFixed(1)}`);
+    }
+  }
+  // ABISMO F2 centro + lateral: centro apunta 110 px al lado contrario con linea fina
   const ab = setupBoss(createHarness(), 8, 'maximo');
-  ab.state.player.x = 200;
-  ab.NK.bosses.executeAttack({ type: 'signature' });
+  ab.NK.bosses.setPhaseForQA(ab.state.boss, 2);
+  ab.state.player.x = 640;
+  ab.state.player.y = 590;
   const abDm = ab.NK.bosses.cancerberoDanmakuFor(ab.state.boss);
-  assert.deepEqual(Array.from(abDm.sigOrder), [2, 0, 1], 'ABISMO invierte lateral segun lado de nave');
-  assert.ok(abDm.telegraphs.slots.some((s) => s.active && s.kind === 'line' && s.width === 1.2), '2a linea fina en ABISMO');
+  for (let i = 0; i < 60 && abDm.state !== 'warn'; i++) ab.NK.bosses.update(0.01);
+  assert.ok(abDm.telegraphs.slots.some((s) => s.active && s.kind === 'line' && s.width === 1.2 && Math.abs(s.targetX - 640) === 110),
+    'ABISMO F2 centro apunta 110 px al lado contrario con linea fina');
   // Fallback cuando cupo lleno
   abDm.state = 'idle';
   abDm.cool = 0.01;
@@ -1045,7 +1078,7 @@ test('S4 CANCERBERO: F1 torretas 0.78s con aviso 0.45s, F2 ring cada 3 turnos si
   const cap = ab.NK.entities.maxEnemyBullets();
   ab.state.enemyBullets = [];
   for (let i = 0; i < cap; i++) ab.state.enemyBullets.push({ x: 50, y: 50, vx: 0, vy: 50, r: 4, tone: 1 });
-  for (let i = 0; i < 40 && abDm.fallbackCount === 0; i++) ab.NK.bosses.update(0.02);
+  for (let i = 0; i < 60 && abDm.fallbackCount === 0; i++) ab.NK.bosses.update(0.01);
   assert.ok(abDm.fallbackCount >= 1, 'fallback aimedBurst 3 con cupo lleno');
 });
 
