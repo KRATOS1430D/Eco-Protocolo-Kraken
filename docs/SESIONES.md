@@ -1407,3 +1407,8 @@
 - Verificación: `node tools/qa-carronero.js` -> 28/28; `node tools/qa-danmaku.js` -> 23/23; `node tools/qa-taladro.js` -> 38/38; `node tools/qa-combat-damage.js` -> 10/10; `node tools/check-all.js` -> `Total: 4/4 passed`; `git diff --check` -> OK.
 - Pendiente: revisión manual en `?dev=1`, normal y ABISMO (legibilidad de avisos, succión a FOCO, 390 px).
 - Riesgos: falta inspección visual real de las bobinas en ABISMO y del ritmo de succión en partida manual.
+
+
+## 2026-12-23 - S4 CANCERBERO (Nodo 08)
+- Cambios: `js/bosses.js` (torretas F1/F2 con aviso 0,45 s, `homingAliveMax=4`, `ring` cada 3 turnos sin homing, borde nunca con 2 torretas, firma izq/der/centro y orden determinista + 2ª línea fina en ABISMO, fallback `aimedBurst(3)`, `core: '#e8e2d2'`, filtro `< 90 px`) y `tools/qa-danmaku.js`.
+- Verificación: `node tools/qa-danmaku.js` y `check-all` del hook pre-commit. Pendiente: revisión manual en `?dev=1` normal y ABISMO.

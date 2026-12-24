@@ -914,7 +914,7 @@ test('ESPIRAL conserva HP, dano, partBroken y transicion de fase; solo su shape 
   assert.equal(boss.danmaku.phase, 2, 'coreografia se reinicia en fase 2');
   assert.ok(boss.hp < hpMid);
   assert.ok(Array.isArray(state.enemyBullets));
-  const other = setupBoss(createHarness(), 8, 'contencion');
+  const other = setupBoss(createHarness(), 99, 'contencion');
   assert.equal(other.boss.danmaku, undefined, 'otro jefe queda fuera');
 });
 
@@ -1002,5 +1002,51 @@ function DMwrap(NK, a) {
   while (a < -Math.PI) a += TAU;
   return a;
 }
+
+test('S4 CANCERBERO: F1 torretas 0.78s con aviso 0.45s, F2 ring cada 3 turnos sin homing, edge solo, firma y ABISMO', () => {
+  const ctx = createHarness();
+  const { NK, state, boss } = setupBoss(ctx, 8, 'contencion');
+  boss.signatureTimer = 9999;
+  const dm = NK.bosses.cancerberoDanmakuFor(boss);
+  assert.ok(dm && dm.cancerbero, 'danmaku cancerbero activo');
+  assert.equal(boss.attacks.length, 0, 'legacy attacks filtrados');
+  assert.equal(dm.homingAliveMax, 4);
+  // F1: avanza hasta primer aviso y verifica ranura blanca + line de 0.45 s
+  for (let i = 0; i < 60 && dm.state !== 'warn'; i++) NK.bosses.update(0.02);
+  assert.equal(dm.state, 'warn');
+  assert.equal(dm.activeTurrets[0], 0);
+  assert.ok(dm.telegraphs.slots.some((s) => s.active && s.kind === 'pulse' && s.color === '#e8e2d2'));
+  assert.ok(dm.telegraphs.slots.some((s) => s.active && s.kind === 'line' && Math.abs(s.duration - 0.45) < 0.01));
+  assert.equal(dm.turrets[2].cooling, true, 'torreta que recarga apagada');
+  for (let i = 0; i < 30 && dm.state !== 'idle'; i++) NK.bosses.update(0.02);
+  assert.equal(dm.lastAction, 'f1_fire_0');
+  assert.ok(state.enemyBullets.every((b) => b.core === '#e8e2d2'));
+  // F2: 2 activas, ring cada 3 turnos sin homing nuevo, edge nunca con 2 torretas
+  NK.bosses.setPhaseForQA(boss, 2);
+  const homingBefore = state.enemyBullets.filter((b) => b.homing > 0).length;
+  for (let i = 0; i < 300 && dm.ringTurns < 1; i++) NK.bosses.update(0.02);
+  assert.ok(dm.ringTurns >= 1, 'F2 emite ring con 2 huecos cada 3 turnos');
+  assert.equal(dm.edgeWithDualViolations, 0, 'edge nunca con dos torretas activas');
+  assert.ok(state.enemyBullets.filter((b) => b.homing > 0).length <= homingBefore + 4, 'homingAliveMax <= 4');
+  // Firma normal: izquierda (0), derecha (2), centro (1)
+  NK.bosses.executeAttack({ type: 'signature' });
+  assert.deepEqual(Array.from(dm.sigOrder), [0, 2, 1]);
+  // ABISMO: orden determinista segun lado de la nave + 2a linea fina
+  const ab = setupBoss(createHarness(), 8, 'maximo');
+  ab.state.player.x = 200;
+  ab.NK.bosses.executeAttack({ type: 'signature' });
+  const abDm = ab.NK.bosses.cancerberoDanmakuFor(ab.state.boss);
+  assert.deepEqual(Array.from(abDm.sigOrder), [2, 0, 1], 'ABISMO invierte lateral segun lado de nave');
+  assert.ok(abDm.telegraphs.slots.some((s) => s.active && s.kind === 'line' && s.width === 1.2), '2a linea fina en ABISMO');
+  // Fallback cuando cupo lleno
+  abDm.state = 'idle';
+  abDm.cool = 0.01;
+  abDm.fallbackCount = 0;
+  const cap = ab.NK.entities.maxEnemyBullets();
+  ab.state.enemyBullets = [];
+  for (let i = 0; i < cap; i++) ab.state.enemyBullets.push({ x: 50, y: 50, vx: 0, vy: 50, r: 4, tone: 1 });
+  for (let i = 0; i < 40 && abDm.fallbackCount === 0; i++) ab.NK.bosses.update(0.02);
+  assert.ok(abDm.fallbackCount >= 1, 'fallback aimedBurst 3 con cupo lleno');
+});
 
 console.log(`\nRESULTADO DANMAKU: ${passed}/${passed}`);
