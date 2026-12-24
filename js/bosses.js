@@ -3724,11 +3724,6 @@
     return (boss && boss.drainRadius) || 480;
   }
 
-  function carroneroSafeOriginY(y) {
-    const py = state.player ? state.player.y : state.H;
-    return Math.max(20, Math.min(y, py - 24));
-  }
-
   // S3 CARRONERO ("INVENTARIO"): coreografia ligera sobre DanmakuCore.
   // Pool de avisos y arreglos preasignados para cero alocaciones por frame.
   function ensureCarroneroDanmaku(boss) {
@@ -3739,7 +3734,7 @@
         phase: boss.phase || 1,
         abyss: !!(state.diff && state.diff.key === 'maximo'),
         telegraphs: DM.createTelegraphPool(24),
-        origin: { x: boss.x, y: carroneroSafeOriginY(boss.y + 30 * boss.scale) },
+        origin: { x: boss.x, y: boss.y + 30 * boss.scale },
         state: 'idle',
         timer: 0,
         cool: 1.0,
@@ -3768,6 +3763,7 @@
         lastF2Branch: -1,
         f2OverlapViolations: 0,
         drainCool: 4.5,
+        drainWarn: 0,
       };
     }
     return boss.danmaku;
@@ -3786,6 +3782,7 @@
     dm.sigStep = 0;
     dm.sigSegLit = 0;
     dm.sigRingTimer = 0;
+    dm.drainWarn = 0;
     dm.lastAction = '';
     if (resetCombat) {
       dm.combatTime = 0;
@@ -3799,6 +3796,7 @@
       dm.lastF2Branch = -1;
       dm.f2OverlapViolations = 0;
       dm.drainCool = 4.0;
+      dm.drainWarn = 0;
     }
   }
 
@@ -3867,12 +3865,15 @@
     const maxCap = NK.entities && NK.entities.maxEnemyBullets
       ? NK.entities.maxEnemyBullets() : 9999;
     const list = state.enemyBullets;
+    const px = state.player ? state.player.x : -9999;
+    const py = state.player ? state.player.y : -9999;
+    const minDistSq = 90 * 90;
     if (list.length >= maxCap) {
       dm.fallbackCount += 1;
       dm.lastAction = 'fallback';
       const fallback = DM.aimedBurst({
         count: 3, spread: 0.10, maxSpread: 0.26,
-        speed: bulletSpeed(210), tilt: carroneroBiasTilt(dm),
+        speed: bulletSpeed(210), tilt: -carroneroBiasTilt(dm),
         tone: 1, r: 4.0,
       }, dm.origin, dm.aim);
       const colors = carroneroColors(dm);
@@ -3881,11 +3882,13 @@
         if (!list[i].capacitor) { list.splice(i, 1); evicted += 1; }
         else i += 1;
       }
+      let emitted = 0;
       for (let i = 0; i < fallback.length; i++) {
         const s = fallback[i];
+        if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < minDistSq) continue;
         list.push({
           x: s.x,
-          y: carroneroSafeOriginY(s.y),
+          y: s.y,
           vx: Math.cos(s.angle) * s.speed,
           vy: Math.sin(s.angle) * s.speed,
           r: Math.min(4.5, s.r || 4.0),
@@ -3896,16 +3899,18 @@
           fallback: true,
           family: bossProjectileFamily(),
         });
+        emitted += 1;
       }
-      return 3;
+      return emitted;
     }
     let emitted = 0;
     for (let i = 0; i < shots.length; i++) {
       if (list.length >= maxCap) break;
       const s = shots[i];
+      if ((s.x - px) * (s.x - px) + (s.y - py) * (s.y - py) < minDistSq) continue;
       list.push({
         x: s.x,
-        y: carroneroSafeOriginY(s.y),
+        y: s.y,
         vx: Math.cos(s.angle) * s.speed,
         vy: Math.sin(s.angle) * s.speed,
         r: s.r == null ? 4.2 : Math.min(4.5, s.r),
@@ -3922,7 +3927,7 @@
 
   function startCarroneroF1Telegraph(boss, dm) {
     dm.origin.x = boss.x;
-    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.origin.y = boss.y + 30 * boss.scale;
     dm.targetX = state.player ? state.player.x : boss.x;
     dm.targetY = state.player ? state.player.y : state.H * 0.8;
     dm.aim = Math.atan2(dm.targetY - dm.origin.y, dm.targetX - dm.origin.x);
@@ -3934,7 +3939,7 @@
     for (let i = 0; i < dm.scrapCount; i++) {
       const off = dm.scrapOffsets[i];
       const sx = U.clamp(dm.origin.x + off.x, 24, state.W - 24);
-      const sy = carroneroSafeOriginY(Math.min(py - 28, dm.origin.y + off.y));
+      const sy = Math.max(20, Math.min(py - 28, dm.origin.y + off.y));
       DM.emitTelegraph(dm.telegraphs, {
         kind: 'line',
         x: sx, y: sy,
@@ -3965,7 +3970,7 @@
 
   function startCarroneroF2Action(boss, dm) {
     dm.origin.x = boss.x;
-    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.origin.y = boss.y + 30 * boss.scale;
     dm.targetX = state.player ? state.player.x : boss.x;
     dm.targetY = state.player ? state.player.y : state.H * 0.8;
     dm.aim = Math.atan2(dm.targetY - dm.origin.y, dm.targetX - dm.origin.x);
@@ -4029,7 +4034,7 @@
 
   function startCarroneroSignature(boss, dm) {
     dm.origin.x = boss.x;
-    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.origin.y = boss.y + 30 * boss.scale;
     const baseAim = state.player
       ? Math.atan2(state.player.y - dm.origin.y, state.player.x - dm.origin.x)
       : Math.PI / 2;
@@ -4055,24 +4060,43 @@
     dm.phase = boss.phase || 1;
     dm.abyss = !!(state.diff && state.diff.key === 'maximo');
     dm.origin.x = boss.x;
-    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.origin.y = boss.y + 30 * boss.scale;
     dm.combatTime += sdt;
     if (boss.exposed || boss.drainTimer > 0) dm.capacitorTime += sdt;
     updateCarroneroDodgeBias(boss, dm);
     dm.telegraphs.update(sdt);
 
     const colors = carroneroColors(dm);
-    const tilt = carroneroBiasTilt(dm);
+    const shotTilt = -carroneroBiasTilt(dm);
 
-    // Ciclo periodico de succion respetando el tope del 35% del combate.
-    if (dm.state === 'idle' && boss.drainTimer <= 0 && !boss.exposed) {
+    // Ciclo periodico de succion respetando el tope del 35% del combate,
+    // precedido por un aviso de 0,6 s sin tiron ni campo activo.
+    if (dm.drainWarn > 0) {
+      dm.drainWarn -= sdt;
+      if (dm.drainWarn <= 0) {
+        dm.drainWarn = 0;
+        if (boss.drainTimer <= 0 && !boss.exposed) startDrain({ radius: 500 });
+        dm.drainCool = dm.abyss ? 5.8 : 6.8;
+      }
+    } else if (dm.state === 'idle' && boss.drainTimer <= 0 && !boss.exposed) {
       dm.drainCool -= sdt;
       if (dm.drainCool <= 0) {
         const ratio = dm.combatTime > 0 ? dm.capacitorTime / dm.combatTime : 0;
         if (ratio < CAPACITOR_DUTY_MAX - 0.04) {
-          startDrain({ radius: 500 });
+          dm.drainWarn = 0.6;
+          DM.emitTelegraph(dm.telegraphs, {
+            kind: 'ring',
+            x: dm.origin.x,
+            y: dm.origin.y,
+            radius: 72 * boss.scale,
+            duration: 0.6,
+            color: colors.accent,
+            core: '#e8e2d2',
+            width: 2.6,
+          });
+        } else {
+          dm.drainCool = dm.abyss ? 5.8 : 6.8;
         }
-        dm.drainCool = dm.abyss ? 5.8 : 6.8;
       }
     }
 
@@ -4082,7 +4106,7 @@
         const shots = DM.aimedBurst({
           count: 5, spread: 0.08, maxSpread: 0.28,
           speed: bulletSpeed(dm.abyss ? 218 : 204),
-          tilt: tilt, tone: 1, r: 4.2,
+          tilt: shotTilt, tone: 1, r: 4.2,
         }, dm.origin, dm.aim);
         emitCarroneroShots(boss, dm, shots, colors.danger, '#e8e2d2');
         A.sfxEnemyShoot();
@@ -4099,7 +4123,7 @@
         const shots = DM.fan({
           count: 9, spread: 0.96,
           speed: bulletSpeed(dm.abyss ? 186 : 172),
-          speedStep: 8, aim: true, tilt: tilt, tone: 1, r: 4.2,
+          speedStep: 8, aim: true, tilt: shotTilt, tone: 1, r: 4.2,
         }, dm.origin, dm.aim);
         emitCarroneroShots(boss, dm, shots, colors.accent, '#e8e2d2');
         A.sfxEnemyShoot();
@@ -4120,7 +4144,7 @@
           const shots = DM.fan({
             count: 9, spread: 1.0,
             speed: bulletSpeed(dm.abyss ? 192 : 178),
-            speedStep: 9, aim: true, tilt: tilt, tone: 2, r: 4.2,
+            speedStep: 9, aim: true, tilt: shotTilt, tone: 2, r: 4.2,
           }, dm.origin, dm.aim);
           emitCarroneroShots(boss, dm, shots, colors.accent, '#e8e2d2');
           dm.lastAction = 'f2_a';
@@ -4165,7 +4189,7 @@
           const a = dm.sigAngles[dm.sigStep];
           const len = 260;
           const sx = U.clamp(dm.origin.x + Math.cos(a) * len, 20, state.W - 20);
-          const sy = carroneroSafeOriginY(dm.origin.y + Math.sin(a) * len);
+          const sy = Math.max(20, dm.origin.y + Math.sin(a) * len);
           DM.emitTelegraph(dm.telegraphs, {
             kind: 'line',
             x: sx, y: sy,
@@ -4234,7 +4258,7 @@
   // conserva: el aviso, los proyectiles y el eco usan los mismos angulos.
   function dischargeGeometryFor(boss, targetX, targetY) {
     const bx = boss.x;
-    const by = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    const by = boss.y + 30 * boss.scale;
     const tx = Number.isFinite(targetX) ? targetX : bx;
     const ty = Number.isFinite(targetY) ? targetY : by;
     const dist = Math.max(180, Math.hypot(tx - bx, ty - by));

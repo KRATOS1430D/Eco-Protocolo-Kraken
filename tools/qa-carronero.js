@@ -699,4 +699,95 @@ test('S3 fallback: con hazards al maximo emite aimedBurst de 3 con core #e8e2d2'
   assert.ok(state.enemyBullets.length <= cap, 'no excede el tope de proyectiles');
 });
 
+// 29. Fix 1: aviso de 0.6 s antes de cada startDrain en updateCarroneroDanmaku
+test('S3 fix 1: succion muestra aviso de 0.6 s sin tiron ni campo hasta terminar', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  dm.state = 'idle';
+  dm.cool = 999;
+  dm.drainCool = 0.01;
+  dm.drainWarn = 0;
+  boss.drainTimer = 0;
+  const x0 = state.player.x;
+  const y0 = state.player.y;
+  NK.bosses.update(0.02);
+  assert.ok(dm.drainWarn > 0 && dm.drainWarn <= 0.6, 'debe abrir aviso de 0.6 s');
+  assert.equal(boss.drainTimer, 0, 'sin campo durante el aviso');
+  const ringSlot = dm.telegraphs.slots.find((s) => s.active && s.kind === 'ring');
+  assert.ok(ringSlot && Math.abs(ringSlot.duration - 0.6) < 0.01, 'telegraph ring de 0.6 s emitido');
+  for (let i = 0; i < 20; i++) NK.bosses.update(0.02);
+  assert.equal(boss.drainTimer, 0, 'sigue sin campo antes de cumplir 0.6 s');
+  assert.equal(state.player.x, x0, 'sin tiron en X durante el aviso');
+  assert.equal(state.player.y, y0, 'sin tiron en Y durante el aviso');
+  for (let i = 0; i < 20; i++) NK.bosses.update(0.02);
+  assert.ok(boss.drainTimer > 0, 'al terminar el aviso se activa startDrain');
+});
+
+// 30. Fix 2: sin clamp de Y en origenes/dischargeGeometryFor y sin balas a < 90 px de la nave
+test('S3 fix 2: sin clamp de Y y no emite balas a menos de 90 px de la nave', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  boss.y = 320;
+  state.player.x = boss.x;
+  state.player.y = 300;
+  const geo = NK.bosses.dischargeGeometryFor(boss, state.player.x, state.player.y);
+  assert.equal(geo.y, boss.y + 30 * boss.scale, 'dischargeGeometryFor sin clamp de Y');
+  dm.state = 'f1_warn';
+  dm.timer = 0.01;
+  dm.aim = Math.PI / 2;
+  state.enemyBullets = [];
+  NK.bosses.update(0.02);
+  assert.equal(dm.origin.y, boss.y + 30 * boss.scale, 'dm.origin.y sin clamp de Y');
+  assert.equal(state.enemyBullets.filter((b) => b.dm).length, 0, 'no emite balas a < 90 px de la nave');
+  state.player.y = 590;
+  dm.state = 'f1_warn';
+  dm.timer = 0.01;
+  NK.bosses.update(0.02);
+  const emitted = state.enemyBullets.filter((b) => b.dm);
+  assert.equal(emitted.length, 5, 'emite normalmente a >= 90 px de la nave');
+  assert.ok(emitted.every((b) => Math.hypot(b.x - state.player.x, b.y - state.player.y) >= 90));
+});
+
+// 31. Fix 3: tilt = -dodgeBias * 0.14 en aimedBurst, fan y fallback; descarga mantiene +dodgeBias * 0.14
+test('S3 fix 3: tilt -dodgeBias*0.14 en aimedBurst, fan y fallback; descarga sin cambio de signo', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'maximo');
+  NK.bosses.recordCarroneroDodge(boss, 1);
+  NK.bosses.recordCarroneroDodge(boss, 1);
+  assert.equal(dm.dodgeBias, 1);
+  const baseAim = Math.PI / 2;
+  const geo = NK.bosses.dischargeGeometryFor(boss, boss.x, 590);
+  assert.ok(geo.biasTilt > 0, 'descarga mantiene +dodgeBias*0.14');
+  // aimedBurst
+  dm.state = 'f1_warn';
+  dm.timer = 0.01;
+  dm.aim = baseAim;
+  state.enemyBullets = [];
+  NK.bosses.update(0.02);
+  const burst = state.enemyBullets.filter((b) => b.dm);
+  assert.equal(burst.length, 5);
+  const burstCenter = Math.atan2(burst[2].vy, burst[2].vx);
+  assert.ok(Math.abs(burstCenter - (baseAim - 0.14)) < 0.001, `aimedBurst tilt=${(burstCenter - baseAim).toFixed(3)} debe ser -0.14`);
+  // fan
+  state.enemyBullets = [];
+  dm.timer = 0.01;
+  NK.bosses.update(0.02);
+  const fan = state.enemyBullets.filter((b) => b.dm);
+  assert.equal(fan.length, 9);
+  const fanCenter = Math.atan2(fan[4].vy, fan[4].vx);
+  assert.ok(Math.abs(fanCenter - (baseAim - 0.14)) < 0.001, `fan tilt=${(fanCenter - baseAim).toFixed(3)} debe ser -0.14`);
+  // fallback
+  const cap = NK.entities.maxEnemyBullets();
+  state.enemyBullets = [];
+  for (let i = 0; i < cap; i++) state.enemyBullets.push({ x: 100, y: 100, vx: 0, vy: 50, r: 4, tone: 1 });
+  dm.state = 'f1_warn';
+  dm.timer = 0.01;
+  dm.aim = baseAim;
+  NK.bosses.update(0.02);
+  const fb = state.enemyBullets.filter((b) => b.fallback);
+  assert.equal(fb.length, 3);
+  const fbCenter = Math.atan2(fb[1].vy, fb[1].vx);
+  assert.ok(Math.abs(fbCenter - (baseAim - 0.14)) < 0.001, `fallback tilt=${(fbCenter - baseAim).toFixed(3)} debe ser -0.14`);
+});
+
 console.log(`\nRESULTADO qa-carronero: ${passed} verificaciones superadas.`);
