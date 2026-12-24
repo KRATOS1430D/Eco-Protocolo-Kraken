@@ -36,6 +36,8 @@
   const CAPACITOR_SAFE_GAP_PX = 132;
   const CAPACITOR_BULLET_SPACING_PX = 34;
   const CAPACITOR_DISCHARGE_SPEED = 300;
+  const CAPACITOR_MAX_BURST = 7;
+  const CAPACITOR_DUTY_MAX = 0.35;
   // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
   // y minions, para que ninguna fuente pueda exceder el presupuesto.
   const graftBudget = 4;
@@ -994,7 +996,10 @@
     // coreografia dedicada; costura y curva cerrada siguen en el organo.
     const espiralCore = isEspiralBoss(boss) && DM;
     const colmenaCore = isColmenaBoss(boss) && DM && state.runMode !== 'recitados';
-    const specs = espiralCore
+    const carroneroCore = isCarroneroBoss(boss) && DM && state.runMode !== 'recitados';
+    const specs = carroneroCore
+      ? []
+      : espiralCore
       ? rawSpecs.filter((spec) => spec.type !== 'spiral' && spec.type !== 'ring' && spec.type !== 'split_ring')
       : colmenaCore ? rawSpecs.filter((spec) => spec.type !== 'ring') : rawSpecs;
     boss.secondary = state.runMode === 'recitados' ? null : specs.find((spec) => spec.channel === 'secondary') || null;
@@ -1041,6 +1046,7 @@
     if (isGeminisBoss(boss)) resetGeminisDanmaku(boss);
     if (isForjaBoss(boss)) resetForjaDanmaku(boss);
     if (isEspiralBoss(boss)) resetEspiralDanmaku(boss);
+    if (isCarroneroBoss(boss) && DM && state.runMode !== 'recitados') resetCarroneroDanmaku(boss, phase === 1);
     if (NK.ui) NK.ui.updateBossBar(boss);
   }
 
@@ -1126,6 +1132,11 @@
       boss.echoTimer = 0;
       boss.charge = 0;
       boss.recoveryPowerups = [];
+      if (boss.danmaku && boss.danmaku.carronero) {
+        boss.danmaku.state = 'idle';
+        boss.danmaku.sigSegLit = 0;
+        boss.danmaku.telegraphs.clear();
+      }
     }
     if (boss.danmaku) {
       if (isForjaBoss(boss)) releaseForjaLaneHazards(boss.danmaku);
@@ -1307,6 +1318,7 @@
   }
 
   function isTaladroBoss(boss) { return !!(boss && boss.def && boss.def.id === 3); }
+  function isCarroneroBoss(boss) { return !!(boss && boss.def && boss.def.id === 5); }
 
   // TALADRO: cada perforacion fija X al comenzar el aviso. El estado y el pool
   // son persistentes; las primitivas solo crean descriptores al emitir ataques.
@@ -3712,11 +3724,509 @@
     return (boss && boss.drainRadius) || 480;
   }
 
+  function carroneroSafeOriginY(y) {
+    const py = state.player ? state.player.y : state.H;
+    return Math.max(20, Math.min(y, py - 24));
+  }
+
+  // S3 CARRONERO ("INVENTARIO"): coreografia ligera sobre DanmakuCore.
+  // Pool de avisos y arreglos preasignados para cero alocaciones por frame.
+  function ensureCarroneroDanmaku(boss) {
+    if (!DM || !isCarroneroBoss(boss)) return null;
+    if (!boss.danmaku || !boss.danmaku.carronero) {
+      boss.danmaku = {
+        carronero: true,
+        phase: boss.phase || 1,
+        abyss: !!(state.diff && state.diff.key === 'maximo'),
+        telegraphs: DM.createTelegraphPool(24),
+        origin: { x: boss.x, y: carroneroSafeOriginY(boss.y + 30 * boss.scale) },
+        state: 'idle',
+        timer: 0,
+        cool: 1.0,
+        aim: Math.PI / 2,
+        targetX: state.player ? state.player.x : boss.x,
+        targetY: state.player ? state.player.y : state.H * 0.8,
+        f2Branch: 0, // 0 = (A) marca de olor + fan; 1 = (B) homing 4 + ring 2 huecos
+        scrapOffsets: [
+          { x: -120, y: 120 }, { x: -64, y: 165 }, { x: -18, y: 190 },
+          { x: 24, y: 185 }, { x: 74, y: 158 }, { x: 126, y: 118 },
+        ],
+        scrapCount: 4,
+        sigStep: 0,
+        sigAngles: [Math.PI / 2, Math.PI / 2 + 0.36, Math.PI / 2 - 0.36],
+        sigSegLit: 0,
+        sigRingTimer: 0,
+        combatTime: 0,
+        capacitorTime: 0,
+        capacitorMaxBurst: CAPACITOR_MAX_BURST,
+        dodgeLog: [0, 0],
+        dodgeBias: 0,
+        coilLeadSide: 0,
+        lastDodgeActive: false,
+        fallbackCount: 0,
+        lastAction: '',
+        lastF2Branch: -1,
+        f2OverlapViolations: 0,
+        drainCool: 4.5,
+      };
+    }
+    return boss.danmaku;
+  }
+
+  function resetCarroneroDanmaku(boss, resetCombat) {
+    const dm = ensureCarroneroDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.telegraphs.clear();
+    dm.state = 'idle';
+    dm.timer = 0;
+    dm.cool = dm.phase >= 2 ? (dm.abyss ? 0.85 : 1.1) : (dm.abyss ? 0.9 : 1.15);
+    dm.f2Branch = 0;
+    dm.sigStep = 0;
+    dm.sigSegLit = 0;
+    dm.sigRingTimer = 0;
+    dm.lastAction = '';
+    if (resetCombat) {
+      dm.combatTime = 0;
+      dm.capacitorTime = 0;
+      dm.dodgeLog[0] = 0;
+      dm.dodgeLog[1] = 0;
+      dm.dodgeBias = 0;
+      dm.coilLeadSide = 0;
+      dm.lastDodgeActive = false;
+      dm.fallbackCount = 0;
+      dm.lastF2Branch = -1;
+      dm.f2OverlapViolations = 0;
+      dm.drainCool = 4.0;
+    }
+  }
+
+  function recordCarroneroDodge(boss, side) {
+    const dm = ensureCarroneroDanmaku(boss);
+    if (!dm) return 0;
+    const s = side < -0.05 ? -1 : side > 0.05 ? 1 : 0;
+    if (s === 0) return dm.dodgeBias;
+    dm.dodgeLog[0] = dm.dodgeLog[1];
+    dm.dodgeLog[1] = s;
+    if (dm.abyss && dm.dodgeLog[0] !== 0 && dm.dodgeLog[0] === dm.dodgeLog[1]) {
+      dm.dodgeBias = dm.dodgeLog[0];
+      dm.coilLeadSide = dm.dodgeBias;
+    } else {
+      dm.dodgeBias = 0;
+      dm.coilLeadSide = 0;
+    }
+    return dm.dodgeBias;
+  }
+
+  function updateCarroneroDodgeBias(boss, dm) {
+    const p = state.player;
+    const active = !!(p && p.dodgeTime > 0);
+    if (active && !dm.lastDodgeActive) {
+      let dir = p.vx;
+      if (Math.abs(dir) < 0.05 && NK.input && typeof NK.input.movement === 'function') {
+        const mv = NK.input.movement();
+        if (mv) dir = mv.x;
+      }
+      recordCarroneroDodge(boss, dir);
+    }
+    dm.lastDodgeActive = active;
+    if (!dm.abyss) {
+      dm.dodgeBias = 0;
+      dm.coilLeadSide = 0;
+    }
+  }
+
+  function carroneroBiasTilt(dm) {
+    return (dm && dm.abyss && dm.dodgeBias !== 0) ? dm.dodgeBias * 0.14 : 0;
+  }
+
+  function carroneroColors(dm) {
+    if (dm && dm.abyss) {
+      return {
+        accent: '#8e1f3a',   // carmesi
+        danger: '#a84e58',   // borgona/carmesi
+        coil: '#5f2745',     // obsidiana
+        safe: '#78d8c2',
+        core: '#e8e2d2',     // nucleo canon obligatorio
+      };
+    }
+    return {
+      accent: '#d19a62',
+      danger: '#a84e58',
+      coil: '#2e3e5c',
+      safe: '#78d8c2',
+      core: '#e8e2d2',
+    };
+  }
+
+  // Nunca cancela en silencio: si se alcanza el tope de proyectiles/hazards,
+  // emite un aimedBurst de 3 con nucleo #e8e2d2 reemplazando las 3 mas viejas
+  // no-capacitor para mantener el presupuesto sin perder la lectura.
+  function emitCarroneroShots(boss, dm, shots, color, core) {
+    const maxCap = NK.entities && NK.entities.maxEnemyBullets
+      ? NK.entities.maxEnemyBullets() : 9999;
+    const list = state.enemyBullets;
+    if (list.length >= maxCap) {
+      dm.fallbackCount += 1;
+      dm.lastAction = 'fallback';
+      const fallback = DM.aimedBurst({
+        count: 3, spread: 0.10, maxSpread: 0.26,
+        speed: bulletSpeed(210), tilt: carroneroBiasTilt(dm),
+        tone: 1, r: 4.0,
+      }, dm.origin, dm.aim);
+      const colors = carroneroColors(dm);
+      let evicted = 0;
+      for (let i = 0; i < list.length && evicted < fallback.length; ) {
+        if (!list[i].capacitor) { list.splice(i, 1); evicted += 1; }
+        else i += 1;
+      }
+      for (let i = 0; i < fallback.length; i++) {
+        const s = fallback[i];
+        list.push({
+          x: s.x,
+          y: carroneroSafeOriginY(s.y),
+          vx: Math.cos(s.angle) * s.speed,
+          vy: Math.sin(s.angle) * s.speed,
+          r: Math.min(4.5, s.r || 4.0),
+          tone: s.tone || 1,
+          color: colors.danger,
+          core: '#e8e2d2',
+          dm: 1,
+          fallback: true,
+          family: bossProjectileFamily(),
+        });
+      }
+      return 3;
+    }
+    let emitted = 0;
+    for (let i = 0; i < shots.length; i++) {
+      if (list.length >= maxCap) break;
+      const s = shots[i];
+      list.push({
+        x: s.x,
+        y: carroneroSafeOriginY(s.y),
+        vx: Math.cos(s.angle) * s.speed,
+        vy: Math.sin(s.angle) * s.speed,
+        r: s.r == null ? 4.2 : Math.min(4.5, s.r),
+        tone: s.tone || 1,
+        color: color,
+        core: core || '#e8e2d2',
+        dm: 1,
+        family: bossProjectileFamily(),
+      });
+      emitted += 1;
+    }
+    return emitted;
+  }
+
+  function startCarroneroF1Telegraph(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.targetX = state.player ? state.player.x : boss.x;
+    dm.targetY = state.player ? state.player.y : state.H * 0.8;
+    dm.aim = Math.atan2(dm.targetY - dm.origin.y, dm.targetX - dm.origin.x);
+    dm.scrapCount = dm.abyss ? 5 : 4;
+    if (dm.phase >= 2) dm.scrapCount = Math.min(6, dm.scrapCount + 1);
+    const colors = carroneroColors(dm);
+    const py = state.player ? state.player.y : state.H;
+    // 4-6 restos suben hacia la boca durante 1.0 s; nunca por debajo de la nave.
+    for (let i = 0; i < dm.scrapCount; i++) {
+      const off = dm.scrapOffsets[i];
+      const sx = U.clamp(dm.origin.x + off.x, 24, state.W - 24);
+      const sy = carroneroSafeOriginY(Math.min(py - 28, dm.origin.y + off.y));
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: sx, y: sy,
+        targetX: dm.origin.x, targetY: dm.origin.y,
+        duration: 1.0,
+        color: colors.accent,
+        core: '#e8e2d2',
+        width: 2.2,
+      });
+    }
+    // ABISMO: enciende antes la bobina del lado de las dos ultimas esquivas.
+    if (dm.abyss && dm.coilLeadSide !== 0) {
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'pulse',
+        x: dm.origin.x + dm.coilLeadSide * 48 * boss.scale,
+        y: dm.origin.y,
+        radius: 26 * boss.scale,
+        duration: 0.72,
+        color: colors.danger,
+        core: '#e8e2d2',
+        width: 3.0,
+      });
+    }
+    dm.state = 'f1_warn';
+    dm.timer = 1.0;
+    dm.lastAction = 'f1_warn';
+  }
+
+  function startCarroneroF2Action(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.targetX = state.player ? state.player.x : boss.x;
+    dm.targetY = state.player ? state.player.y : state.H * 0.8;
+    dm.aim = Math.atan2(dm.targetY - dm.origin.y, dm.targetX - dm.origin.x);
+    const colors = carroneroColors(dm);
+    const branch = dm.f2Branch;
+    if (branch === dm.lastF2Branch) dm.f2OverlapViolations += 1;
+    if (branch === 0) {
+      // (A) marca de olor + fan
+      dm.timer = BOSS_MIN_TELL.scent_mark;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'line',
+        x: dm.origin.x, y: dm.origin.y,
+        targetX: dm.targetX, targetY: dm.targetY,
+        duration: dm.timer,
+        color: colors.accent,
+        core: '#e8e2d2',
+        width: 2.4,
+      });
+      if (dm.abyss && dm.coilLeadSide !== 0) {
+        DM.emitTelegraph(dm.telegraphs, {
+          kind: 'pulse',
+          x: dm.origin.x + dm.coilLeadSide * 50 * boss.scale,
+          y: dm.origin.y,
+          radius: 28 * boss.scale,
+          duration: dm.timer * 0.75,
+          color: colors.danger,
+          core: '#e8e2d2',
+          width: 3.0,
+        });
+      }
+      dm.lastAction = 'f2_a_warn';
+    } else {
+      // (B) homing 4 + ring con dos huecos
+      dm.timer = BOSS_MIN_TELL.homing;
+      const g0 = dm.aim - 0.56;
+      const g1 = dm.aim + 0.56;
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'ring',
+        x: dm.origin.x, y: dm.origin.y,
+        radius: 44 * boss.scale,
+        gapAngle: g0, gapWidth: 0.62,
+        duration: dm.timer,
+        color: colors.danger,
+        core: '#e8e2d2',
+        width: 2.2,
+      });
+      DM.emitTelegraph(dm.telegraphs, {
+        kind: 'ring',
+        x: dm.origin.x, y: dm.origin.y,
+        radius: 56 * boss.scale,
+        gapAngle: g1, gapWidth: 0.62,
+        duration: dm.timer,
+        color: colors.danger,
+        core: '#e8e2d2',
+        width: 2.0,
+      });
+      dm.lastAction = 'f2_b_warn';
+    }
+    dm.state = 'f2_warn';
+  }
+
+  function startCarroneroSignature(boss, dm) {
+    dm.origin.x = boss.x;
+    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    const baseAim = state.player
+      ? Math.atan2(state.player.y - dm.origin.y, state.player.x - dm.origin.x)
+      : Math.PI / 2;
+    const tilt = carroneroBiasTilt(dm);
+    // Tres huecos alcanzables uno desde el otro (~0.36 rad entre consecutivos).
+    dm.sigAngles[0] = baseAim + tilt;
+    dm.sigAngles[1] = baseAim + tilt + 0.36;
+    dm.sigAngles[2] = baseAim + tilt - 0.04;
+    dm.sigStep = 0;
+    dm.sigSegLit = 0;
+    dm.sigRingTimer = 0;
+    dm.state = 'sig_pause';
+    dm.timer = 0.5;
+    dm.lastAction = 'sig_pause';
+    if (NK.ui) {
+      NK.ui.showBanner(dm.abyss ? 'ARCHIVO: INVENTARIO' : BOSS_SIGNATURES[5].name);
+    }
+  }
+
+  function updateCarroneroDanmaku(boss, sdt) {
+    const dm = ensureCarroneroDanmaku(boss);
+    if (!dm) return;
+    dm.phase = boss.phase || 1;
+    dm.abyss = !!(state.diff && state.diff.key === 'maximo');
+    dm.origin.x = boss.x;
+    dm.origin.y = carroneroSafeOriginY(boss.y + 30 * boss.scale);
+    dm.combatTime += sdt;
+    if (boss.exposed || boss.drainTimer > 0) dm.capacitorTime += sdt;
+    updateCarroneroDodgeBias(boss, dm);
+    dm.telegraphs.update(sdt);
+
+    const colors = carroneroColors(dm);
+    const tilt = carroneroBiasTilt(dm);
+
+    // Ciclo periodico de succion respetando el tope del 35% del combate.
+    if (dm.state === 'idle' && boss.drainTimer <= 0 && !boss.exposed) {
+      dm.drainCool -= sdt;
+      if (dm.drainCool <= 0) {
+        const ratio = dm.combatTime > 0 ? dm.capacitorTime / dm.combatTime : 0;
+        if (ratio < CAPACITOR_DUTY_MAX - 0.04) {
+          startDrain({ radius: 500 });
+        }
+        dm.drainCool = dm.abyss ? 5.8 : 6.8;
+      }
+    }
+
+    if (dm.state === 'f1_warn') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        const shots = DM.aimedBurst({
+          count: 5, spread: 0.08, maxSpread: 0.28,
+          speed: bulletSpeed(dm.abyss ? 218 : 204),
+          tilt: tilt, tone: 1, r: 4.2,
+        }, dm.origin, dm.aim);
+        emitCarroneroShots(boss, dm, shots, colors.danger, '#e8e2d2');
+        A.sfxEnemyShoot();
+        dm.state = 'f1_burst';
+        dm.timer = 0.36;
+        dm.lastAction = 'f1_aimed';
+      }
+      return;
+    }
+
+    if (dm.state === 'f1_burst') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        const shots = DM.fan({
+          count: 9, spread: 0.96,
+          speed: bulletSpeed(dm.abyss ? 186 : 172),
+          speedStep: 8, aim: true, tilt: tilt, tone: 1, r: 4.2,
+        }, dm.origin, dm.aim);
+        emitCarroneroShots(boss, dm, shots, colors.accent, '#e8e2d2');
+        A.sfxEnemyShoot();
+        dm.state = 'idle';
+        dm.cool = dm.abyss ? 1.15 : 1.45;
+        dm.lastAction = 'f1_fan';
+      }
+      return;
+    }
+
+    if (dm.state === 'f2_warn') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        const branch = dm.f2Branch;
+        dm.lastF2Branch = branch;
+        if (branch === 0) {
+          fireScentMark({ banner: dm.abyss ? 'ARCHIVO: RASTRO FIJADO' : 'CARROÑERO - MARCA DE OLOR' });
+          const shots = DM.fan({
+            count: 9, spread: 1.0,
+            speed: bulletSpeed(dm.abyss ? 192 : 178),
+            speedStep: 9, aim: true, tilt: tilt, tone: 2, r: 4.2,
+          }, dm.origin, dm.aim);
+          emitCarroneroShots(boss, dm, shots, colors.accent, '#e8e2d2');
+          dm.lastAction = 'f2_a';
+        } else {
+          fireHoming({ count: 4, speed: dm.abyss ? 212 : 198, homing: 3.0, tone: 3, echoSalvo: 0 });
+          const shots = DM.ring({
+            count: 14, speed: bulletSpeed(dm.abyss ? 176 : 164),
+            radius: 40 * boss.scale,
+            gaps: [
+              { angle: dm.aim - 0.56, width: 0.62 },
+              { angle: dm.aim + 0.56, width: 0.62 },
+            ],
+            tone: 2, r: 4.2,
+          }, dm.origin, dm.aim);
+          emitCarroneroShots(boss, dm, shots, colors.danger, '#e8e2d2');
+          dm.lastAction = 'f2_b';
+        }
+        A.sfxEnemyShoot();
+        dm.f2Branch = 1 - branch;
+        dm.state = 'idle';
+        dm.cool = dm.abyss ? 1.1 : 1.4;
+      }
+      return;
+    }
+
+    if (dm.state === 'sig_pause') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        dm.state = 'sig_charge';
+        dm.sigStep = 0;
+        dm.sigSegLit = 0;
+        dm.timer = 0.01;
+        dm.lastAction = 'sig_charge';
+      }
+      return;
+    }
+
+    if (dm.state === 'sig_charge') {
+      dm.timer -= sdt;
+      if (dm.timer <= 0) {
+        if (dm.sigStep < 3) {
+          const a = dm.sigAngles[dm.sigStep];
+          const len = 260;
+          const sx = U.clamp(dm.origin.x + Math.cos(a) * len, 20, state.W - 20);
+          const sy = carroneroSafeOriginY(dm.origin.y + Math.sin(a) * len);
+          DM.emitTelegraph(dm.telegraphs, {
+            kind: 'line',
+            x: sx, y: sy,
+            targetX: dm.origin.x, targetY: dm.origin.y,
+            duration: 0.9,
+            color: colors.safe,
+            core: '#e8e2d2',
+            width: 2.6,
+          });
+          dm.sigStep += 1;
+          dm.sigSegLit = Math.min(boss.chargeMax || 2, dm.sigStep);
+          dm.timer = 0.28;
+        } else {
+          dm.state = 'sig_rings';
+          dm.sigStep = 0;
+          dm.sigRingTimer = 0.01;
+          dm.lastAction = 'sig_rings';
+        }
+      }
+      return;
+    }
+
+    if (dm.state === 'sig_rings') {
+      dm.sigRingTimer -= sdt;
+      if (dm.sigRingTimer <= 0) {
+        if (dm.sigStep < 3) {
+          const gapAngle = dm.sigAngles[dm.sigStep];
+          const shots = DM.ring({
+            count: 14, speed: bulletSpeed(dm.abyss ? 174 : 162),
+            radius: 40 * boss.scale,
+            gapAngle: gapAngle, gapWidth: 0.64,
+            tone: 2, r: 4.2,
+          }, dm.origin, gapAngle);
+          emitCarroneroShots(boss, dm, shots, colors.danger, '#e8e2d2');
+          A.sfxEnemyShoot();
+          dm.sigStep += 1;
+          dm.sigRingTimer = 0.52;
+        } else {
+          dm.sigSegLit = 0;
+          dm.state = 'idle';
+          dm.cool = dm.abyss ? 1.15 : 1.45;
+        }
+      }
+      return;
+    }
+
+    if (boss.exposed) return;
+    dm.cool -= sdt;
+    if (dm.cool <= 0) {
+      if (dm.phase >= 2) startCarroneroF2Action(boss, dm);
+      else startCarroneroF1Telegraph(boss, dm);
+    }
+  }
+
   // Segmentos del anillo: el dibujo lee exactamente el estado del jefe.
   function capacitorSegments(boss) {
     if (!boss || !boss.def || boss.def.id !== 5) return { count: 0, lit: 0, exposed: false };
     const max = boss.chargeMax || 2;
-    const lit = Math.max(0, Math.min(max, boss.charge || 0));
+    const baseLit = Math.max(0, Math.min(max, boss.charge || 0));
+    const sigLit = boss.danmaku && boss.danmaku.carronero ? (boss.danmaku.sigSegLit || 0) : 0;
+    const lit = Math.max(baseLit, Math.min(max, sigLit));
     return { count: max, lit, exposed: !!boss.exposed };
   }
 
@@ -3724,11 +4234,13 @@
   // conserva: el aviso, los proyectiles y el eco usan los mismos angulos.
   function dischargeGeometryFor(boss, targetX, targetY) {
     const bx = boss.x;
-    const by = boss.y + 30 * boss.scale;
+    const by = carroneroSafeOriginY(boss.y + 30 * boss.scale);
     const tx = Number.isFinite(targetX) ? targetX : bx;
     const ty = Number.isFinite(targetY) ? targetY : by;
     const dist = Math.max(180, Math.hypot(tx - bx, ty - by));
-    const baseAngle = Math.atan2(ty - by, tx - bx);
+    const dm = boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null;
+    const biasTilt = carroneroBiasTilt(dm);
+    const baseAngle = Math.atan2(ty - by, tx - bx) + biasTilt;
     const safeAngle = Math.atan((CAPACITOR_SAFE_GAP_PX / 2) / dist);
     const stepAngle = Math.atan(CAPACITOR_BULLET_SPACING_PX / dist);
     const angles = [];
@@ -3737,10 +4249,11 @@
     for (let i = 0; i < 3; i++) angles.push(baseAngle - (safeAngle + stepAngle * (i + 0.5)));
     for (let i = 0; i < 4; i++) angles.push(baseAngle + (safeAngle + stepAngle * (i + 0.5)));
     return {
-      count: 7, angles, baseAngle, safeAngle, stepAngle,
+      count: CAPACITOR_MAX_BURST, angles, baseAngle, safeAngle, stepAngle,
       x: bx, y: by, targetX: tx, targetY: ty,
       speed: bulletSpeed(CAPACITOR_DISCHARGE_SPEED),
       safeGapPx: 2 * dist * Math.tan(safeAngle),
+      biasTilt,
     };
   }
 
@@ -3790,9 +4303,14 @@
   }
 
   function startDrain(spec) {
-    const weakened = state.boss.partBroken && state.boss.def.id === 5;
-    state.boss.drainTimer = weakened ? 1.25 : 2.5;
-    state.boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
+    const boss = state.boss;
+    const dm = boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null;
+    if (dm && dm.combatTime >= 2 && (dm.capacitorTime / dm.combatTime) >= CAPACITOR_DUTY_MAX) {
+      return;
+    }
+    const weakened = boss.partBroken && boss.def.id === 5;
+    boss.drainTimer = weakened ? 1.25 : 2.5;
+    boss.drainRadius = weakened ? (spec.radius || 480) * .7 : (spec.radius || 480);
     // La carga del capacitor es persistente: las activaciones periodicas del
     // campo NO borran la carga ni las piezas guardadas para devolver.
   }
@@ -3827,7 +4345,7 @@
         y: geo.y,
         vx: Math.cos(a) * geo.speed,
         vy: Math.sin(a) * geo.speed,
-        r: 4, tone: 3, color: '#d19a62', capacitor: true, family: 'drenaje_carronero',
+        r: 4, tone: 3, color: '#d19a62', core: '#e8e2d2', capacitor: true, family: 'drenaje_carronero',
       });
     }
     NK.entities.burst(geo.x, geo.y + 8, 8, '#d19a62', 150, 2, 0.35);
@@ -4365,6 +4883,10 @@
       fireSpiral({ arms: 3, speed: 190, step: .38, tone: 2 });
       fireRing({ count: 10, speed: 205, tone: 2 });
     } else if (id === 5) {
+      if (DM) {
+        const dm = ensureCarroneroDanmaku(boss);
+        if (dm) { startCarroneroSignature(boss, dm); return; }
+      }
       startDrain({ radius: 500 });
       fireRing({ count: 12, speed: 165, tone: 1 });
     } else if (id === 6) {
@@ -4873,6 +5395,8 @@
     if (isEspiralBoss(boss) && !boss.recital && !boss.farewell) updateEspiralDanmaku(boss, sdt);
     // Coreografia danmaku: COLMENA, con los canales circulares legacy fuera.
     if (isColmenaBoss(boss) && !boss.recital && !boss.farewell) updateColmenaDanmaku(boss, sdt);
+    // Coreografia danmaku: CARRONERO (Nodo 05, "INVENTARIO").
+    if (isCarroneroBoss(boss) && !boss.recital && !boss.farewell) updateCarroneroDanmaku(boss, sdt);
 
     // CAPACITOR DE CHATARRA: ciclo completo, EXCLUSIVO de CARRONERO (id 5).
     // Ningun otro organo puede activar sobrecarga, descarga ni restauracion.
@@ -4887,7 +5411,9 @@
         // Una sola geometria para aviso, emision, eco, dibujo y QA.
         boss.dischargeGeometry = dischargeGeometryFor(boss, boss.dischargeTargetX, boss.dischargeTargetY);
         if (NK.ui && NK.ui.showToast) {
-          NK.ui.showToast('SOBRECARGA - Ventana del anillo abierta', 'warning');
+          NK.ui.showToast((state.diff && state.diff.key === 'maximo')
+            ? 'ARCHIVO: SOBRECARGA DETECTADA'
+            : 'SOBRECARGA - Ventana del anillo abierta', 'warning');
         }
       }
 
@@ -4898,7 +5424,9 @@
           boss.exposed = false;
           launchDischarge();
           if (NK.ui && NK.ui.showToast) {
-            NK.ui.showToast('DESCARGA DIRECTA', 'warning');
+            NK.ui.showToast((state.diff && state.diff.key === 'maximo')
+              ? 'ARCHIVO: DESCARGA EJECUTADA'
+              : 'DESCARGA DIRECTA', 'warning');
           }
         }
       }
@@ -4916,11 +5444,13 @@
       boss.drainTimer -= dt;
       // Mientras succiona, el campo no esta vacio: cortinas en abanico o
       // perseguidores escalonados acompanan la carga del capacitor.
-      boss.drainVolleyTimer = (boss.drainVolleyTimer || 0) - dt;
-      if (boss.drainVolleyTimer <= 0) {
-        boss.drainVolleyTimer = boss.phase >= 2 ? .95 : 1.25;
-        if (boss.phase >= 2) fireHoming({ count: 2, speed: 205, homing: 3.0, tone: 3 });
-        else fireFan({ count: 11, gap: 2, shift: 2, speed: 235, tone: 1 });
+      if (!(isCarroneroBoss(boss) && DM)) {
+        boss.drainVolleyTimer = (boss.drainVolleyTimer || 0) - dt;
+        if (boss.drainVolleyTimer <= 0) {
+          boss.drainVolleyTimer = boss.phase >= 2 ? .95 : 1.25;
+          if (boss.phase >= 2) fireHoming({ count: 2, speed: 205, homing: 3.0, tone: 3 });
+          else fireFan({ count: 11, gap: 2, shift: 2, speed: 235, tone: 1 });
+        }
       }
       NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
       if (state.player.dodgeTime <= 0) {
@@ -4977,8 +5507,11 @@
     firePunishVolley,
     fireCapsule,
     // Ganchos de CARRONERO (13.1B): misma geometria/funciones que usa el juego.
+    CAPACITOR_MAX_BURST,
     capacitorSegments: function (boss) { return capacitorSegments(boss); },
     carroneroFieldRadius: function (boss) { return carroneroFieldRadius(boss); },
+    carroneroDanmakuFor: function (boss) { return boss && boss.danmaku && boss.danmaku.carronero ? boss.danmaku : null; },
+    recordCarroneroDodge: function (boss, side) { return recordCarroneroDodge(boss, side); },
     dischargeGeometryFor: function (boss, x, y) { return dischargeGeometryFor(boss, x, y); },
     restoreCapacitorPowerups: function (boss) { return restoreCapacitorPowerups(boss); },
     setPhaseForQA: function (boss, phase) { setupPhase(boss, phase); return boss; },

@@ -12,7 +12,7 @@ const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
 
-function createHarness() {
+function createHarness(withDanmaku) {
   const noop = () => {};
   const ctx = {
     console,
@@ -39,7 +39,10 @@ function createHarness() {
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  for (const file of ['js/rng.js', 'js/config.js', 'js/core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js']) {
+  const files = withDanmaku
+    ? ['js/rng.js', 'js/config.js', 'js/core.js', 'js/danmaku-core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js']
+    : ['js/rng.js', 'js/config.js', 'js/core.js', 'js/entities.js', 'js/bosses.js', 'js/director.js'];
+  for (const file of files) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
   }
   ctx.NK.ui = new Proxy({}, { get: (t, k) => (k in t ? t[k] : noop) });
@@ -497,5 +500,203 @@ test('Economia, SAVE_VERSION y configuracion de otros jefes intactos', () => {
 function state_scrap(ctx) {
   return ctx.NK.state.scrapRun;
 }
+
+// ============================================================
+// S3 CARRONERO (INVENTARIO) - Pruebas sobre coreografia real
+// ============================================================
+
+function setupCarroneroDM(ctx, diffKey, shipKey) {
+  const out = setupCarronero(ctx, shipKey);
+  out.state.diff = out.NK.DIFFICULTIES[diffKey || 'contencion'];
+  const def = out.NK.BOSSES.find((b) => b.id === 5);
+  out.NK.bosses.spawn(def);
+  out.state.boss.entering = false;
+  out.state.boss.y = out.state.boss.baseY;
+  out.state.boss.signatureTimer = 9999;
+  out.state.enemyBullets = [];
+  out.state.bossHooks = [];
+  out.state.player.x = 640;
+  out.state.player.y = 590;
+  out.state.invuln = 0;
+  out.state.player.shield = 999;
+  return { NK: out.NK, state: out.state, boss: out.state.boss, dm: out.NK.bosses.carroneroDanmakuFor(out.state.boss) };
+}
+
+// 21. Ciclo F1: telegraph line 1.0 s desde 4-6 restos -> aimedBurst(5) -> fan(9)
+test('S3 ciclo F1: aviso 1.0 s (4-6 restos, sin balas) -> aimedBurst 5 -> fan 9 con core #e8e2d2', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  assert.ok(dm && dm.carronero, 'danmaku carronero activo');
+  assert.equal(boss.attacks.length, 0, 'legacy discrete attacks filtrados');
+  // Avanzar hasta abrir el aviso F1
+  for (let i = 0; i < 80 && dm.state !== 'f1_warn'; i++) NK.bosses.update(0.02);
+  assert.equal(dm.state, 'f1_warn');
+  const activeLines = dm.telegraphs.slots.filter((s) => s.active && s.kind === 'line');
+  assert.ok(activeLines.length >= 4 && activeLines.length <= 6, `restos=${activeLines.length} debe estar en 4..6`);
+  assert.ok(Math.abs(activeLines[0].duration - 1.0) < 0.05, 'aviso de 1.0 s');
+  assert.equal(state.enemyBullets.length, 0, 'la chatarra no hiere durante el aviso');
+  // Terminar el aviso y comprobar aimedBurst de 5
+  for (let i = 0; i < 60 && dm.lastAction !== 'f1_aimed'; i++) NK.bosses.update(0.02);
+  assert.equal(dm.lastAction, 'f1_aimed');
+  const burst = state.enemyBullets.filter((b) => b.dm);
+  assert.equal(burst.length, 5, 'aimedBurst debe emitir 5 balas');
+  assert.ok(burst.every((b) => b.core === '#e8e2d2'), 'core #e8e2d2 en aimedBurst');
+  // Esperar fan de 9
+  for (let i = 0; i < 40 && dm.lastAction !== 'f1_fan'; i++) NK.bosses.update(0.02);
+  assert.equal(dm.lastAction, 'f1_fan');
+  const all = state.enemyBullets.filter((b) => b.dm);
+  assert.equal(all.length, 14, '5 aimedBurst + 9 fan = 14 balas');
+  assert.ok(all.every((b) => b.core === '#e8e2d2'), 'core #e8e2d2 en fan');
+});
+
+// 22. Tope capacitor <= 35% y capacitorMaxBurst = 7
+test('S3 tope: capacitorMaxBurst=7 y el capacitor no supera 35% del combate', () => {
+  const ctx = createHarness(true);
+  const { NK, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  assert.equal(NK.bosses.CAPACITOR_MAX_BURST, 7);
+  assert.equal(dm.capacitorMaxBurst, 7);
+  // Simular 40 s de combate real
+  for (let i = 0; i < 40 * 30; i++) NK.bosses.update(1 / 30);
+  const ratio = dm.capacitorTime / dm.combatTime;
+  assert.ok(ratio <= 0.35, `ratio capacitor=${(ratio * 100).toFixed(1)}% debe ser <= 35%`);
+});
+
+// 23. Origenes: nada nace por debajo de la nave
+test('S3 origenes: ninguna bala ni telegraph nace por debajo de la nave', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  state.player.y = 420;
+  for (let i = 0; i < 200; i++) {
+    NK.bosses.update(0.02);
+    for (const s of dm.telegraphs.slots) {
+      if (s.active && s.kind === 'line') {
+        assert.ok(s.y < state.player.y, `telegraph line y=${s.y} debe ser < player.y=${state.player.y}`);
+      }
+    }
+    for (const b of state.enemyBullets) {
+      if (b.dm && b.vy > 0 && Math.abs(b.y - boss.y) < 120) {
+        assert.ok(b.y <= state.player.y, `bala nacio por debajo de la nave`);
+      }
+    }
+    state.enemyBullets = [];
+  }
+});
+
+// 24. Nave no movida por patrones (y succion vencible a velocidad de FOCO)
+test('S3 nave no movida por patrones; succion vencible a velocidad de FOCO (quasar)', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion', 'quasar');
+  boss.drainTimer = 0;
+  const x0 = state.player.x;
+  const y0 = state.player.y;
+  for (let i = 0; i < 180; i++) {
+    if (boss.drainTimer > 0) boss.drainTimer = 0; // aislar patrones sin succion
+    NK.bosses.update(1 / 60);
+  }
+  assert.equal(state.player.x, x0, 'ningun patron mueve X del jugador');
+  assert.equal(state.player.y, y0, 'ningun patron mueve Y del jugador');
+  // Comprobar fuerza maxima de succion vs velocidad de FOCO de la nave mas lenta (quasar)
+  const focusSpeed = NK.SHIPS.quasar.speed * 0.45;
+  const maxPull = Math.hypot(72, 34);
+  assert.ok(focusSpeed > maxPull, `FOCO quasar=${focusSpeed.toFixed(1)} > succion=${maxPull.toFixed(1)}`);
+});
+
+// 25. Exclusion F2: alterna estrictamente (A) y (B), nunca a la vez
+test('S3 exclusion F2: alterna (A) scent_mark+fan y (B) homing 4+ring 2 huecos, nunca a la vez', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  NK.bosses.setPhaseForQA(boss, 2);
+  const seen = [];
+  for (let i = 0; i < 900 && seen.length < 4; i++) {
+    const prev = dm.lastAction;
+    NK.bosses.update(0.02);
+    if (dm.lastAction !== prev && (dm.lastAction === 'f2_a' || dm.lastAction === 'f2_b')) {
+      seen.push(dm.lastAction);
+      if (dm.lastAction === 'f2_a') {
+        assert.ok(state.bossHooks.length >= 1, '(A) debe emitir marca de olor');
+        assert.equal(state.enemyBullets.filter((b) => b.homing).length, 0, '(A) nunca lanza homing');
+      } else {
+        assert.equal(state.bossHooks.length, 0, '(B) nunca lanza marca de olor');
+        assert.equal(state.enemyBullets.filter((b) => b.homing).length, 4, '(B) debe emitir 4 homing');
+        assert.ok(state.enemyBullets.filter((b) => b.dm).length >= 8, '(B) debe emitir ring');
+      }
+      state.bossHooks = [];
+      state.enemyBullets = [];
+    }
+  }
+  assert.deepEqual(seen, ['f2_a', 'f2_b', 'f2_a', 'f2_b']);
+  assert.equal(dm.f2OverlapViolations, 0);
+});
+
+// 26. Huecos en dos ciclos (FIRMA): pausa 0.5 s, segmentos 1 a 1, 3 rings alineados a lineas
+test('S3 FIRMA: pausa 0.5 s, segmentos uno a uno, 3 rings con huecos alineados a lineas mostradas', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  NK.bosses.executeAttack({ type: 'signature' });
+  assert.equal(dm.state, 'sig_pause');
+  assert.ok(Math.abs(dm.timer - 0.5) < 0.01, 'pausa de 0.5 s');
+  const segSteps = [];
+  let ringsCount = 0;
+  for (let i = 0; i < 300; i++) {
+    const prevState = dm.state;
+    const prevStep = dm.sigStep;
+    NK.bosses.update(0.02);
+    if (dm.state === 'sig_charge' && dm.sigSegLit > (segSteps[segSteps.length - 1] || 0)) {
+      segSteps.push(dm.sigSegLit);
+    }
+    if (prevState === 'sig_rings' && dm.sigStep > prevStep && dm.sigStep <= 3) {
+      ringsCount += 1;
+    }
+  }
+  assert.ok(segSteps.length >= 2 && segSteps[0] === 1, 'segmentos deben encenderse uno a uno');
+  assert.equal(ringsCount, 3, 'FIRMA debe emitir 3 rings');
+  const d01 = Math.abs(dm.sigAngles[1] - dm.sigAngles[0]);
+  const d12 = Math.abs(dm.sigAngles[2] - dm.sigAngles[1]);
+  assert.ok(d01 <= 0.5 && d12 <= 0.5, 'cada hueco debe alcanzarse desde el anterior');
+});
+
+// 27. Sesgo determinista ABISMO: 2 esquivas al mismo lado inclinan descarga y bobina; reinicio por combate
+test('S3 sesgo determinista ABISMO: dos esquivas iguales inclinan descarga y encienden bobina', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'maximo');
+  const baseGeo = NK.bosses.dischargeGeometryFor(boss, 640, 590);
+  assert.equal(baseGeo.biasTilt, 0, 'sin esquivas, sin inclinacion');
+  NK.bosses.recordCarroneroDodge(boss, 1);
+  assert.equal(dm.dodgeBias, 0, 'una sola esquiva no inclina');
+  NK.bosses.recordCarroneroDodge(boss, -1);
+  assert.equal(dm.dodgeBias, 0, 'lados alternos no inclinan');
+  NK.bosses.recordCarroneroDodge(boss, -1);
+  assert.equal(dm.dodgeBias, -1, 'dos esquivas iguales inclinan hacia -1');
+  assert.equal(dm.coilLeadSide, -1, 'bobina izquierda se enciende antes');
+  const biasedGeo = NK.bosses.dischargeGeometryFor(boss, 640, 590);
+  assert.ok(biasedGeo.biasTilt < 0, 'descarga inclinada hacia la izquierda');
+  assert.equal(biasedGeo.baseAngle, baseGeo.baseAngle + biasedGeo.biasTilt);
+  // Reinicio por combate
+  const fresh = setupCarroneroDM(ctx, 'maximo');
+  assert.equal(fresh.dm.dodgeBias, 0, 'reinicia por combate');
+  assert.equal(fresh.dm.coilLeadSide, 0);
+  // En modo normal nunca inclina
+  const norm = setupCarroneroDM(ctx, 'contencion');
+  NK.bosses.recordCarroneroDodge(norm.boss, 1);
+  NK.bosses.recordCarroneroDodge(norm.boss, 1);
+  assert.equal(norm.dm.dodgeBias, 0, 'modo normal sin inclinacion');
+});
+
+// 28. Fallback: con hazards al maximo, emite aimedBurst de 3 (nunca cancela en silencio)
+test('S3 fallback: con hazards al maximo emite aimedBurst de 3 con core #e8e2d2', () => {
+  const ctx = createHarness(true);
+  const { NK, state, boss, dm } = setupCarroneroDM(ctx, 'contencion');
+  const cap = NK.entities.maxEnemyBullets();
+  for (let i = 0; i < cap; i++) {
+    state.enemyBullets.push({ x: 100, y: 100, vx: 0, vy: 50, r: 4, tone: 1 });
+  }
+  assert.equal(state.enemyBullets.length, cap);
+  for (let i = 0; i < 160 && dm.fallbackCount === 0; i++) NK.bosses.update(0.02);
+  assert.ok(dm.fallbackCount >= 1, 'debe disparar fallback al alcanzar el tope');
+  const fb = state.enemyBullets.filter((b) => b.fallback);
+  assert.equal(fb.length, 3, 'fallback debe ser un aimedBurst de 3');
+  assert.ok(fb.every((b) => b.core === '#e8e2d2'), 'fallback con core #e8e2d2');
+  assert.ok(state.enemyBullets.length <= cap, 'no excede el tope de proyectiles');
+});
 
 console.log(`\nRESULTADO qa-carronero: ${passed} verificaciones superadas.`);
