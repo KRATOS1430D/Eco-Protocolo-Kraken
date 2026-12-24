@@ -1095,6 +1095,7 @@
         ? 'echo' : risky >= 2 ? 'breach' : 'repair';
     const ending = NK.ENDINGS[endingKey];
     const firstEnding = !state.multiplayerSession && !(NK.save.data.endings || []).length;
+    const wasMaxProtocolUnlocked = state.multiplayerSession ? false : !!NK.save.data.maxProtocolUnlocked;
     const newEnding = state.multiplayerSession ? false : NK.save.registerEnding(endingKey);
     if (!state.multiplayerSession && state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
     const unlockedSkin = state.multiplayerSession ? null : NK.save.lastFinalSkinUnlock;
@@ -1120,7 +1121,6 @@
       difficulty: state.diff.label,
     };
     try { if (NK.sessionLog) NK.sessionLog.push('RUNEND', { nodo: NK.BOSSES.length }); } catch (e) { /* el registro nunca rompe la incursion */ }
-    const wasMaxProtocolUnlocked = state.multiplayerSession ? false : !!NK.save.data.maxProtocolUnlocked;
     state.lastRecordBeat = state.multiplayerSession ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
     state.lastRun.newAchievements = state.multiplayerSession ? [] : evaluateVictoryAchievements();
     state.lastRun.maxProtocolUnlocked = !state.multiplayerSession && !wasMaxProtocolUnlocked && !!NK.save.data.maxProtocolUnlocked;

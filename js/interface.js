@@ -5759,9 +5759,11 @@
       '<div class="settings-card"><span class="field-label">Decorado de entorno</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Decorado de entorno">' +
       Object.keys(decorLabels).map((key) => '<button type="button" class="ship-pick' + (decorPref === key ? ' active' : '') + '" data-decoration="' + key + '" aria-pressed="' + (decorPref === key ? 'true' : 'false') + '">' + decorLabels[key] + '</button>').join('') +
       '</div><p class="ship-desc">' + decorDescriptions[decorPref] + '</p></div>' +
-      '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
-      '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
-      '</div><p class="ship-desc">Activa ABISMO sin logros. La galeria esta en Jefes.</p></div>' +
+      (isDevMode()
+        ? '<div class="settings-card"><span class="field-label">Desbloqueos de desarrollo</span><div class="ship-select-row ui-mode-row" role="group" aria-label="Desbloqueo Abismo">' +
+          '<button type="button" class="ship-pick' + (NK.save.data.maxProtocolUnlocked ? ' active' : '') + '" data-unlock-abismo aria-pressed="' + (NK.save.data.maxProtocolUnlocked ? 'true' : 'false') + '">' + (NK.save.data.maxProtocolUnlocked ? 'ABISMO DESBLOQUEADO' : 'DESBLOQUEAR ABISMO') + '</button>' +
+          '</div><p class="ship-desc">Activa ABISMO sin logros. La galeria esta en Jefes.</p></div>'
+        : '') +
       '<h3 class="settings-section">Audio y accesibilidad</h3>' +
       '<div class="settings-card"><label><span class="field-label">Volumen general</span><div class="range-row"><input class="range-control" id="volume" type="range" min="0" max="1" step="0.05" value="' + save.volume + '"><span class="range-value" id="volume-readout">' + Math.round(save.volume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Volumen de musica</span><div class="range-row"><input class="range-control" id="volume-music" type="range" min="0" max="1" step="0.05" value="' + musicVolume + '"><span class="range-value" id="volume-music-readout">' + Math.round(musicVolume * 100) + '%</span></div></label>' +
@@ -6208,10 +6210,7 @@
     const catalog = Array.isArray(NK.ACHIEVEMENTS) ? NK.ACHIEVEMENTS : [];
     const save = NK.save && NK.save.data ? NK.save.data : {};
     const unlocked = new Set(Array.isArray(save.achievements) ? save.achievements : []);
-    const records = save.records || {};
-    const cercoClear = !!(records.cerco && Number(records.cerco.bestNode) >= NK.BOSSES.length);
-    const domainIds = Array.isArray(NK.MAX_PROTOCOL_UNLOCK_ACHIEVEMENTS) ? NK.MAX_PROTOCOL_UNLOCK_ACHIEVEMENTS : [];
-    const domainCount = domainIds.filter((id) => unlocked.has(id)).length;
+    const endingCount = Array.isArray(save.endings) ? save.endings.length : 0;
     const maxReady = !!save.maxProtocolUnlocked;
     const cards = catalog.map((entry, index) => {
       const isUnlocked = unlocked.has(entry.id);
@@ -6237,7 +6236,7 @@
     }).join('');
     return tabsMarkup() +
       '<div class="section-head"><div><span class="eyebrow">RETOS DE DOMINIO</span><h2>Logros</h2><p>Completa retos para abrir registros y conseguir recompensas.</p></div><span class="tag">' + unlocked.size + ' / ' + catalog.length + '</span></div>' +
-      '<section class="maximum-unlock-card"><div><span class="eyebrow">PROTOCOLO ABISMO</span><strong>' + (maxReady ? 'DESBLOQUEADO' : 'EN ESPERA') + '</strong><p>Requiere vencer CERCO y reunir 3 logros de dominio. CERO no cuenta.</p></div><div class="maximum-unlock-progress"><span>CERCO · ' + (cercoClear ? '1/1' : '0/1') + '</span><span>LOGROS · ' + Math.min(domainCount, 3) + '/3</span></div></section>' +
+      '<section class="maximum-unlock-card"><div><span class="eyebrow">PROTOCOLO ABISMO</span><strong>' + (maxReady ? 'DESBLOQUEADO' : 'EN ESPERA') + '</strong><p>Requiere registrar cualquier final de la campaña.</p></div><div class="maximum-unlock-progress"><span>FINALES · ' + Math.min(endingCount, 1) + '/1</span></div></section>' +
       '<div class="achievement-entry-grid" role="list" aria-label="Catalogo de logros">' + (cards || '<div class="empty-state">El catalogo de logros no esta disponible.</div>') + '</div>' +
       '<p class="control-note">Las insignias quedan en portada y Archivo. Las libreas son cosmeticas y se equipan en el Hangar. ABISMO usa las variantes terminales de los diez Nodos.</p>';
   }
@@ -7064,6 +7063,11 @@
     }
   }
 
+  function isDevMode() {
+    if (typeof location === 'undefined') return false;
+    try { return new URLSearchParams(location.search || '').get('dev') === '1'; } catch (e) { return false; }
+  }
+
   /* Barra de pruebas: solo existe con ?dev=1 (o ?bossrush=danmaku).
      Lanza los cuatro jefes con HUD, fases y audio reales sin tocar el guardado. */
   function installDevDanmakuBar() {
@@ -7200,7 +7204,7 @@
     }
     const unlockAbismo = event.target.closest('button[data-unlock-abismo]');
     if (unlockAbismo) {
-      if (state.mode === 'playing') return;
+      if (!isDevMode() || state.mode === 'playing') return;
       NK.save.data.maxProtocolUnlocked = true;
       NK.save.persist();
       ui.showToast('PROTOCOLO ABISMO DESBLOQUEADO', 'loot');

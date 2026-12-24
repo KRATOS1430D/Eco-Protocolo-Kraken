@@ -602,10 +602,8 @@
 
     evaluateMaxProtocolUnlock() {
       if (this.data.maxProtocolUnlocked) return false;
-      const cerco = this.data.records && this.data.records.cerco;
-      const earned = Array.isArray(this.data.achievements) ? this.data.achievements : [];
-      const domainCount = MAXIMUM_UNLOCK_ACHIEVEMENTS.filter((id) => earned.includes(id)).length;
-      if (!cerco || cerco.bestNode < NK.BOSSES.length || domainCount < 3) return false;
+      const endings = Array.isArray(this.data.endings) ? this.data.endings : [];
+      if (!(endings.length > 0)) return false;
       this.data.maxProtocolUnlocked = true;
       this.persist();
       return true;
@@ -958,6 +956,7 @@
       if (!NK.ENDINGS[key] && key !== 'cero') return false;
       const isNew = !this.data.endings.includes(key);
       if (isNew) this.data.endings.push(key);
+      this.evaluateMaxProtocolUnlock();
       // SKINS POR FINAL: cada desenlace desbloquea su librea canon.
       const skin = NK.FINAL_SKIN_BY_ENDING && NK.FINAL_SKIN_BY_ENDING[key];
       this.lastFinalSkinUnlock = null;

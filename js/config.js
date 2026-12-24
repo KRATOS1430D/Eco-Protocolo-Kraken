@@ -932,7 +932,7 @@
     repair: { key: 'repair', name: 'LA CÁMARA VUELVE A RESPIRAR', title: 'Ruta de restauración', lore: 'ECO usa las rutas de mantenimiento para separar tu señal de la defensa. KRAKEN no se apaga: por primera vez, deja de perseguirte y dirige sus recursos a sanar la Quinta Cámara.' },
     breach: { key: 'breach', name: 'UNA SEÑAL ATRAVIESA EL MANTO', title: 'Ruta de ruptura', lore: 'El cruce por los nervios activos abre una salida hacia el exterior. ECO transmite la señal de KRAKEN junto con la tuya; no sabe si alguien podrá distinguir una llamada de auxilio de una alarma.' },
     echo: { key: 'echo', name: 'ECO ELIGE ESPERAR', title: 'Ruta de la memoria', lore: 'Las tres memorias del LEVIATÁN y el registro del silencio permiten a ECO interrumpir la orden de cierre. No borra la defensa ni decide por ti: conserva la señal abierta para que ambas puedan ser escuchadas.' },
-    discharge: { key: 'discharge', name: 'LA CÁMARA SE VACÍA', title: 'Ruta de descarga', lore: 'No hubo pausa entre los diez órganos. KRAKEN no tuvo tiempo de recalibrar y el manto terminó con el manto abierto. Lo que quedó del Sector 5 respira sin guardián: es la primera vez que la cámara queda vacía.' },
+    discharge: { key: 'discharge', name: 'LA CÁMARA SE VACÍA', title: 'Ruta de descarga', lore: 'No hubo pausa entre los diez órganos. KRAKEN no tuvo tiempo de recalibrar y el manto quedó abierto. Lo que quedó del Sector 5 respira sin guardián: es la primera vez que la cámara queda vacía.' },
   };
 
   /* NODO 0 - LA SEMILLA. Prologo opcional FUERA de NK.BOSSES: la campana

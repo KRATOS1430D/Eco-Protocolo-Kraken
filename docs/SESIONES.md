@@ -1426,3 +1426,11 @@
 
 - 2026-12-24 | Fix deuda tecnica (fix/deuda-racha-records-diff) | js/core.js, js/config.js, server/relay.js, tools/qa-records.js | Racha diaria corregida (mismo dia no suma, ayer->hoy +1, salto 2+ reinicia a 1); qa-records ejecuta codigo real con 8 tests incluyendo local vs UTC; relay.js importa DIFF_ORDER desde js/config.js.
   Verificacion: pendiente de confirmar en reporte final (pre-commit ejecuta check-all). Riesgo: verificar carga de js/config.js en entorno Node de deploy de server/.
+
+## 2026-12-24 - Desbloqueo ABISMO por cualquier final y ajustes canon
+
+- Paso: rama `fix/abismo-unlock-ending` desde `origin/main` (`6e2ad36`). ABISMO se abre al registrar cualquier final (`endings.length > 0`) desde `registerEnding()`; `director.js` captura `wasMaxProtocolUnlocked` antes de registrar el final; `maximum-unlock-card` en `interface.js` actualiza texto y progreso (`FINALES · X/1`); corrección en `config.js` (final `discharge`) y `docs/LORE_COMPLETO.txt` (`la Navecitas` / `los Navis` y regla de desbloqueo de ABISMO).
+- Archivos: `js/core.js`, `js/director.js`, `js/interface.js`, `js/config.js`, `docs/LORE_COMPLETO.txt`, `docs/SESIONES.md`. Sin tocar `js/narrative-data.js` ni `.gitignore`.
+- Verificación: script Node (`vm`) -> PASS 1-6 (guardado sin finales bloqueado; con un final abierto y aviso=true; ya desbloqueado sigue abierto y aviso=false; return inicial intacto; lore `discharge` corregido; sintaxis OK en `director.js` e `interface.js`).
+- Actualización: `isDevMode()` en `js/interface.js` restringe la tarjeta "Desbloqueos de desarrollo" (`data-unlock-abismo`) y su manejador a `?dev=1`; confirmado que `cercoClear`, `domainIds` y `domainCount` ya fueron eliminados de `achievementMarkup()`.
+- Pendiente: revisión visual de la tarjeta `maximum-unlock-card` en navegador; merge de la rama `fix/abismo-unlock-ending` cuando el usuario lo apruebe.
