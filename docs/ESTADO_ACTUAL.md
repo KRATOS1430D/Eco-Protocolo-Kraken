@@ -1,6 +1,6 @@
 # Eco - Protocolo Kraken: estado del proyecto
 
-Actualizado: 2026-12-18. Fuente de verdad: código y pruebas automatizadas vigentes; las notas fechadas de `docs/SESIONES.md` y `docs/REGISTRO_SESIONES.md` conservan su contexto histórico.
+Actualizado: 2026-12-24. Fuente de verdad: código y pruebas automatizadas vigentes; las notas fechadas de `docs/SESIONES.md` y `docs/REGISTRO_SESIONES.md` conservan su contexto histórico.
 
 ## Estado general
 
@@ -26,18 +26,17 @@ El juego individual y sus sistemas principales están implementados. La calidad 
 
 ## Verificación registrada
 
-Última pasada automatizada registrada el 2026-12-18:
+Última pasada automatizada registrada el 2026-12-24:
 
 - `node tools/check-all.js` -> `Total: 4/4 passed`.
 - `npm --prefix server test` -> salida 0; incluye campañas simuladas ABISMO/CERO con 2 y 4 pilotos, pruebas de relay y soak breve.
+- CI de GitHub Actions en verde en `main`; Deploy Pages publica solo el runtime (`/docs`, `/tools`, `/server` y `/opencode.json` responden 404).
 - Los detalles y límites de esa pasada están en [`docs/SESIONES.md`](SESIONES.md). La evidencia automatizada no equivale a una campaña jugada por una persona.
-
-Esta actualización documental no vuelve a ejecutar las pruebas del juego.
 
 ## Pendiente antes de publicar
 
-1. Jugar y revisar una campaña completa de CERO y otra de ABISMO; revisar controles y presentación en móvil.
-2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante.
+1. Jugar y revisar una campaña completa de CERO y otra de ABISMO; revisar la PWA y los controles en móvil real por HTTPS, incluida la recarga sin conexión.
+2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante; reconstruir los instaladores de escritorio si hace falta.
 3. Si se anuncia CO-OP como función disponible por Internet, desplegar y probar el relay con dos ubicaciones reales; aún no hay endpoint público confirmado.
 4. Preparar capturas reales del juego y una portada del repositorio que corresponda a la versión actual.
 
