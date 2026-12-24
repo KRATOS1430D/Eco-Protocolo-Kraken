@@ -33,5 +33,16 @@ jobs:
       - name: Verificación del juego
         run: node tools/check-all.js
 
+      - name: Instalar Playwright Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --no-audit --no-fund playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Prueba del service worker (PWA)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node tools/qa-service-worker.js
+
       - name: Tests del servidor co-op
         run: npm --prefix server test

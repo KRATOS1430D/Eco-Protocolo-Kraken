@@ -1513,3 +1513,35 @@
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed` (incluye `git diff --check` OK); comprobación con Node confirma `package.json` `3.2.0`, `NK.VERSION` `3.2.0` y badge `v3.2.0` (`match=true`).
 - Pendiente: el enlace de descarga del README apunta al asset publicado `Eco_Protocolo_Kraken_v3.0.0.html` de la Release `v3.0.0-baseline`, que no se renombró; regenerar y publicar un standalone `v3.2.0` cuando se aborde el punto 5 del plan.
 - Riesgos: la versión del juego cambia en la UI/runtime sin subir `CACHE_VERSION` de `sw.js` (sigue en `v2`); el SW usa red primero y actualiza la caché al visitar en línea, pero un cliente offline conserva la copia anterior.
+
+## 2026-12-24 - Regenerar el HTML autónomo v3.2.0 y probar su carga sin conexión
+
+- Paso: al ejecutar `tools/build-standalone.ps1` por primera vez falló la validación de autonomía porque la lista de módulos del script no incluía 7 scripts que `index.html` ya carga (`save.js`, `abyss-lore.js`, `abyss-narrative-abismo.js`, `memory-lines.js`, `ship-fx.js`, `danmaku-core.js`, `bg-reactive.js`), y la etiqueta de `ship-fx.js` no tiene sangría. Se actualizó la lista en orden de `index.html`, se emparejó la etiqueta `<script src="js/…"></script>` con regex sin depender de la sangría, y se incrustó `assets/effects/ship_fx_sheet.png`, que el runtime pide al iniciar y el build dejaba como ruta local. Sin cambios en `index.html`, `js/`, `css/` ni en el sitio publicado.
+- Archivos: `tools/build-standalone.ps1`, `dist/Eco_Protocolo_Kraken_v3.2.0.html` (salida local, ignorada por git), `docs/SESIONES.md`.
+- Verificación: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/build-standalone.ps1` -> `check-all: PASS`, `Generado: .../dist/Eco_Protocolo_Kraken_v3.2.0.html`, `Version: 3.2.0 | hash: 6a78bc2 | ... | PRUEBA (arbol con cambios)`, `Sprites incrustados: 271`; archivo de 14,2 MB. Carga en Playwright Chromium 159 con contexto offline y `file://`: título `Eco - Protocolo Kraken`, `NK.VERSION` `3.2.0`, canvas 1280x720 pintado, 37 botones, 0 `<script src>`, 0 `<link rel="stylesheet">`, 0 peticiones externas, 0 errores de consola o de página.
+- Pendiente: regenerar con el árbol limpio para obtener un build `LIMPIO` y publicar el standalone en una Release; probar el toggle 3D del Hangar dentro del autónomo (Three.js y los GLB no se incrustan y cae al sprite 2D por diseño).
+- Riesgos: el build generado queda marcado `+dirty` porque `tools/build-standalone.ps1` y `docs/SESIONES.md` tienen cambios sin commitear; las ilustraciones de escena/retratos completos solo se incrustan con `-EmbedScenes`.
+
+## 2026-12-24 - Automatizar la prueba del service worker en CI
+
+- Paso: se creó `tools/qa-service-worker.js`, que levanta un servidor estático local sobre el runtime, abre Chromium con Playwright y comprueba: (1) registro de `sw.js` con `?sw=1` y scope de la raíz; (2) página controlada y caché `eco-kraken-<version>` caliente con `index.html` y `js/config.js`; (3) recarga sin conexión con el juego cargado y sin errores; (4) subida de `CACHE_VERSION` simulada en memoria por el servidor (solo la respuesta de `sw.js`), SW nuevo activado, caché anterior borrada y una caché ajena conservada; (5) recarga final con el SW nuevo. El repo no se modifica durante la prueba. Se añadió el paso `Instalar Playwright Chromium` (instala `playwright@1.66.1` en `$RUNNER_TEMP/pw` y Chromium con dependencias) y `Prueba del service worker (PWA)` en `.github/workflows/ci.yml`, antes de los tests del servidor co-op.
+- Archivos: `tools/qa-service-worker.js` (nuevo), `.github/workflows/ci.yml`, `docs/SESIONES.md`.
+- Verificación: `node --check tools/qa-service-worker.js` -> OK; dos ejecuciones locales con Chromium 1255 y `playwright-core` 1.66.1 (`NODE_PATH` apuntando a una instalación temporal fuera del repo) -> `RESULTADO SW-E2E 9/9`, exit 0 en ambas. Comprobado que la caché anterior `eco-kraken-v2` se borra, queda `eco-kraken-v3` y la caché ajena `otro-origen-prueba` se conserva.
+- Pendiente: confirmar el paso nuevo en GitHub Actions tras commit y push; el job de CI usa `npm install --prefix` en `$RUNNER_TEMP/pw` para no tocar las dependencias de escritorio del repo.
+- Riesgos: la prueba descarga Playwright y Chromium en cada ejecución de CI (más tiempo de job); en local exige `NODE_PATH` con `playwright`/`playwright-core` o `CHROMIUM_PATH`. Solo cubre Chromium de escritorio.
+
+## 2026-12-24 - Retiro de tools/build-standalone.js
+
+- Paso: se retiró `tools/build-standalone.js`, constructor Node desfasado sin uso real (le faltaban 7 módulos, la capa `portada-fondo-abismo.webp`, la hoja `assets/effects/ship_fx_sheet.png` y el resto de recursos que sí incrusta `tools/build-standalone.ps1`). El test 11 de `tools/qa-sprite-atlases.js` ahora revisa solo `tools/build-standalone.ps1`; las menciones al `.js` que quedan en `docs/` son históricas.
+- Archivos: `tools/build-standalone.js` (eliminado), `tools/qa-sprite-atlases.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/qa-sprite-atlases.js` -> `RESULTADO: 11/11` (incluye `PASS: 11. compatibilidad con la compilacion autonoma`); `node tools/check-all.js` -> `Total: 4/4 passed`.
+- Pendiente: hacer commit y push de este retiro junto con los cambios pendientes del árbol (arreglo de `tools/build-standalone.ps1`, `tools/qa-service-worker.js`, CI y entradas de `docs/SESIONES.md`).
+- Riesgos: cualquier flujo externo no documentado que llamara a `node tools/build-standalone.js` fallará; debe usar `powershell -File tools/build-standalone.ps1`.
+
+## 2026-12-24 - Simplificar tools/qa-service-worker.js y revisar el paso de CI
+
+- Paso: se eliminó la autodetección de Chromium por `LOCALAPPDATA` y el contador `swRequests`; ahora el navegador local se indica solo con `CHROMIUM_PATH` y en CI lo resuelve Playwright con el Chromium que instala el workflow. El paso `Instalar Playwright Chromium` crea `$RUNNER_TEMP/pw` antes de `npm install --prefix` (con `--no-save --no-package-lock --no-audit --no-fund`), instala `playwright@1.66.1` fuera del árbol y usa `NODE_PATH` para que el script lo cargue; no toca `package.json` ni las dependencias de escritorio.
+- Archivos: `tools/qa-service-worker.js`, `.github/workflows/ci.yml`, `docs/SESIONES.md`.
+- Verificación: `node --check tools/qa-service-worker.js` -> OK; dos ejecuciones locales con `NODE_PATH` y `CHROMIUM_PATH` (Chromium 1255) -> `RESULTADO SW-E2E 9/9`, exit 0 en ambas. `git diff --check` -> OK.
+- Pendiente: confirmar el paso nuevo en GitHub Actions tras commit y push.
+- Riesgos: la prueba sigue descargando Playwright y Chromium en cada job de CI; en local exige `NODE_PATH` con `playwright`/`playwright-core` y `CHROMIUM_PATH` si se usa `playwright-core`. Solo cubre Chromium de escritorio.

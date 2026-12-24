@@ -405,7 +405,7 @@ test('10. sin duplicacion innecesaria de imagenes', () => {
 });
 
 test('11. compatibilidad con la compilacion autonoma', () => {
-  const files = ['tools/build-standalone.js', 'tools/build-standalone.ps1'];
+  const files = ['tools/build-standalone.ps1'];
   for (const f of files) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.ok(src.includes('atlases'), `${f} no incrusta la carpeta atlases`);

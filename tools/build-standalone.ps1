@@ -102,6 +102,12 @@ if (Test-Path -LiteralPath $uiDirectory -PathType Container) {
     $spriteData[$relative] = $data
   }
 }
+# Hoja de FX de nave: unico PNG fuera de assets/sprites que el runtime carga al iniciar.
+$shipFxPath = Join-Path $projectRoot 'assets\effects\ship_fx_sheet.png'
+if (Test-Path -LiteralPath $shipFxPath) {
+  $relative = 'assets/effects/ship_fx_sheet.png'
+  $spriteData[$relative] = 'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($shipFxPath))
+}
 # Retratos de hablante del dialogo (19 WebP 256x256): siempre incrustados para
 # que la caja de dialogo funcione en el standalone sin servidor.
 $speakerPortraitDirectory = Join-Path $projectRoot 'assets\portraits\speakers'
@@ -173,11 +179,12 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'entities.js', 'bosses.js', 'director.js', 'interface.js', 'hangar3d.js', 'multiplayer.js')
+$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'save.js', 'abyss-lore.js', 'abyss-narrative-abismo.js', 'memory-lines.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'ship-fx.js', 'danmaku-core.js', 'entities.js', 'bosses.js', 'director.js', 'bg-reactive.js', 'interface.js', 'hangar3d.js', 'multiplayer.js')
 foreach ($module in $modules) {
-  $tag = '  <script src="js/' + $module + '"></script>'
+  $tagMatch = [regex]::Match($html, '<script src="js/' + [regex]::Escape($module) + '"></script>')
+  if (-not $tagMatch.Success) { throw "No se encontró el enlace local a $module en index.html." }
+  $tag = $tagMatch.Value
   $modulePath = Join-Path $projectRoot ('js\' + $module)
-  if (-not $html.Contains($tag)) { throw "No se encontró el enlace local a $module en index.html." }
   $source = Read-Utf8 $modulePath
   foreach ($relative in $spriteData.Keys) {
     $source = $source.Replace($relative, $spriteData[$relative])
@@ -187,7 +194,7 @@ foreach ($module in $modules) {
   }
   $scriptOpen = [char]60 + "script" + [char]62
   $scriptClose = [char]60 + "/script" + [char]62
-  $inline = "  $scriptOpen`r`n$source`r`n  $scriptClose"
+  $inline = "$scriptOpen`r`n$source`r`n  $scriptClose"
   $html = $html.Replace($tag, $inline)
 }
 
@@ -227,6 +234,9 @@ if ($html -match 'assets/backgrounds/') {
 }
 if ($html -match 'assets/vistas/') {
   throw 'El HTML generado aun contiene rutas locales de vistas panoramicas.'
+}
+if ($html -match 'assets/effects/ship_fx_sheet\.png') {
+  throw 'El HTML generado aun contiene la ruta local de la hoja de FX de nave.'
 }
 if (-not $html.Contains('Jefes de ABISMO') -or -not $html.Contains('data-boss-atlas-tab')) {
   throw 'El HTML generado no contiene la segunda pestaña del Codice de jefes ABISMO.'
