@@ -24,9 +24,9 @@
 | Menú principal | Hangar 3D · FARO (aurora) |
 |---|---|
 | ![Menú principal](docs/showcase/menu-principal.jpg) | ![Hangar 3D aurora](docs/showcase/hangar-3d-aurora.jpg) |
-| **Hangar 3D · ARIETE (quasar)** | **Atlas v3 · L2 planeta destrozado** |
+| **Hangar 3D · ARIETE (quasar)** | **Atlas · L2 vista orbital** |
 | ![Hangar 3D quasar](docs/showcase/hangar-3d-quasar.jpg) | ![Atlas L2](docs/showcase/atlas-v3-l2-planeta.jpg) |
-| **Atlas v3 · L3 dossier Nodo 01** | **FX de nave en combate** |
+| **Atlas · L3 dossier Nodo 01 (VIGÍA)** | **Combate · FARO con FX de nave** |
 | ![Atlas L3](docs/showcase/atlas-v3-l3-nodo01.jpg) | ![Gameplay FX](docs/showcase/gameplay-ship-fx.jpg) |
 
 <p align="center">
@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/showcase/vista-movil-390.jpg" width="280" alt="Vista móvil 390×844">
+  <img src="docs/showcase/vista-movil-390.jpg" width="280" alt="Portada móvil 390×844 (PWA)">
 </p>
 
 ## Qué incluye

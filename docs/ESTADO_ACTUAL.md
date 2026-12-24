@@ -38,7 +38,8 @@ El juego individual y sus sistemas principales están implementados. La calidad 
 1. Jugar y revisar una campaña completa de CERO y otra de ABISMO; revisar la PWA y los controles en móvil real por HTTPS, incluida la recarga sin conexión.
 2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante; reconstruir los instaladores de escritorio si hace falta.
 3. Si se anuncia CO-OP como función disponible por Internet, desplegar y probar el relay con dos ubicaciones reales; aún no hay endpoint público confirmado.
-4. Preparar capturas reales del juego y una portada del repositorio que corresponda a la versión actual.
+
+Las capturas de `docs/showcase` usadas por el README se actualizaron el 2026-12-24 desde el sitio publicado, con la PWA y los textos vigentes.
 
 La licencia quedó definida: código MIT (`LICENSE`) y arte/recursos originales CC BY-NC 4.0 (`LICENSE-ART.md`).
 

@@ -1475,3 +1475,11 @@
 - Cierre: rama `feature/narrativa-visual-pwa` eliminada tras el merge y `docs/ESTADO_ACTUAL.md` actualizado al 2026-12-24.
 - Pendiente: pruebas manuales CERO/ABISMO y móvil real; regenerar el HTML autónomo y los instaladores de escritorio.
 - Riesgos: si el despliegue de Actions falla, Pages queda sirviendo el despliegue anterior.
+
+## 2026-12-24 - Capturas reales actualizadas para la PWA y los textos nuevos
+
+- Paso: se revisaron las 8 capturas de `docs/showcase` usadas por el README y se regeneraron desde el runtime publicado (commit `c828ca6`) con Playwright Chromium 159 a 1280x720 y móvil 390x844. La portada muestra el botón Atlas; el Hangar incluye la barra actual con Atlas; Atlas L2/L3 usa los textos vigentes (`← Órbita`, `← Planeta`); combate muestra el HUD nuevo y los FX de FARO; el checkpoint muestra el modal actual; la vista móvil usa la portada vigente en formato PWA.
+- Archivos: `docs/showcase/*.jpg` (8), `README.md`, `docs/ESTADO_ACTUAL.md`, `docs/SESIONES.md`.
+- Verificación: Playwright sin errores de consola; service worker `sw.js` registrado en el sitio HTTPS; 8 JPG reemplazados con las mismas dimensiones (1280x720; móvil 390x844); `check-all` del hook pre-commit.
+- Pendiente: revisión visual en un dispositivo móvil real; las capturas de combate y checkpoint usan estado inyectado en memoria, no una partida manual completa.
+- Riesgos: si cambian la copia o el HUD, hay que regenerar las capturas.
