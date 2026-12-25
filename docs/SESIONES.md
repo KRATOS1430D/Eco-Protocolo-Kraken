@@ -1578,3 +1578,8 @@
 - Paso: modo cómic con cortes diagonales en apertura (6 viñetas) y 4 finales (`repair`/`breach`/`discharge`: 3; `echo`: 3 o 4 con `leviathan-extra-6`), frases aprobadas de apertura, página PC ampliada y texto separado bajo la imagen.
 - Archivos: `index.html`, `css/game.css`, `js/scenes.js`, `js/narrative.js`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
 - Verificación: `node tools/check-all.js` -> `Total: 4/4 passed` (antes de agregar las frases); `node --check js/scenes.js` -> salida 0 tras agregarlas. Pendiente: revisión visual en PC y `390x844` (sin commit ni push).
+
+## 2026-12-25 - Tarjeta compartible de incursión 1080×1080 (feat/tarjeta-incursion)
+- Archivos: `index.html`, `css/game.css`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Qué hace: botón "Compartir incursión" en resultado/derrota, modal accesible (Esc/Tab/foco), `<canvas>` 2D vectorial 1080×1080 con variantes Normal/CONTENCIÓN/CERCO/CERO/ABISMO, `document.fonts.ready`, Web Share API + descarga PNG + copiar texto.
+- Pruebas: `node --check` OK; prueba extrema en Node (`HIGH_SCORE_LONG_SHIP`, `CERO_DEF`, `ABISMO_WIN`, `CERCO_DEF`) OK; `check-all.js` en hook `pre-commit`.

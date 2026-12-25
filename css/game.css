@@ -899,6 +899,27 @@ body.atlas-overlay-open{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.scene-layer.is-comic .scene-frame,.comic-slot{transition:none}}
 
+/* Modal de tarjeta compartible de incursion (1080x1080, 100% cliente). */
+.run-card-layer{position:fixed;inset:0;z-index:26;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(4,7,14,.88)}
+.run-card-layer[hidden]{display:none}
+.run-card-dialog{width:min(540px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid rgba(120,216,194,.42);border-radius:12px;background:linear-gradient(180deg,#111728 0%,#080d1a 100%);box-shadow:0 24px 70px #000d;overflow-y:auto;animation:scene-in .18s ease-out}
+.run-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.run-card-head h2{margin:2px 0 0;font-size:18px;color:var(--text)}
+.run-card-close{padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(8,20,31,.82);color:var(--muted);font:11px var(--mono);letter-spacing:.08em;cursor:pointer}
+.run-card-close:hover,.run-card-close:focus-visible{border-color:rgba(120,216,194,.55);color:var(--cyan)}
+.run-card-preview-wrap{display:flex;justify-content:center;align-items:center;padding:4px;border-radius:8px;background:#05080f;border:1px solid rgba(120,216,194,.22)}
+.run-card-canvas{display:block;width:100%;max-width:440px;height:auto;aspect-ratio:1 / 1;border-radius:6px}
+.run-card-note{margin:0;font:11px var(--mono);color:var(--muted);text-align:center}
+.run-card-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.run-card-actions button{flex:1 1 auto}
+@media(max-width:480px){
+  .run-card-dialog{padding:12px}
+  .run-card-canvas{max-width:100%}
+  .run-card-actions{flex-direction:column}
+  .run-card-actions button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.run-card-dialog{animation:none}}
+
 /* Ilustracion opcional de una linea de dialogo (16:9, se carga al mostrarse). */
 .dialogue-image{display:block;width:100%;max-height:190px;margin:0 0 8px;object-fit:cover;border:1px solid rgba(120,216,194,.3);border-radius:8px;background:#0c1322}
 .dialogue-image[hidden]{display:none}

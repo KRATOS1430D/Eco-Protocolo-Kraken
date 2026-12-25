@@ -5457,6 +5457,477 @@
   };
   ui.clearRenderFault = clearRenderFault;
   ui.drawEcosystemState = drawEcosystemState;
+  const RUN_CARD_URL = 'https://kratos1430d.github.io/Eco-Protocolo-Kraken/';
+  let runCardLastRun = null;
+  let runCardBound = false;
+  let runCardReturnFocus = null;
+
+  function clampCardText(value, maxLen) {
+    const clean = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    if (!maxLen || clean.length <= maxLen) return clean;
+    return clean.slice(0, Math.max(1, maxLen - 1)).trimEnd() + '…';
+  }
+
+  function formatCardTime(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (!total) return '';
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (hrs > 0) return String(hrs).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  }
+
+  function formatCardScore(value) {
+    const n = Math.max(0, Math.floor(Number(value) || 0));
+    if (NK.utils && typeof NK.utils.formatScore === 'function') return String(NK.utils.formatScore(n));
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function resolveCardMode(run) {
+    const key = String((run && run.difficultyKey) || (state.diff && state.diff.key) || state.difficulty || '').toLowerCase();
+    const label = String((run && run.difficulty) || (state.diff && state.diff.label) || '').toLowerCase();
+    if (key === 'maximo' || label.includes('abismo')) return { id: 'abismo', label: 'ABISMO' };
+    if (key === 'cero' || label.includes('cero')) return { id: 'cero', label: 'CERO' };
+    if (key === 'cerco' || label.includes('cerco')) return { id: 'cerco', label: 'CERCO' };
+    if (key === 'contencion' || label.includes('contenc')) return { id: 'contencion', label: 'CONTENCIÓN' };
+    return { id: 'normal', label: 'NORMAL' };
+  }
+
+  function buildRunCardData(run) {
+    const src = run || state.lastRun || {};
+    const mode = resolveCardMode(src);
+    const victory = !!src.victory;
+    const rawNode = Number(src.node != null ? src.node : state.nodeIndex);
+    const node = Number.isFinite(rawNode) ? Math.max(0, Math.min(99, Math.round(rawNode))) : 0;
+    const rawCycle = Number(src.cycle != null ? src.cycle : state.cycle);
+    const cycle = Number.isFinite(rawCycle) ? Math.max(1, Math.min(99, Math.round(rawCycle))) : 1;
+    const score = Math.max(0, Math.floor(Number(src.score != null ? src.score : state.score) || 0));
+    const ship = clampCardText(src.ship || (state.ship && state.ship.name) || 'ECO-05', 22);
+    const elapsedSec = src.elapsed != null ? Number(src.elapsed) : Number(state.elapsed || 0);
+    const sealBroken = src.sealBroken != null ? !!src.sealBroken : !!state.sealBroken;
+    return {
+      victory,
+      ship,
+      mode: mode.id,
+      modeLabel: mode.label,
+      node: String(node).padStart(2, '0'),
+      cycle: String(cycle).padStart(2, '0'),
+      score,
+      scoreText: formatCardScore(score),
+      timeText: formatCardTime(elapsedSec),
+      sealBroken,
+      sealLabel: sealBroken ? 'ROTO' : 'INTACTO',
+      endingName: clampCardText(src.endingName || '', 30),
+    };
+  }
+
+  function buildRunCardShareText(run) {
+    const d = buildRunCardData(run);
+    const lead = d.victory ? 'Incursión completada en Sector 5.' : 'Señal caída en Sector 5.';
+    const parts = [
+      lead,
+      'ECO - Protocolo Kraken',
+      'Modo: ' + d.modeLabel,
+      'Nave: ' + d.ship,
+      'Nodo ' + d.node,
+      'Score: ' + d.scoreText,
+      'SELLO: ' + d.sealLabel,
+    ];
+    if (d.timeText) parts.push('Tiempo: ' + d.timeText);
+    return parts.join(' | ') + '\n' + RUN_CARD_URL;
+  }
+
+  function fitCardText(ctx, text, maxWidth, fontBuilder, startSize, minSize) {
+    let size = startSize;
+    while (size > minSize) {
+      ctx.font = fontBuilder(size);
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size -= 2;
+    }
+    ctx.font = fontBuilder(size);
+    let out = text;
+    if (ctx.measureText(out).width > maxWidth) {
+      while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) out = out.slice(0, -1);
+      out = out.trimEnd() + '…';
+    }
+    return { text: out, size };
+  }
+
+  function cardRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function renderRunCard(canvas, run) {
+    if (!canvas || typeof canvas.getContext !== 'function') return null;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const W = 1080;
+    const H = 1080;
+    canvas.width = W;
+    canvas.height = H;
+    const d = buildRunCardData(run);
+
+    const isCero = d.mode === 'cero';
+    const isAbismo = d.mode === 'abismo';
+    const palette = isAbismo
+      ? { bgTop: '#1b070e', bgBot: '#08050a', panel: '#14080f', accent: '#a84e58', secondary: '#d19a62', text: '#e8e2d2', muted: '#b99da0', line: 'rgba(168,78,88,.48)' }
+      : isCero
+        ? { bgTop: '#060911', bgBot: '#03050a', panel: '#0b101b', accent: '#e8e2d2', secondary: '#78d8c2', text: '#e8e2d2', muted: '#99a8b2', line: 'rgba(232,226,210,.38)' }
+        : { bgTop: '#111728', bgBot: '#080d1a', panel: '#111728', accent: '#78d8c2', secondary: '#d19a62', text: '#e8e2d2', muted: '#9fb0ba', line: 'rgba(120,216,194,.36)' };
+
+    // Fondo principal (100% vectorial, nunca contamina el canvas).
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, palette.bgTop);
+    bg.addColorStop(1, palette.bgBot);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Atmosfera sutil por variante.
+    const glow = ctx.createRadialGradient(W * 0.5, isCero ? H * 0.34 : H * 0.22, 40, W * 0.5, H * 0.3, 620);
+    glow.addColorStop(0, isAbismo ? 'rgba(168,78,88,.30)' : isCero ? 'rgba(120,216,194,.12)' : 'rgba(120,216,194,.18)');
+    glow.addColorStop(1, 'rgba(8,13,26,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Detalle geometrico de fondo (reticula/grietas).
+    ctx.save();
+    ctx.strokeStyle = isAbismo ? 'rgba(168,78,88,.14)' : isCero ? 'rgba(232,226,210,.08)' : 'rgba(120,216,194,.08)';
+    ctx.lineWidth = isCero ? 1 : 1.5;
+    if (isCero) {
+      // CERO: lineas tensas minimalistas.
+      ctx.beginPath();
+      ctx.moveTo(64, 152); ctx.lineTo(W - 64, 152);
+      ctx.moveTo(64, H - 152); ctx.lineTo(W - 64, H - 152);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,216,194,.16)';
+      ctx.beginPath();
+      ctx.arc(W - 140, 220, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(W - 230, 220); ctx.lineTo(W - 50, 220);
+      ctx.moveTo(W - 140, 130); ctx.lineTo(W - 140, 310);
+      ctx.stroke();
+    } else if (isAbismo) {
+      // ABISMO: fisuras diagonales carmesi.
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 210); ctx.lineTo(290, 90); ctx.lineTo(540, 175); ctx.lineTo(840, 62); ctx.lineTo(W, 145);
+      ctx.moveTo(0, 860); ctx.lineTo(310, 760); ctx.lineTo(620, 895); ctx.lineTo(W, 740);
+      ctx.stroke();
+    } else {
+      for (let i = 1; i <= 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(64, i * 180);
+        ctx.lineTo(W - 64, i * 180);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Marco principal.
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = isCero ? 2 : 3;
+    cardRoundRect(ctx, 44, 44, W - 88, H - 88, isCero ? 10 : 26);
+    ctx.stroke();
+
+    // Escuadras de esquina.
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = isCero ? 4 : 6;
+    const corner = 34;
+    const drawCorner = (x, y, dx, dy) => {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * corner, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy * corner);
+      ctx.stroke();
+    };
+    drawCorner(44, 44, 1, 1);
+    drawCorner(W - 44, 44, -1, 1);
+    drawCorner(44, H - 44, 1, -1);
+    drawCorner(W - 44, H - 44, -1, -1);
+
+    // Cabecera.
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = palette.accent;
+    ctx.font = '700 22px "Cascadia Mono", Consolas, monospace';
+    ctx.fillText('SECTOR 5  //  REGISTRO DE INCURSIÓN', 88, 92);
+
+    // Pastilla de modo (CERO / ABISMO / CERCO / CONTENCION / NORMAL).
+    const modeBadge = isCero ? 'PROTOCOLO CERO' : isAbismo ? 'PROTOCOLO ABISMO' : d.modeLabel;
+    ctx.font = '700 22px "Cascadia Mono", Consolas, monospace';
+    const badgeW = Math.min(340, ctx.measureText(modeBadge).width + 44);
+    const badgeX = W - 88 - badgeW;
+    ctx.fillStyle = isAbismo ? 'rgba(168,78,88,.24)' : isCero ? 'rgba(232,226,210,.10)' : 'rgba(120,216,194,.16)';
+    cardRoundRect(ctx, badgeX, 82, badgeW, 50, isCero ? 6 : 25);
+    ctx.fill();
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = palette.accent;
+    ctx.textAlign = 'center';
+    ctx.fillText(modeBadge, badgeX + badgeW / 2, 95);
+    ctx.textAlign = 'left';
+
+    // Titulo de resultado.
+    const statusTitle = d.victory ? (d.endingName || 'INCURSIÓN COMPLETADA') : 'SEÑAL INTERRUMPIDA';
+    const fittedTitle = fitCardText(ctx, statusTitle.toUpperCase(), W - 176, (sz) => '800 ' + sz + 'px system-ui, -apple-system, "Segoe UI", sans-serif', 60, 34);
+    ctx.fillStyle = palette.text;
+    ctx.fillText(fittedTitle.text, 88, 178);
+
+    // Bloque de puntuacion hero.
+    ctx.fillStyle = palette.panel;
+    cardRoundRect(ctx, 88, 286, W - 176, 224, isCero ? 8 : 20);
+    ctx.fill();
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = '700 22px "Cascadia Mono", Consolas, monospace';
+    ctx.fillText('PUNTUACIÓN', 124, 322);
+
+    const fittedScore = fitCardText(ctx, d.scoreText, W - 248, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 112, 52);
+    ctx.fillStyle = d.victory ? palette.secondary : palette.accent;
+    ctx.fillText(fittedScore.text, 124, 368);
+
+    // Cuadricula de metricas (2x2).
+    const cells = [
+      { label: 'NAVE', value: d.ship, color: palette.text },
+      { label: 'NODO ALCANZADO', value: 'NODO ' + d.node + (d.cycle !== '01' ? ' · C' + d.cycle : ''), color: palette.text },
+      { label: 'SELLO', value: d.sealLabel, color: d.sealBroken ? '#a84e58' : '#78d8c2' },
+      { label: 'TIEMPO SOBREVIVIDO', value: d.timeText || '--:--', color: d.timeText ? palette.secondary : palette.muted },
+    ];
+    const gap = 24;
+    const cellW = (W - 176 - gap) / 2;
+    const cellH = 148;
+    const startY = 548;
+    cells.forEach((cell, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const cx = 88 + col * (cellW + gap);
+      const cy = startY + row * (cellH + gap);
+      ctx.fillStyle = palette.panel;
+      cardRoundRect(ctx, cx, cy, cellW, cellH, isCero ? 6 : 16);
+      ctx.fill();
+      ctx.strokeStyle = (cell.label === 'SELLO')
+        ? (d.sealBroken ? 'rgba(168,78,88,.68)' : 'rgba(120,216,194,.62)')
+        : palette.line;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = '700 19px "Cascadia Mono", Consolas, monospace';
+      ctx.fillText(cell.label, cx + 28, cy + 28);
+
+      const fv = fitCardText(ctx, cell.value, cellW - 56, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 42, 24);
+      ctx.fillStyle = cell.color;
+      ctx.fillText(fv.text, cx + 28, cy + 72);
+    });
+
+    // Pie de pagina con marca + URL publica.
+    const footY = H - 150;
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(88, footY - 22);
+    ctx.lineTo(W - 88, footY - 22);
+    ctx.stroke();
+
+    // Emblema vectorial "E".
+    ctx.fillStyle = isAbismo ? 'rgba(168,78,88,.22)' : 'rgba(120,216,194,.16)';
+    cardRoundRect(ctx, 88, footY + 4, 68, 68, isCero ? 8 : 16);
+    ctx.fill();
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = palette.accent;
+    ctx.font = '800 40px "Cascadia Mono", Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('E', 122, footY + 19);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = palette.text;
+    ctx.font = '800 28px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText('ECO - PROTOCOLO KRAKEN', 176, footY + 8);
+    ctx.fillStyle = palette.muted;
+    ctx.font = '500 20px "Cascadia Mono", Consolas, monospace';
+    const fittedUrl = fitCardText(ctx, RUN_CARD_URL, W - 264, (sz) => '500 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 20, 14);
+    ctx.fillText(fittedUrl.text, 176, footY + 46);
+
+    return d;
+  }
+
+  function runCardBlob(canvas) {
+    return new Promise((resolve) => {
+      if (canvas && typeof canvas.toBlob === 'function') {
+        try {
+          canvas.toBlob((blob) => resolve(blob || null), 'image/png');
+          return;
+        } catch (e) { /* fallback */ }
+      }
+      resolve(null);
+    });
+  }
+
+  function downloadRunCardPng(canvas, data) {
+    const fileName = 'eco-kraken-nodo-' + (data ? data.node : '00') + '.png';
+    return runCardBlob(canvas).then((blob) => {
+      let url = '';
+      try {
+        url = blob ? URL.createObjectURL(blob) : (canvas && canvas.toDataURL ? canvas.toDataURL('image/png') : '');
+      } catch (e) { return false; }
+      if (!url) return false;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (blob) window.setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+      if (ui && ui.showToast) ui.showToast('TARJETA PNG DESCARGADA', 'memory');
+      return true;
+    });
+  }
+
+  function shareRunCard(canvas, data) {
+    const text = buildRunCardShareText(runCardLastRun);
+    const fileName = 'eco-kraken-nodo-' + (data ? data.node : '00') + '.png';
+    return runCardBlob(canvas).then((blob) => {
+      if (blob && typeof File === 'function' && navigator && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        let canShareFiles = false;
+        try { canShareFiles = navigator.canShare({ files: [file] }); } catch (e) { canShareFiles = false; }
+        if (canShareFiles) {
+          return navigator.share({ title: 'Eco - Protocolo Kraken', text, files: [file] })
+            .then(() => { if (ui && ui.showToast) ui.showToast('INCURSIÓN COMPARTIDA', 'memory'); return true; })
+            .catch(() => false);
+        }
+      }
+      return downloadRunCardPng(canvas, data);
+    });
+  }
+
+  function copyRunCardText() {
+    const text = buildRunCardShareText(runCardLastRun);
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        ta.remove();
+        if (ui && ui.showToast) ui.showToast(ok ? 'TEXTO COPIADO' : 'NO SE PUDO COPIAR', 'memory');
+        return !!ok;
+      } catch (e) {
+        if (ui && ui.showToast) ui.showToast('NO SE PUDO COPIAR', 'memory');
+        return false;
+      }
+    };
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text)
+        .then(() => { if (ui && ui.showToast) ui.showToast('TEXTO COPIADO', 'memory'); return true; })
+        .catch(() => fallback());
+    }
+    return Promise.resolve(fallback());
+  }
+
+  function closeRunCardModal() {
+    const modal = byId('run-card-modal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if (runCardReturnFocus && runCardReturnFocus.isConnected && typeof runCardReturnFocus.focus === 'function') {
+      runCardReturnFocus.focus();
+    }
+    runCardReturnFocus = null;
+  }
+
+  function bindRunCardModal() {
+    if (runCardBound) return;
+    const modal = byId('run-card-modal');
+    if (!modal) return;
+    runCardBound = true;
+    const closeBtn = byId('run-card-close');
+    const shareBtn = byId('run-card-share');
+    const dlBtn = byId('run-card-download');
+    const copyBtn = byId('run-card-copy');
+    const canvas = byId('run-card-canvas');
+    if (closeBtn) closeBtn.addEventListener('click', closeRunCardModal);
+    if (shareBtn) shareBtn.addEventListener('click', () => { shareRunCard(canvas, buildRunCardData(runCardLastRun)); });
+    if (dlBtn) dlBtn.addEventListener('click', () => { downloadRunCardPng(canvas, buildRunCardData(runCardLastRun)); });
+    if (copyBtn) copyBtn.addEventListener('click', () => { copyRunCardText(); });
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeRunCardModal();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!modal || modal.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeRunCardModal();
+      } else if (event.key === 'Tab') {
+        const focusables = Array.from(modal.querySelectorAll('button')).filter((el) => !el.disabled);
+        if (focusables.length) {
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      }
+    }, true);
+  }
+
+  function openRunCardModal(run) {
+    const modal = byId('run-card-modal');
+    const canvas = byId('run-card-canvas');
+    if (!modal || !canvas) return false;
+    bindRunCardModal();
+    runCardLastRun = run || state.lastRun || {
+      score: Math.floor(state.score || 0),
+      node: state.nodeIndex || 0,
+      cycle: state.cycle || 1,
+      victory: false,
+      ship: state.ship && state.ship.name,
+      difficulty: state.diff && state.diff.label,
+      difficultyKey: state.diff && state.diff.key,
+      elapsed: Math.round(state.elapsed || 0),
+      sealBroken: !!state.sealBroken,
+    };
+    runCardReturnFocus = document.activeElement;
+    modal.hidden = false;
+    const draw = () => {
+      if (modal.hidden) return;
+      renderRunCard(canvas, runCardLastRun);
+    };
+    const fontsReady = (typeof document !== 'undefined' && document.fonts && document.fonts.ready)
+      ? document.fonts.ready
+      : null;
+    if (fontsReady && typeof fontsReady.then === 'function') {
+      fontsReady.then(draw, draw);
+    } else {
+      draw();
+    }
+    const shareBtn = byId('run-card-share');
+    if (shareBtn) window.setTimeout(() => { if (shareBtn.isConnected && !modal.hidden) shareBtn.focus(); }, 0);
+    return true;
+  }
+
+  ui.openRunCardModal = openRunCardModal;
+  ui.closeRunCardModal = closeRunCardModal;
+  ui.renderRunCard = renderRunCard;
+  ui.buildRunCardData = buildRunCardData;
+  ui.buildRunCardShareText = buildRunCardShareText;
   ui.drawSpiralSeam = drawSpiralSeam;
   ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
   ui.universalAtlases = { keys: UNIVERSAL_ATLAS_KEYS, grids: UNIVERSAL_ATLAS_GRIDS };
@@ -6761,7 +7232,7 @@
       }
       else rescueCard = '<div class="control-note">El anfitrion decide si el grupo se reimprime.</div>';
     }
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>Resultado compartido de la incursión co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button></div>';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>Resultado compartido de la incursión co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button><button class="secondary-button" data-action="share-run-card">Compartir incursión</button></div>';
   }
 
   function resultMarkup(kind, run) {
@@ -6775,7 +7246,7 @@
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 2,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
-    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
+    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="share-run-card">Compartir incursión</button><button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
     const krakenNote = victory ? '' : (state.krakenNote || (NK.reading ? NK.reading.lineNow() : ''));
     const krakenNoteBlock = krakenNote
@@ -7504,6 +7975,7 @@
       }
       case 'download-genome-cover': downloadGenomeCover(); break;
   case 'copy-link': if (NK.ui && typeof NK.ui.copyRunLink === 'function') NK.ui.copyRunLink(); break;
+      case 'share-run-card': if (NK.ui && typeof NK.ui.openRunCardModal === 'function') NK.ui.openRunCardModal(state.lastRun); break;
       case 'activate-mirror': {
         if (!(NK.save.data.endings || []).length) break;
         const next = !NK.save.data.settings.mirrorMode;
