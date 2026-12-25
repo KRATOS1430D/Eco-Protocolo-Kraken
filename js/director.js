@@ -1119,6 +1119,9 @@
       endingLore: ending.lore,
       ship: state.ship.name,
       difficulty: state.diff.label,
+      difficultyKey: state.diff ? state.diff.key : state.difficulty,
+      elapsed: Math.round(state.elapsed || 0),
+      sealBroken: !!state.sealBroken,
     };
     try { if (NK.sessionLog) NK.sessionLog.push('RUNEND', { nodo: NK.BOSSES.length }); } catch (e) { /* el registro nunca rompe la incursion */ }
     state.lastRecordBeat = state.multiplayerSession ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
@@ -1214,6 +1217,9 @@
       victory: false,
       ship: state.ship.name,
       difficulty: state.diff.label,
+      difficultyKey: state.diff ? state.diff.key : state.difficulty,
+      elapsed: Math.round(state.elapsed || 0),
+      sealBroken: !!state.sealBroken,
     };
     try {
       if (NK.sessionLog) {

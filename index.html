@@ -74,6 +74,27 @@
     <div class="atlas-overlay-mount" id="atlas-overlay-mount"></div>
   </div>
 
+  <div class="run-card-layer" id="run-card-modal" hidden>
+    <section class="run-card-dialog" role="dialog" aria-modal="true" aria-labelledby="run-card-title">
+      <div class="run-card-head">
+        <div>
+          <span class="eyebrow">ECO - TARJETA DE INCURSIÓN</span>
+          <h2 id="run-card-title">Compartir incursión</h2>
+        </div>
+        <button type="button" class="run-card-close" id="run-card-close" aria-label="Cerrar tarjeta">CERRAR</button>
+      </div>
+      <div class="run-card-preview-wrap">
+        <canvas class="run-card-canvas" id="run-card-canvas" width="1080" height="1080" aria-label="Previsualización de la tarjeta de incursión 1080 por 1080"></canvas>
+      </div>
+      <p class="run-card-note">Generada 100 % en tu navegador (1080×1080 PNG, sin datos personales).</p>
+      <div class="run-card-actions">
+        <button type="button" class="primary-button" id="run-card-share">Compartir</button>
+        <button type="button" class="secondary-button" id="run-card-download">Descargar PNG</button>
+        <button type="button" class="secondary-button" id="run-card-copy">Copiar texto</button>
+      </div>
+    </section>
+  </div>
+
   <main class="overlay" id="overlay">
     <div class="world-backdrop" id="world-backdrop" aria-hidden="true">
       <div class="world-backdrop-depth world-backdrop-bg" id="world-backdrop-bg">
