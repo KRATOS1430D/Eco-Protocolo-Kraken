@@ -45,6 +45,10 @@
       queue: rush ? [1, 4, 6, 7] : [bossId],
       index: 0,
       abyss: !!opts.devAbyss,
+      phase: opts.devPhase === 2 ? 2 : 1,
+      sealBroken: !!opts.devSealBroken,
+      seed: typeof opts.devSeed === 'string' && opts.devSeed.trim() ? opts.devSeed.trim().slice(0, 20) : '',
+      architect: !!opts.devArchitect,
       pending: 0,
       timer: 0,
     };
@@ -116,7 +120,9 @@
     // T5: calibracion diaria - semilla fija por fecha (SOLO si no hay seed en URL)
     const urlParams = new URLSearchParams(location.search || '');
     const hasUrlSeed = urlParams.get('seed') != null;
-    if (!hasUrlSeed && state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
+    if (dev && dev.seed) {
+      NK.rng.setSeed(dev.seed);
+    } else if (!hasUrlSeed && state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
       const dailySeed = NK.dateKey();
       NK.rng.setSeed(dailySeed);
     }
@@ -172,7 +178,7 @@
     state.activeRoute = null;
     state.anatomy = null;
     state.runMode = devMode ? 'campana' : ((options && options.runMode) || save.data.settings.runMode || 'campana');
-    state.sealBroken = false;
+    state.sealBroken = !!(dev && dev.sealBroken);
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
     state.chainHits = 0;
@@ -279,7 +285,7 @@
       if (NK.ui.setScoreNeon) NK.ui.setScoreNeon('#fff45c');
       if (NK.ui.updateScoreChain) NK.ui.updateScoreChain(0, 1, 0);
       NK.ui.updateThreat();
-      NK.ui.showBanner(dev ? 'DEV - ' + NK.BOSSES[dev.queue[0] - 1].name : 'NODO 01 - VIGÍA');
+      NK.ui.showBanner(dev ? ((dev.architect ? 'ARQUITECTO - ' : 'DEV - ') + NK.BOSSES[dev.queue[0] - 1].name) : 'NODO 01 - VIGÍA');
       if (state.diff && state.diff.abyss) {
         NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
       }
@@ -307,6 +313,10 @@
       state.spawnTimer = 999;
       if (NK.ui) { NK.ui.hideThreat(false); NK.ui.updateThreat(); }
       NK.bosses.spawn();
+      if (dev.phase === 2 && state.boss) {
+        state.boss.phase = 2;
+        state.boss.hp = Math.min(state.boss.hp, Math.max(1, Math.floor((state.boss.maxHp || state.boss.hp) * 0.6)));
+      }
     }
   }
 

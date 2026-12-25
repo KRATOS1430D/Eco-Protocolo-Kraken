@@ -5999,6 +5999,212 @@
   ui.renderRunCard = renderRunCard;
   ui.buildRunCardData = buildRunCardData;
   ui.buildRunCardShareText = buildRunCardShareText;
+
+  /* ---------------- Modo Arquitecto (reto aislado compartible) ---------------- */
+  const ARCHITECT_URL_BASE = 'https://kratos1430d.github.io/Eco-Protocolo-Kraken/';
+  let archBound = false;
+  let archReturnFocus = null;
+
+  function sanitizeArchSeed(raw) {
+    return String(raw == null ? '' : raw).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+  }
+
+  function encodeArchitectCode(cfg) {
+    const c = cfg || {};
+    const bossId = Math.max(1, Math.min(10, Math.round(Number(c.bossId) || 1)));
+    const diffChar = c.abyss ? 'A' : 'N';
+    const phaseChar = Number(c.phase) === 2 ? '2' : '1';
+    const sealChar = c.sealBroken ? '0' : '1';
+    const seed = sanitizeArchSeed(c.seed);
+    return 'ARCH-' + String(bossId).padStart(2, '0') + '-' + diffChar + '-' + phaseChar + '-' + sealChar + (seed ? '-' + seed.toUpperCase() : '');
+  }
+
+  function decodeArchitectCode(raw) {
+    if (typeof raw !== 'string') return null;
+    const clean = raw.trim().toUpperCase();
+    const m = clean.match(/^ARCH-(\d{2})-([NA])-([12])-([01])(?:-([A-Z0-9_-]{1,20}))?$/);
+    if (!m) return null;
+    const bossId = Number(m[1]);
+    if (!Number.isInteger(bossId) || bossId < 1 || bossId > 10) return null;
+    return {
+      bossId,
+      abyss: m[2] === 'A',
+      phase: Number(m[3]) === 2 ? 2 : 1,
+      sealBroken: m[4] === '0',
+      seed: m[5] || '',
+    };
+  }
+
+  function archReadForm() {
+    const bossEl = byId('arch-boss');
+    const diffEl = byId('arch-diff');
+    const phaseEl = byId('arch-phase');
+    const sealEl = byId('arch-seal');
+    const seedEl = byId('arch-seed');
+    return {
+      bossId: bossEl ? Number(bossEl.value) || 1 : 1,
+      abyss: !!(diffEl && diffEl.value === 'abismo'),
+      phase: phaseEl && Number(phaseEl.value) === 2 ? 2 : 1,
+      sealBroken: !!(sealEl && sealEl.value === '0'),
+      seed: seedEl ? sanitizeArchSeed(seedEl.value) : '',
+    };
+  }
+
+  function archApplyForm(cfg) {
+    const bossEl = byId('arch-boss');
+    const diffEl = byId('arch-diff');
+    const phaseEl = byId('arch-phase');
+    const sealEl = byId('arch-seal');
+    const seedEl = byId('arch-seed');
+    if (bossEl) bossEl.value = String(Math.max(1, Math.min(10, Number(cfg.bossId) || 1)));
+    if (diffEl) diffEl.value = cfg.abyss ? 'abismo' : 'normal';
+    if (phaseEl) phaseEl.value = Number(cfg.phase) === 2 ? '2' : '1';
+    if (sealEl) sealEl.value = cfg.sealBroken ? '0' : '1';
+    if (seedEl) seedEl.value = sanitizeArchSeed(cfg.seed);
+  }
+
+  function archSetStatus(text, tone) {
+    const el = byId('arch-status');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'run-card-note' + (tone ? ' is-' + tone : '');
+  }
+
+  function archSyncCode() {
+    const codeEl = byId('arch-code');
+    if (codeEl) codeEl.value = encodeArchitectCode(archReadForm());
+  }
+
+  function copyArchitectText(text, okMsg) {
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        ta.remove();
+        if (ui && ui.showToast) ui.showToast(ok ? okMsg : 'NO SE PUDO COPIAR', 'memory');
+        archSetStatus(ok ? okMsg : 'No se pudo copiar automáticamente.', ok ? 'ok' : 'error');
+      } catch (e) {
+        archSetStatus('No se pudo copiar automáticamente.', 'error');
+      }
+    };
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          if (ui && ui.showToast) ui.showToast(okMsg, 'memory');
+          archSetStatus(okMsg, 'ok');
+        })
+        .catch(() => fallback());
+    } else fallback();
+  }
+
+  function closeArchitectModal() {
+    const modal = byId('architect-modal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if (archReturnFocus && archReturnFocus.isConnected && typeof archReturnFocus.focus === 'function') archReturnFocus.focus();
+    archReturnFocus = null;
+  }
+
+  function bindArchitectModal() {
+    if (archBound) return;
+    const modal = byId('architect-modal');
+    if (!modal) return;
+    archBound = true;
+    const bossEl = byId('arch-boss');
+    if (bossEl && !bossEl.options.length && Array.isArray(NK.BOSSES)) {
+      NK.BOSSES.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = String(b.id);
+        opt.textContent = 'NODO ' + pad2(b.id) + ' - ' + b.name;
+        bossEl.appendChild(opt);
+      });
+    }
+    ['arch-boss', 'arch-diff', 'arch-phase', 'arch-seal', 'arch-seed'].forEach((id) => {
+      const el = byId(id);
+      if (el) el.addEventListener('change', () => { archSyncCode(); archSetStatus('Código actualizado.', ''); });
+      if (id === 'arch-seed' && el) el.addEventListener('input', archSyncCode);
+    });
+    const closeBtn = byId('arch-close');
+    const loadBtn = byId('arch-load');
+    const launchBtn = byId('arch-launch');
+    const copyCodeBtn = byId('arch-copy-code');
+    const copyLinkBtn = byId('arch-copy-link');
+    if (closeBtn) closeBtn.addEventListener('click', closeArchitectModal);
+    if (loadBtn) loadBtn.addEventListener('click', () => {
+      const codeEl = byId('arch-code');
+      const parsed = decodeArchitectCode(codeEl ? codeEl.value : '');
+      if (!parsed) {
+        archSetStatus('Código inválido. Usa formato ARCH-01-N-1-1[-SEMILLA].', 'error');
+        return;
+      }
+      archApplyForm(parsed);
+      archSyncCode();
+      archSetStatus('Código cargado correctamente.', 'ok');
+    });
+    if (launchBtn) launchBtn.addEventListener('click', () => {
+      const cfg = archReadForm();
+      closeArchitectModal();
+      if (NK.director && typeof NK.director.startRun === 'function') {
+        NK.director.startRun({
+          devBoss: cfg.bossId,
+          devAbyss: cfg.abyss,
+          devPhase: cfg.phase,
+          devSealBroken: cfg.sealBroken,
+          devSeed: cfg.seed,
+          devArchitect: true,
+        });
+      }
+    });
+    if (copyCodeBtn) copyCodeBtn.addEventListener('click', () => {
+      const code = encodeArchitectCode(archReadForm());
+      copyArchitectText(code, 'CÓDIGO ARQUITECTO COPIADO');
+    });
+    if (copyLinkBtn) copyLinkBtn.addEventListener('click', () => {
+      const code = encodeArchitectCode(archReadForm());
+      copyArchitectText(ARCHITECT_URL_BASE + '?arch=' + encodeURIComponent(code), 'ENLACE DE RETO COPIADO');
+    });
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeArchitectModal();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!modal || modal.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeArchitectModal();
+      } else if (event.key === 'Tab') {
+        const focusables = Array.from(modal.querySelectorAll('button, select, input')).filter((el) => !el.disabled);
+        if (focusables.length) {
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      }
+    }, true);
+  }
+
+  function openArchitectModal(prefillCfg) {
+    const modal = byId('architect-modal');
+    if (!modal) return false;
+    bindArchitectModal();
+    if (prefillCfg) archApplyForm(prefillCfg);
+    archSyncCode();
+    archSetStatus(prefillCfg ? 'Reto cargado desde enlace.' : 'Edita los parámetros o pega un código ARCH-…', prefillCfg ? 'ok' : '');
+    archReturnFocus = document.activeElement;
+    modal.hidden = false;
+    const bossEl = byId('arch-boss');
+    if (bossEl) window.setTimeout(() => { if (bossEl.isConnected && !modal.hidden) bossEl.focus(); }, 0);
+    return true;
+  }
+
+  ui.openArchitectModal = openArchitectModal;
+  ui.closeArchitectModal = closeArchitectModal;
+  ui.encodeArchitectCode = encodeArchitectCode;
+  ui.decodeArchitectCode = decodeArchitectCode;
   ui.drawSpiralSeam = drawSpiralSeam;
   ui.ecosystemAnatomyShape = ecosystemAnatomyShape;
   ui.universalAtlases = { keys: UNIVERSAL_ATLAS_KEYS, grids: UNIVERSAL_ATLAS_GRIDS };
@@ -6324,6 +6530,7 @@
       ['Hangar', 'secondary-button', 'data-tab="hangar"'],
       ['Fondos', 'secondary-button', 'data-tab="fondos"'],
       ['Tutorial', 'secondary-button', 'data-tab="tutorial"'],
+      ['Arquitecto', 'secondary-button', 'data-action="open-architect"'],
       ['Taller', 'secondary-button', 'data-tab="taller"'],
       ['Jefes', 'secondary-button', 'data-tab="codice"'],
       ['Enemigos', 'secondary-button', 'data-tab="bestiario"'],
@@ -8064,6 +8271,7 @@
       case 'download-genome-cover': downloadGenomeCover(); break;
   case 'copy-link': if (NK.ui && typeof NK.ui.copyRunLink === 'function') NK.ui.copyRunLink(); break;
       case 'share-run-card': if (NK.ui && typeof NK.ui.openRunCardModal === 'function') NK.ui.openRunCardModal(state.lastRun); break;
+      case 'open-architect': if (NK.ui && typeof NK.ui.openArchitectModal === 'function') NK.ui.openArchitectModal(); break;
       case 'activate-mirror': {
         if (!(NK.save.data.endings || []).length) break;
         const next = !NK.save.data.settings.mirrorMode;
@@ -8642,6 +8850,16 @@
     openMenu('jugar');
   }
   installDevDanmakuBar();
+  // Reto de Modo Arquitecto por URL: ?arch=ARCH-07-A-2-1-SEMILLA
+  (function architectFromUrl() {
+    if (!NK.ui || typeof NK.ui.decodeArchitectCode !== 'function') return;
+    let raw = '';
+    try { raw = new URLSearchParams(location.search || '').get('arch') || ''; } catch (e) { return; }
+    if (!raw) return;
+    const parsed = NK.ui.decodeArchitectCode(raw);
+    if (!parsed) return; // codigo invalido: se ignora sin romper nada
+    if (typeof NK.ui.openArchitectModal === 'function') NK.ui.openArchitectModal(parsed);
+  })();
   // Depuracion: ?scene=<id> previsualiza escenas sin jugar. Admite varios ids
   // separados por coma; ?scene=opening muestra la apertura completa.
   (function sceneDebugFromUrl() {

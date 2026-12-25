@@ -920,6 +920,20 @@ body.atlas-overlay-open{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.run-card-dialog{animation:none}}
 
+/* Modal Modo Arquitecto (reto aislado compartible). */
+.arch-dialog{width:min(580px,96vw)}
+.arch-note{margin:0;font-size:12px;color:#b9c7ce;line-height:1.45}
+.arch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arch-code-box{display:flex;align-items:flex-end;gap:8px}
+.arch-code-box label{flex:1;min-width:0}
+.arch-code-input{font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;border-color:rgba(120,216,194,.42);color:var(--cyan)}
+#arch-status.is-error{color:#e0868e}
+#arch-status.is-ok{color:#78d8c2}
+@media(max-width:480px){
+  .arch-grid{grid-template-columns:1fr}
+  .arch-code-box{flex-direction:column;align-items:stretch}
+}
+
 /* Ilustracion opcional de una linea de dialogo (16:9, se carga al mostrarse). */
 .dialogue-image{display:block;width:100%;max-height:190px;margin:0 0 8px;object-fit:cover;border:1px solid rgba(120,216,194,.3);border-radius:8px;background:#0c1322}
 .dialogue-image[hidden]{display:none}

@@ -1587,3 +1587,7 @@
 ## 2026-12-25 - Archivo, accesibilidad y título Tauri (feat/archivo-accesibilidad-tauri)
 - Archivos: `js/core.js`, `js/interface.js`, `docs/SESIONES.md`.
 - Qué hace: "Historial de KRAKEN" en Archivo (desde `NK.bossMemory`), refuerzo de patrón/borde/etiqueta en carriles `FORJA`/`LEVIATÁN` con alto contraste + ajuste `flashIntensity` (Normal/Reducido), y título de ventana reactivo en Tauri 2 para `ABISMO`/`SILENCIO` (no-op en navegador/PWA).
+
+## 2026-12-25 - Modo Arquitecto (feat/modo-arquitecto)
+- Archivos: `index.html`, `css/game.css`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Qué hace: reto aislado reutilizando `devDanmaku` (sin afectar guardado/récords), selector de Jefe 01–10, Normal/ABISMO, F1/F2, SELLO, semilla opcional, códigos `ARCH-…` + carga por `?arch=` y copiar código/enlace.
