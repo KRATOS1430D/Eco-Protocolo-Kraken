@@ -208,6 +208,7 @@
         sfxVolume: 1,
         reduceMotion: false,
         highContrast: false,
+        flashIntensity: 'normal',
         decoration: 'completo', // 'completo' | 'reducido' | 'apagado'
         focusToggle: false,
         pilotImprint: 'base',
@@ -389,6 +390,7 @@
       this.data.settings.sfxVolume = NK.utils.clamp(Number(this.data.settings.sfxVolume) || 0, 0, 1);
       if (typeof this.data.settings.reduceMotion !== 'boolean') this.data.settings.reduceMotion = false;
       if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
+      if (this.data.settings.flashIntensity !== 'reduced') this.data.settings.flashIntensity = 'normal';
       if (['completo', 'reducido', 'apagado'].indexOf(this.data.settings.decoration) < 0) this.data.settings.decoration = 'completo';
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
       if (typeof this.data.settings.autoFire !== 'boolean') this.data.settings.autoFire = false;
