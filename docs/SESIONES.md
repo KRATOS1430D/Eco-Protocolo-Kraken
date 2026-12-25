@@ -1583,3 +1583,7 @@
 - Archivos: `index.html`, `css/game.css`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
 - Qué hace: botón "Compartir incursión" en resultado/derrota, modal accesible (Esc/Tab/foco), `<canvas>` 2D vectorial 1080×1080 con variantes Normal/CONTENCIÓN/CERCO/CERO/ABISMO, `document.fonts.ready`, Web Share API + descarga PNG + copiar texto.
 - Pruebas: `node --check` OK; prueba extrema en Node (`HIGH_SCORE_LONG_SHIP`, `CERO_DEF`, `ABISMO_WIN`, `CERCO_DEF`) OK; `check-all.js` en hook `pre-commit`.
+
+## 2026-12-25 - Archivo, accesibilidad y título Tauri (feat/archivo-accesibilidad-tauri)
+- Archivos: `js/core.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Qué hace: "Historial de KRAKEN" en Archivo (desde `NK.bossMemory`), refuerzo de patrón/borde/etiqueta en carriles `FORJA`/`LEVIATÁN` con alto contraste + ajuste `flashIntensity` (Normal/Reducido), y título de ventana reactivo en Tauri 2 para `ABISMO`/`SILENCIO` (no-op en navegador/PWA).

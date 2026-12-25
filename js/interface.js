@@ -443,6 +443,33 @@
   function highContrastOn() {
     return !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.highContrast);
   }
+  function reducedFlashOn() {
+    if (reduceMotionOn()) return true;
+    const s = NK.save && NK.save.data && NK.save.data.settings;
+    if (s && s.flashIntensity === 'reduced') return true;
+    try {
+      return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { return false; }
+  }
+  let lastTauriTitle = '';
+  function syncTauriWindowTitle(silenceActive) {
+    try {
+      const tauri = typeof window !== 'undefined' ? window.__TAURI__ : null;
+      if (!tauri) return;
+      const playing = state && state.mode === 'playing';
+      let next = 'Eco - Protocolo Kraken';
+      if (playing && silenceActive) next = 'Eco - Protocolo Kraken · SILENCIO';
+      else if (playing && state.diff && state.diff.key === 'maximo') next = 'Eco - Protocolo Kraken · ABISMO';
+      if (next === lastTauriTitle) return;
+      lastTauriTitle = next;
+      const win = (tauri.window && typeof tauri.window.getCurrentWindow === 'function' && tauri.window.getCurrentWindow())
+        || (tauri.webviewWindow && typeof tauri.webviewWindow.getCurrentWebviewWindow === 'function' && tauri.webviewWindow.getCurrentWebviewWindow());
+      if (win && typeof win.setTitle === 'function') {
+        const res = win.setTitle(next);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (e) { /* no-op en navegador/PWA */ }
+  }
   function laserAtlas(family) {
     return ensureSpriteAtlas(LASER_ATLAS_KEYS[family] || LASER_ATLAS_KEYS.beam);
   }
@@ -3446,24 +3473,39 @@
       c.fillStyle = gradient;
       c.fillRect(-bandWidth / 2, 0, bandWidth, line.length);
       // Bordes discontinuos: la zona segura se lee como un carril, no como un
-      // resplandor accidental.
-      c.globalAlpha = .30;
-      c.strokeStyle = '#78d8c2';
-      c.lineWidth = 1.5;
-      c.setLineDash([7, 9]);
+      // resplandor accidental. En alto contraste se refuerza con patron y etiqueta.
+      const hc = highContrastOn();
+      c.globalAlpha = hc ? .92 : .30;
+      c.strokeStyle = hc ? '#e8e2d2' : '#78d8c2';
+      c.lineWidth = hc ? 2.5 : 1.5;
+      c.setLineDash(hc ? [10, 6] : [7, 9]);
       c.beginPath();
       c.moveTo(-bandWidth / 2, 0); c.lineTo(-bandWidth / 2, line.length);
       c.moveTo(bandWidth / 2, 0); c.lineTo(bandWidth / 2, line.length);
       c.stroke();
+      if (hc) {
+        c.globalAlpha = .24;
+        c.lineWidth = 1;
+        c.setLineDash([4, 14]);
+        c.beginPath();
+        for (let hy = 24; hy < line.length - 12; hy += 44) {
+          c.moveTo(-bandWidth / 2 + 6, hy); c.lineTo(bandWidth / 2 - 6, hy - 14);
+        }
+        c.stroke();
+      }
       c.setLineDash([]);
       const cy = Math.min(line.length - 26, (state.H || 720) * .72);
-      c.globalAlpha = .85;
-      c.strokeStyle = '#78d8c2';
+      c.globalAlpha = hc ? 1 : .85;
+      c.strokeStyle = hc ? '#e8e2d2' : '#78d8c2';
       c.lineWidth = 3;
       c.beginPath(); c.moveTo(-12, cy + 10); c.lineTo(0, cy); c.lineTo(12, cy + 10); c.stroke();
+      if (hc) {
+        c.fillStyle = 'rgba(8,13,26,.88)';
+        c.fillRect(-34, cy + 14, 68, 18);
+      }
       c.font = 'bold 11px Cascadia Mono, Consolas, monospace';
       c.textAlign = 'center';
-      c.fillStyle = '#78d8c2';
+      c.fillStyle = hc ? '#78d8c2' : '#78d8c2';
       c.fillText('SEGURO', 0, cy + 28);
       c.restore();
     }
@@ -3474,8 +3516,9 @@
       // La linea real se separa del disparo: 0,45 s de ventana real.
       const marked = charging && line.willFire && (line.charge - line.time) <= CALIBRATION_MARK;
       const reduce = reduceMotionOn();
+      const reduceFlash = reducedFlashOn();
       const frame = reduce ? 1 : Math.min(3, Math.floor(line.time / 0.07) % 4);
-      const blink = Math.abs(Math.sin(line.time * (marked ? 34 : 10)));
+      const blink = reduceFlash ? .45 : Math.abs(Math.sin(line.time * (marked ? 34 : 10)));
       const alpha = firing ? .95
         : marked ? .70 + .28 * blink
         : charging ? (line.willFire ? .40 + .20 * blink : .12)
@@ -3508,8 +3551,22 @@
       }
       if (highContrastOn()) {
         c.globalAlpha = alpha;
-        c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+        c.strokeStyle = '#ffffff'; c.lineWidth = 1.5;
         c.strokeRect(-line.width / 2 + .5, .5, Math.max(1, line.width - 1), line.length - 1);
+        if (line.willFire && charging) {
+          c.setLineDash([]);
+          c.globalAlpha = .95;
+          const dy = Math.min(line.length - 26, (state.H || 720) * .64);
+          c.fillStyle = 'rgba(8,13,26,.9)';
+          c.fillRect(-34, dy - 12, 68, 18);
+          c.strokeStyle = '#a84e58';
+          c.lineWidth = 1.5;
+          c.strokeRect(-34, dy - 12, 68, 18);
+          c.fillStyle = '#e8e2d2';
+          c.font = 'bold 10px Cascadia Mono, Consolas, monospace';
+          c.textAlign = 'center';
+          c.fillText('PELIGRO', 0, dy + 1);
+        }
       }
       c.restore();
       if (charging && line.willFire) {
@@ -4087,18 +4144,32 @@
       // un anillo que se cierra una vez por latido y la banda del carril abierto.
       const silence = (st.boss && st.boss.def && st.boss.def.id === 10 && st.boss.phase === 3
         && NK.audio && typeof NK.audio.silenceInfo === 'function') ? NK.audio.silenceInfo() : null;
+      syncTauriWindowTitle(!!(silence && silence.active));
       if (silence && silence.active) {
         c.save();
         if (st.boss && Number.isFinite(st.boss.silenceSafeLane)) {
           const laneW = st.W / 3;
           const sx = st.boss.silenceSafeLane * laneW;
-          const bandPulse = .5 + .5 * Math.sin(st.time * 5);
-          c.fillStyle = 'rgba(120,216,194,' + (0.05 + 0.04 * bandPulse).toFixed(3) + ')';
+          const hc = highContrastOn();
+          const bandPulse = reducedFlashOn() ? .5 : (.5 + .5 * Math.sin(st.time * 5));
+          c.fillStyle = 'rgba(120,216,194,' + (hc ? 0.14 : (0.05 + 0.04 * bandPulse)).toFixed(3) + ')';
           c.fillRect(sx, 0, laneW, st.H);
-          c.strokeStyle = 'rgba(120,216,194,.34)';
-          c.lineWidth = 1.5;
+          c.strokeStyle = hc ? '#e8e2d2' : 'rgba(120,216,194,.34)';
+          c.lineWidth = hc ? 2.5 : 1.5;
+          if (hc) c.setLineDash([12, 8]);
           c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, st.H); c.stroke();
           c.beginPath(); c.moveTo(sx + laneW, 0); c.lineTo(sx + laneW, st.H); c.stroke();
+          c.setLineDash([]);
+          if (hc) {
+            const lx = sx + laneW / 2;
+            const ly = Math.min(st.H - 44, (st.H || 720) * 0.22);
+            c.fillStyle = 'rgba(8,13,26,.88)';
+            c.fillRect(lx - 42, ly - 12, 84, 20);
+            c.fillStyle = '#78d8c2';
+            c.font = 'bold 11px Cascadia Mono, Consolas, monospace';
+            c.textAlign = 'center';
+            c.fillText('▲ SEGURO', lx, ly + 2);
+          }
         }
         const beat = Math.max(0, Math.min(1, Number(silence.beat) || 0));
         const radius = (st.player.r + 6) + (1 - beat) * 44;
@@ -4240,7 +4311,7 @@
     // flash ya expresa impactos y transiciones en la simulacion. Se dibuja al
     // final para que no altere colisiones ni lectura de los avisos. Reducir
     // movimiento tambien suprime este destello de pantalla completa.
-    if (!reduceMotion && state.flash > 0) {
+    if (!reducedFlashOn() && state.flash > 0) {
       displayCtx.save();
       displayCtx.globalAlpha = Math.min(.32, state.flash * .32);
       displayCtx.fillStyle = '#e8e2d2';
@@ -6332,6 +6403,7 @@
       '<label><span class="field-label">Volumen de efectos</span><div class="range-row"><input class="range-control" id="volume-sfx" type="range" min="0" max="1" step="0.05" value="' + sfxVolume + '"><span class="range-value" id="volume-sfx-readout">' + Math.round(sfxVolume * 100) + '%</span></div></label>' +
       '<label><span class="field-label">Reducir movimiento</span><input class="check-control" id="reduce-motion" type="checkbox" ' + (save.reduceMotion ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Alto contraste</span><input class="check-control" id="high-contrast" type="checkbox" ' + (save.highContrast ? 'checked' : '') + '></label>' +
+      '<label><span class="field-label">Parpadeo y glitch</span><select class="select-control" id="flash-intensity"><option value="normal"' + (save.flashIntensity !== 'reduced' ? ' selected' : '') + '>Normal</option><option value="reduced"' + (save.flashIntensity === 'reduced' ? ' selected' : '') + '>Reducido</option></select></label>' +
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<p class="ship-desc">En táctil empieza activado. Si lo desmarcas, disparas al tocar o arrastrar.</p>' +
@@ -7059,7 +7131,23 @@
     const archiveFold = (title, count, content) => '<details class="archive-foldout"><summary>' + title + '<span>' + count + '</span></summary><div class="archive-foldout-body">' + content + '</div></details>';
     const impressionsArchive = firstImpressionsArchive(save);
     const conversations = conversationsArchive();
-    const archiveSections = archiveFold('Reliquias de los Nodos', (save.relics || []).length + '/' + (NK.RELIC_ORDER || []).length, relicArchive) +
+    let historyActiveCount = 0;
+    const krakenHistoryRows = NK.BOSSES.map((boss) => {
+      const mem = NK.bossMemory && typeof NK.bossMemory.get === 'function' ? NK.bossMemory.get(boss.shape) : null;
+      const wins = mem ? ((mem.wins || 0) + (mem.abyssWins || 0)) : 0;
+      const deaths = mem ? ((mem.deaths || 0) + (mem.abyssDeaths || 0)) : 0;
+      const attempts = wins + deaths;
+      if (attempts > 0) historyActiveCount += 1;
+      const lastRes = mem && mem.lastResult ? (mem.lastResult === 'win' ? 'VICTORIA' : 'DERROTA') : 'SIN REGISTRO';
+      const lastMode = mem && mem.lastMode === 'maximo' ? ' · ABISMO' : '';
+      const lastShip = mem && mem.lastShip ? ' · ' + String(mem.lastShip).toUpperCase() : '';
+      return '<div class="module-row milestone-row"><div><h3>NODO ' + pad2(boss.id) + ' · ' + escapeHtml(boss.name) + '</h3>' +
+        '<p>Intentos: ' + attempts + ' · Victorias: ' + wins + ' · Derrotas: ' + deaths + '</p>' +
+        '<small class="archive-detail-line">Último: ' + escapeHtml(lastRes + lastMode + lastShip) + '</small></div>' +
+        '<span class="status-label ' + (attempts > 0 ? 'done' : 'locked') + '">' + (attempts > 0 ? 'NODO ' + pad2(boss.id) : 'VELADO') + '</span></div>';
+    }).join('');
+    const archiveSections = archiveFold('Historial de KRAKEN', historyActiveCount + '/' + NK.BOSSES.length, '<p class="archive-section-note">Telemetría local por jefe (intentos, victorias, derrotas y último registro).</p><div class="milestone-list">' + krakenHistoryRows + '</div>') +
+      archiveFold('Reliquias de los Nodos', (save.relics || []).length + '/' + (NK.RELIC_ORDER || []).length, relicArchive) +
       archiveFold('Hitos de la cámara', save.milestones.length + '/' + NK.MILESTONES.length, '<p class="archive-section-note">Derrota cada Nodo para recuperar su hito.</p><div class="milestone-list">' + sealMarkup + milestones + '</div>') +
       archiveFold('Memorias del LEVIATÁN', save.leviathanMemories.length + '/' + NK.LEVIATHAN_MEMORIES.length, '<p class="archive-section-note">El LEVIATÁN responde a tus rutas y a los órganos que abriste.</p><div class="milestone-list">' + leviathanMemories + '</div>') +
       archiveFold('Lectura de KRAKEN', NK.BOSSES.length + ' nodos', '<div class="milestone-list">' + (readingRows || '<div class="empty-state">Aun no hay lecturas.</div>') + '</div>') +
@@ -8008,6 +8096,7 @@
     if (event.target.id === 'volume-sfx') NK.audio.setSfxVolume(event.target.value, true);
     if (event.target.id === 'reduce-motion') NK.save.saveSetting('reduceMotion', event.target.checked);
     if (event.target.id === 'high-contrast') { NK.save.saveSetting('highContrast', event.target.checked); if (event.target.checked) document.body.classList.add('high-contrast'); else document.body.classList.remove('high-contrast'); }
+    if (event.target.id === 'flash-intensity') NK.save.saveSetting('flashIntensity', event.target.value === 'reduced' ? 'reduced' : 'normal');
     if (event.target.id === 'focus-toggle') NK.save.saveSetting('focusToggle', event.target.checked);
     if (event.target.id === 'auto-fire') NK.save.setAutoFire(event.target.checked);
     if (event.target.id === 'mirror-mode') {
