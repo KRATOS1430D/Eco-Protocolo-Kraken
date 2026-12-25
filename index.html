@@ -47,7 +47,12 @@
   </div>
   <div class="scene-layer" id="scene-viewer" hidden aria-live="polite">
     <section class="scene-stage" id="scene-stage" role="dialog" aria-modal="true" aria-label="Escena narrativa">
-      <figure class="scene-frame">
+      <div class="comic-topbar" id="comic-topbar" hidden>
+        <span class="scene-label" id="comic-label">APERTURA</span>
+        <span class="scene-progress" id="comic-progress"></span>
+      </div>
+      <div class="comic-board" id="scene-comic-board" hidden aria-label="Página de cómic"></div>
+      <figure class="scene-frame" id="scene-frame">
         <img class="scene-image" id="scene-image" alt="">
         <figcaption class="scene-copy" id="scene-copy">
           <div class="scene-head"><span class="scene-label" id="scene-label"></span><span class="scene-progress" id="scene-progress"></span></div>
@@ -58,6 +63,10 @@
           <div class="scene-actions"><button type="button" class="scene-skip" id="scene-skip">SALTAR</button><button type="button" class="scene-next" id="scene-next">CONTINUAR</button></div>
         </figcaption>
       </figure>
+      <div class="comic-actions" id="comic-actions" hidden>
+        <button type="button" class="scene-skip" id="comic-skip">SALTAR</button>
+        <button type="button" class="scene-next" id="comic-next">CONTINUAR</button>
+      </div>
     </section>
   </div>
 

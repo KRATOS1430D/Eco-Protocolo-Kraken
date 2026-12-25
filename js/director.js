@@ -1151,7 +1151,7 @@
         && typeof NK.narrative.playScene === 'function') ? NK.scenes.endingPanels(endingKey) : null;
       if (endingScenes) {
         // Se encola: si queda una escena de derrota del jefe abierta, se lee antes.
-        NK.narrative.playScene(endingScenes, showResult);
+        NK.narrative.playScene(endingScenes, showResult, { comic: true });
       } else {
         showResult();
       }

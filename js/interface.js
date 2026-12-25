@@ -4531,6 +4531,7 @@
     return {
       layer: byId('scene-viewer'),
       stage: byId('scene-stage'),
+      frame: byId('scene-frame'),
       image: byId('scene-image'),
       label: byId('scene-label'),
       progress: byId('scene-progress'),
@@ -4538,7 +4539,65 @@
       portrait: byId('scene-portrait'),
       next: byId('scene-next'),
       skip: byId('scene-skip'),
+      comicBar: byId('comic-topbar'),
+      comicLabel: byId('comic-label'),
+      comicProgress: byId('comic-progress'),
+      comicBoard: byId('scene-comic-board'),
+      comicActions: byId('comic-actions'),
+      comicNext: byId('comic-next'),
+      comicSkip: byId('comic-skip'),
     };
+  }
+
+  function buildComicBoard(els) {
+    if (!els.comicBoard || !sceneState) return;
+    clearChildren(els.comicBoard);
+    els.comicBoard.dataset.count = String(sceneState.panels.length);
+    sceneState.panels.forEach((p, idx) => {
+      const slot = document.createElement('div');
+      slot.className = 'comic-slot slot-' + (idx + 1);
+      slot.dataset.index = String(idx);
+      const inner = document.createElement('div');
+      inner.className = 'comic-slot-inner';
+      const img = document.createElement('img');
+      img.className = 'comic-slot-img';
+      img.alt = '';
+      img.decoding = 'async';
+      if (p.focus) img.style.objectPosition = p.focus;
+      const src = p.image && NK.scenes ? NK.scenes.url(p.image, sceneState.half) : '';
+      if (src) img.src = src;
+      inner.appendChild(img);
+      slot.appendChild(inner);
+      els.comicBoard.appendChild(slot);
+    });
+  }
+
+  function syncComicBoard(els) {
+    if (!sceneState || !sceneState.comic || !els.comicBoard) return;
+    const isPage = sceneState.phase === 'page';
+    if (els.layer) {
+      els.layer.classList.add('is-comic');
+      els.layer.classList.toggle('is-comic-page', isPage);
+    }
+    if (els.comicBoard) {
+      els.comicBoard.hidden = false;
+      const slots = els.comicBoard.querySelectorAll('.comic-slot');
+      slots.forEach((slot) => {
+        const idx = Number(slot.dataset.index);
+        const revealed = isPage || idx < sceneState.index;
+        slot.classList.toggle('is-revealed', revealed);
+        slot.classList.toggle('is-active', !isPage && idx === sceneState.index);
+      });
+    }
+    if (els.comicBar) els.comicBar.hidden = !isPage;
+    if (els.comicActions) els.comicActions.hidden = !isPage;
+    if (els.frame) els.frame.hidden = isPage;
+    if (isPage) {
+      const title = (sceneState.panels[0] && sceneState.panels[0].label) ? String(sceneState.panels[0].label).replace(/\s*\d+\s*\/\s*\d+\s*$/, '') : 'ESCENA';
+      if (els.comicLabel) els.comicLabel.textContent = title || 'ESCENA';
+      if (els.comicProgress) els.comicProgress.textContent = sceneState.panels.length + ' / ' + sceneState.panels.length + ' · PÁGINA COMPLETA';
+      if (els.comicNext) els.comicNext.textContent = 'CONTINUAR';
+    }
   }
 
   function sceneUseHalf() {
@@ -4584,7 +4643,8 @@
       if (portraitSrc) { els.portrait.src = portraitSrc; els.portrait.hidden = false; }
       else { els.portrait.hidden = true; els.portrait.removeAttribute('src'); }
     }
-    if (els.next) els.next.textContent = sceneState.index + 1 >= sceneState.panels.length ? 'CERRAR' : 'CONTINUAR';
+    if (els.next) els.next.textContent = (sceneState.comic || sceneState.index + 1 < sceneState.panels.length) ? 'CONTINUAR' : 'CERRAR';
+    if (sceneState.comic) syncComicBoard(els);
     if (imageId && NK.scenes) {
       NK.scenes.markSeen(imageId);
       const following = sceneState.panels[sceneState.index + 1];
@@ -4594,23 +4654,34 @@
 
   function advanceScene() {
     if (!sceneState) return;
-    if (sceneState.index + 1 >= sceneState.panels.length) { closeSceneViewer(); return; }
-    const reduce = NK.scenes ? NK.scenes.reducedMotion() : false;
     const els = sceneEls();
+    if (sceneState.comic && sceneState.phase === 'page') { closeSceneViewer(); return; }
+    const isLast = sceneState.index + 1 >= sceneState.panels.length;
+    if (isLast && !sceneState.comic) { closeSceneViewer(); return; }
+    const reduce = NK.scenes ? NK.scenes.reducedMotion() : false;
     if (sceneFadeTimer) { window.clearTimeout(sceneFadeTimer); sceneFadeTimer = 0; }
-    if (reduce || !els.layer) {
+    const applyNext = () => {
+      if (!sceneState) return;
+      if (isLast && sceneState.comic) {
+        sceneState.phase = 'page';
+        syncComicBoard(els);
+        if (els.layer) els.layer.classList.remove('fading', 'settling');
+        if (els.comicNext) window.setTimeout(() => { if (els.comicNext.isConnected) els.comicNext.focus(); }, 0);
+        return;
+      }
       sceneState.index += 1;
       renderScenePanel();
+      if (els.layer) els.layer.classList.remove('fading', 'settling');
+    };
+    if (reduce || !els.layer) {
+      applyNext();
       return;
     }
-    els.layer.classList.add('fading');
+    els.layer.classList.add(sceneState.comic ? 'settling' : 'fading');
     sceneFadeTimer = window.setTimeout(() => {
       sceneFadeTimer = 0;
-      if (!sceneState) return;
-      sceneState.index += 1;
-      renderScenePanel();
-      if (els.layer) els.layer.classList.remove('fading');
-    }, 150);
+      applyNext();
+    }, sceneState.comic ? 220 : 150);
   }
 
   function closeSceneViewer() {
@@ -4619,7 +4690,11 @@
     if (sceneFadeTimer) { window.clearTimeout(sceneFadeTimer); sceneFadeTimer = 0; }
     sceneState = null;
     const els = sceneEls();
-    if (els.layer) { els.layer.hidden = true; els.layer.classList.remove('fading', 'no-image'); }
+    if (els.layer) { els.layer.hidden = true; els.layer.classList.remove('fading', 'settling', 'no-image', 'is-comic', 'is-comic-page'); }
+    if (els.frame) els.frame.hidden = false;
+    if (els.comicBoard) { els.comicBoard.hidden = true; clearChildren(els.comicBoard); }
+    if (els.comicBar) els.comicBar.hidden = true;
+    if (els.comicActions) els.comicActions.hidden = true;
     if (scenePrevMode === 'playing' && state.mode === 'paused') state.mode = 'playing';
     scenePrevMode = null;
     if (sceneReturnFocus && sceneReturnFocus.isConnected && typeof sceneReturnFocus.focus === 'function') sceneReturnFocus.focus();
@@ -4635,6 +4710,8 @@
       id: String(payload.id || payload.panels[0].image || 'scene'),
       panels: payload.panels,
       index: 0,
+      comic: !!payload.comic,
+      phase: 'panel',
       half: payload.half !== undefined ? !!payload.half : sceneUseHalf(),
       onClose: payload.onClose,
     };
@@ -4643,6 +4720,14 @@
     if (state.mode === 'playing') state.mode = 'paused';
     const els = sceneEls();
     if (els.layer) els.layer.hidden = false;
+    if (sceneState.comic) buildComicBoard(els);
+    else {
+      if (els.layer) els.layer.classList.remove('is-comic', 'is-comic-page');
+      if (els.frame) els.frame.hidden = false;
+      if (els.comicBoard) els.comicBoard.hidden = true;
+      if (els.comicBar) els.comicBar.hidden = true;
+      if (els.comicActions) els.comicActions.hidden = true;
+    }
     renderScenePanel();
     if (els.next) window.setTimeout(() => { if (els.next.isConnected) els.next.focus(); }, 0);
     return true;
@@ -4657,8 +4742,11 @@
     sceneBound = true;
     if (els.next) els.next.addEventListener('click', (event) => { event.stopPropagation(); advanceScene(); });
     if (els.skip) els.skip.addEventListener('click', (event) => { event.stopPropagation(); closeSceneViewer(); });
+    if (els.comicNext) els.comicNext.addEventListener('click', (event) => { event.stopPropagation(); advanceScene(); });
+    if (els.comicSkip) els.comicSkip.addEventListener('click', (event) => { event.stopPropagation(); closeSceneViewer(); });
     els.layer.addEventListener('click', (event) => {
       if (event.target.closest('button')) return;
+      if (sceneState && sceneState.comic && sceneState.phase === 'page') return;
       advanceScene();
     });
     document.addEventListener('keydown', (event) => {
@@ -8000,13 +8088,20 @@
     let ids = [];
     try { ids = (new URLSearchParams(location.search).get('scene') || '').split(',').map((value) => value.trim()).filter(Boolean); } catch (e) { return; }
     if (!ids.length) return;
+    const endingKeys = { repair: true, breach: true, echo: true, discharge: true };
     let panels = [];
+    let isComic = false;
     ids.forEach((id) => {
-      if (id === 'opening') { panels = panels.concat(NK.scenes.openingPanels() || []); return; }
+      if (id === 'opening') { panels = panels.concat(NK.scenes.openingPanels() || []); isComic = true; return; }
+      if (endingKeys[id] && typeof NK.scenes.endingPanels === 'function') {
+        panels = panels.concat(NK.scenes.endingPanels(id) || []);
+        isComic = true;
+        return;
+      }
       if (!NK.scenes.isReady(id)) return;
       panels.push(NK.scenes.panel(id, [], { label: id.toUpperCase() }));
     });
-    if (panels.length) NK.scenes.play(panels, { id: 'debug' });
+    if (panels.length) NK.scenes.play(panels, { id: ids.length === 1 && isComic ? 'scene:' + ids[0] : 'debug', comic: ids.length === 1 && isComic });
   })();
   // La portada suena desde el principio; el navegador solo deja sonar la musica
   // tras el primer gesto, asi que se desbloquea en la primera interaccion.

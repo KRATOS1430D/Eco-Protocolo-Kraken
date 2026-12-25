@@ -837,6 +837,68 @@ body.atlas-overlay-open{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.scene-frame{animation:none}.scene-image{transition:none}}
 
+/* Modo pagina de comic (apertura y 4 finales). */
+.scene-layer.is-comic .scene-stage{position:relative;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;width:min(1380px,96vw);max-height:96vh}
+.scene-layer.is-comic .scene-frame{position:relative;z-index:2;display:flex;flex-direction:column;aspect-ratio:auto;max-height:94vh;margin:0 auto;width:min(1180px,96vw);transition:transform .22s cubic-bezier(.22,.61,.36,1),opacity .22s ease}
+.scene-layer.is-comic .scene-image{position:static;display:block;width:100%;height:auto;max-height:calc(94vh - 118px);aspect-ratio:16 / 9;object-fit:contain;background:#05080f}
+.scene-layer.is-comic .scene-copy{position:static;padding:12px 18px;background:rgba(6,10,18,.97);border-top:1px solid rgba(120,216,194,.22)}
+.scene-layer.is-comic.settling .scene-frame{opacity:0;transform:scale(.42) translateY(12px)}
+.scene-layer.is-comic .scene-frame[hidden]{display:none}
+.comic-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
+.comic-topbar[hidden],.comic-actions[hidden],.comic-board[hidden]{display:none}
+.comic-actions{display:flex;justify-content:flex-end;gap:8px;padding:2px 4px 0}
+.comic-actions button{padding:7px 14px;border:1px solid var(--line);border-radius:7px;background:rgba(8,20,31,.88);color:var(--text);font:11px var(--mono);letter-spacing:.08em;cursor:pointer}
+.comic-actions .scene-next{border-color:rgba(120,216,194,.62);color:var(--cyan)}
+.comic-actions .scene-skip{color:var(--muted)}
+.comic-board{position:relative;width:100%;aspect-ratio:2 / 1;max-height:calc(100vh - 96px);background:#03060c;border:2px solid rgba(120,216,194,.42);border-radius:10px;overflow:hidden;box-shadow:0 24px 70px #000d}
+.comic-board[data-count="3"]{aspect-ratio:16 / 9.2;max-width:1300px;margin:0 auto}
+.comic-board[data-count="4"]{aspect-ratio:16 / 9;max-width:1340px;margin:0 auto}
+.scene-layer.is-comic:not(.is-comic-page) .comic-board{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;max-width:none;max-height:none;opacity:.22;filter:saturate(.72);pointer-events:none}
+.comic-slot{position:absolute;padding:2.5px;background:rgba(210,228,224,.78);opacity:0;transform:scale(.94);transition:opacity .28s ease,transform .28s cubic-bezier(.22,.61,.36,1),background-color .2s ease}
+.comic-slot.is-revealed{opacity:1;transform:scale(1)}
+.scene-layer.is-comic-page .comic-slot{background:rgba(120,216,194,.82)}
+.comic-slot-inner{width:100%;height:100%;background:#060b14;clip-path:inherit;overflow:hidden}
+.comic-slot-img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+
+/* PC: 6 vinetas (apertura) en composicion horizontal 3x2 con cortes diagonales paralelos. */
+.comic-board[data-count="6"] .slot-1{left:.8%;top:1.4%;width:34.2%;height:47.2%;clip-path:polygon(0 0,100% 0,92.5% 100%,0 100%)}
+.comic-board[data-count="6"] .slot-2{left:33.3%;top:1.4%;width:35.2%;height:47.2%;clip-path:polygon(7.3% 0,100% 0,92.7% 100%,0 100%)}
+.comic-board[data-count="6"] .slot-3{left:66.8%;top:1.4%;width:32.4%;height:47.2%;clip-path:polygon(7.9% 0,100% 0,100% 100%,0 100%)}
+.comic-board[data-count="6"] .slot-4{left:.8%;top:51.4%;width:32.4%;height:47.2%;clip-path:polygon(0 0,92.1% 0,100% 100%,0 100%)}
+.comic-board[data-count="6"] .slot-5{left:31.5%;top:51.4%;width:35.2%;height:47.2%;clip-path:polygon(0 0,92.7% 0,100% 100%,7.3% 100%)}
+.comic-board[data-count="6"] .slot-6{left:65%;top:51.4%;width:34.2%;height:47.2%;clip-path:polygon(0 0,100% 0,100% 100%,7.5% 100%)}
+
+/* PC: 3 vinetas (repair, breach, discharge): 2 arriba + cierre panoramico centrado abajo. */
+.comic-board[data-count="3"] .slot-1{left:.8%;top:1.6%;width:51%;height:44%;clip-path:polygon(0 0,100% 0,94.2% 100%,0 100%)}
+.comic-board[data-count="3"] .slot-2{left:49.8%;top:1.6%;width:49.4%;height:44%;clip-path:polygon(6% 0,100% 0,100% 100%,0 100%)}
+.comic-board[data-count="3"] .slot-3{left:9%;top:48.6%;width:82%;height:49.8%;clip-path:polygon(2.4% 0,100% 0,97.6% 100%,0 100%)}
+
+/* PC: 4 vinetas (echo con memorias del Leviatan): 2x2 casi 16:9 con cortes diagonales opuestos. */
+.comic-board[data-count="4"] .slot-1{left:.8%;top:1.6%;width:50.6%;height:46.8%;clip-path:polygon(0 0,100% 0,94.5% 100%,0 100%)}
+.comic-board[data-count="4"] .slot-2{left:49.6%;top:1.6%;width:49.6%;height:46.8%;clip-path:polygon(5.6% 0,100% 0,100% 100%,0 100%)}
+.comic-board[data-count="4"] .slot-3{left:.8%;top:51.6%;width:49.6%;height:46.8%;clip-path:polygon(0 0,94.4% 0,100% 100%,0 100%)}
+.comic-board[data-count="4"] .slot-4{left:48.6%;top:51.6%;width:50.6%;height:46.8%;clip-path:polygon(0 0,100% 0,100% 100%,5.5% 100%)}
+
+@media(max-width:719px){
+  .scene-layer.is-comic .scene-stage{width:100vw;max-height:100vh;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
+  .scene-layer.is-comic:not(.is-comic-page) .comic-board{inset:10px;width:auto;height:auto;opacity:.16}
+  .scene-layer.is-comic-page .comic-board{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;aspect-ratio:auto;max-width:none;max-height:calc(100vh - 122px);overflow-y:auto;box-sizing:border-box}
+  .scene-layer.is-comic-page .comic-board[data-count="3"]{grid-template-columns:1fr}
+  .scene-layer.is-comic-page .comic-board .comic-slot{position:relative;left:auto;top:auto;width:auto;height:auto;aspect-ratio:16 / 11}
+  .scene-layer.is-comic-page .comic-board[data-count="3"] .comic-slot{aspect-ratio:16 / 9}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-1,.scene-layer.is-comic-page .comic-board[data-count="4"] .slot-1{clip-path:polygon(0 0,100% 0,95% 100%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-2,.scene-layer.is-comic-page .comic-board[data-count="4"] .slot-2{clip-path:polygon(5% 0,100% 0,100% 100%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-3,.scene-layer.is-comic-page .comic-board[data-count="4"] .slot-3{clip-path:polygon(0 0,95% 0,100% 100%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-4,.scene-layer.is-comic-page .comic-board[data-count="4"] .slot-4{clip-path:polygon(0 0,100% 0,100% 100%,5% 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-5{clip-path:polygon(0 0,100% 0,95% 100%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="6"] .slot-6{clip-path:polygon(5% 0,100% 0,100% 100%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="3"] .slot-1{clip-path:polygon(0 0,100% 0,100% 94%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="3"] .slot-2{clip-path:polygon(0 6%,100% 0,100% 94%,0 100%)}
+  .scene-layer.is-comic-page .comic-board[data-count="3"] .slot-3{clip-path:polygon(0 6%,100% 0,100% 100%,0 100%)}
+  .comic-actions button{padding:9px 15px}
+}
+@media(prefers-reduced-motion:reduce){.scene-layer.is-comic .scene-frame,.comic-slot{transition:none}}
+
 /* Ilustracion opcional de una linea de dialogo (16:9, se carga al mostrarse). */
 .dialogue-image{display:block;width:100%;max-height:190px;margin:0 0 8px;object-fit:cover;border:1px solid rgba(120,216,194,.3);border-radius:8px;background:#0c1322}
 .dialogue-image[hidden]{display:none}

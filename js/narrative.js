@@ -246,7 +246,7 @@
     // Escena con arte: el visor reutilizable la dibuja; si no hay visor,
     // sus lineas caen al dialogo normal para no perder texto.
     if (current.kind === 'scene' && NK.scenes && NK.ui && typeof NK.ui.openSceneViewer === 'function') {
-      const opened = NK.ui.openSceneViewer({ id: current.id, panels: panelsWithPortraits(current.panels, current.id), onClose: finishCurrent });
+      const opened = NK.ui.openSceneViewer({ id: current.id, comic: !!current.comic, panels: panelsWithPortraits(current.panels, current.id), onClose: finishCurrent });
       if (opened) return;
     }
     let lines = current.lines;
@@ -459,9 +459,9 @@
 
   /* Escena con arte fuera de la cola de llegada (apertura, finales...).
      Reutiliza el visor de escenas sin acoplarse a Primeras Impresiones. */
-  function playScene(panels, done) {
+  function playScene(panels, done, opts) {
     if (!panels || !panels.length) return false;
-    const item = { id: 'scene:' + ((panels[0] && panels[0].image) || 'panel'), kind: 'scene', mode: 'modal', panels };
+    const item = { id: 'scene:' + ((panels[0] && panels[0].image) || 'panel'), kind: 'scene', mode: 'modal', comic: !!(opts && opts.comic), panels };
     return enqueueSequence([item], done);
   }
 
@@ -472,7 +472,7 @@
     if (NK.scenes.seen('opening-6')) return false;
     const panels = NK.scenes.openingPanels();
     if (!panels) return false;
-    return enqueue({ id: 'scene:opening', kind: 'scene', mode: 'modal', panels });
+    return enqueue({ id: 'scene:opening', kind: 'scene', mode: 'modal', comic: true, panels });
   }
 
   function dialogueOpen() {

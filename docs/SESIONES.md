@@ -1567,3 +1567,14 @@
 - Archivos tocados (código fuente): ninguno. Se generaron artefactos de build ignorados por git: `dist/Eco_Protocolo_Kraken_v3.2.0.html` y `src-tauri/target/release/bundle/{nsis,msi}/...`; el ejecutable `src-tauri/target/release/eco-protocolo-kraken.exe` también se compiló pero no es entregable solicitado.
 - Verificación: `powershell -ExecutionPolicy Bypass -File tools/build-standalone.ps1` -> `check-all: PASS`, `Generado: C:\dev\Kraken\dist\Eco_Protocolo_Kraken_v3.2.0.html`, `Version: 3.2.0 | hash: 3013d3f | fecha: 2026-12-24T17:37:53 | PRUEBA (árbol con cambios)`, `Sprites incrustados: 271`, `Galeria de jefes ABISMO: incluida`. `npm run desktop:build` -> `tauri-cli 2.13.1`, compilación release en 2m 46s, 2 bundles generados en `src-tauri\target\release\bundle\`. Apertura: el HTML autónomo se abrió en navegador (título "Eco - Protocolo Kraken"); el ejecutable principal `eco-protocolo-kraken.exe` arrancó y estuvo activo 6 s antes de cerrarlo por el test; el instalador NSIS ejecuta con `/?` sin instalar (salida de consola vacía, comportamiento de GUI).
 - Riesgos: los instaladores de Windows no están firmados; el instalador NSIS solo se verificó que ejecuta (no se instaló realmente para no modificar el sistema); el árbol está sucio (cambios locales sin commitear), por lo que `NK.BUILD` reporta `dirty: true` y `hash: 3013d3f`.
+
+## 2026-12-25 - Implementación de skill ahorro-cuota
+- Paso: instalar `c:\Users\ANDRES ESTEBAN\Downloads\SKILL (1).md` como skill de workspace en `.agents/skills/ahorro-cuota/SKILL.md`.
+- Archivos tocados: `.agents/skills/ahorro-cuota/SKILL.md` (nuevo), `docs/SESIONES.md`.
+- Verificación: estructura y frontmatter YAML (`name`, `description`) verificados según `agy-customizations`. Sin pruebas de código (no se tocó `js/`, `css/` ni `index.html`).
+- Pendiente: nada. Nota: no se agregó entrada global porque la skill es específica del repo `Eco - Protocolo Kraken`.
+
+## 2026-12-25 - Escenas de apertura y finales como página de cómic
+- Paso: modo cómic con cortes diagonales en apertura (6 viñetas) y 4 finales (`repair`/`breach`/`discharge`: 3; `echo`: 3 o 4 con `leviathan-extra-6`), frases aprobadas de apertura, página PC ampliada y texto separado bajo la imagen.
+- Archivos: `index.html`, `css/game.css`, `js/scenes.js`, `js/narrative.js`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed` (antes de agregar las frases); `node --check js/scenes.js` -> salida 0 tras agregarlas. Pendiente: revisión visual en PC y `390x844` (sin commit ni push).
