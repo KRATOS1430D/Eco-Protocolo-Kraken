@@ -95,6 +95,36 @@
     </section>
   </div>
 
+  <div class="run-card-layer" id="architect-modal" hidden>
+    <section class="run-card-dialog arch-dialog" role="dialog" aria-modal="true" aria-labelledby="arch-title">
+      <div class="run-card-head">
+        <div>
+          <span class="eyebrow">SECTOR 5 - PRÁCTICA AISLADA</span>
+          <h2 id="arch-title">Modo Arquitecto</h2>
+        </div>
+        <button type="button" class="run-card-close" id="arch-close" aria-label="Cerrar Modo Arquitecto">CERRAR</button>
+      </div>
+      <p class="arch-note">Reto personalizado sin afectar tu guardado, campaña ni récords reales.</p>
+      <div class="arch-grid">
+        <label><span class="field-label">Jefe (Nodo 01–10)</span><select class="select-control" id="arch-boss"></select></label>
+        <label><span class="field-label">Dificultad</span><select class="select-control" id="arch-diff"><option value="normal">Normal</option><option value="abismo">ABISMO</option></select></label>
+        <label><span class="field-label">Fase inicial</span><select class="select-control" id="arch-phase"><option value="1">F1 (Inicio)</option><option value="2">F2 (Intermedia)</option></select></label>
+        <label><span class="field-label">Estado del SELLO</span><select class="select-control" id="arch-seal"><option value="1">Intacto</option><option value="0">Sin sello (roto)</option></select></label>
+      </div>
+      <label><span class="field-label">Semilla opcional (A-Z, 0-9, -, _)</span><input class="select-control" id="arch-seed" type="text" maxlength="20" placeholder="Opcional (ej. KRAKEN01)"></label>
+      <div class="arch-code-box">
+        <label><span class="field-label">Código del reto</span><input class="select-control arch-code-input" id="arch-code" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="ARCH-01-N-1-1"></label>
+        <button type="button" class="secondary-button" id="arch-load">Cargar código</button>
+      </div>
+      <p class="run-card-note" id="arch-status">Edita los parámetros o pega un código ARCH-…</p>
+      <div class="run-card-actions">
+        <button type="button" class="primary-button" id="arch-launch">Lanzar reto</button>
+        <button type="button" class="secondary-button" id="arch-copy-code">Copiar código</button>
+        <button type="button" class="secondary-button" id="arch-copy-link">Copiar enlace</button>
+      </div>
+    </section>
+  </div>
+
   <main class="overlay" id="overlay">
     <div class="world-backdrop" id="world-backdrop" aria-hidden="true">
       <div class="world-backdrop-depth world-backdrop-bg" id="world-backdrop-bg">
