@@ -18,7 +18,8 @@ function Get-BuildInfo {
     $hash = & $gitExe -C $repoRoot rev-parse --short HEAD 2>$null
     if (-not $hash) { $hash = 'nogit' }
     $date = Get-Date -Format 'yyyy-MM-ddTHH:mm:ss'
-    $status = & $gitExe -C $repoRoot status --porcelain 2>$null
+    # Solo archivos con seguimiento: carpetas locales sin seguimiento (como .agents) no ensucian el build.
+    $status = & $gitExe -C $repoRoot status --porcelain --untracked-files=no 2>$null
     $dirty = $false
     if ($status -and $status.Trim() -ne '') { $dirty = $true }
     $buildId = $hash
