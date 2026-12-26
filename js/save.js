@@ -249,7 +249,8 @@
   function checkpointData() {
     const state = NK.state;
     const player = localPlayer();
-    if (!state || !player) return null;
+    // La incursión semanal no guarda checkpoint: no se reanuda como campaña.
+    if (!state || !player || state.weekly) return null;
     const shipKey = state.shipKey || settings().ship || 'vega';
     const skin = NK.save && NK.save.equippedShipSkin ? NK.save.equippedShipSkin(shipKey) : null;
     // Co-op: cada piloto conserva SUS vidas/escudo al reanudar. Los escalares

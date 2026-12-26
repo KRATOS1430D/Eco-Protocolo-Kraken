@@ -62,23 +62,26 @@
     const dev = devDanmakuFromOptions(opts);
     const devMode = !!dev;
     state.devDanmaku = dev;
+    /* Invasión semanal: semilla fija, Nodo de la semana y CONTENCIÓN. */
+    const weekly = !devMode && opts.weekly && NK.weekly ? NK.weekly.info() : null;
     try {
       const params = new URLSearchParams(location.search || '');
       const urlSeed = params.get('seed');
       if (urlSeed) NK.rng.setSeed(urlSeed);
       if (!multiplayerHost && !devMode && params.get('ship') && NK.SHIPS[params.get('ship')]) save.data.settings.ship = params.get('ship');
       const requestedDiff = params.get('difficulty');
-      if (!multiplayerHost && !devMode && requestedDiff && NK.DIFFICULTIES[requestedDiff]
+      if (!multiplayerHost && !devMode && !weekly && requestedDiff && NK.DIFFICULTIES[requestedDiff]
         && (requestedDiff !== 'maximo' || save.data.maxProtocolUnlocked)) {
         save.data.settings.difficulty = requestedDiff;
       }
-      if (!multiplayerHost && !devMode && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
+      if (!multiplayerHost && !devMode && !weekly && params.get('mode') && NK.RUN_MODES[params.get('mode')]) save.data.settings.runMode = params.get('mode');
     } catch (e) { /* sin location */ }
     const shipKey = NK.SHIPS[save.data.settings.ship] && save.hasShip(save.data.settings.ship)
       ? save.data.settings.ship
       : 'vega';
     const requestedDifficulty = devMode
       ? (dev.abyss ? 'maximo' : 'contencion')
+      : weekly ? 'contencion'
       : multiplayerHost ? (opts.multiplayerDifficulty || 'contencion') : save.data.settings.difficulty;
     const diffKey = NK.DIFFICULTIES[requestedDifficulty]
       && (requestedDifficulty !== 'maximo' || save.data.maxProtocolUnlocked || multiplayerHost || devMode)
@@ -98,14 +101,14 @@
     state.cycle = Math.max(1, Math.min(NK.MAX_CYCLE, opts.cycle || 1));
 
     // Determinar runMode ANTES de la logica de semilla
-    state.runMode = devMode ? 'campana' : ((opts && opts.runMode) || save.data.settings.runMode || 'campana');
+    state.runMode = (devMode || weekly) ? 'campana' : ((opts && opts.runMode) || save.data.settings.runMode || 'campana');
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
 
     // MODO ESPEJO / NODO 0 / FUSIONES TEMPORALES: estado de incursion.
     // Solo se activan desde ajustes, con desenlaces ya registrados en v14.
     state.mirrorMode = !devMode && !!save.data.settings.mirrorMode && (save.data.endings || []).length > 0;
     const soloOrganos = state.runMode === 'descarga' || state.runMode === 'recitados' || state.runMode === 'calibration';
-    state.seedPrologue = !!save.data.settings.seedPrologue && !soloOrganos && !devMode;
+    state.seedPrologue = !!save.data.settings.seedPrologue && !soloOrganos && !devMode && !weekly;
     state.seedPending = state.seedPrologue;
     state.fusions = {};
     state.activeFusions = [];
@@ -120,7 +123,9 @@
     // T5: calibracion diaria - semilla fija por fecha (SOLO si no hay seed en URL)
     const urlParams = new URLSearchParams(location.search || '');
     const hasUrlSeed = urlParams.get('seed') != null;
-    if (dev && dev.seed) {
+    if (weekly) {
+      NK.rng.setSeed(weekly.seedLabel);
+    } else if (dev && dev.seed) {
       NK.rng.setSeed(dev.seed);
     } else if (!hasUrlSeed && state.runMode === 'calibration' && (opts.daily || save.data.settings.runMode === 'calibration')) {
       const dailySeed = NK.dateKey();
@@ -177,7 +182,7 @@
     state.pendingRoute = null;
     state.activeRoute = null;
     state.anatomy = null;
-    state.runMode = devMode ? 'campana' : ((options && options.runMode) || save.data.settings.runMode || 'campana');
+    state.runMode = (devMode || weekly) ? 'campana' : ((options && options.runMode) || save.data.settings.runMode || 'campana');
     state.sealBroken = !!(dev && dev.sealBroken);
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
@@ -228,6 +233,7 @@
     state.dodgeHabitRun = 0;
     state.focusTime = 0;
     state.reopenedNodes = [];
+    state.weekly = weekly ? { key: weekly.key, node: weekly.node, seed: weekly.seedLabel } : null;
     state.beams = [];
     state.shockwaves = [];
     state.singularities = [];
@@ -285,7 +291,8 @@
       if (NK.ui.setScoreNeon) NK.ui.setScoreNeon('#fff45c');
       if (NK.ui.updateScoreChain) NK.ui.updateScoreChain(0, 1, 0);
       NK.ui.updateThreat();
-      NK.ui.showBanner(dev ? ((dev.architect ? 'ARQUITECTO - ' : 'DEV - ') + NK.BOSSES[dev.queue[0] - 1].name) : 'NODO 01 - VIGÍA');
+      NK.ui.showBanner(dev ? ((dev.architect ? 'ARQUITECTO - ' : 'DEV - ') + NK.BOSSES[dev.queue[0] - 1].name) : weekly ? 'INVASIÓN SEMANAL - ' + weekly.seedLabel : 'NODO 01 - VIGÍA');
+      if (weekly) NK.ui.showToast('INVASIÓN SEMANAL - NODO ' + U.pad2(weekly.node) + ' - SEMILLA ' + weekly.seedLabel + ' - PROTOCOLO CONTENCIÓN', 'memory');
       if (state.diff && state.diff.abyss) {
         NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
       }
@@ -300,7 +307,7 @@
       NK.narrative.reset();
       // El prologo de LA SEMILLA va antes del Nodo 1: su apertura espera.
       // El modo dev salta la narrativa para probar el combate sin rodeos.
-      if (!devMode && !state.seedPending) {
+      if (!devMode && !weekly && !state.seedPending) {
         if (state.cycle === 1 && !multiplayerHost) NK.narrative.playOpening();
         NK.narrative.open(1);
       }
@@ -317,6 +324,15 @@
         state.boss.phase = 2;
         state.boss.hp = Math.min(state.boss.hp, Math.max(1, Math.floor((state.boss.maxHp || state.boss.hp) * 0.6)));
       }
+    }
+    if (weekly) {
+      // Arranque real en el Nodo de la semana: sin oleada previa ni prólogo.
+      state.nodeIndex = weekly.node - 1;
+      state.threat = 0;
+      state.bossCooldown = 0;
+      state.spawnTimer = 999;
+      if (NK.ui) { NK.ui.hideThreat(true); NK.ui.updateThreat(); }
+      NK.bosses.spawn();
     }
   }
 
@@ -640,6 +656,18 @@
   }
 
   /* ---------------- KRAKEN RELEE ---------------- */
+  /* Nombre legible del patron que mato al piloto, para nombrarlo en pantalla. */
+  const RELEE_PATTERN_NAMES = {
+    cicatriz: 'CICATRIZ', raiz: 'RAÍZ', borde: 'BARRIDO DE BORDE', rafaga: 'RÁFAGA',
+    costura: 'COSTURA', scent_mark: 'MARCA DE OLOR', capsula: 'CÁPSULA',
+    division: 'CÁPSULA DIVIDIDA', 'cyst-burst': 'ECLOSIÓN DE PANAL',
+  };
+  function releePatternLabel(source) {
+    const key = String(source || 'contacto');
+    const cause = NK.WITNESS_CAUSES && NK.WITNESS_CAUSES[key];
+    if (cause && cause.name) return cause.name;
+    return RELEE_PATTERN_NAMES[key] || key.replace(/_/g, ' ').toUpperCase();
+  }
   /* Clave del organo en curso: sirve para archivar muertes y muestras. */
   function currentNodeKey() {
     if (state.boss) return 'nodo-' + state.boss.def.id;
@@ -682,8 +710,9 @@
     if (NK.entities && NK.entities.burst && state.player) NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
     A.sfxKrakenRelee();
     if (NK.ui) {
+      const label = releePatternLabel(source);
       NK.ui.showBanner('KRAKEN RELEE - EL GRUPO REGRESA');
-      NK.ui.showToast('PATRON REPETIDO - TODOS LOS PILOTOS VUELVEN', 'memory');
+      NK.ui.showToast('KRAKEN RELEE TU MUERTE: ' + label + ' VUELVE AL FRENTE - TODOS LOS PILOTOS VUELVEN', 'memory', 6500);
       NK.ui.updateHUD();
     }
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
@@ -727,8 +756,9 @@
     NK.entities.burst(state.player.x, state.player.y, 26, '#78d8c2', 260, 3, 0.6);
     A.sfxKrakenRelee();
     if (NK.ui) {
-      NK.ui.showBanner('KRAKEN RELEE - REPITE TU MUERTE');
-      NK.ui.showToast('PATRON REPETIDO - LA CAMARA TE DEVUELVE EL CASO', 'memory');
+      const label = releePatternLabel(source);
+      NK.ui.showBanner('KRAKEN RELEE - ' + label, 3600);
+      NK.ui.showToast('KRAKEN RELEE TU MUERTE: ' + label + ' VUELVE AL FRENTE', 'memory', 6500);
       NK.ui.updateHUD();
     }
     // La reapertura tambien es una anotacion: misma linea que vera al morir.
@@ -892,7 +922,7 @@
     }
     if (!state.multiplayerSession && def.id === 10 && state.leviathanMemory) NK.save.registerLeviathanMemory(state.leviathanMemory.key);
     if (!state.multiplayerSession) {
-      NK.save.updateRecord(state.difficulty, { score: state.score, node: def.id, cycle: state.cycle });
+      if (!state.weekly) NK.save.updateRecord(state.difficulty, { score: state.score, node: def.id, cycle: state.cycle });
       announceScorePaints();
     }
 
@@ -1110,7 +1140,7 @@
     if (!state.multiplayerSession && state.diff && state.diff.key === 'cero') NK.save.registerEnding('cero');
     const unlockedSkin = state.multiplayerSession ? null : NK.save.lastFinalSkinUnlock;
     state.mode = 'win';
-    if (NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
+    if (!state.weekly && NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
     saveEchoTrace();
     state.echoEvent = null;
     state.echoActor = null;
@@ -1132,9 +1162,10 @@
       difficultyKey: state.diff ? state.diff.key : state.difficulty,
       elapsed: Math.round(state.elapsed || 0),
       sealBroken: !!state.sealBroken,
+      ...weeklyRunFields(),
     };
     try { if (NK.sessionLog) NK.sessionLog.push('RUNEND', { nodo: NK.BOSSES.length }); } catch (e) { /* el registro nunca rompe la incursion */ }
-    state.lastRecordBeat = state.multiplayerSession ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
+    state.lastRecordBeat = (state.multiplayerSession || state.weekly) ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
     state.lastRun.newAchievements = state.multiplayerSession ? [] : evaluateVictoryAchievements();
     state.lastRun.maxProtocolUnlocked = !state.multiplayerSession && !wasMaxProtocolUnlocked && !!NK.save.data.maxProtocolUnlocked;
     if (state.multiplayerSession && NK.multiplayer && NK.multiplayer.recordResult) NK.multiplayer.recordResult(state.lastRun);
@@ -1142,7 +1173,8 @@
       announceScorePaints();
       NK.save.data.stats.victories += 1;
       NK.save.persist();
-      if (NK.save && NK.save.updateDailyRecord) NK.save.updateDailyRecord(state.lastRun);
+      if (NK.save && NK.save.updateDailyRecord && !state.weekly) NK.save.updateDailyRecord(state.lastRun);
+      saveWeeklyResult();
     }
 
 
@@ -1176,6 +1208,22 @@
      if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('final-' + endingKey);
   }
 
+  /* Campos semanales que viajan en lastRun (tarjeta, resultado y guardado). */
+  function weeklyRunFields() {
+    return state.weekly
+      ? { weekly: true, weekKey: state.weekly.key, seed: state.weekly.seed, weeklyNode: state.weekly.node }
+      : { weekly: false, weekKey: '', seed: '', weeklyNode: 0 };
+  }
+
+  /* Invasión semanal: guarda en local la mejor marca de la semana en curso. */
+  function saveWeeklyResult() {
+    if (!state.weekly || !state.lastRun || state.multiplayerSession || !NK.save.updateWeeklyRecord) return;
+    const improved = NK.save.updateWeeklyRecord(state.lastRun);
+    const rec = NK.save.data.weekly && NK.save.data.weekly[state.weekly.key];
+    state.lastRun.weeklyNewBest = !!improved;
+    state.lastRun.weeklyBest = rec ? Number(rec.score) || 0 : Number(state.lastRun.score) || 0;
+  }
+
   function playerDied() {
     if (state.mode !== 'playing') return;
     const dev = !!(state.devDanmaku && state.devDanmaku.active);
@@ -1187,7 +1235,7 @@
     if (NK.audio && NK.audio.focusMusic) NK.audio.focusMusic(false);
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('portada');
     state.mode = 'over';
-    if (NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
+    if (!state.weekly && NK.checkpoint && NK.checkpoint.clear) NK.checkpoint.clear();
     if (state.multiplayerSession) {
       for (const player of NK.players ? NK.players.list() : []) player.alive = false;
     }
@@ -1230,6 +1278,7 @@
       difficultyKey: state.diff ? state.diff.key : state.difficulty,
       elapsed: Math.round(state.elapsed || 0),
       sealBroken: !!state.sealBroken,
+      ...weeklyRunFields(),
     };
     try {
       if (NK.sessionLog) {
@@ -1251,8 +1300,9 @@
     if (state.multiplayerSession && NK.multiplayer && NK.multiplayer.recordResult) NK.multiplayer.recordResult(state.lastRun);
     if (!dev && !state.multiplayerSession) {
       NK.save.registerWitnessLog(state.witness);
-      state.lastRecordBeat = NK.save.updateRecord(state.difficulty, state.lastRun);
+      state.lastRecordBeat = state.weekly ? false : NK.save.updateRecord(state.difficulty, state.lastRun);
       announceScorePaints();
+      saveWeeklyResult();
       NK.save.persist();
     }
 

@@ -179,7 +179,7 @@ if (Test-Path -LiteralPath $portadaPath) {
   $html = $html.Replace($portadaRef, 'src="' + $portadaData + '"')
 }
 
-$modules = @('rng.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'save.js', 'abyss-lore.js', 'abyss-narrative-abismo.js', 'memory-lines.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'ship-fx.js', 'danmaku-core.js', 'entities.js', 'bosses.js', 'director.js', 'bg-reactive.js', 'interface.js', 'hangar3d.js', 'multiplayer.js')
+$modules = @('rng.js', 'weekly.js', 'config.js', 'narrative-data.js', 'scenes-data.js', 'core.js', 'save.js', 'abyss-lore.js', 'abyss-narrative-abismo.js', 'memory-lines.js', 'narrative.js', 'scenes.js', 'relics.js', 'assets.js', 'ship-fx.js', 'danmaku-core.js', 'entities.js', 'bosses.js', 'director.js', 'bg-reactive.js', 'interface.js', 'hangar3d.js', 'multiplayer.js')
 foreach ($module in $modules) {
   $tagMatch = [regex]::Match($html, '<script src="js/' + [regex]::Escape($module) + '"></script>')
   if (-not $tagMatch.Success) { throw "No se encontró el enlace local a $module en index.html." }

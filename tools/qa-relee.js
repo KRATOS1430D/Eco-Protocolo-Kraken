@@ -110,6 +110,12 @@ const secondReopened = (NK.state.reopenedNodes || []).length;
 check('CERO: la segunda muerte en el mismo Nodo cierra la incursion', firstReopened === 1 && secondReopened === 1 && NK.state.mode === 'over' && deathCalls === 1,
   'primera=' + firstReopened + ' segunda=' + secondReopened + ' mode=' + NK.state.mode + ' deaths=' + deathCalls);
 
+/* CERO: el banner de relectura nombra el patron que mato al piloto */
+start('cero');
+NK.entities.damagePlayer('haz');
+const releeBanner = env.banners[env.banners.length - 1] || '';
+check('CERO: la relectura muestra el patron que mato', releeBanner === 'KRAKEN RELEE - HAZ DE PERFORACIÓN', releeBanner);
+
 console.log(summary.join('\n'));
 let passed = 0;
 for (const r of results) {

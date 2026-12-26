@@ -5349,12 +5349,12 @@
       window.setTimeout(() => node.remove(), 3000);
     },
     hideBossIntro() { document.querySelectorAll('.boss-intro').forEach((node) => node.remove()); },
-    showBanner(text) {
+    showBanner(text, ms) {
       const el = byId('banner');
       el.textContent = text;
       el.classList.add('show');
       window.clearTimeout(bannerTimer);
-      bannerTimer = window.setTimeout(() => el.classList.remove('show'), 1800);
+      bannerTimer = window.setTimeout(() => el.classList.remove('show'), Number(ms) || 1800);
     },
     showToast(text, type, ms) {
       const toast = document.createElement('div');
@@ -6524,6 +6524,13 @@
       return '<button type="button" class="imprint-pick compact' + (active ? ' active' : '') + '" data-pilot-imprint="' + imprint.key + '" aria-pressed="' + active + '" title="' + escapeHtml(imprint.desc) + '"><span class="imprint-portrait" style="--imprint-x:-' + (imprint.frame * 48) + 'px"></span><b>' + escapeHtml(imprint.name.replace('Impresión ', '')) + '</b></button>';
     }).join('');
     const hasCheckpoint = hasSavedRun();
+    const week = NK.weekly ? NK.weekly.info() : null;
+    const weekBoss = week && NK.BOSSES[week.node - 1] ? NK.BOSSES[week.node - 1].name : '';
+    const weekRec = week && NK.save.data.weekly ? NK.save.data.weekly[week.key] : null;
+    const weekBest = weekRec ? Number(weekRec.score) || 0 : 0;
+    const weeklyEntry = week
+      ? '<div class="menu-weekly"><div class="menu-weekly-copy"><span class="eyebrow">INVASIÓN SEMANAL · ' + escapeHtml(week.key) + '</span><strong>NODO ' + pad2(week.node) + (weekBoss ? ' - ' + escapeHtml(weekBoss) : '') + '</strong><span class="menu-weekly-meta">SEMILLA ' + escapeHtml(week.seedLabel) + ' · MEJOR MARCA: ' + (weekBest > 0 ? NK.utils.formatScore(weekBest) : 'SIN MARCA') + '</span></div><button type="button" class="primary-button" data-action="start-weekly">JUGAR LA SEMANAL</button></div>'
+      : '';
     const nav = [
       ...(hasCheckpoint ? [['Continuar partida', 'primary-button', 'data-action="continue-run"']] : []),
       ['Nueva partida', hasCheckpoint ? 'secondary-button' : 'primary-button', 'data-action="start"'],
@@ -6540,6 +6547,7 @@
     ].map(([label, cls, attr]) => '<button type="button" class="' + cls + '" ' + attr + '>' + label + '</button>').join('');
     return '<div class="menu-brand"><img class="menu-logo" src="assets/ui/logo_eco_protocolo_kraken.png" alt="ECO - Protocolo Kraken"></div>' +
       '<div class="menu-ship-summary"><img class="menu-ship-sprite" src="' + (SHIP_IMAGE_FILES[shipKey] || SHIP_IMAGE_FILES.vega) + '" alt=""><div class="menu-ship-copy"><span class="eyebrow">NAVE EQUIPADA</span><strong>' + escapeHtml(ship.name) + '</strong><span class="menu-ship-paint"><i style="background:' + paint.color + '"></i>' + escapeHtml(skin ? skin.name : paint.name) + '</span></div><button type="button" class="secondary-button" data-tab="hangar">Cambiar en Hangar</button></div>' +
+      weeklyEntry +
       '<div class="menu-config">' +
         '<div class="menu-config-main"><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="menu-hint" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' +
         '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="menu-hint" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p></div>' +
@@ -7578,7 +7586,10 @@
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
       '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR PRÓLOGO' : 'ACTIVAR PRÓLOGO - LA SEMILLA') + '</button></div>' +
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' El PRÓLOGO es un encuentro fuera del índice de la campaña.</p>' + finalSkinBadgesMarkup() + '</div>';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    const weeklyBlock = state.weekly
+      ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(data.weeklyBest != null ? data.weeklyBest : data.score) + '</p></div>'
+      : '';
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -8250,6 +8261,7 @@
       case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
       case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
       case 'daily': event.preventDefault(); startRun({ mode: 'calibration', daily: true }); break;
+      case 'start-weekly': startRun({ weekly: true }); break;
       case 'copy-genome': {
         const code = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
         const input = byId('genome-export-code');
@@ -8850,6 +8862,13 @@
     openMenu('jugar');
   }
   installDevDanmakuBar();
+  // Invasión semanal por URL: ?weekly=1 arranca directo en el Nodo de la semana.
+  (function weeklyFromUrl() {
+    let raw = null;
+    try { raw = new URLSearchParams(location.search || '').get('weekly'); } catch (e) { return; }
+    if (raw !== '1' || !NK.director || typeof NK.director.startRun !== 'function') return;
+    try { NK.director.startRun({ weekly: true }); } catch (e) { /* no romper la carga */ }
+  })();
   // Reto de Modo Arquitecto por URL: ?arch=ARCH-07-A-2-1-SEMILLA
   (function architectFromUrl() {
     if (!NK.ui || typeof NK.ui.decodeArchitectCode !== 'function') return;

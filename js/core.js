@@ -188,6 +188,7 @@
       upgrades: { cadence: 0, navigation: 0, salvage: 0 },
       kits: { volley: 0, prism: 0 },
       paints: ['standard'],
+      weekly: {},
       records,
       settings: {
         volume: 0.7,
@@ -291,6 +292,7 @@
           upgrades: { ...base.upgrades, ...(loaded.upgrades || {}) },
           kits: { ...base.kits, ...(loaded.kits || {}) },
           paints: Array.isArray(loaded.paints) ? [...new Set(['standard', ...loaded.paints])] : ['standard'],
+          weekly: loaded.weekly && typeof loaded.weekly === 'object' && !Array.isArray(loaded.weekly) ? { ...loaded.weekly } : {},
           records: { ...base.records },
           settings: {
             ...base.settings,
@@ -523,6 +525,8 @@
     },
 
     recordRun() {
+      // La incursión semanal tiene su propia marca local y no toca el diario normal.
+      if (NK.state && NK.state.weekly) return;
       const difficulty = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.difficulty) || 'contencion';
       const runMode = (NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.runMode) || 'campana';
       const key = String(difficulty).toLowerCase();
@@ -636,8 +640,31 @@
        return false;
      },
 
+    /* Invasión semanal: mejor marca local por semana ISO. Sin cuentas. */
+    updateWeeklyRecord(run) {
+      if (!run) return false;
+      const key = String(run.weekKey || '').slice(0, 12);
+      if (!key) return false;
+      if (!this.data.weekly || typeof this.data.weekly !== 'object' || Array.isArray(this.data.weekly)) this.data.weekly = {};
+      const prev = this.data.weekly[key];
+      const score = Math.max(0, Math.floor(Number(run.score) || 0));
+      if (prev && score <= (Number(prev.score) || 0)) return false;
+      this.data.weekly[key] = {
+        score,
+        node: Math.max(0, Math.floor(Number(run.node) || 0)),
+        weeklyNode: Math.max(1, Math.min(10, Math.floor(Number(run.weeklyNode) || 1))),
+        ship: String(run.ship || ''),
+        seed: String(run.seed || ''),
+        victory: !!run.victory,
+        date: this.dailyKey(),
+      };
+      for (const old of Object.keys(this.data.weekly).sort().slice(0, -8)) delete this.data.weekly[old];
+      this.persist();
+      return true;
+    },
+
     /* KRAKEN RELEE: la camara conserva como moriste en cada Nodo. */
-    registerDeath(nodeKey, data) {
+     registerDeath(nodeKey, data) {
       if (!nodeKey || !data) return;
       const previous = this.data.deaths[nodeKey] || { count: 0 };
       this.data.deaths[nodeKey] = {
