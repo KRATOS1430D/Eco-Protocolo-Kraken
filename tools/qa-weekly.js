@@ -78,6 +78,16 @@ RNG.setSeed(seedNumber);
 check('?seed=ECO-2026-W52 da la misma partida', s1 === RNG.getSeed() && s1 === seedNumber, s1 + ' / ' + RNG.getSeed());
 check('Nodo de 2026-W52 = 02', sat.node === 2, String(sat.node));
 check('lunes 21 y domingo 27 de diciembre', sat.monday === '2026-12-21' && sat.sunday === '2026-12-27', sat.monday + ' / ' + sat.sunday);
+const satByKey = W.info('2026-W52');
+check('info(clave) coincide con info(fecha)', JSON.stringify(satByKey) === JSON.stringify(sat), JSON.stringify(satByKey));
+const pastInfo = W.info('2025-W01');
+check('clave pasada 2025-W01: lunes 2024-12-30 y Nodo 01', pastInfo.key === '2025-W01' && pastInfo.monday === '2024-12-30' && pastInfo.node === 1 && pastInfo.seedLabel === 'ECO-2025-W01', JSON.stringify(pastInfo));
+check('clave invalida cae a la semana actual', W.info('2026-W99').key === W.info().key && W.info('nada').key === W.info().key, W.info('2026-W99').key);
+const code = W.codeFor('2026-W52', 12450);
+check('codeFor: ECO-2026-W52-12450', code === 'ECO-2026-W52-12450' && W.codeFor('2026-W99', 10) === '' && W.codeFor('2026-W52', -5) === 'ECO-2026-W52-0', code + ' / ' + W.codeFor('2026-W52', -5));
+const parsedCode = W.parseCode('  eco-2026-w52-12450 ');
+check('parseCode lee el codigo pegado', parsedCode && parsedCode.weekKey === '2026-W52' && parsedCode.score === 12450 && parsedCode.node === 2 && parsedCode.seedLabel === 'ECO-2026-W52', JSON.stringify(parsedCode));
+check('parseCode rechaza codigos invalidos', ['', 'ECO-2026-W99-10', 'ECO-2026-W52-abc', 'ECO-2026-W52--5', 'ECO-2025-W01', 'ECO-2026-W52-1-2'].every((t) => W.parseCode(t) === null));
 
 // Rotación de Nodo en un año completo: siempre 1..10 y determinista.
 let nodesOk = true;
@@ -107,6 +117,7 @@ for (let i = 0; i < 400; i++) {
   if (a !== b) { parityOk = false; parityDiff = a + ' != ' + b; break; }
 }
 check('juego y landing calculan lo mismo (400 dias)', parityOk, parityDiff);
+check('juego y landing calculan lo mismo por clave', JSON.stringify(W.info('2026-W51')) === JSON.stringify(WL.info('2026-W51')), JSON.stringify(WL.info('2026-W51')));
 
 // Guardado local: mejor marca semanal sin cuentas.
 game.__load('js/config.js');
@@ -166,6 +177,24 @@ try {
   weeklyStartDetail = String(e && e.message || e);
 }
 check('startRun semanal: CONTENCIÓN, Nodo de la semana, semilla fija y sin pisar ajustes', weeklyStartOk, weeklyStartDetail);
+
+// Repetición de una semana pasada desde el historial.
+const past = NK.weekly.info('2026-W51');
+let replayOk = false;
+let replayDetail = '';
+try {
+  NK.director.startRun({ weekly: '2026-W51' });
+  const st = NK.state;
+  replayOk = st.difficulty === 'contencion' && st.runMode === 'campana' && st.nodeIndex === past.node - 1
+    && !!(st.boss && st.boss.def && st.boss.def.id === past.node)
+    && NK.rng.getSeed() === NK.rng.hashSeed('ECO-2026-W51')
+    && st.weekly && st.weekly.key === '2026-W51' && st.weekly.seed === 'ECO-2026-W51'
+    && NK.save.data.settings.difficulty === 'cero';
+  replayDetail = 'semana=' + (st.weekly && st.weekly.key) + ' nodo=' + (st.nodeIndex + 1) + ' jefe=' + (st.boss && st.boss.def && st.boss.def.id) + ' seed=' + NK.rng.getSeed() + ' diff=' + st.difficulty;
+} catch (e) {
+  replayDetail = String(e && e.message || e);
+}
+check('repetir semana pasada (2026-W51): Nodo 01, semilla propia y CONTENCIÓN', replayOk, replayDetail);
 
 console.log('Semana actual de prueba: ' + sat.key + ' | Nodo ' + String(sat.node).padStart(2, '0') + ' | ' + sat.seedLabel);
 let passed = 0;

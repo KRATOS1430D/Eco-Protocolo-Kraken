@@ -6531,6 +6531,19 @@
     const weeklyEntry = week
       ? '<div class="menu-weekly"><div class="menu-weekly-copy"><span class="eyebrow">INVASIÓN SEMANAL · ' + escapeHtml(week.key) + '</span><strong>NODO ' + pad2(week.node) + (weekBoss ? ' - ' + escapeHtml(weekBoss) : '') + '</strong><span class="menu-weekly-meta">SEMILLA ' + escapeHtml(week.seedLabel) + ' · MEJOR MARCA: ' + (weekBest > 0 ? NK.utils.formatScore(weekBest) : 'SIN MARCA') + '</span></div><button type="button" class="primary-button" data-action="start-weekly">JUGAR LA SEMANAL</button></div>'
       : '';
+    const weeklyPast = week && NK.save.data.weekly
+      ? Object.keys(NK.save.data.weekly).filter((key) => key !== week.key).sort().reverse()
+        .map((key) => {
+          const info = NK.weekly.info(key);
+          if (info.key !== key) return '';
+          const rec = NK.save.data.weekly[key] || {};
+          const boss = NK.BOSSES[info.node - 1] ? NK.BOSSES[info.node - 1].name : '';
+          return '<div class="menu-weekly-row"><div class="menu-weekly-row-copy"><strong>' + escapeHtml(key) + ' · NODO ' + pad2(info.node) + (boss ? ' - ' + escapeHtml(boss) : '') + '</strong><span>SEMILLA ' + escapeHtml(info.seedLabel) + ' · MEJOR MARCA: ' + NK.utils.formatScore(rec.score) + '</span></div><button type="button" class="secondary-button" data-action="start-weekly" data-week="' + escapeHtml(key) + '">REPETIR</button></div>';
+        }).join('')
+      : '';
+    const weeklyHistory = week
+      ? '<div class="menu-weekly-history"><span class="field-label">SEMANAS PASADAS</span>' + (weeklyPast || '<p class="menu-weekly-empty">Aún no hay semanas anteriores. Cada semana guarda aquí tu mejor marca.</p>') + '</div>'
+      : '';
     const nav = [
       ...(hasCheckpoint ? [['Continuar partida', 'primary-button', 'data-action="continue-run"']] : []),
       ['Nueva partida', hasCheckpoint ? 'secondary-button' : 'primary-button', 'data-action="start"'],
@@ -6548,6 +6561,7 @@
     return '<div class="menu-brand"><img class="menu-logo" src="assets/ui/logo_eco_protocolo_kraken.png" alt="ECO - Protocolo Kraken"></div>' +
       '<div class="menu-ship-summary"><img class="menu-ship-sprite" src="' + (SHIP_IMAGE_FILES[shipKey] || SHIP_IMAGE_FILES.vega) + '" alt=""><div class="menu-ship-copy"><span class="eyebrow">NAVE EQUIPADA</span><strong>' + escapeHtml(ship.name) + '</strong><span class="menu-ship-paint"><i style="background:' + paint.color + '"></i>' + escapeHtml(skin ? skin.name : paint.name) + '</span></div><button type="button" class="secondary-button" data-tab="hangar">Cambiar en Hangar</button></div>' +
       weeklyEntry +
+      weeklyHistory +
       '<div class="menu-config">' +
         '<div class="menu-config-main"><label><span class="field-label">Protocolo de dificultad</span><select class="select-control" id="difficulty">' + difficultyOptions + '</select></label><p class="menu-hint" id="difficulty-desc">' + escapeHtml(diff.desc) + '</p>' +
         '<label><span class="field-label">Contrato de KRAKEN</span><select class="select-control" id="kraken-contract">' + Object.keys(NK.KRAKEN_CONTRACTS).map((key) => '<option value="' + key + '">' + escapeHtml(NK.KRAKEN_CONTRACTS[key].name) + '</option>').join('') + '</select></label><p class="menu-hint" id="kraken-contract-desc">' + escapeHtml(NK.KRAKEN_CONTRACTS.none.desc) + '</p></div>' +
@@ -7586,8 +7600,10 @@
       '<div class="action-row"><button type="button" class="secondary-button" data-action="activate-mirror" ' + (endingsCount ? '' : 'disabled') + '>' + (NK.save.data.settings.mirrorMode ? 'DESACTIVAR MODO ESPEJO' : 'ACTIVAR MODO ESPEJO') + '</button>' +
       '<button type="button" class="secondary-button" data-action="toggle-seed">' + (NK.save.data.settings.seedPrologue ? 'DESACTIVAR PRÓLOGO' : 'ACTIVAR PRÓLOGO - LA SEMILLA') + '</button></div>' +
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' El PRÓLOGO es un encuentro fuera del índice de la campaña.</p>' + finalSkinBadgesMarkup() + '</div>';
+    const weeklyBest = data.weeklyBest != null ? data.weeklyBest : data.score;
+    const weeklyCode = state.weekly && NK.weekly && NK.weekly.codeFor ? NK.weekly.codeFor(state.weekly.key, weeklyBest) : '';
     const weeklyBlock = state.weekly
-      ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(data.weeklyBest != null ? data.weeklyBest : data.score) + '</p></div>'
+      ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(weeklyBest) + '</p>' + (weeklyCode ? '<p class="weekly-code-line">CÓDIGO SEMANAL: <code>' + escapeHtml(weeklyCode) + '</code><button type="button" class="secondary-button" data-action="copy-weekly-code">COPIAR CÓDIGO</button></p>' : '') + '</div>'
       : '';
     return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
@@ -8261,7 +8277,27 @@
       case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
       case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
       case 'daily': event.preventDefault(); startRun({ mode: 'calibration', daily: true }); break;
-      case 'start-weekly': startRun({ weekly: true }); break;
+      case 'start-weekly': startRun({ weekly: action.dataset.week || true }); break;
+      case 'copy-weekly-code': {
+        const code = state.weekly && state.lastRun && NK.weekly && NK.weekly.codeFor
+          ? NK.weekly.codeFor(state.weekly.key, state.lastRun.weeklyBest != null ? state.lastRun.weeklyBest : state.lastRun.score) : '';
+        if (!code) { ui.showToast('NO HAY CÓDIGO SEMANAL', 'memory'); break; }
+        const fallback = () => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand && document.execCommand('copy');
+            ta.remove();
+            ui.showToast(ok ? 'CÓDIGO SEMANAL COPIADO' : 'COPIA MANUAL: ' + code, 'memory');
+          } catch (e) { ui.showToast('COPIA MANUAL: ' + code, 'memory'); }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => ui.showToast('CÓDIGO SEMANAL COPIADO', 'memory'), fallback);
+        else fallback();
+        break;
+      }
       case 'copy-genome': {
         const code = NK.genome && NK.genome.exportText ? NK.genome.exportText() : '';
         const input = byId('genome-export-code');

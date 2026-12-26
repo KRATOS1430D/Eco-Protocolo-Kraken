@@ -62,8 +62,10 @@
     const dev = devDanmakuFromOptions(opts);
     const devMode = !!dev;
     state.devDanmaku = dev;
-    /* Invasión semanal: semilla fija, Nodo de la semana y CONTENCIÓN. */
-    const weekly = !devMode && opts.weekly && NK.weekly ? NK.weekly.info() : null;
+    /* Invasión semanal: semilla fija, Nodo de la semana y CONTENCIÓN.
+       opts.weekly puede ser true (semana actual) o una clave 'YYYY-Www' pasada. */
+    const weekly = !devMode && opts.weekly && NK.weekly
+      ? NK.weekly.info(typeof opts.weekly === 'string' ? opts.weekly : undefined) : null;
     try {
       const params = new URLSearchParams(location.search || '');
       const urlSeed = params.get('seed');

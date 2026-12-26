@@ -38,10 +38,23 @@
     return year + '-W' + pad2(1 + Math.floor(days / 7));
   }
 
+  // Lunes de una clave 'YYYY-Www' válida; null si esa semana no existe.
+  function mondayForKey(key) {
+    var m = /^(\d{4})-W(\d{2})$/.exec(key);
+    if (!m) return null;
+    var year = Number(m[1]);
+    var jan4 = new Date(year, 0, 4);
+    var monday = new Date(year, 0, 4 - ((jan4.getDay() + 6) % 7) + (Number(m[2]) - 1) * 7);
+    return weekKey(monday) === key ? monday : null;
+  }
+
   // Datos de la semana: clave, semilla visible, Nodo (1..10) y fechas.
-  function info(date) {
-    var key = weekKey(date);
-    var monday = mondayOf(date);
+  // Sin argumento usa la semana actual; acepta fecha o clave 'YYYY-Www'.
+  function info(input) {
+    var byKey = typeof input === 'string';
+    var key = byKey ? input : weekKey(input);
+    var monday = byKey ? mondayForKey(key) : mondayOf(input);
+    if (!monday) { key = weekKey(); monday = mondayOf(); }
     var sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
     var dateKey = NK.dateKey || function (value) {
       var d = dateOnly(value);
@@ -56,5 +69,21 @@
     };
   }
 
-  NK.weekly = { weekKey: weekKey, info: info };
+  // Código corto para compartir la mejor marca de una semana: ECO-2026-W52-12450.
+  function codeFor(weekKeyValue, score) {
+    var key = String(weekKeyValue || '');
+    if (!mondayForKey(key)) return '';
+    return 'ECO-' + key + '-' + Math.max(0, Math.floor(Number(score) || 0));
+  }
+
+  // Lee un código semanal pegado. Devuelve null si no es válido.
+  function parseCode(raw) {
+    var text = String(raw == null ? '' : raw).trim().toUpperCase().replace(/\s+/g, '');
+    var m = /^ECO-(\d{4}-W\d{2})-(\d{1,9})$/.exec(text);
+    if (!m || !mondayForKey(m[1])) return null;
+    var week = info(m[1]);
+    return { weekKey: week.key, seedLabel: week.seedLabel, node: week.node, score: Number(m[2]) };
+  }
+
+  NK.weekly = { weekKey: weekKey, info: info, codeFor: codeFor, parseCode: parseCode };
 })(typeof window !== 'undefined' ? window : globalThis);
