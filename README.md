@@ -24,7 +24,7 @@ Elige una de las tres opciones:
 | **Celular (web app)** | Abre <https://kratos1430d.github.io/Eco-Protocolo-Kraken/> en el navegador del móvil y añádelo a la pantalla de inicio | Android y iPhone. Funciona como PWA sin instalar nada. |
 | **HTML offline (PC)** | `Eco_Protocolo_Kraken_v3.2.0.html` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC sin conexión. Único archivo HTML autónomo: ábrelo con doble clic, no necesita servidor. |
 
-> **Nota:** el instalador de Windows **no está firmado** digitalmente. Windows puede mostrar una advertencia al ejecutarlo la primera vez; es seguro ignorarla si descargas desde este repositorio oficial.
+> **Nota:** el instalador de Windows (`.exe`/`.msi`) **no está firmado** digitalmente. Si aparece el aviso de Windows SmartScreen la primera vez, pulsa **"Más información" → "Ejecutar de todas formas"** (siempre que lo hayas descargado desde este repositorio oficial).
 
 **Pasos para instalar como app en el móvil:**
 
