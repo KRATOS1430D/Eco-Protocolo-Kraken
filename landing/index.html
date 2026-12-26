@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es" data-protocol="base">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d1a">
+  <title>Eco: Protocolo Kraken — Transmisión interceptada</title>
+  <meta name="description" content="Una señal no debería volver. Tú sí. Bullet hell vertical contra KRAKEN, una IA defensiva que lee tu patrón y evoluciona. Gratis en navegador, PWA y Windows 3.2.0.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Eco: Protocolo Kraken — Sector 5">
+  <meta property="og:description" content="Una señal no debería volver. Tú sí. 10 Nodos, 8 Guardianes, 4 finales en cómic, SELLO, PROTOCOLO CERO, ABISMO y Modo Arquitecto.">
+  <meta property="og:url" content="https://kratos1430d.github.io/Eco-Protocolo-Kraken/">
+  <meta property="og:image" content="https://kratos1430d.github.io/Eco-Protocolo-Kraken/assets/showcase/og-eco-kraken.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Eco: Protocolo Kraken">
+  <meta name="twitter:description" content="Transmisión interceptada de KRAKEN. Juega gratis en navegador, PWA o Windows 3.2.0.">
+  <meta name="twitter:image" content="https://kratos1430d.github.io/Eco-Protocolo-Kraken/assets/showcase/og-eco-kraken.png">
+  <link rel="icon" href="assets/brand/pwa-icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="scan-cursor" id="scan-cursor" aria-hidden="true"></div>
+
+  <!-- Telemetría de scroll NODO 01 -> 10 -->
+  <aside class="scroll-telemetry" id="scroll-telemetry" aria-hidden="true">
+    <span class="st-label" id="st-sector">SECTOR 5</span>
+    <span class="st-node" id="st-node">NODO 01 / 10</span>
+    <div class="st-track"><div class="st-fill" id="st-fill"></div></div>
+  </aside>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#hero" aria-label="Eco: Protocolo Kraken">
+      <span class="brand-mark" aria-hidden="true">E</span>
+      <span class="brand-txt">ECO // KRAKEN</span>
+    </a>
+    <nav class="topnav" aria-label="Navegación principal">
+      <a href="#prologo">Sector 5</a>
+      <a href="#prueba">Prueba</a>
+      <a href="#semanal">Semanal</a>
+      <a href="#archivo">Expediente</a>
+      <a href="#castigo">Protocolos</a>
+      <a href="#galeria">Galería</a>
+    </nav>
+    <div class="top-tools">
+      <button type="button" class="tool-btn protocol-toggle" id="protocol-toggle" aria-pressed="false" title="Alternar entre BASE y PROTOCOLO ABISMO">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="protocol-label">BASE</span>
+      </button>
+      <button type="button" class="tool-btn" id="audio-toggle" aria-pressed="false" title="Ambiente de KRAKEN (silenciado por defecto)">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="audio-label">AUDIO</span>
+      </button>
+      <button type="button" class="tool-btn" id="share-btn" title="Compartir o copiar enlace">COMPARTIR</button>
+      <a class="tool-btn play-mini" href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/" target="_blank" rel="noopener">JUGAR</a>
+      <button type="button" class="tool-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="Abrir menú">MENÚ</button>
+    </div>
+  </header>
+
+  <nav class="mobile-nav" id="mobile-nav" hidden aria-label="Menú móvil">
+    <a href="#prologo">Sector 5</a>
+    <a href="#prueba">Prueba 20 s</a>
+    <a href="#semanal">Invasión semanal</a>
+    <a href="#archivo">Expediente</a>
+    <a href="#castigo">Protocolos y SELLO</a>
+    <a href="#finales">4 Finales</a>
+    <a href="#galeria">Galería y Cómic</a>
+  </nav>
+
+  <main>
+    <!-- 1. HERO CINEMATOGRÁFICO (2 capas + danmaku vivo + tira gameplay) -->
+    <section class="hero" id="hero" data-node="1" data-sector="PORTADA">
+      <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="metadata" poster="assets/scenes/opening-1@half.webp" data-src="assets/hero-loop.mp4" hidden aria-hidden="true"></video>
+      <div class="hero-art-stage" id="hero-art-stage" aria-hidden="true">
+        <img class="hero-art-layer art-base-scene" src="assets/scenes/opening-1@half.webp" alt="">
+        <img class="hero-art-layer art-base-boss" src="assets/bosses/arrival-boss-10.webp" alt="">
+        <img class="hero-art-layer art-abyss-boss" src="assets/bosses/arrival-boss-10-abismo.webp" alt="">
+        <div class="hero-eco-orb">
+          <img class="eco-layer eco-base" src="assets/ui/eco.webp" alt="">
+          <img class="eco-layer eco-abyss" src="assets/ui/eco_furia.webp" alt="">
+        </div>
+      </div>
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-flash" id="hero-flash" aria-hidden="true"></div>
+      <div class="hero-scanlines" aria-hidden="true"></div>
+
+      <div class="hero-inner">
+        <div class="hero-col-left">
+          <div class="challenge-banner" id="challenge-banner" hidden role="status" aria-live="polite">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <p id="challenge-text"></p>
+          </div>
+          <p class="terminal-line" id="hero-terminal">KRAKEN // Cuerpo ajeno. Iniciando lectura.</p>
+          <h1 class="sr-only">Eco: Protocolo Kraken</h1>
+          <img class="hero-logo" id="hero-logo" src="assets/ui/logo_eco_protocolo_kraken.png" alt="Eco: Protocolo Kraken">
+          <p class="hero-lead" id="hero-tagline">Una señal no debería volver. <strong>Tú sí.</strong></p>
+          <p class="hero-sub">Bullet hell vertical contra una IA orgánica defensiva que memoriza tus rutas, registra tus caídas y reabre el Nodo con el patrón que te venció.</p>
+          <div class="hero-ctas">
+            <a class="cta primary hero-cta-main" id="hero-cta-main" href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/" target="_blank" rel="noopener">JUGAR AHORA</a>
+            <a class="cta secondary" href="https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases" target="_blank" rel="noopener">Descargar Windows 3.2.0</a>
+            <a class="cta ghost" id="hero-cta-demo" href="#prueba">Probar 20 s</a>
+          </div>
+          <div class="hero-telemetry">
+            <span><b>10</b> NODOS</span>
+            <span><b>8</b> GUARDIANES</span>
+            <span><b>6</b> NAVES</span>
+            <span><b>4</b> FINALES</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini tira visual de gameplay real asomando en el fold -->
+      <div class="hero-peek-strip" id="hero-peek-strip" aria-label="Vistas reales del juego">
+        <button type="button" class="peek-shot" data-peek="0" data-shot="4"><img src="assets/showcase/atlas-v3-l3-nodo01.jpg" alt="Combate en Nodo 01 Vigía"><span>NODO 01 · VIGÍA</span></button>
+        <button type="button" class="peek-shot" data-peek="1" data-shot="5"><img src="assets/showcase/gameplay-ship-fx.jpg" alt="Efectos de combate y nave"><span>COMBATE DANMAKU</span></button>
+        <button type="button" class="peek-shot" data-peek="2" data-shot="1"><img src="assets/showcase/hangar-3d-aurora.jpg" alt="Hangar 3D con la nave FARO"><span>HANGAR 3D · FARO</span></button>
+      </div>
+    </section>
+
+    <!-- 2. PRÓLOGO A SANGRE (FULL-BLEED) -->
+    <section class="bleed-band" id="prologo" data-node="2" data-sector="SECTOR 5">
+      <div class="bleed-art" aria-hidden="true">
+        <img src="assets/scenes/opening-4@half.webp" alt="" loading="lazy">
+        <div class="bleed-fade"></div>
+      </div>
+      <div class="bleed-content" data-reveal>
+        <span class="eyebrow">TRANSMISIÓN 01 // SECTOR 5</span>
+        <h2>¿Infección o rescate?</h2>
+        <p class="lead-p">Sin fauna ni humanos. Solo la quinta cámara de terraformación de una máquina abandonada que se comporta como organismo, los ecos de los <strong>Navis</strong> y sus <strong>Navecitas</strong>, y una reimpresión incompleta sostenida por <strong>ECO</strong>: una esfera, un solo halo.</p>
+        <div class="layers-row">
+          <div><span class="layer-num">NODOS 01–04</span><strong>Observación</strong><p>Geometría limpia antes de acelerar.</p></div>
+          <div><span class="layer-num">NODOS 05–09</span><strong>Lectura</strong><p>Responde a tus costumbres y esquivas.</p></div>
+          <div class="crimson-txt"><span class="layer-num">NODO 10</span><strong>Defensa terminal</strong><p>LEVIATÁN no es el corazón: solo cierra el paso.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MINI-JUEGO AISLADO -->
+    <section class="section teaser-section" id="prueba" data-node="3" data-sector="SIMULACIÓN">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">SIMULACIÓN AISLADA // 20 SEGUNDOS</span>
+        <h2>Pruébalo: 20 segundos contra KRAKEN</h2>
+        <p class="section-sub">Nave <strong>FARO</strong>. Flechas/WASD o arrastre táctil. El <strong>SELLO</strong> absorbe el primer impacto.</p>
+        <p class="teaser-mode-note" id="teaser-mode-note" hidden>PROTOCOLO ABISMO activo en la simulación: más balas, más rápidas y triple espiral.</p>
+      </div>
+      <div class="teaser-shell" data-reveal>
+        <div class="teaser-hud">
+          <span class="hud-pill" id="teaser-time">00.0 / 20.0 s</span>
+          <span class="hud-pill" id="teaser-wave">OLEADA 1 / 3</span>
+          <span class="hud-pill seal-pill intact" id="teaser-seal">SELLO: INTACTO</span>
+        </div>
+        <div class="teaser-stage">
+          <canvas id="teaser-canvas" width="480" height="540" tabindex="0" aria-label="Mini-juego aislado de 20 segundos contra KRAKEN. Usa flechas o WASD para moverte, Enter para iniciar, Esc para pausar."></canvas>
+          <div class="teaser-overlay" id="teaser-overlay">
+            <div class="teaser-panel">
+              <p class="terminal-line" id="teaser-status-tag">CANAL LISTO // SEMILLA FIJA</p>
+              <h3 id="teaser-overlay-title">Nave FARO en posición</h3>
+              <p id="teaser-overlay-desc">3 oleadas: anillo con huecos, abanico dirigido y espiral doble. Pulsa iniciar cuando estés listo.</p>
+              <div class="teaser-result" id="teaser-result" hidden>
+                <span>TIEMPO: <strong id="teaser-res-time">0.0 s</strong></span>
+                <span>SELLO: <strong id="teaser-res-seal">INTACTO</strong></span>
+              </div>
+              <div class="teaser-btns">
+                <button type="button" class="cta primary" id="teaser-start">Iniciar prueba</button>
+                <a class="cta secondary" id="teaser-full-link" href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/" target="_blank" rel="noopener" hidden>Jugar la incursión completa</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="teaser-hint">Controles: <kbd>WASD</kbd>/<kbd>Flechas</kbd> o arrastre · <kbd>Esc</kbd> pausa · Pausa automática al cambiar de pestaña.</p>
+      </div>
+    </section>
+
+    <!-- 3B. INVASIÓN SEMANAL (semilla fija, sin cuentas) -->
+    <section class="section weekly-section" id="semanal" data-node="4" data-sector="INVASIÓN SEMANAL">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">INVASIÓN SEMANAL // SIN CUENTAS</span>
+        <h2>La misma semilla para todos</h2>
+        <p class="section-sub">Cada semana KRAKEN abre un Nodo con una semilla fija. Empiezas directo en ese Nodo, en <strong>PROTOCOLO CONTENCIÓN</strong>. Tu mejor marca se guarda solo en tu navegador.</p>
+      </div>
+      <article class="weekly-card" data-reveal>
+        <div class="weekly-art" aria-hidden="true"><img id="weekly-art" src="assets/bosses/arrival-boss-1@half.webp" alt="" loading="lazy"></div>
+        <div class="weekly-body">
+          <span class="eyebrow">SEMANA <span id="weekly-week">—</span></span>
+          <h3 id="weekly-title">NODO —</h3>
+          <p class="weekly-dates"><span id="weekly-dates">—</span> · PROTOCOLO CONTENCIÓN</p>
+          <div class="weekly-seed-row">
+            <span class="weekly-label">SEMILLA</span>
+            <code id="weekly-seed">—</code>
+            <button type="button" class="tool-btn" id="weekly-copy">COPIAR</button>
+          </div>
+          <div class="hero-ctas weekly-ctas">
+            <a class="cta primary" id="weekly-play" href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/?weekly=1" target="_blank" rel="noopener">JUGAR LA INVASIÓN</a>
+          </div>
+        </div>
+      </article>
+      <div class="weekly-compare" data-reveal>
+        <div class="weekly-compare-head">
+          <span class="eyebrow">COMPARADOR SIN CUENTAS</span>
+          <p class="section-sub">Cada resultado semanal da un código como <code>ECO-2026-W52-12450</code>. Pega el tuyo y el de tu amigo: la comparación se hace en tu navegador y no se envía nada.</p>
+        </div>
+        <div class="weekly-compare-fields">
+          <label class="weekly-field"><span class="weekly-label">TU CÓDIGO</span><input id="weekly-code-a" type="text" autocomplete="off" spellcheck="false" placeholder="ECO-2026-W52-12450"></label>
+          <label class="weekly-field"><span class="weekly-label">CÓDIGO DE TU AMIGO</span><input id="weekly-code-b" type="text" autocomplete="off" spellcheck="false" placeholder="ECO-2026-W52-9800"></label>
+          <button type="button" class="cta primary" id="weekly-compare-btn">COMPARAR</button>
+        </div>
+        <p class="weekly-compare-result" id="weekly-compare-result" role="status" aria-live="polite" hidden></p>
+        <div class="weekly-tools">
+          <label class="weekly-field weekly-league-name"><span class="weekly-label">APODO (OPCIONAL)</span><input id="weekly-league-name" type="text" maxlength="16" autocomplete="off" placeholder="TU APODO"></label>
+          <button type="button" class="tool-btn" id="weekly-league-add">AÑADIR A MI LIGA</button>
+          <button type="button" class="tool-btn" id="weekly-share-card">DESCARGAR TARJETA PNG</button>
+          <button type="button" class="tool-btn" id="weekly-challenge-copy">COPIAR ENLACE DE RETO</button>
+        </div>
+        <div class="weekly-league" id="weekly-league" hidden></div>
+        <p class="weekly-streak" id="weekly-streak" hidden></p>
+      </div>
+    </section>
+
+    <!-- 4. EXPEDIENTE CON PESTAÑAS (TABS) -->
+    <section class="section" id="archivo" data-node="6" data-sector="EXPEDIENTE">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">ARCHIVO DEL SECTOR 5</span>
+        <h2>Explora el expediente</h2>
+        <p class="section-sub">Todo el contenido de la cámara agrupado en pestañas navegables (<kbd>←</kbd> <kbd>→</kbd>).</p>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Secciones del expediente" data-reveal>
+        <button type="button" role="tab" id="tab-nodos" aria-selected="true" aria-controls="panel-nodos">10 Nodos</button>
+        <button type="button" role="tab" id="tab-guardianes" aria-selected="false" aria-controls="panel-guardianes">8 Guardianes</button>
+        <button type="button" role="tab" id="tab-hangar" aria-selected="false" aria-controls="panel-hangar">Hangar (6)</button>
+        <button type="button" role="tab" id="tab-ecosistema" aria-selected="false" aria-controls="panel-ecosistema">Ecosistema</button>
+        <button type="button" role="tab" id="tab-cronica" aria-selected="false" aria-controls="panel-cronica">Crónica / FAQ</button>
+      </div>
+
+      <div role="tabpanel" id="panel-nodos" aria-labelledby="tab-nodos" class="tab-panel">
+        <div class="boss-strip" id="boss-grid"></div>
+      </div>
+
+      <div role="tabpanel" id="panel-guardianes" aria-labelledby="tab-guardianes" class="tab-panel" hidden>
+        <div class="guardian-grid" id="guardian-grid"></div>
+      </div>
+
+      <div role="tabpanel" id="panel-hangar" aria-labelledby="tab-hangar" class="tab-panel" hidden>
+        <div class="ship-grid" id="ship-grid"></div>
+      </div>
+
+      <div role="tabpanel" id="panel-ecosistema" aria-labelledby="tab-ecosistema" class="tab-panel" hidden>
+        <div class="feature-list">
+          <div class="feat-row"><span class="eyebrow">CO-OP</span><div><h3>Co-op 2–4 pilotos</h3><p>Experimental con relay, sala de espera y radar táctil o teclas rápidas.</p></div></div>
+          <div class="feat-row"><span class="eyebrow">DIARIO</span><div><h3>Calibración diaria</h3><p>Semilla fija por fecha para competir sin cuentas ni servidores obligatorios.</p></div></div>
+          <div class="feat-row"><span class="eyebrow">RETOS</span><div><h3>Modo Arquitecto</h3><p>Elige jefe (01–10), Normal/ABISMO, fase, SELLO y semilla; genera un código <code>ARCH-…</code> aislado.</p></div></div>
+          <div class="feat-row"><span class="eyebrow">PNG LOCAL</span><div><h3>Tarjeta compartible 1080×1080</h3><p>Exportada 100 % en el navegador con variantes Normal, CERO y ABISMO.</p></div></div>
+          <div class="feat-row"><span class="eyebrow">ARCHIVO</span><div><h3>Historial de KRAKEN</h3><p>Intentos, victorias, derrotas y último modo por jefe, guardado solo en tu dispositivo.</p></div></div>
+          <div class="feat-row"><span class="eyebrow">ACCESIBILIDAD</span><div><h3>Alto contraste y sin audio</h3><p>Patrones y etiquetas <code>SEGURO</code>/<code>PELIGRO</code>, parpadeo reducido y anillo visual de <code>SILENCIO</code>.</p></div></div>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-cronica" aria-labelledby="tab-cronica" class="tab-panel" hidden>
+        <ol class="timeline">
+          <li><span class="tl-tag">NÚCLEO</span><strong>HTML/JS + Canvas 2D puro</strong> — 60 FPS en PC modesto y móvil.</li>
+          <li><span class="tl-tag">HANGAR 3D</span><strong>6 modelos GLB</strong> — inspección 3D con respaldo 2D ligero.</li>
+          <li><span class="tl-tag">ATLAS V4</span><strong>Sprites unificados</strong> — carga progresiva y máxima nitidez.</li>
+          <li><span class="tl-tag">COMBATE</span><strong>danmaku-core · 10/10 jefes · 8 guardianes</strong> — avisos reales y salidas alcanzables.</li>
+          <li><span class="tl-tag">AUDIO</span><strong>Síntesis procedural 158 BPM</strong> — <code>SILENCIO</code> cada 0,7595 s con señal visual.</li>
+          <li><span class="tl-tag">ABISMO</span><strong>18/18 retratos rojos</strong> — variante carmesí/obsidiana para jefes.</li>
+          <li><span class="tl-tag">CÓMIC</span><strong>Apertura y 4 finales</strong> — página completa con cortes diagonales.</li>
+          <li><span class="tl-tag">RELEASE 3.2.0</span><strong>Tauri 2 (127 MB → ~55 MB) + PWA</strong> — Windows offline y móvil Android/iOS.</li>
+        </ol>
+        <div class="faq-list">
+          <details class="faq-item" open><summary>¿Es gratis?</summary><p>Sí. 100 % gratuito, sin anuncios ni compras integradas.</p></details>
+          <details class="faq-item"><summary>¿Funciona sin internet?</summary><p>Sí: HTML autónomo en PC, instalador Windows 3.2.0 o PWA en Android/iOS.</p></details>
+          <details class="faq-item"><summary>¿Por qué Windows muestra SmartScreen?</summary><p>El instalador no está firmado digitalmente. Si lo bajaste de GitHub oficial, pulsa <strong>"Más información" → "Ejecutar de todas formas"</strong>.</p></details>
+          <details class="faq-item"><summary>¿Necesito cuenta o servidor?</summary><p>No. Todo se guarda en local. Solo el co-op experimental usa relay.</p></details>
+          <details class="faq-item"><summary>¿Licencia?</summary><p>Código <strong>MIT</strong> · Arte <strong>CC BY-NC 4.0</strong>.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PROTOCOLOS + SELLO -->
+    <section class="bleed-band alt" id="castigo" data-node="8" data-sector="PROTOCOLOS">
+      <div class="bleed-art" aria-hidden="true">
+        <img src="assets/bosses/arrival-boss-10@half.webp" alt="" loading="lazy">
+        <div class="bleed-fade"></div>
+      </div>
+      <div class="bleed-content" data-reveal>
+        <span class="eyebrow">DIFICULTADES Y REGLA DE INTEGRIDAD</span>
+        <h2>Elige tu castigo</h2>
+        <div class="mode-strip">
+          <article class="mode-col">
+            <span class="mode-tag">CONTENCIÓN / CERCO</span>
+            <h3>Normal</h3>
+            <p>Rescate por 160 de chatarra, lectura adaptativa y Taller completo.</p>
+          </article>
+          <article class="mode-col">
+            <span class="mode-tag">1 VIDA · ×3.00</span>
+            <h3>PROTOCOLO CERO</h3>
+            <p>Sin rescate ni Taller. La 1.ª muerte activa <strong>KRAKEN RELEE</strong>; la 2.ª en el mismo Nodo cierra la incursión.</p>
+          </article>
+          <article class="mode-col crimson-col">
+            <span class="mode-tag">ARCHIVO ABIERTO</span>
+            <h3>PROTOCOLO ABISMO</h3>
+            <p>2 vidas, escudo 2, retratos carmesí/obsidiana y <code>SILENCIO</code>.</p>
+          </article>
+        </div>
+        <button type="button" class="seal-demo" id="seal-demo" aria-pressed="false">
+          <span class="seal-sigil" aria-hidden="true">
+            <span class="seal-ring"></span>
+            <span class="seal-crack"></span>
+            <span class="seal-core">O</span>
+          </span>
+          <span class="seal-copy">
+            <strong id="seal-demo-title">SELLO: INTACTO</strong>
+            <small id="seal-demo-desc">El primer impacto —aunque lo absorba el escudo— lo rompe. Toca para simular la fractura.</small>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. LOS 4 FINALES (SELLADOS) -->
+    <section class="section" id="finales" data-node="9" data-sector="DESENLACES">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">ARCHIVOS SELLADOS // SIN SPOILERS</span>
+        <h2>Los 4 Finales</h2>
+      </div>
+      <div class="endings-row" data-reveal>
+        <article class="ending-item"><span class="lock-stamp">BLOQUEADO</span><h3>Reparación</h3><p>“Nadie atacó primero. La cámara vuelve a respirar.”</p></article>
+        <article class="ending-item"><span class="lock-stamp">BLOQUEADO</span><h3>Ruptura</h3><p>“Algo se rompió. Una señal cruza el manto.”</p></article>
+        <article class="ending-item"><span class="lock-stamp">BLOQUEADO</span><h3>Memoria</h3><p>“La orden estaba dada. ECO decidió esperar.”</p></article>
+        <article class="ending-item"><span class="lock-stamp">BLOQUEADO</span><h3>Descarga</h3><p>“Diez órganos. El Sector 5 respira sin guardián.”</p></article>
+      </div>
+    </section>
+
+    <!-- 7. GALERÍA A SANGRE + CÓMIC -->
+    <section class="section full-gallery" id="galeria" data-node="10" data-sector="GALERÍA">
+      <div class="section-head" data-reveal>
+        <span class="eyebrow">CAPTURAS REALES // LIGHTBOX</span>
+        <h2>Registro visual y cómic</h2>
+      </div>
+      <div class="gallery-bleed" id="gallery-grid" data-reveal></div>
+      <div class="comic-strip" data-reveal>
+        <figure class="comic-pane pane-a">
+          <img src="assets/scenes/opening-1@half.webp" alt="Viñeta 1 de apertura" loading="lazy">
+          <figcaption>01/06 · “Reimpresión incompleta. Falta algo.”</figcaption>
+        </figure>
+        <figure class="comic-pane pane-b">
+          <img src="assets/scenes/opening-4@half.webp" alt="Viñeta 4 de apertura" loading="lazy">
+          <figcaption>04/06 · “La nave no pregunta quién vuelve.”</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 8. CIERRE -->
+    <section class="closing" id="cierre" data-node="10" data-sector="SEÑAL ABIERTA">
+      <div class="closing-inner" data-reveal>
+        <img class="closing-logo" src="assets/brand/logo_eco_protocolo_kraken.png" alt="Logo Eco - Protocolo Kraken" loading="lazy">
+        <p class="terminal-line">TRANSMISIÓN ABIERTA // SIN CUENTAS // SIN ANUNCIOS</p>
+        <h2>La señal está abierta. Entra.</h2>
+        <figure class="closing-art">
+          <img src="assets/pixel/portada-leviatan.png" width="384" height="216" alt="La nave Brújula frente al ojo gigante de KRAKEN - LEVIATÁN, con el núcleo ECO brillando entre ambos" loading="lazy" decoding="async">
+          <figcaption>NODO 10 // KRAKEN - LEVIATÁN // PIXEL ART</figcaption>
+        </figure>
+        <div class="hero-ctas center">
+          <a class="cta primary" href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/" target="_blank" rel="noopener">JUGAR AHORA</a>
+          <a class="cta secondary" href="https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases" target="_blank" rel="noopener">Descargar Windows 3.2.0</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="https://kratos1430d.github.io/Eco-Protocolo-Kraken/" target="_blank" rel="noopener">Juego web</a>
+      <a href="https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases" target="_blank" rel="noopener">Releases Windows</a>
+      <a href="https://github.com/KRATOS1430D/Eco-Protocolo-Kraken" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <p class="footer-meta">Licencias: Código <strong>MIT</strong> · Arte <strong>CC BY-NC 4.0</strong> · Eco: Protocolo Kraken</p>
+  </footer>
+
+  <!-- Modal expediente de Nodo -->
+  <div class="dossier-modal" id="dossier-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dossier-name">
+    <div class="dossier-dialog">
+      <button type="button" class="tool-btn dossier-close" id="dossier-close" aria-label="Cerrar expediente">CERRAR</button>
+      <div class="dossier-media">
+        <img id="dossier-img" src="" alt="">
+        <span class="classified-stamp">REGISTRO CLASIFICADO</span>
+      </div>
+      <div class="dossier-body">
+        <span class="eyebrow" id="dossier-node"></span>
+        <h3 id="dossier-name"></h3>
+        <p class="dossier-title" id="dossier-title"></p>
+        <p id="dossier-lore"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Visor de captura">
+    <button type="button" class="tool-btn lb-close" id="lb-close" aria-label="Cerrar galería">CERRAR</button>
+    <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Anterior">‹</button>
+    <figure class="lb-figure">
+      <img id="lb-img" src="" alt="">
+      <figcaption id="lb-caption"></figcaption>
+    </figure>
+    <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Siguiente">›</button>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="weekly.js"></script>
+  <script src="teaser-game.js"></script>
+  <script src="landing.js"></script>
+</body>
+</html>

@@ -274,6 +274,52 @@ function check(name, ok, detail) {
     'net=' + netCount + ' pulse=' + pulseCount);
 }
 
+/* 8. Familias de proyectiles: GEMINIS alterna y SINCRO/VESTIGIAL tienen familia. */
+{
+  const ctx = createHarness();
+  const { NK, state } = setupBattle(ctx, 6); // GEMINIS
+  const families = [];
+  for (let i = 0; i < 2; i++) {
+    state.enemyBullets = [];
+    NK.bosses.executeAttack({ type: 'ring', count: 8, speed: 150, tone: 1 });
+    families.push(state.enemyBullets[0] && state.enemyBullets[0].family);
+  }
+  check('R: GEMINIS alterna capsula coral/cian',
+    families[0] !== families[1] && families.includes('capsula_geminis_coral') && families.includes('capsula_geminis_cyan'),
+    families.join(','));
+}
+{
+  const ctx = createHarness();
+  const { NK, state } = setupBattle(ctx, 6);
+  NK.entities.spawnMiniBoss(NK.MINIBOSSES.find((g) => g.key === 'sincro'));
+  const mini = state.miniboss;
+  mini.entering = false; mini.tellTimer = 0.01; mini.attackTimer = 99; mini.auxTimer = 99;
+  mini.duetPhase = 0;
+  state.enemyBullets = [];
+  mini.currentStep = { pattern: 'duet', variant: 'cross', recovery: 1 };
+  NK.entities.updateMiniBoss(0.02);
+  const sincroFamily = state.enemyBullets[0] && state.enemyBullets[0].family;
+  check('S: SINCRO usa familia canon', sincroFamily === 'pulso_crisol', sincroFamily || 'sin familia');
+}
+{
+  const ctx = createHarness();
+  const { NK, state } = setupBattle(ctx, 5);
+  NK.entities.spawnMiniBoss(NK.MINIBOSSES.find((g) => g.key === 'vestigial'));
+  const mini = state.miniboss;
+  mini.entering = false; mini.attackTimer = 99; mini.auxTimer = 99;
+  const fireVestigial = (variant) => {
+    state.enemyBullets = [];
+    mini.currentStep = { pattern: 'vestigial', variant, recovery: 1 };
+    mini.tellTimer = 0.01;
+    NK.entities.updateMiniBoss(0.02);
+    return state.enemyBullets[0] && state.enemyBullets[0].family;
+  };
+  const spiralFamily = fireVestigial('spiral');
+  const lensFamily = fireVestigial('lens');
+  check('T: VESTIGIAL alterna anillo/orbe', spiralFamily === 'anillo_reverso' && lensFamily === 'orbe_oraculo',
+    spiralFamily + ',' + lensFamily);
+}
+
 let failed = 0;
 for (const item of results) {
   if (!item.ok) failed += 1;

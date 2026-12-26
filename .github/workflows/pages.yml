@@ -26,7 +26,9 @@ jobs:
           mkdir -p _site
           cp index.html atlas.html manifest.webmanifest sw.js _site/
           cp -r css js assets _site/
+          cp -r landing _site/landing
           rm -rf _site/assets/sprites/source
+          rm -f _site/landing/README.md _site/landing/verify-landing-full.js
 
       - name: Configurar Pages
         uses: actions/configure-pages@v5

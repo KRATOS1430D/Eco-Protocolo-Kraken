@@ -1208,6 +1208,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     presagio: 'aguja_presagio',
     crisol: 'pulso_crisol',
     antifona: 'malla_antifona',
+    sincro: 'pulso_crisol',
+    vestigial: 'orbe_oraculo',
   };
 
   /* Guardianes: un mapa corto por guardian elige primitivas de danmaku-core
@@ -1266,7 +1268,10 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         r: s.r == null ? 4.5 : Math.min(5, s.r),
         tone: s.tone || 1,
         color: color, core: core,
-        family: GUARDIAN_PROJECTILES[mini.def.key] || null,
+        // VESTIGIAL alterna memoria: orbe en la ventana de lente, anillo en la espiral.
+        family: mini.def.key === 'vestigial'
+          ? (mini.activeVariant === 'lens' ? 'orbe_oraculo' : 'anillo_reverso')
+          : (GUARDIAN_PROJECTILES[mini.def.key] || null),
       };
       if (s.accel) b.accel = s.accel;
       if (s.waveAmp) {

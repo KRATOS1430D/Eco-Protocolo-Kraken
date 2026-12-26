@@ -923,6 +923,7 @@
       blinkSpec: null,
       lecturaSpec: null,
       twinPulse: 0,
+      projectileCoral: false,
       damagePopups: [],
       charge: 0,
       chargeMax: 2,
@@ -1313,7 +1314,13 @@
   };
   function bossProjectileFamily() {
     const boss = state.boss;
-    return boss && boss.def ? (BOSS_PROJECTILES[boss.def.id] || null) : null;
+    if (!boss || !boss.def) return null;
+    // GEMINIS alterna las dos capsulas del atlas (coral / cian).
+    if (boss.def.id === 6) return boss.projectileCoral ? 'capsula_geminis_coral' : 'capsula_geminis_cyan';
+    return BOSS_PROJECTILES[boss.def.id] || null;
+  }
+  function toggleGeminiProjectile(boss) {
+    if (boss && boss.def && boss.def.id === 6) boss.projectileCoral = !boss.projectileCoral;
   }
 
   function addBullet(x, y, vx, vy, tone, r) {
@@ -3443,6 +3450,7 @@
     boss.secondaryTimer -= sdt;
     if (boss.secondaryTimer > 0) return;
     const spec = boss.secondary;
+    toggleGeminiProjectile(boss);
     fireRing(spec);
     boss.secondaryTimer = Math.max(0.5, Number(spec.interval) || 2.6);
     if (spec.doublePulse) {
@@ -5838,6 +5846,7 @@
   function executeAttack(spec) {
     const boss = state.boss;
     if (!boss) return;
+    toggleGeminiProjectile(boss);
     if (spec.type === 'archivo') fireArchivo(spec);
     else if (spec.type === 'aimed') fireAimed(spec);
     else if (spec.type === 'predict') firePredict(spec);

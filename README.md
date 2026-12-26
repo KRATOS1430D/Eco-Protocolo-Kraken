@@ -33,6 +33,8 @@ Elige una de las tres opciones:
 
 Ambas opciones crean un icono en tu pantalla de inicio que abre el juego directamente.
 
+También existe una [página promocional (landing)](https://kratos1430d.github.io/Eco-Protocolo-Kraken/landing/) con el teaser de 20 s, el comparador semanal y la galería.
+
 ## Galería
 
 | Menú principal | Hangar 3D · FARO (aurora) |
