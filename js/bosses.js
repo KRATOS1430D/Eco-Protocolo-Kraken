@@ -5059,17 +5059,20 @@
         const alive = countAliveHoming();
         if (state.enemyBullets.length >= maxCap) {
           emitLeviathanFallback(dm, dm.origin, rawAim);
-        } else if (alive < LEVIATHAN_HOMING_ALIVE_MAX &&
-            (dm.origin.x - px) * (dm.origin.x - px) + (dm.origin.y - py) * (dm.origin.y - py) >= LEVIATHAN_MIN_DIST_SQ) {
+        } else if (alive < LEVIATHAN_HOMING_ALIVE_MAX) {
           const wanted = Math.min(4, LEVIATHAN_HOMING_ALIVE_MAX - alive);
           const sp = bulletSpeed(175);
+          let emitted = 0;
           for (let i = 0; i < wanted; i++) {
             if (state.enemyBullets.length >= maxCap) break;
             const side = (i % 2 === 0 ? -1 : 1);
             const spread = (i - (wanted - 1) * 0.5) * 24;
+            const bx = dm.origin.x + spread;
+            const by = dm.origin.y;
+            if ((bx - px) * (bx - px) + (by - py) * (by - py) < LEVIATHAN_MIN_DIST_SQ) continue;
             state.enemyBullets.push({
-              x: dm.origin.x + spread,
-              y: dm.origin.y,
+              x: bx,
+              y: by,
               vx: side * 48,
               vy: sp,
               r: 4.4,
@@ -5080,10 +5083,13 @@
               dm: 1,
               family: bossProjectileFamily(),
             });
+            emitted += 1;
           }
-          dm.homingWaves += 1;
-          dm.lastAction = 'f2_homing';
-          A.sfxEnemyShoot();
+          if (emitted > 0) {
+            dm.homingWaves += 1;
+            dm.lastAction = 'f2_homing';
+            A.sfxEnemyShoot();
+          }
         }
         dm.homingTimer = dm.abyss ? 3.6 : 4.4;
       }
@@ -5466,10 +5472,10 @@
       ? Math.atan2(state.player.y - dm.origin.y, state.player.x - dm.origin.x)
       : Math.PI / 2;
     const tilt = carroneroBiasTilt(dm);
-    // Tres huecos alcanzables uno desde el otro (~0.36 rad entre consecutivos).
-    dm.sigAngles[0] = baseAim + tilt;
-    dm.sigAngles[1] = baseAim + tilt + 0.36;
-    dm.sigAngles[2] = baseAim + tilt - 0.04;
+    // Tres huecos distintos y alcanzables sin dash (~0.32 rad entre consecutivos).
+    dm.sigAngles[0] = baseAim + tilt - 0.32;
+    dm.sigAngles[1] = baseAim + tilt;
+    dm.sigAngles[2] = baseAim + tilt + 0.32;
     dm.sigStep = 0;
     dm.sigSegLit = 0;
     dm.sigRingTimer = 0;

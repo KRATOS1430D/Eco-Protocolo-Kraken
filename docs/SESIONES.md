@@ -1591,3 +1591,7 @@
 ## 2026-12-25 - Modo Arquitecto (feat/modo-arquitecto)
 - Archivos: `index.html`, `css/game.css`, `js/director.js`, `js/interface.js`, `docs/SESIONES.md`.
 - Qué hace: reto aislado reutilizando `devDanmaku` (sin afectar guardado/récords), selector de Jefe 01–10, Normal/ABISMO, F1/F2, SELLO, semilla opcional, códigos `ARCH-…` + carga por `?arch=` y copiar código/enlace.
+
+## 2026-12-25 - Pulido de jefes, permiso Tauri y nota SmartScreen (fix/pulido-jefes-y-release)
+- Archivos: `js/bosses.js`, `src-tauri/capabilities/default.json`, `README.md`, `docs/SESIONES.md`.
+- Qué hace: separa los 3 huecos de `CARROÑERO` (`-0.32`, `0`, `+0.32`), ajusta el chequeo `>= 90 px` de `LEVIATÁN` F2 al spawn real de cada bala, añade `core:window:allow-set-title` en Tauri 2 y aclara SmartScreen en `README.md`.
