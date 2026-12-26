@@ -66,6 +66,8 @@ Ambas opciones crean un icono en tu pantalla de inicio que abre el juego directa
 - **106 viñetas** narrativas y **34 retratos de diálogo** (incluye variantes de furia e `IMPRESIÓN`).
 - **10 vistas HD** del Sector 5, atlas de **16 familias de proyectiles** y audio 100 % sintetizado con Web Audio.
 - **Co-op 2-4P** por WebSocket con relay propio (anfitrión autoritativo).
+- **Lectura de KRAKEN en resultados:** al terminar una incursión, el informe resume la sesión (hits, ataque más usado, nodo con más ataques y zona de vuelo) y muestra el bloque «Lectura de KRAKEN».
+- **Ajustes de accesibilidad:** modo colorblind (balas enemigas en ámbar con núcleo claro) y opacidad de balas enemigas (100/75/50 %), anulando la sacudida con `reduceMotion` o `flashIntensity: 'reduced'`.
 - Dificultades CONTENCIÓN, CERCO, PROTOCOLO CERO y PROTOCOLO ABISMO.
 
 ## Controles

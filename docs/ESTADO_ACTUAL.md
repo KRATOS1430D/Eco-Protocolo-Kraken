@@ -21,7 +21,7 @@ El juego individual y sus sistemas principales están implementados. La calidad 
 - `server/`: relay opcional y sus pruebas automatizadas.
 - `tools/`: compilación, QA y herramientas de recursos.
 - `docs/`: decisiones, guías actuales, registros históricos e informes. Ver el [índice documental](README.md).
-- `dist/`: compilación autónoma generada, ignorada por Git. Regenerarla antes de distribuir; puede quedar desactualizada frente al código fuente.
+- `dist/`: compilación autónoma generada, ignorada por Git. Se regeneró al cierre (2026-12-26); puede quedar desactualizada frente al código fuente si cambia el código fuente.
 - `_archivo/`: material anterior conservado como archivo; no es fuente activa del juego.
 
 ## Verificación registrada
@@ -36,7 +36,7 @@ El juego individual y sus sistemas principales están implementados. La calidad 
 ## Pendiente antes de publicar
 
 1. Jugar y revisar una campaña completa de CERO y otra de ABISMO; revisar la PWA y los controles en móvil real por HTTPS, incluida la recarga sin conexión.
-2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante; reconstruir los instaladores de escritorio si hace falta.
+2. Regenerar el HTML autónomo desde la fuente y verificar el archivo resultante (hecho 2026-12-26: `dist/Eco_Protocolo_Kraken_v3.2.0.html`); reconstruir los instaladores de escritorio si hace falta.
 3. Si se anuncia CO-OP como función disponible por Internet, desplegar y probar el relay con dos ubicaciones reales; aún no hay endpoint público confirmado.
 
 Las capturas de `docs/showcase` usadas por el README se actualizaron el 2026-12-24 desde el sitio publicado, con la PWA y los textos vigentes.

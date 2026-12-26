@@ -3768,10 +3768,14 @@
       }
     }
     const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
+    const a11y = (NK.save && NK.save.data && NK.save.data.settings) || {};
+    const cbMode = !!a11y.colorblind;
+    const enemyAlpha = Math.max(.35, Math.min(1, Number(a11y.enemyBulletOpacity) || 1));
     drawTelemetryPulses(c, st);
     for (const b of st.enemyBullets) {
       c.save();
-      c.fillStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
+      c.globalAlpha *= enemyAlpha;
+      c.fillStyle = cbMode ? (b.homing ? '#ff8a1f' : '#ffc233') : (b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2'));
       const size = b.r || 4;
       const speed = Math.hypot(b.vx || 0, b.vy || 0);
       const q = glowQuality(st);
@@ -3815,7 +3819,7 @@
       }
       // Nucleo legible del danmaku core: punto claro sobre el halo/atlas.
       if (b.core) {
-        c.fillStyle = b.core;
+        c.fillStyle = cbMode ? '#fff1c9' : b.core;
         c.beginPath();
         c.arc(b.x, b.y, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
         c.fill();
@@ -3825,7 +3829,7 @@
         const k = Math.min(.05, 18 / speed);
         c.save();
         c.globalAlpha = .3;
-        c.strokeStyle = b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2');
+        c.strokeStyle = cbMode ? '#ffc233' : (b.color || (b.tone === 3 ? '#c66c68' : b.tone === 2 ? '#78d8c2' : '#e8e2d2'));
         c.lineWidth = Math.max(1.5, size * .65);
         c.beginPath();
         c.moveTo(b.x, b.y);
@@ -4297,7 +4301,9 @@
     const worldHeightScale = sceneHeight / state.H;
     c.setTransform(worldScale, 0, 0, worldHeightScale, -(state.camX || 0) * worldScale, 0);
     const reduceMotion = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
-    const shake = (!reduceMotion && state.shake > 0) ? NK.utils.rand(-state.shake, state.shake) : 0;
+    const shakeCfg = (NK.save && NK.save.data && NK.save.data.settings) || {};
+    const shakeOff = reduceMotion || shakeCfg.flashIntensity === 'reduced';
+    const shake = (!shakeOff && state.shake > 0) ? NK.utils.rand(-state.shake, state.shake) : 0;
     c.save(); c.translate(shake / worldScale, shake / worldScale); drawWorld(); c.restore();
     // El aviso de "el organo esta fuera de cuadro" va en coordenadas de pantalla.
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -6633,6 +6639,9 @@
       '<label><span class="field-label">Reducir movimiento</span><input class="check-control" id="reduce-motion" type="checkbox" ' + (save.reduceMotion ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Alto contraste</span><input class="check-control" id="high-contrast" type="checkbox" ' + (save.highContrast ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Parpadeo y glitch</span><select class="select-control" id="flash-intensity"><option value="normal"' + (save.flashIntensity !== 'reduced' ? ' selected' : '') + '>Normal</option><option value="reduced"' + (save.flashIntensity === 'reduced' ? ' selected' : '') + '>Reducido</option></select></label>' +
+      '<label><span class="field-label">Opacidad de balas enemigas</span><select class="select-control" id="enemy-bullet-opacity"><option value="1"' + ((save.enemyBulletOpacity || 1) >= .9 ? ' selected' : '') + '>100%</option><option value="0.75"' + ((save.enemyBulletOpacity || 1) < .9 && (save.enemyBulletOpacity || 1) >= .6 ? ' selected' : '') + '>75%</option><option value="0.5"' + ((save.enemyBulletOpacity || 1) < .6 ? ' selected' : '') + '>50%</option></select></label>' +
+      '<label><span class="field-label">Paleta para daltonismo</span><input class="check-control" id="colorblind-mode" type="checkbox" ' + (save.colorblind ? 'checked' : '') + '></label>' +
+      '<p class="ship-desc">Daltonismo pinta las balas enemigas en ámbar con núcleo claro. El parpadeo reducido también anula la sacudida de pantalla.</p>' +
       '<label><span class="field-label">FOCO por toggle</span><input class="check-control" id="focus-toggle" type="checkbox" ' + (save.focusToggle ? 'checked' : '') + '></label>' +
       '<label><span class="field-label">Auto-disparo</span><input class="check-control" id="auto-fire" type="checkbox" ' + (save.autoFire ? 'checked' : '') + '></label>' +
       '<p class="ship-desc">En táctil empieza activado. Si lo desmarcas, disparas al tocar o arrastrar.</p>' +
@@ -7552,6 +7561,19 @@
     return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - CO-OP') + '</span><h2>' + (ending ? escapeHtml(ending.name) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>Resultado compartido de la incursión co-op.</p></div><span class="tag">' + escapeHtml(diffLabel) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score || 0) + '</div><div class="result-sub">PUNTOS DEL GRUPO &nbsp;-&nbsp; NODO ' + pad2(data.node || 0) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle || 1) + '</div>' + rescueCard + '<div class="action-row"><button class="primary-button" data-action="leave-coop">Salir de la sala</button><button class="secondary-button" data-action="share-run-card">Compartir incursión</button></div>';
   }
 
+  function lecturaBlockMarkup() {
+    try {
+      if (!NK.sessionLog || typeof NK.sessionLog.summary !== 'function') return '';
+      const s = NK.sessionLog.summary();
+      if (!s || !s.hits) return '';
+      const lines = ['Te alcanzaron ' + s.hits + (s.hits === 1 ? ' vez.' : ' veces.')];
+      if (s.topAttack) lines.push('La fuente que más te golpeó fue «' + String(s.topAttack).replace(/[_:-]+/g, ' ') + '».');
+      if (s.side && s.side !== 'centro' && s.sidePct >= 50) lines.push('Recibiste más golpes en el lado ' + s.side + ' (' + s.sidePct + '%).');
+      if (s.worstNode) lines.push('El Nodo que más te castigó fue el ' + pad2(s.worstNode.node) + ' (' + s.worstNode.hits + (s.worstNode.hits === 1 ? ' impacto).' : ' impactos).'));
+      return '<div class="kraken-note reading-report"><span class="eyebrow">LECTURA DE KRAKEN</span><p>KRAKEN tomó nota de esta incursión para su próxima lectura.</p><ul>' + lines.map((l) => '<li>' + escapeHtml(l) + '</li>').join('') + '</ul></div>';
+    } catch (e) { return ''; }
+  }
+
   function resultMarkup(kind, run) {
     const victory = kind === 'win';
     const data = run || { score: state.score, node: state.nodeIndex, cycle: state.cycle, scrap: state.runScrap, victory };
@@ -7602,10 +7624,11 @@
       '<p class="ship-desc">' + (endingsCount ? 'MODO ESPEJO: KRAKEN usara tu ultima huella y muerte como patrones extra.' : 'Consigue un desenlace para desbloquear MODO ESPEJO.') + ' El PRÓLOGO es un encuentro fuera del índice de la campaña.</p>' + finalSkinBadgesMarkup() + '</div>';
     const weeklyBest = data.weeklyBest != null ? data.weeklyBest : data.score;
     const weeklyCode = state.weekly && NK.weekly && NK.weekly.codeFor ? NK.weekly.codeFor(state.weekly.key, weeklyBest) : '';
+    const lecturaBlock = lecturaBlockMarkup();
     const weeklyBlock = state.weekly
       ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(weeklyBest) + '</p>' + (weeklyCode ? '<p class="weekly-code-line">CÓDIGO SEMANAL: <code>' + escapeHtml(weeklyCode) + '</code><button type="button" class="secondary-button" data-action="copy-weekly-code">COPIAR CÓDIGO</button></p>' : '') + '</div>'
       : '';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + lecturaBlock + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -8353,6 +8376,8 @@
     if (event.target.id === 'reduce-motion') NK.save.saveSetting('reduceMotion', event.target.checked);
     if (event.target.id === 'high-contrast') { NK.save.saveSetting('highContrast', event.target.checked); if (event.target.checked) document.body.classList.add('high-contrast'); else document.body.classList.remove('high-contrast'); }
     if (event.target.id === 'flash-intensity') NK.save.saveSetting('flashIntensity', event.target.value === 'reduced' ? 'reduced' : 'normal');
+    if (event.target.id === 'enemy-bullet-opacity') NK.save.saveSetting('enemyBulletOpacity', Math.max(.35, Math.min(1, Number(event.target.value) || 1)));
+    if (event.target.id === 'colorblind-mode') NK.save.saveSetting('colorblind', event.target.checked);
     if (event.target.id === 'focus-toggle') NK.save.saveSetting('focusToggle', event.target.checked);
     if (event.target.id === 'auto-fire') NK.save.setAutoFire(event.target.checked);
     if (event.target.id === 'mirror-mode') {

@@ -209,6 +209,8 @@
         sfxVolume: 1,
         reduceMotion: false,
         highContrast: false,
+        colorblind: false,
+        enemyBulletOpacity: 1,
         flashIntensity: 'normal',
         decoration: 'completo', // 'completo' | 'reducido' | 'apagado'
         focusToggle: false,
@@ -392,6 +394,9 @@
       this.data.settings.sfxVolume = NK.utils.clamp(Number(this.data.settings.sfxVolume) || 0, 0, 1);
       if (typeof this.data.settings.reduceMotion !== 'boolean') this.data.settings.reduceMotion = false;
       if (typeof this.data.settings.highContrast !== 'boolean') this.data.settings.highContrast = false;
+      if (typeof this.data.settings.colorblind !== 'boolean') this.data.settings.colorblind = false;
+      if (!Number.isFinite(this.data.settings.enemyBulletOpacity)) this.data.settings.enemyBulletOpacity = 1;
+      this.data.settings.enemyBulletOpacity = NK.utils.clamp(this.data.settings.enemyBulletOpacity, .35, 1);
       if (this.data.settings.flashIntensity !== 'reduced') this.data.settings.flashIntensity = 'normal';
       if (['completo', 'reducido', 'apagado'].indexOf(this.data.settings.decoration) < 0) this.data.settings.decoration = 'completo';
       if (typeof this.data.settings.focusToggle !== 'boolean') this.data.settings.focusToggle = false;
@@ -3150,8 +3155,44 @@
       if (events.length > MAX) events.splice(0, events.length - MAX);
       if (type === 'NODEEND') { nodeHits = 0; nodeStart = tRun; }
     }
+    function summary() {
+      const hits = [];
+      for (const line of events) {
+        const c = line.split('\t');
+        if (c[1] !== 'HIT') continue;
+        hits.push({ nodo: c[2], ataque: c[4], px: Number(c[5]) });
+      }
+      if (!hits.length) return { hits: 0 };
+      const attacks = {}, nodes = {}, sides = { izquierda: 0, derecha: 0, centro: 0 };
+      let pxN = 0;
+      for (const h of hits) {
+        if (h.ataque && h.ataque !== '-') attacks[h.ataque] = (attacks[h.ataque] || 0) + 1;
+        if (h.nodo && h.nodo !== '-') nodes[h.nodo] = (nodes[h.nodo] || 0) + 1;
+        if (Number.isFinite(h.px) && h.px >= 0) {
+          pxN++;
+          if (h.px < 42) sides.izquierda++;
+          else if (h.px > 58) sides.derecha++;
+          else sides.centro++;
+        }
+      }
+      const top = (obj) => Object.keys(obj).sort((a, b) => obj[b] - obj[a])[0] || null;
+      let side = null, sidePct = 0;
+      if (pxN) {
+        side = sides.izquierda >= sides.derecha && sides.izquierda >= sides.centro ? 'izquierda' : sides.derecha >= sides.centro ? 'derecha' : 'centro';
+        sidePct = Math.round(sides[side] / pxN * 100);
+      }
+      const worstAttack = top(attacks);
+      const worstNode = top(nodes);
+      return {
+        hits: hits.length,
+        topAttack: worstAttack,
+        side,
+        sidePct,
+        worstNode: worstNode && /^\d+$/.test(worstNode) ? { node: Number(worstNode), hits: nodes[worstNode] } : null,
+      };
+    }
     function toText() { return [header].concat(events).join('\n'); }
     clear();
-    return { push, clear, toText, MAX };
+    return { push, clear, toText, summary, MAX };
   })();
 })(window.NK = window.NK || {});
