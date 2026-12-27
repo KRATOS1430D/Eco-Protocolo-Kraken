@@ -28,6 +28,7 @@ jobs:
           cp -r css js assets _site/
           cp -r landing _site/landing
           rm -rf _site/assets/sprites/source
+          rm -rf _site/assets/audio/raw
           rm -f _site/landing/README.md _site/landing/verify-landing-full.js
 
       - name: Configurar Pages
