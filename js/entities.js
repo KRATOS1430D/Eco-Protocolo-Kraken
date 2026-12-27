@@ -120,11 +120,15 @@
     });
   }
 
+  function fxRand(a, b) {
+    return a + Math.random() * (b - a);
+  }
+
   function burst(x, y, count, color, speed, size, life) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const s = speed * U.rand(0.25, 1.15);
-      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * U.rand(0.6, 1.4), size * U.rand(0.5, 1.4), color, 0.9, 26);
+      const s = speed * fxRand(0.25, 1.15);
+      addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, life * fxRand(0.6, 1.4), size * fxRand(0.5, 1.4), color, 0.9, 26);
     }
   }
 
@@ -276,13 +280,25 @@
     // ABISMO alarga la espera: la recuperacion tambien es parte de la presion.
     const abyss = state.diff && state.diff.abyss;
     const shieldRegen = abyss && Number.isFinite(abyss.shieldRegen) ? abyss.shieldRegen : 25;
-    if (state.mode === 'playing' && state.player && state.diff && state.diff.key !== 'cero' && state.player.shield < state.maxShield) {
-      state.safeTime = (state.safeTime || 0) + dt;
-      if (state.safeTime >= shieldRegen) {
-        state.safeTime = 0;
-        state.player.shield += 1;
-        if (NK.ui) NK.ui.showToast('ESCUDO REFORJADO - CASCO ESTABLE', 'loot');
-        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    if (state.mode === 'playing' && state.diff && state.diff.key !== 'cero') {
+      const pilots = (NK.players && typeof NK.players.list === 'function') ? NK.players.list() : (state.player ? [state.player] : []);
+      for (const pilot of pilots) {
+        if (!pilot || !pilot.alive || pilot.shield >= state.maxShield) continue;
+        if (pilot === state.player) {
+          state.safeTime = (state.safeTime || 0) + dt;
+          if (state.safeTime >= shieldRegen) {
+            state.safeTime = 0;
+            pilot.shield += 1;
+            if (NK.ui) NK.ui.showToast('ESCUDO REFORJADO - CASCO ESTABLE', 'loot');
+            if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+          }
+        } else {
+          pilot.safeTime = (pilot.safeTime || 0) + dt;
+          if (pilot.safeTime >= shieldRegen) {
+            pilot.safeTime = 0;
+            pilot.shield += 1;
+          }
+        }
       }
     }
     const imprintDashRate = state.pilotImprint === 'vigia' ? 1 / 1.15 : state.pilotImprint === 'carronera' ? 1 / .85 : 1;
@@ -485,7 +501,7 @@
     // ESTILETE: sus disparos siempre derivan; en FOCO la curva es certera.
     const shadow = ship.key === 'specter';
     const sombraCierta = shadow && !!state.focus;
-    // ARIETE: el canon de asedio atraviesa todo lo que finds.
+    // ARIETE: el canon de asedio atraviesa todo lo que encuentra.
     const siege = ship.key === 'quasar';
     const pierce = (ship.key === 'quasar' ? 40 : 0) + (state.buffs.pierce > 0 ? (state.buffRanks.pierce >= 2 ? 4 : 2) : 0)
       + (NK.relics ? NK.relics.pierceBonus() : 0)
@@ -1813,7 +1829,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           e.x += e.vx * sdt;
           e.y += e.vy * sdt;
           e.rot = Math.atan2(e.vy, e.vx) + Math.PI / 2;
-          if (Math.random() < 0.35) addParticle(e.x, e.y, U.rand(-20, 20), U.rand(-20, 20), 0.25, 1.8, '#c66c68', 0.9, 0);
+          if (Math.random() < 0.35) addParticle(e.x, e.y, fxRand(-20, 20), fxRand(-20, 20), 0.25, 1.8, '#c66c68', 0.9, 0);
         }
       } else if (e.type === 'shooter') {
         if (e.y < e.targetY - 12) {
@@ -2038,24 +2054,24 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const flashFrames = JUICE.flashFrames || 2;
     for (let i = 0; i < (JUICE.sparkCount || 6); i++) {
       const a = Math.random() * Math.PI * 2;
-      const s = (big ? 240 : 160) * U.rand(0.3, 1);
+      const s = (big ? 240 : 160) * fxRand(0.3, 1);
       addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, JUICE.sparkLife || 0.12,
         (big ? 4 : 3) * scale, '#e8e2d2', 0.86, 20, { flashFrames: flashFrames });
     }
     spawnShockwave(x, y, big ? JUICE.ringRadiusBoss : JUICE.ringRadius, color, JUICE.ringLife || 0.36);
     for (let i = 0; i < (JUICE.debrisCount || 10); i++) {
       const a = Math.random() * Math.PI * 2;
-      const s = (big ? 300 : 210) * U.rand(0.35, 1.1);
+      const s = (big ? 300 : 210) * fxRand(0.35, 1.1);
       const tone = i % 3 === 0 ? '#e8e2d2' : i % 3 === 1 ? '#c66c68' : '#382a3a';
       addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s - 90, JUICE.debrisLife || 0.9,
         (big ? 4.5 : 3.5) * scale, tone, 0.96, JUICE.debrisGravity || 520,
-        { kind: 1, rot: Math.random() * Math.PI, spin: U.rand(-(JUICE.debrisSpin || 7), JUICE.debrisSpin || 7) });
+        { kind: 1, rot: Math.random() * Math.PI, spin: fxRand(-(JUICE.debrisSpin || 7), JUICE.debrisSpin || 7) });
     }
     for (let i = 0; i < (JUICE.smokeCount || 8); i++) {
       const a = Math.random() * Math.PI * 2;
-      const s = (big ? 70 : 45) * U.rand(0.4, 1);
+      const s = (big ? 70 : 45) * fxRand(0.4, 1);
       addParticle(x, y, Math.cos(a) * s, Math.sin(a) * s - 25, JUICE.smokeLife || 1.0,
-        (JUICE.smokeSize || 9) * scale * U.rand(0.7, 1.3), '#382a3a', 0.94, -18, { kind: 2 });
+        (JUICE.smokeSize || 9) * scale * fxRand(0.7, 1.3), '#382a3a', 0.94, -18, { kind: 2 });
     }
   }
 
@@ -2125,11 +2141,30 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
   }
 
+  function activePowerBuffCount() {
+    if (!state.buffs) return 0;
+    let count = 0;
+    for (const key of Object.keys(state.buffs)) {
+      if ((state.buffs[key] || 0) > 0) count++;
+    }
+    return count;
+  }
+
   function maybeDropPowerup(e) {
     const cfg = NK.ENEMY_TYPES[e.type];
     if (!cfg) return;
-    const chance = Math.min(0.85, cfg.drop * state.diff.drop);
+    const now = Number(state.elapsed) || 0;
+    const lastAt = Number(state.lastPowerupDropAt);
+    const minGap = e.elite ? 2.2 : 4.8;
+    if (Number.isFinite(lastAt) && lastAt > 0 && now - lastAt < minGap) return;
+    // Atenua el drop cuando el piloto ya tiene varios poderes activos para
+    // evitar inflar las oleadas normales, sin cortar el suministro si va vacio.
+    const active = activePowerBuffCount();
+    const saturation = active >= 3 ? 0.16 : active === 2 ? 0.34 : active === 1 ? 0.62 : 1.0;
+    const baseRate = e.elite ? 0.78 : 0.46;
+    const chance = Math.min(0.65, cfg.drop * state.diff.drop * baseRate * saturation);
     if (NK.rng.random() > chance) return;
+    state.lastPowerupDropAt = now;
     spawnPowerup(e.x, e.y, choosePowerupType(e));
   }
 
@@ -2141,7 +2176,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     for (const key of pool) {
       const def = NK.POWERUPS[key];
       if (!def) continue;
-      if (key === 'life' && (state.diff.oneLife || state.lives >= NK.MAX_LIVES)) continue;
+      if (key === 'life' && (state.diff.oneLife || state.diff.noLifeDrops || state.lives >= NK.MAX_LIVES)) continue;
       if (key === 'shield' && state.player.shield >= state.maxShield) continue;
       choices.push([key, def.weight || 8]);
     }
@@ -2225,7 +2260,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
         break;
       case 'life':
-        if (state.diff.oneLife || player.lives >= NK.MAX_LIVES) {
+        if (state.diff.oneLife || state.diff.noLifeDrops || player.lives >= NK.MAX_LIVES) {
           NK.director.addScore(600, player.x, player.y - 20);
           message = 'VIDA > PUNTOS';
         } else {
@@ -2244,7 +2279,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         message = 'PULSO EMP';
         break;
       case 'repair':
-        if (!state.diff.oneLife && player.lives < NK.MAX_LIVES) {
+        if (!state.diff.oneLife && !state.diff.noLifeDrops && player.lives < NK.MAX_LIVES) {
           player.lives += 1;
           player.alive = true;
           if (player === localPilot()) {

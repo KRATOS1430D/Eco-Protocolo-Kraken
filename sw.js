@@ -4,10 +4,38 @@
    No intercepta otros orígenes, ni POST, ni peticiones fuera del alcance. */
 'use strict';
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = 'eco-kraken-' + CACHE_VERSION;
 const CACHE_PREFIX = 'eco-kraken-';
-const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/game.css',
+  './js/rng.js',
+  './js/weekly.js',
+  './js/config.js',
+  './js/narrative-data.js',
+  './js/scenes-data.js',
+  './js/core.js',
+  './js/save.js',
+  './js/abyss-lore.js',
+  './js/abyss-narrative-abismo.js',
+  './js/memory-lines.js',
+  './js/narrative.js',
+  './js/scenes.js',
+  './js/relics.js',
+  './js/assets.js',
+  './js/ship-fx.js',
+  './js/danmaku-core.js',
+  './js/entities.js',
+  './js/bosses.js',
+  './js/director.js',
+  './js/bg-reactive.js',
+  './js/interface.js',
+  './js/hangar3d.js',
+  './js/multiplayer.js',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

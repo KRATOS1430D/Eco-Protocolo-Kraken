@@ -66,7 +66,8 @@ También existe una [página promocional (landing)](https://kratos1430d.github.i
 - **8 guardianes de cámara** con patrones distintos y furia al 40 % de vida.
 - **6 naves** jugables, sus cascos **MK-II** y **6 pinturas** de casco.
 - **106 viñetas** narrativas y **34 retratos de diálogo** (incluye variantes de furia e `IMPRESIÓN`).
-- **10 vistas HD** del Sector 5, atlas de **16 familias de proyectiles** y audio 100 % sintetizado con Web Audio.
+- **10 vistas HD** del Sector 5, atlas de **16 familias de proyectiles** y **audio híbrido** (8 pistas MP3 en `assets/audio/music/` con crossfade suave y fallback automático a Web Audio sintetizado offline).
+- **Presentación y combate mejorados:** entradas cinemáticas de 2 s para los 10 Nodos, paletas/arquitectura de fondo propias por Nodo, beats de oleadas coreografiados, HUD compacto adaptativo (PC y móvil), balance de drops de poder (con suministros tácticos en jefes) y **tarjeta compartible 1080×1080 con Diagnóstico de KRAKEN**.
 - **Co-op 2-4P** por WebSocket con relay propio (anfitrión autoritativo).
 - **Lectura de KRAKEN en resultados:** al terminar una incursión, el informe resume la sesión (hits, ataque más usado, nodo con más ataques y zona de vuelo) y muestra el bloque «Lectura de KRAKEN».
 - **Ajustes de accesibilidad:** modo colorblind (balas enemigas en ámbar con núcleo claro) y opacidad de balas enemigas (100/75/50 %), anulando la sacudida con `reduceMotion` o `flashIntensity: 'reduced'`.
@@ -118,6 +119,8 @@ powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v
 ```
 
 El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript cargados en este orden desde `index.html`. Todas las rutas son relativas, así que funciona igual servido desde la raíz o desde un subdirectorio (GitHub Pages).
+
+Las pistas musicales crudas van en `assets/audio/raw/` (ignoradas en Git) y se procesan a `assets/audio/music/` con `python tools/process-music.py` (normalización `-16 LUFS`, limpieza de metadatos y loop suave).
 
 ## Estructura
 

@@ -49,6 +49,12 @@ nuevos sprits por lotes/
 .archify/
 docs/arquitectura_interactiva.*.json
 
+# Audio fuente crudo (se conserva assets/audio/music/ optimizado)
+assets/audio/raw/
+
+# Skills locales del agente (no publicar)
+.agents/
+
 # --- Auditoria v3.0.0 para repo publico ---
 # Confidenciales / credenciales (nunca se suben)
 .env

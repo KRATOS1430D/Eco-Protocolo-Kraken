@@ -587,7 +587,7 @@
       scale: 1.12,
       focusShrink: 0.60,
       focusSkill: 'ASEDIO',
-      passive: 'Su cañón atraviesa todo lo que finds. En FOCO hace además un 50% más de daño contra los jefes. Muy lenta, pero devastadora.',
+      passive: 'Su cañón atraviesa todo lo que encuentra. En FOCO hace además un 50% más de daño contra los jefes. Muy lenta, pero devastadora.',
       desc: 'Cañón de asedio de Cancerbero. Atraviesa todo y sigue pegando.',
       stats: [1, 1, 4],
     },
@@ -1341,6 +1341,50 @@
     // y en el prologo de LA SEMILLA.
     parasite: { key: 'parasite', name: 'PARÁSITO DE ECO', color: '#d19a62', hp: 26, score: 420, threat: 3, scrap: 0.3, drop: 0, radius: 17, vy: [70, 96], unlockNode: 7, powerAffinity: 'echo' },
   };
+
+  /* ---------- bloques cortos de oleadas coreografiadas (tension -> pico -> respiro) ---------- */
+  NK.WAVE_BEATS = [
+    {
+      key: 'pincer',
+      minNode: 0,
+      breather: 1.55,
+      units: [
+        { type: 'weaver', xRatio: 0.24, yOffset: -24 },
+        { type: 'shooter', xRatio: 0.56, yOffset: -52 },
+        { type: 'weaver', xRatio: 0.76, yOffset: -28 },
+      ],
+    },
+    {
+      key: 'vanguard',
+      minNode: 1,
+      breather: 1.65,
+      units: [
+        { type: 'tank', xRatio: 0.44, yOffset: -22 },
+        { type: 'grunt', xRatio: 0.28, yOffset: -48 },
+        { type: 'grunt', xRatio: 0.66, yOffset: -44 },
+      ],
+    },
+    {
+      key: 'crossfire',
+      minNode: 3,
+      breather: 1.70,
+      units: [
+        { type: 'shooter', xRatio: 0.26, yOffset: -26 },
+        { type: 'shooter', xRatio: 0.74, yOffset: -42 },
+        { type: 'kamikaze', xRatio: 0.48, yOffset: -66 },
+      ],
+    },
+    {
+      key: 'swarm_arc',
+      minNode: 0,
+      breather: 1.50,
+      units: [
+        { type: 'grunt', xRatio: 0.31, yOffset: -20 },
+        { type: 'grunt', xRatio: 0.54, yOffset: -36 },
+        { type: 'weaver', xRatio: 0.71, yOffset: -24 },
+      ],
+    },
+  ];
 
   /* ---------- guardianes menores de camara ---------- */
   NK.MINIBOSSES = [

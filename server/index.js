@@ -26,6 +26,9 @@ function isOriginAllowed(origin) {
     const parsed = new URL(origin);
     const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
     if (local && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) return true;
+    const tauri = (parsed.hostname === 'tauri.localhost' && (parsed.protocol === 'http:' || parsed.protocol === 'https:'))
+      || (parsed.protocol === 'tauri:' && parsed.hostname === 'localhost');
+    if (tauri) return true;
   } catch (e) { /* origen opaco: se rechaza */ }
   return false;
 }

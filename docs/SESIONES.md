@@ -1647,3 +1647,47 @@
 - Verificacion: `node tools/qa-pattern-identity.js` -> 20/20; `node tools/check-all.js` -> Total: 4/4 passed; `npm --prefix server test` -> salida 0 (relay, soak y campanas simuladas ABISMO/CERO 2P/4P); `node tools/qa-weekly.js` -> 34/34; `node landing/verify-landing-full.js` -> Assets rotos: 0.
 - Publicacion final: push `main` -> `origin/main` (`32dc55b`), CI y Deploy Pages en exito; juego (`/`) y landing (`/landing/`) responden 200 y Pages contiene ya las memorias del Leviatan y el toggle de GEMINIS. Asset `Eco_Protocolo_Kraken_v3.2.0.html` del release `v3.2.0` reemplazado por el build limpio de `32dc55b` (14.281.052 bytes); el instalador `.exe` sigue siendo el del 24 de diciembre.
 - Pendiente: campanas manuales CERO/ABISMO y revision en movil real; revisar la landing en iPhone real; relay publico del CO-OP si se anuncia; reconstruir el instalador de escritorio si se quiere alinear con `main`.
+
+## 2026-12-26 — Corrección de 12 bugs del juego e infraestructura
+- Archivos: `js/director.js`, `js/save.js`, `js/core.js`, `js/entities.js`, `js/bosses.js`, `js/interface.js`, `js/config.js`, `server/index.js`, `sw.js`, `tools/check-all.js`, `tools/qa-pwa-touch.js`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`; `npm --prefix server test` -> salida 0; `node tools/qa-pwa-touch.js` -> `37/37`; `node --check sw.js` -> OK. Pendiente: prueba manual en navegador/móvil/Tauri y decidir plan de mejoras.
+
+## 2026-12-26 — Fase 1: Landing (OG/CTA/telemetría) + Tarjeta PNG Diagnóstico de KRAKEN
+- Archivos: `landing/index.html`, `landing/landing.js`, `landing/landing.css`, `js/interface.js`.
+- Verificación: `node --check landing/landing.js` -> OK; `node landing/verify-landing-full.js` -> 46 refs, 0 rotas; `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: revisión visual en navegador de la tarjeta PNG y Fase 2 (entrada cinematográfica por Jefe).
+
+## 2026-12-26 — Fase 2: Entrada cinematográfica de 2 s por Jefe + investigación Lyria 4
+- Archivos: `js/bosses.js`, `js/interface.js`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: revisión visual en navegador de los 10 gestos de entrada y Fase 3 (oleadas coreografiadas).
+
+## 2026-12-26 — Fase 3: Oleadas coreografiadas cortas (tensión -> pico -> respiro)
+- Archivos: `js/config.js`, `js/director.js`.
+- Verificación: `qa-waves.js` -> 7/7; `qa-pressure.js` -> 61/61; `qa-replay.js` -> 8/8; `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: Fase 4 (identidad espacial de fondos por Nodo) y Fase 5 (audio híbrido con créditos Google AI Pro).
+
+## 2026-12-26 — Fase 4: Identidad espacial de fondos por Nodo (10 arquitecturas + paralaje)
+- Archivos: `js/bg-reactive.js`.
+- Verificación: `node tools/qa-bg-reactive.js` -> OK; smoke 10 Nodos -> 10 paletas únicas; `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: Fase 5 (audio híbrido + prompts Google AI Music/Flow + procesado local).
+
+## 2026-12-26 — Fase 5: Motor musical híbrido + prompts Google AI Music / Flow + script local
+- Archivos: `js/core.js`, `docs/PROMPTS_MUSICA_FLOW.md`, `tools/process-music.py`.
+- Verificación: `python -m py_compile tools/process-music.py` -> OK; `qa-audio-review.js` 12/12; `qa-audio-phase.js` 13/13; `qa-audio-presets.js` 6/6; `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: generar pistas con créditos Google AI Pro, procesarlas y Fase 6 (empaquetado Web + itch.io).
+
+## 2026-12-27 — Integración de 8 pistas MP3 de Google AI Music + arranque en unlockAudio
+- Archivos: `assets/audio/raw/*.mp3`, `assets/audio/music/*.mp3` (8 pistas), `js/core.js`.
+- Verificación: `python tools/process-music.py --copy` -> 8 pistas copiadas; `node --check js/core.js` -> OK; `qa-audio-review.js` 12/12; `qa-audio-presets.js` 6/6. Pendiente: prueba en navegador local (`http://localhost:8000`) y compresión opcional con `ffmpeg`.
+
+## 2026-12-27 — Fase 6: Limpieza de raíz + ZIP itch.io + standalone regenerado + servidor local
+- Archivos: 34 archivos sueltos movidos a `_archivo/limpieza-2026-12-27/`, generados `dist/Eco_Protocolo_Kraken_v3.2.0_itchio.zip` (851 archivos, 84.92 MB) y `dist/Eco_Protocolo_Kraken_v3.2.0.html` (14.3 MB).
+- Verificación: `tools/build-standalone.ps1` (`check-all: PASS`, 271 sprites incrustados); servidor local activo en `http://127.0.0.1:8000`. Pendiente: prueba manual en navegador (música, jefes, fondos, tarjeta PNG) y commit cuando el usuario lo pida.
+
+## 2026-12-27 — Pulido post-playtest: crossfade musical 2s, HUD compacto móvil/PC y rebalanceo de drops
+- Archivos: `js/core.js`, `css/game.css`, `js/entities.js`, `js/bosses.js`, `js/director.js`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: re-probar en `http://127.0.0.1:8000` con Ctrl+F5 y regenerar zip/standalone tras confirmar.
+
+## 2026-12-27 — Segunda ronda de bugs: seed button, pausa sobre modales, rescate danmaku/música, escudo CO-OP y Hangar 3D
+- Archivos: `js/interface.js`, `js/director.js`, `js/entities.js`, `js/hangar3d.js`.
+- Verificación: `node tools/check-all.js` -> `Total: 4/4 passed`. Pendiente: regenerar zip de itch.io y standalone tras confirmación final.
+
+- **2026-12-27 · Preparación GitHub y privacidad:** optimizados 8 MP3 con FFmpeg (`31.14 → 17.55 MB`, `-16 LUFS`, loop suave, `-map_metadata -1`); protegidos `.gitignore` (`assets/audio/raw/`, `.agents/`) y `pages.yml` (`rm -rf _site/assets/audio/raw`); actualizado `README.md`.
+  - **Archivos:** `.gitignore`, `.github/workflows/pages.yml`, `README.md`, `tools/process-music.py`, `assets/audio/music/*.mp3`, `docs/PROMPTS_MUSICA_FLOW.md` (+ cambios acumulados de bugs, fases 1–5 y HUD).
+  - **Verificación:** `node tools/check-all.js` (`4/4`), `npm --prefix server test` (exit 0), `node tools/qa-service-worker.js` (`9/9`), `qa-audio-review.js` (`12/12`), escaneo de secretos limpio. Pendiente: revisar/fusionar PR (Pages despliega al mergear) y capturas reales de combate/móvil.

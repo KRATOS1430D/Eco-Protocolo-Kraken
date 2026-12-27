@@ -291,6 +291,21 @@
       runHits: Number(state.runHits) || 0,
       runPowerups: Number(state.runPowerupsCollected) || 0,
       buffs: state.buffs && typeof state.buffs === 'object' ? Object.assign({}, state.buffs) : null,
+      reopenedNodes: Array.isArray(state.reopenedNodes) ? state.reopenedNodes.slice() : [],
+      minibossesDone: Array.isArray(state.minibossesDone) ? state.minibossesDone.slice() : [],
+      activeRoute: state.activeRoute || null,
+      incursionDeaths: Number(state.incursionDeaths) || 0,
+      deniedZone: state.deniedZone && typeof state.deniedZone === 'object'
+        ? {
+          active: !!state.deniedZone.active,
+          lane: Number(state.deniedZone.lane) || 0,
+          extraLanes: Array.isArray(state.deniedZone.extraLanes) ? state.deniedZone.extraLanes.slice() : [],
+          spawnTimer: Number(state.deniedZone.spawnTimer) || 0,
+          expandTimer: Number(state.deniedZone.expandTimer) || 0,
+          phase: state.deniedZone.phase || 'off',
+          announcedNode: Number(state.deniedZone.announcedNode) || 0,
+        }
+        : null,
     };
   }
 
@@ -306,6 +321,7 @@
     };
     payload.checksum = checksum({ schemaVersion: payload.schemaVersion, reason: payload.reason, savedAt: payload.savedAt, data });
     storage.set(RUN_KEY, JSON.stringify(payload));
+    if (reason === 'node' || reason === 'post-boss' || reason === 'manual') syncProfile();
     return true;
   }
 
@@ -375,6 +391,22 @@
       if (!state.buffs || typeof state.buffs !== 'object') state.buffs = {};
       Object.assign(state.buffs, data.buffs);
     }
+    if (Array.isArray(data.reopenedNodes)) state.reopenedNodes = data.reopenedNodes.slice();
+    if (Array.isArray(data.minibossesDone)) state.minibossesDone = data.minibossesDone.slice();
+    if (data.activeRoute !== undefined) state.activeRoute = data.activeRoute;
+    if (Number.isFinite(Number(data.incursionDeaths))) state.incursionDeaths = Math.max(0, Number(data.incursionDeaths));
+    if (data.deniedZone && typeof data.deniedZone === 'object' && state.deniedZone) {
+      state.deniedZone.active = !!data.deniedZone.active;
+      state.deniedZone.lane = Math.min(2, Math.max(0, Number(data.deniedZone.lane) || 0));
+      state.deniedZone.extraLanes = Array.isArray(data.deniedZone.extraLanes) ? data.deniedZone.extraLanes.slice() : [];
+      state.deniedZone.spawnTimer = Number(data.deniedZone.spawnTimer) || 0;
+      state.deniedZone.expandTimer = Number(data.deniedZone.expandTimer) || 0;
+      state.deniedZone.phase = data.deniedZone.phase || 'off';
+      state.deniedZone.announcedNode = Number(data.deniedZone.announcedNode) || 0;
+    }
+    if (NK.audio && NK.audio.ensure) NK.audio.ensure();
+    if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+    if (NK.ui && typeof NK.ui.resetNodeEnvironment === 'function') NK.ui.resetNodeEnvironment();
     if (NK.players && typeof NK.players.list === 'function') {
       const pilots = Array.isArray(data.pilots) ? data.pilots : null;
       NK.players.list().forEach((player, index) => {
@@ -578,10 +610,10 @@
       lastNode = node;
       lastBoss = boss;
       lastGuardian = guardian;
-    } else if (state && (state.mode === 'over' || state.mode === 'win')) {
+    } else if (state && !state.weekly && (state.mode === 'over' || state.mode === 'win')) {
       checkpointClear();
       lastNode = -1;
-    } else if (state && state.mode === 'menu') {
+    } else if (state && (state.mode === 'over' || state.mode === 'win' || state.mode === 'menu')) {
       lastNode = -1;
     }
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(checkpointWatch);

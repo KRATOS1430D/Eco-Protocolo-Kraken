@@ -60,6 +60,7 @@
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && atlasOverlay && !atlasOverlay.hidden) {
       event.preventDefault();
+      event.stopImmediatePropagation();
       closeAtlasOverlay();
     }
   });
@@ -2546,6 +2547,113 @@
     c.restore();
   }
 
+  /* Gesto cinematografico de entrada (~2 s) unico por Nodo, sin danar al piloto. */
+  function drawBossEntranceFx(c, boss) {
+    if (!boss || !boss.entering || !boss.def) return;
+    const dur = boss.entryDuration || 2.0;
+    const p = Math.max(0, Math.min(1, (boss.entryTimer || 0) / dur));
+    const fade = Math.sin(p * Math.PI);
+    if (fade <= 0.01) return;
+    const reduced = !!(NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.reduceMotion);
+    const accent = (boss.def.palette && boss.def.palette.accent) || '#c66c68';
+    const core = (boss.def.palette && boss.def.palette.core) || '#e8e2d2';
+    const gesture = boss.entryGesture || boss.def.shape || 'eye';
+    const W = state.W;
+    const H = state.H;
+    const cx = boss.x;
+    const cy = Math.max(40, boss.y);
+
+    c.save();
+    // Banda atmosferica sutil superior (identidad del organo al abrir la camara).
+    const topGrad = c.createLinearGradient(0, 0, 0, H * 0.42);
+    topGrad.addColorStop(0, accent);
+    topGrad.addColorStop(1, 'rgba(8,13,26,0)');
+    c.globalAlpha = (reduced ? 0.10 : 0.20) * fade;
+    c.fillStyle = topGrad;
+    c.fillRect(0, 0, W, H * 0.42);
+
+    c.globalAlpha = (reduced ? 0.35 : 0.65) * fade;
+    c.strokeStyle = accent;
+    c.lineWidth = 2;
+
+    if (gesture === 'eye') {
+      const scanY = H * (0.14 + 0.24 * p);
+      c.beginPath(); c.moveTo(0, scanY); c.lineTo(W, scanY); c.stroke();
+      const rad = 110 * (1.35 - 0.5 * p);
+      c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(cx - rad - 24, cy); c.lineTo(cx + rad + 24, cy); c.stroke();
+    } else if (gesture === 'hive') {
+      for (let i = 0; i < 3; i++) {
+        const r = 46 + i * 38 + p * 26;
+        c.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + (reduced ? 0 : p * 0.4);
+          const hx = cx + Math.cos(a) * r;
+          const hy = cy + Math.sin(a) * r;
+          if (k === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+        }
+        c.closePath(); c.stroke();
+      }
+    } else if (gesture === 'drill') {
+      const spread = 24 + (1 - p) * 44;
+      c.beginPath();
+      c.moveTo(cx - spread, 0); c.lineTo(cx - spread * 0.4, H * 0.72);
+      c.moveTo(cx + spread, 0); c.lineTo(cx + spread * 0.4, H * 0.72);
+      c.stroke();
+    } else if (gesture === 'spiral') {
+      const rot = reduced ? 0 : p * Math.PI * 2.2;
+      for (let a = 0; a < 2; a++) {
+        c.beginPath();
+        c.arc(cx, cy, 52 + p * 68, rot + a * Math.PI, rot + a * Math.PI + Math.PI * 0.75);
+        c.stroke();
+      }
+    } else if (gesture === 'scavenger') {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        const outer = 165 * (1 - p * 0.45);
+        const inner = 54;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+        c.lineTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+        c.stroke();
+      }
+    } else if (gesture === 'twin') {
+      const sep = 95 * (1 - p * 0.55);
+      c.strokeStyle = '#c66c68';
+      c.beginPath(); c.arc(cx - sep, cy, 42 + p * 16, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#78d8c2';
+      c.beginPath(); c.arc(cx + sep, cy, 42 + p * 16, 0, Math.PI * 2); c.stroke();
+    } else if (gesture === 'forge') {
+      const bandY = cy + 28;
+      c.fillStyle = accent;
+      c.globalAlpha = (reduced ? 0.12 : 0.24) * fade;
+      c.fillRect(0, bandY - 12, W, 24);
+      c.globalAlpha = (reduced ? 0.4 : 0.7) * fade;
+      c.beginPath(); c.moveTo(0, bandY); c.lineTo(W, bandY); c.stroke();
+    } else if (gesture === 'hound') {
+      for (let lane = -1; lane <= 1; lane++) {
+        const lx = cx + lane * (W * 0.22);
+        c.beginPath(); c.moveTo(lx, 0); c.lineTo(lx, H * (0.28 + 0.45 * p)); c.stroke();
+      }
+    } else if (gesture === 'oracle') {
+      const px = state.player ? state.player.x : W / 2;
+      const py = state.player ? state.player.y : H * 0.78;
+      c.setLineDash([6, 6]);
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, py); c.stroke();
+      c.setLineDash([]);
+      c.beginPath(); c.arc(px, py, 34 * (1.4 - 0.5 * p), 0, Math.PI * 2); c.stroke();
+    } else if (gesture === 'leviathan') {
+      // Defensa terminal: doble onda concentrica + marco de inmersion.
+      c.strokeStyle = core;
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(cx, cy, 60 + p * 170, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = accent;
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(cx, cy, 30 + p * 115, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+  }
+
   function drawBoss(boss, targetContext) {
     if (!boss || typeof boss.x !== 'number' || typeof boss.y !== 'number') return;
     const c = targetContext || ctx;
@@ -3879,6 +3987,7 @@
     for (const enemy of st.enemies) drawEnemy(enemy);
     drawMiniBoss(st.miniboss);
     drawEchoProjection(st.echoActor);
+    if (st.boss && st.boss.entering) drawBossEntranceFx(c, st.boss);
     drawBoss(st.boss);
     if (st.miniboss && st.miniboss.danmaku && NK.DanmakuCore) {
       NK.DanmakuCore.drawTelegraphs(c, st.miniboss.danmaku.telegraphs, NK.DanmakuCore.tint(!!(st.diff && st.diff.key === 'maximo')));
@@ -4998,6 +5107,8 @@
     if (btn) btn.hidden = !(st.mode === 'over' || st.mode === 'win');
     const logBtn = byId('copy-session-log-btn');
     if (logBtn) logBtn.hidden = !(st.mode === 'over' || st.mode === 'win');
+    const seedBtn = byId('copy-seed-link-btn');
+    if (seedBtn) seedBtn.hidden = !(st.mode === 'over' || st.mode === 'win');
 
     // NUEVO GRADO (T2): Indice = 0.6*scoreRel + 0.3*resistencia + 0.1*grazeNorm
     // scoreRel = score / scoreRef[difficulty][node] (score YA escalado por diff.score en addScore)
@@ -5345,14 +5456,23 @@
     },
     showBossIntro(def, line) {
       this.hideBossIntro();
+      const cues = {
+        0: 'ORIGEN DETECTADO', 1: 'LENTE ACTIVA', 2: 'PANAL ABIERTO', 3: 'PERFORACIÓN',
+        4: 'TORBELLINO EN FASE', 5: 'SUCCIÓN DE RESTOS', 6: 'NÚCLEO DUAL', 7: 'PULSO TÉRMICO',
+        8: 'CARRILES DE CAZA', 9: 'RETÍCULA PREDICTIVA', 10: 'DEFENSA TERMINAL',
+      };
+      const accent = (def && def.palette && def.palette.accent) || '#c66c68';
       const node = document.createElement('div');
       node.className = 'boss-intro';
+      node.style.borderColor = accent;
+      node.style.pointerEvents = 'none';
       const nodeLabel = def.id === 0 ? 'PRÓLOGO - LA SEMILLA' : 'NODO ' + pad2(def.id);
-      node.innerHTML = '<span>' + nodeLabel + ' - CONTACTO HOSTIL</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(line || def.intro) + '</p>';
+      const cue = cues[def.id] || 'CONTACTO HOSTIL';
+      node.innerHTML = '<span style="color:' + escapeHtml(accent) + '">' + nodeLabel + ' · ' + cue + '</span><strong>' + escapeHtml(def.name) + '</strong><p>' + escapeHtml(line || def.intro) + '</p>';
       document.body.appendChild(node);
       window.setTimeout(() => node.classList.add('visible'), 20);
-      window.setTimeout(() => { if (node.isConnected) node.classList.remove('visible'); }, 2550);
-      window.setTimeout(() => node.remove(), 3000);
+      window.setTimeout(() => { if (node.isConnected) node.classList.remove('visible'); }, 1950);
+      window.setTimeout(() => node.remove(), 2350);
     },
     hideBossIntro() { document.querySelectorAll('.boss-intro').forEach((node) => node.remove()); },
     showBanner(text, ms) {
@@ -5533,6 +5653,7 @@
     refreshMeta() { if (!overlay.hidden) renderScreen(activeTab); },
   };
   ui.clearRenderFault = clearRenderFault;
+  ui.resetNodeEnvironment = resetNodeEnvironment;
   ui.drawEcosystemState = drawEcosystemState;
   const RUN_CARD_URL = 'https://kratos1430d.github.io/Eco-Protocolo-Kraken/';
   let runCardLastRun = null;
@@ -5583,6 +5704,31 @@
     const ship = clampCardText(src.ship || (state.ship && state.ship.name) || 'ECO-05', 22);
     const elapsedSec = src.elapsed != null ? Number(src.elapsed) : Number(state.elapsed || 0);
     const sealBroken = src.sealBroken != null ? !!src.sealBroken : !!state.sealBroken;
+    // Diagnostico real de KRAKEN basado en la sesion actual (sin inventar datos).
+    let diagnosisLine = '';
+    try {
+      const s = NK.sessionLog && typeof NK.sessionLog.summary === 'function' ? NK.sessionLog.summary() : null;
+      if (s && s.hits > 0) {
+        const parts = [];
+        if (s.side && s.side !== 'centro' && s.sidePct >= 50) parts.push(s.sidePct + '% de impactos por la ' + s.side);
+        if (s.topAttack) parts.push('fuente: ' + String(s.topAttack).replace(/[_:-]+/g, ' '));
+        if (s.worstNode) parts.push('Nodo ' + String(s.worstNode.node).padStart(2, '0') + ' (' + s.worstNode.hits + ' imp.)');
+        diagnosisLine = parts.length ? parts.join(' · ') : (s.hits + (s.hits === 1 ? ' impacto registrado.' : ' impactos registrados.'));
+      } else if (!sealBroken && victory) {
+        diagnosisLine = 'SELLO intacto · Cero impactos registrados por KRAKEN.';
+      }
+    } catch (e) { /* sin resumen */ }
+    if (!diagnosisLine) {
+      const note = src.krakenNote || state.krakenNote || (NK.reading && typeof NK.reading.lineNow === 'function' ? NK.reading.lineNow() : '');
+      diagnosisLine = note ? String(note) : (victory ? 'Lectura archivada en el Sector 5.' : 'KRAKEN conserva tu patrón para el próximo descenso.');
+    }
+    let shareCode = '';
+    if (state.weekly && NK.weekly && typeof NK.weekly.codeFor === 'function') {
+      const weeklyBest = src.weeklyBest != null ? src.weeklyBest : score;
+      shareCode = NK.weekly.codeFor(state.weekly.key, weeklyBest);
+    } else if (state.devDanmaku && state.devDanmaku.architect && state.devDanmaku.code) {
+      shareCode = String(state.devDanmaku.code);
+    }
     return {
       victory,
       ship,
@@ -5596,6 +5742,8 @@
       sealBroken,
       sealLabel: sealBroken ? 'ROTO' : 'INTACTO',
       endingName: clampCardText(src.endingName || '', 30),
+      diagnosisLine: clampCardText(diagnosisLine, 92),
+      shareCode: clampCardText(shareCode, 32),
     };
   }
 
@@ -5612,6 +5760,8 @@
       'SELLO: ' + d.sealLabel,
     ];
     if (d.timeText) parts.push('Tiempo: ' + d.timeText);
+    if (d.diagnosisLine) parts.push('KRAKEN: ' + d.diagnosisLine);
+    if (d.shareCode) parts.push('Código: ' + d.shareCode);
     return parts.join(' | ') + '\n' + RUN_CARD_URL;
   }
 
@@ -5758,25 +5908,25 @@
 
     // Titulo de resultado.
     const statusTitle = d.victory ? (d.endingName || 'INCURSIÓN COMPLETADA') : 'SEÑAL INTERRUMPIDA';
-    const fittedTitle = fitCardText(ctx, statusTitle.toUpperCase(), W - 176, (sz) => '800 ' + sz + 'px system-ui, -apple-system, "Segoe UI", sans-serif', 60, 34);
+    const fittedTitle = fitCardText(ctx, statusTitle.toUpperCase(), W - 176, (sz) => '800 ' + sz + 'px system-ui, -apple-system, "Segoe UI", sans-serif', 56, 32);
     ctx.fillStyle = palette.text;
-    ctx.fillText(fittedTitle.text, 88, 178);
+    ctx.fillText(fittedTitle.text, 88, 166);
 
     // Bloque de puntuacion hero.
     ctx.fillStyle = palette.panel;
-    cardRoundRect(ctx, 88, 286, W - 176, 224, isCero ? 8 : 20);
+    cardRoundRect(ctx, 88, 250, W - 176, 184, isCero ? 8 : 20);
     ctx.fill();
     ctx.strokeStyle = palette.line;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = palette.muted;
-    ctx.font = '700 22px "Cascadia Mono", Consolas, monospace';
-    ctx.fillText('PUNTUACIÓN', 124, 322);
+    ctx.font = '700 20px "Cascadia Mono", Consolas, monospace';
+    ctx.fillText('PUNTUACIÓN', 124, 278);
 
-    const fittedScore = fitCardText(ctx, d.scoreText, W - 248, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 112, 52);
+    const fittedScore = fitCardText(ctx, d.scoreText, W - 248, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 98, 48);
     ctx.fillStyle = d.victory ? palette.secondary : palette.accent;
-    ctx.fillText(fittedScore.text, 124, 368);
+    ctx.fillText(fittedScore.text, 124, 316);
 
     // Cuadricula de metricas (2x2).
     const cells = [
@@ -5785,10 +5935,10 @@
       { label: 'SELLO', value: d.sealLabel, color: d.sealBroken ? '#a84e58' : '#78d8c2' },
       { label: 'TIEMPO SOBREVIVIDO', value: d.timeText || '--:--', color: d.timeText ? palette.secondary : palette.muted },
     ];
-    const gap = 24;
+    const gap = 20;
     const cellW = (W - 176 - gap) / 2;
-    const cellH = 148;
-    const startY = 548;
+    const cellH = 128;
+    const startY = 456;
     cells.forEach((cell, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
@@ -5804,16 +5954,42 @@
       ctx.stroke();
 
       ctx.fillStyle = palette.muted;
-      ctx.font = '700 19px "Cascadia Mono", Consolas, monospace';
-      ctx.fillText(cell.label, cx + 28, cy + 28);
+      ctx.font = '700 18px "Cascadia Mono", Consolas, monospace';
+      ctx.fillText(cell.label, cx + 26, cy + 22);
 
-      const fv = fitCardText(ctx, cell.value, cellW - 56, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 42, 24);
+      const fv = fitCardText(ctx, cell.value, cellW - 52, (sz) => '800 ' + sz + 'px "Cascadia Mono", Consolas, monospace', 40, 22);
       ctx.fillStyle = cell.color;
-      ctx.fillText(fv.text, cx + 28, cy + 72);
+      ctx.fillText(fv.text, cx + 26, cy + 60);
     });
 
+    // Bloque de Diagnostico de KRAKEN + codigo compartible (semanal / Arquitecto).
+    const diagY = startY + (cellH * 2) + gap + 22;
+    const diagH = 132;
+    ctx.fillStyle = isAbismo ? 'rgba(168,78,88,.14)' : 'rgba(120,216,194,.08)';
+    cardRoundRect(ctx, 88, diagY, W - 176, diagH, isCero ? 6 : 16);
+    ctx.fill();
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.fillStyle = palette.accent;
+    ctx.font = '700 18px "Cascadia Mono", Consolas, monospace';
+    ctx.fillText('DIAGNÓSTICO DE KRAKEN', 114, diagY + 22);
+
+    if (d.shareCode) {
+      ctx.fillStyle = palette.secondary;
+      ctx.textAlign = 'right';
+      ctx.font = '700 18px "Cascadia Mono", Consolas, monospace';
+      ctx.fillText('CÓDIGO · ' + d.shareCode, W - 114, diagY + 22);
+      ctx.textAlign = 'left';
+    }
+
+    const fittedDiag = fitCardText(ctx, d.diagnosisLine || 'Lectura archivada en el Sector 5.', W - 228, (sz) => '600 ' + sz + 'px system-ui, -apple-system, "Segoe UI", sans-serif', 28, 18);
+    ctx.fillStyle = palette.text;
+    ctx.fillText(fittedDiag.text, 114, diagY + 64);
+
     // Pie de pagina con marca + URL publica.
-    const footY = H - 150;
+    const footY = H - 144;
     ctx.strokeStyle = palette.line;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -8465,6 +8641,9 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(key)) event.preventDefault();
     if (key === 'Escape' || key === 'KeyP') {
       if (event.repeat) return;
+      // Si hay una escena, dialogo modal o el Atlas abiertos, P/Escape no pueden
+      // despausar la simulacion por debajo del modal.
+      if (sceneState || (dialogueState && dialogueState.mode === 'modal') || (atlasOverlay && !atlasOverlay.hidden)) return;
       // Escape cancela la confirmacion; nunca reanuda la partida por accidente.
       if (confirmReturn) { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); return; }
       if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
@@ -8503,7 +8682,11 @@
       else lastSpaceTap = now;
     }
     if (state.mode === 'playing' && (key === 'KeyM')) NK.audio.toggleMute();
-    if (!event.repeat && state.mode === 'menu' && key === 'Enter' && activeTab === 'jugar' && landing.hidden) startRun();
+    if (!typing && !event.repeat && state.mode === 'menu' && key === 'Enter' && activeTab === 'jugar' && landing.hidden) {
+      const focused = document.activeElement;
+      const onInteractive = !!(focused && panel.contains(focused) && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(focused.tagName || ''));
+      if (!onInteractive) startRun();
+    }
   });
   window.addEventListener('keyup', (event) => { state.keys[event.code] = false; });
   window.addEventListener('blur', () => {
@@ -8676,7 +8859,9 @@
       state._gpBPrev = bBtn;
       state._gpFocusPrev = mapped.focus;
       if (startBtn && !state._gpStartPrev) {
-        if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
+        if (sceneState || (dialogueState && dialogueState.mode === 'modal') || (atlasOverlay && !atlasOverlay.hidden)) {
+          /* no despausar por debajo de un modal activo */
+        } else if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
         else if (state.mode === 'paused') resumeRun();
       }
       state._gpStartPrev = startBtn;
@@ -8804,6 +8989,9 @@
     };
   })();
 
+  const FIXED_STEP = 1 / 60;
+  let simAccum = 0;
+
   function frame(now) {
     // Una excepcion de dibujo no debe detener el requestAnimationFrame y dejar
     // el juego totalmente bloqueado. En ese caso detenemos la simulacion y
@@ -8859,9 +9047,16 @@
       if (state.bossCadenceTimer > 0) state.bossCadenceTimer = Math.max(0, state.bossCadenceTimer - dt);
       updateGamepad();
       if (state.mode === 'playing') {
-        if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.update) NK.multiplayer.update(dt);
-        NK.director.update(dt);
-        ui.updateDodge();
+        simAccum = Math.min(simAccum + dt, FIXED_STEP * 4);
+        while (simAccum >= FIXED_STEP) {
+          if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.update) NK.multiplayer.update(FIXED_STEP);
+          NK.director.update(FIXED_STEP);
+          ui.updateDodge();
+          simAccum -= FIXED_STEP;
+          if (state.mode !== 'playing') { simAccum = 0; break; }
+        }
+      } else {
+        simAccum = 0;
       }
       // El anfitrion tambien sincroniza ruta, derrota y victoria fuera de 'playing'.
       if (state.multiplayerActive && NK.multiplayer && NK.multiplayer.afterSimulation) NK.multiplayer.afterSimulation(dt);

@@ -81,7 +81,7 @@
         ? 'Contención retirada. <strong>Su registro coincide con el mío.</strong>'
         : 'Una señal no debería volver. <strong>Tú sí.</strong>';
     }
-    if (heroCtaMain) heroCtaMain.textContent = abyss ? 'ENTRAR AL ABISMO' : 'JUGAR AHORA';
+    if (heroCtaMain) heroCtaMain.textContent = abyss ? 'ENTRAR AL ABISMO' : 'JUGAR EN EL NAVEGADOR';
     if (teaserNote) teaserNote.hidden = !abyss;
     setGalleryMode(abyss);
     if (animate && heroEl && !reduceMotion) {
