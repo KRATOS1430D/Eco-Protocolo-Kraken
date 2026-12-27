@@ -10,11 +10,14 @@ const path = require('path');
 
 const JS_MODULES = [
   'js/rng.js',
+  'js/weekly.js',
   'js/config.js',
   'js/narrative-data.js',
   'js/scenes-data.js',
   'js/core.js',
   'js/save.js',
+  'js/abyss-lore.js',
+  'js/abyss-narrative-abismo.js',
   'js/memory-lines.js',
   'js/narrative.js',
   'js/scenes.js',
@@ -25,8 +28,11 @@ const JS_MODULES = [
   'js/entities.js',
   'js/bosses.js',
   'js/director.js',
+  'js/bg-reactive.js',
   'js/interface.js',
-  'js/hangar3d.js'
+  'js/hangar3d.js',
+  'js/multiplayer.js',
+  'js/atlas.js'
 ];
 
 const QA_SCRIPTS = [

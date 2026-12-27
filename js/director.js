@@ -172,7 +172,10 @@
         announcedNode: 0,
       };
     }
-    state.metaUpgrades = multiplayerHost ? { cadence: 0, navigation: 0, salvage: 0 } : (state.diff.oneLife ? { cadence: 0, navigation: 0, salvage: 0 } : Object.assign({}, save.data.upgrades));
+    const workshopSealed = !!(state.diff && (state.diff.oneLife || (state.diff.abyss && state.diff.abyss.noWorkshop)));
+    state.metaUpgrades = (multiplayerHost || workshopSealed)
+      ? { cadence: 0, navigation: 0, salvage: 0 }
+      : Object.assign({}, save.data.upgrades);
     state.runStart = U.now();
     try { if (NK.sessionLog) NK.sessionLog.clear(); } catch (e) { /* el registro nunca rompe la incursion */ }
     state.boss = null;
@@ -184,7 +187,6 @@
     state.pendingRoute = null;
     state.activeRoute = null;
     state.anatomy = null;
-    state.runMode = (devMode || weekly) ? 'campana' : ((options && options.runMode) || save.data.settings.runMode || 'campana');
     state.sealBroken = !!(dev && dev.sealBroken);
     state.chainTier = (options && options.chainTier) || save.data.settings.chainTier || 'contenida';
     if (!NK.CHAIN_TIERS[state.chainTier]) state.chainTier = 'contenida';
@@ -248,6 +250,8 @@
     state.texts = [];
     state.arcs = [];
     state.spawnTimer = 0.28;
+    state.waveBeatCount = 0;
+    state.lastPowerupDropAt = 0;
     state.invuln = 0;
     state.flash = 0;
     state.shake = 0;
@@ -271,7 +275,7 @@
     state.echoActor = null;
     state.uid = 1;
 
-    const kit = (multiplayerHost || devMode) ? null : save.consumeRunKit(state.diff.oneLife);
+    const kit = (multiplayerHost || devMode) ? null : save.consumeRunKit(workshopSealed);
     if (kit) {
       state.buffs[kit.buff] = kit.duration;
       if (NK.ui) NK.ui.showToast('ECO IMPRIME - ' + kit.name, 'loot');
@@ -296,7 +300,7 @@
       NK.ui.showBanner(dev ? ((dev.architect ? 'ARQUITECTO - ' : 'DEV - ') + NK.BOSSES[dev.queue[0] - 1].name) : weekly ? 'INVASIÓN SEMANAL - ' + weekly.seedLabel : 'NODO 01 - VIGÍA');
       if (weekly) NK.ui.showToast('INVASIÓN SEMANAL - NODO ' + U.pad2(weekly.node) + ' - SEMILLA ' + weekly.seedLabel + ' - PROTOCOLO CONTENCIÓN', 'memory');
       if (state.diff && state.diff.abyss) {
-        NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y SIN RECARGA DE CASCO', 'memory');
+        NK.ui.showToast('PROTOCOLO ABISMO - GUARDIANES ANTES Y RECARGA DE ESCUDO LENTA', 'memory');
       }
       if (state.echoSource) NK.ui.showToast('ECO RECUPERA UNA DERIVA DE UN DESCENSO ANTERIOR.', 'memory');
       if (state.seedPending) {
@@ -365,7 +369,8 @@
   }
 
   function addScrapRun(amount) {
-    const boost = state.diff && state.diff.oneLife ? 0 : ((state.metaUpgrades && state.metaUpgrades.salvage) || 0) * .06;
+    const sealed = !!(state.diff && (state.diff.oneLife || (state.diff.abyss && state.diff.abyss.noWorkshop)));
+    const boost = sealed ? 0 : ((state.metaUpgrades && state.metaUpgrades.salvage) || 0) * .06;
     const exact = Math.max(0, amount) * (1 + boost) + (state.scrapRemainder || 0);
     const value = Math.floor(exact);
     state.scrapRemainder = exact - value;
@@ -1350,11 +1355,25 @@
     state.bossTentacles = [];
     state.bossReverseSpiral = null;
     state.bossScars = [];
-    if (state.boss) state.boss.spiralSeam = null;
+    if (state.boss) {
+      state.boss.spiralSeam = null;
+      if (state.boss.danmaku) {
+        if (Array.isArray(state.boss.danmaku.bullets)) state.boss.danmaku.bullets.length = 0;
+        if (Array.isArray(state.boss.danmaku.telegraphs)) state.boss.danmaku.telegraphs.length = 0;
+      }
+    }
+    if (state.miniboss && state.miniboss.danmaku) {
+      if (Array.isArray(state.miniboss.danmaku.bullets)) state.miniboss.danmaku.bullets.length = 0;
+      if (Array.isArray(state.miniboss.danmaku.telegraphs)) state.miniboss.danmaku.telegraphs.length = 0;
+    }
     state.beams = [];
     state.shockwaves = [];
     state.bossActive = !!(state.boss || state.miniboss);
     state.lastRun = null;
+    if (A.musicScene) {
+      if (state.boss && state.boss.def) A.musicScene('jefe-' + (state.boss.def.id === 0 ? 1 : state.boss.def.id));
+      else A.musicScene('combate');
+    }
     if (NK.ui) {
       NK.ui.setOverlay(null);
       NK.ui.showHUD(true);
@@ -1388,7 +1407,30 @@
 
     const routePressure = state.activeRoute && state.activeRoute.targetNode === state.nodeIndex + 1 ? state.activeRoute.spawnMultiplier : 1;
     const base = Math.max(0.35, 0.70 - state.nodeIndex * 0.035) * state.diff.spawn * routePressure;
-    state.spawnTimer = base * U.rand(0.72, 1.18) / (1 + (state.cycle - 1) * 0.08);
+    const cycleScale = 1 + (state.cycle - 1) * 0.08;
+    state.waveBeatCount = (state.waveBeatCount || 0) + 1;
+
+    // Ritmo de camara: 4 pulsos procedurales (tension) -> 1 bloque coreografiado
+    // organico con jitter determinista (pico) -> pausa breve de lectura (respiro).
+    const beats = NK.WAVE_BEATS && NK.WAVE_BEATS.filter((b) => state.nodeIndex >= (b.minNode || 0));
+    if (beats && beats.length && state.waveBeatCount % 5 === 0 && (state.enemies ? state.enemies.length : 0) <= 6) {
+      const beat = NK.rng.pick(beats);
+      const flip = NK.rng.chance(0.5) ? -1 : 1;
+      for (const unit of beat.units) {
+        const baseRatio = flip < 0 ? (1 - unit.xRatio) : unit.xRatio;
+        const jitterX = U.rand(-28, 28);
+        const x = U.clamp(state.W * baseRatio + jitterX, 32, state.W - 32);
+        const y = (unit.yOffset || -26) + U.rand(-10, 6);
+        const type = (unit.type === 'kamikaze' && state.nodeIndex >= 5 && NK.rng.chance(0.45)) ? 'needle'
+          : (unit.type === 'tank' && state.nodeIndex >= 2 && NK.rng.chance(0.4)) ? 'cyst'
+          : unit.type;
+        NK.entities.spawnEnemy(type, { x, y });
+      }
+      state.spawnTimer = (base * (beat.breather || 1.6)) / cycleScale;
+      return;
+    }
+
+    state.spawnTimer = base * U.rand(0.72, 1.18) / cycleScale;
     // La camara vuelve a mezclar: una pieza, un par o un trio, con tipos y
     // posiciones sorteados. La formacion fija se leia como una fila.
     NK.entities.spawnRandomEnemy();

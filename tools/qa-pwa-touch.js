@@ -245,8 +245,8 @@ function pngSize(file) {
   check('D7/apple-touch-icon-180', !!apple && apple.w === 180 && apple.h === 180, apple ? apple.w + 'x' + apple.h : 'no existe');
 
   const sw = read('sw.js');
-  check('D8/sw-version-v2', /const CACHE_VERSION = 'v2';/.test(sw) && /const CACHE_PREFIX = 'eco-kraken-';/.test(sw) && /caches\.delete\(key\)/.test(sw),
-    'CACHE_VERSION debe ser v2 y borrar caches anteriores');
+  check('D8/sw-version-v2', /const CACHE_VERSION = 'v([2-9]|\d{2,})';/.test(sw) && /const CACHE_PREFIX = 'eco-kraken-';/.test(sw) && /caches\.delete\(key\)/.test(sw),
+    'CACHE_VERSION debe ser >= v2 y borrar caches anteriores');
   check('D9/sw-mismo-origen', /url\.origin !== self\.location\.origin/.test(sw) && /request\.method !== 'GET'/.test(sw),
     'el SW debe ignorar metodos no GET y otros origenes');
 

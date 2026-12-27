@@ -882,12 +882,18 @@
       hp,
       graftMilestones: [0.8, 0.6, 0.4, 0.2],
       graftsSpawned: 0,
+      supplyMilestones: [0.70, 0.35],
+      supplyTimer: 22,
       phase: 1,
       phases: def.phases,
       lanePatternTimer: 0,
       lanePatternLock: 0,
       lanePatternStep: 0,
       entering: true,
+      entryDuration: 2.0,
+      entryTimer: 0,
+      entryStartY: -150 * scale,
+      entryGesture: def.shape || 'eye',
       transition: 0,
       dying: 0,
       deathTick: 0,
@@ -988,6 +994,7 @@
     armArchivo(boss);
 
     A.ensure();
+    if (A.duckMusic) A.duckMusic(0.55, 0.22);
     A.sfxBossAlert();
     // Cada Nodo tiene su propio tema: el organo suena a si mismo.
     if (A.musicScene) A.musicScene('jefe-' + (def.id === 0 ? 1 : def.id));
@@ -6454,11 +6461,32 @@
     }
 
     if (boss.entering) {
-      boss.y += 115 * sdt;
-      boss.x = state.W / 2;
-      if (boss.y >= boss.baseY) {
+      const dur = boss.entryDuration || 2.0;
+      boss.entryTimer = (boss.entryTimer || 0) + sdt;
+      const p = Math.min(1, boss.entryTimer / dur);
+      const startY = Number.isFinite(boss.entryStartY) ? boss.entryStartY : -150 * (boss.scale || 1);
+      const gesture = boss.entryGesture || (boss.def && boss.def.shape) || 'eye';
+      const ease = gesture === 'leviathan'
+        ? (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)
+        : (1 - Math.pow(1 - p, 3));
+      let offsetX = 0;
+      let offsetY = 0;
+      if (gesture === 'drill') offsetX = Math.sin(p * Math.PI * 14) * (1 - p) * 14;
+      else if (gesture === 'spiral') offsetX = Math.sin(p * Math.PI * 2) * (1 - p) * 54;
+      else if (gesture === 'twin') offsetX = Math.sin(p * Math.PI * 3) * (1 - p) * 34;
+      else if (gesture === 'scavenger') offsetY = Math.sin(p * Math.PI) * -18;
+      else if (gesture === 'hound') offsetX = Math.sin(p * Math.PI * 4) * (1 - p) * 22;
+      boss.x = state.W / 2 + offsetX;
+      boss.y = startY + (boss.baseY - startY) * ease + offsetY;
+      if (p >= 1) {
+        boss.x = state.W / 2;
         boss.y = boss.baseY;
         boss.entering = false;
+        state.shake = Math.max(state.shake, (boss.def && boss.def.id === 10) ? 11 : 7);
+        if (NK.entities && NK.entities.spawnShockwave) {
+          const accent = (boss.def && boss.def.palette && boss.def.palette.accent) || '#c66c68';
+          NK.entities.spawnShockwave(boss.x, boss.y, 175 * (boss.scale || 1), accent, 0.42);
+        }
       }
       if (NK.ui) NK.ui.updateBossBar(boss);
       return;
@@ -6469,7 +6497,7 @@
       boss.x = U.lerp(boss.x, state.W / 2, Math.min(1, dt * 2));
       if (Math.random() < 0.4) {
         const p = boss.def.palette;
-        NK.entities.burst(boss.x + U.rand(-60, 60), boss.y + U.rand(-40, 40), 2, p.accent, 180, 2, 0.4);
+        NK.entities.burst(boss.x + (Math.random() * 120 - 60), boss.y + (Math.random() * 80 - 40), 2, p.accent, 180, 2, 0.4);
       }
       if (boss.transition <= 0) {
         boss.transition = 0;
@@ -6484,6 +6512,34 @@
       if (boss.hp <= nextThreshold) {
         advancePhase(boss);
         return;
+      }
+    }
+
+    // Suministro tactico en combates largos contra jefes: al cruzar 70% y 35%
+    // de vida, o tras 22 s de combate sostenido si el piloto no tiene buffs
+    // ofensivos activos, el organo desprende una capsula util.
+    if (boss.maxHp > 0 && NK.entities && NK.entities.spawnPowerup) {
+      const hpRatio = boss.hp / boss.maxHp;
+      let dropSupply = false;
+      if (Array.isArray(boss.supplyMilestones) && boss.supplyMilestones.length && hpRatio <= boss.supplyMilestones[0]) {
+        boss.supplyMilestones.shift();
+        dropSupply = true;
+      } else {
+        boss.supplyTimer = (Number.isFinite(boss.supplyTimer) ? boss.supplyTimer : 22) - sdt;
+        if (boss.supplyTimer <= 0) {
+          const b = state.buffs || {};
+          const hasOffense = (b.rapid || 0) > 0 || (b.triple || 0) > 0 || (b.pierce || 0) > 0 || (b.overdrive || 0) > 0;
+          boss.supplyTimer = hasOffense ? 12 : 22;
+          if (!hasOffense) dropSupply = true;
+        }
+      }
+      if (dropSupply) {
+        const needShield = state.player && state.player.shield < state.maxShield && NK.rng.chance(0.28);
+        const supplyType = needShield ? 'shield' : NK.rng.pick(['rapid', 'triple', 'pierce', 'overdrive']);
+        const sx = U.clamp(boss.x + U.rand(-56, 56), 36, state.W - 36);
+        const sy = U.clamp(boss.y + 34, 48, state.H * 0.48);
+        NK.entities.spawnPowerup(sx, sy, supplyType);
+        boss.supplyTimer = 22;
       }
     }
 

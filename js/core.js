@@ -258,10 +258,30 @@
 
     load() {
       let loaded = null;
+      let rawSave = null;
       try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) loaded = JSON.parse(raw);
+        rawSave = localStorage.getItem(SAVE_KEY);
+        if (rawSave) loaded = JSON.parse(rawSave);
       } catch (e) { loaded = null; }
+      if (!loaded && rawSave) {
+        // Recuperacion automatica si SAVE_KEY se corrompio: intenta backup y perfil espejo.
+        const fallbackKeys = [
+          'navecitas.protocolo_kraken.save.backup.v1',
+          'navecitas.protocolo_kraken.profile.v1',
+          'navecitas.protocolo_kraken.profile.backup.v1',
+        ];
+        for (const fbKey of fallbackKeys) {
+          try {
+            const fbRaw = localStorage.getItem(fbKey);
+            if (!fbRaw) continue;
+            const parsed = JSON.parse(fbRaw);
+            if (parsed && typeof parsed === 'object') {
+              loaded = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+              break;
+            }
+          } catch (e) { /* probar siguiente respaldo */ }
+        }
+      }
 
       const base = defaultSave();
       if (loaded && typeof loaded === 'object') {
@@ -446,7 +466,14 @@
     },
 
     persist() {
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* ignorar */ }
+      try {
+        const serialized = JSON.stringify(this.data);
+        const prev = localStorage.getItem(SAVE_KEY);
+        if (prev && prev !== serialized && prev.charCodeAt(0) === 123) {
+          localStorage.setItem('navecitas.protocolo_kraken.save.backup.v1', prev);
+        }
+        localStorage.setItem(SAVE_KEY, serialized);
+      } catch (e) { /* ignorar */ }
     },
 
     /* ---------------- Paso 5: exportar/importar el guardado completo ----------------
@@ -1440,6 +1467,7 @@
       if (this.ctx.state === 'suspended') this.ctx.resume();
     },
     stopEverything() {
+      this.stopExternalTrack(0.05);
       this.musicStop();
       if (this.ctx && this.ctx.state === 'running') this.ctx.suspend();
     },
@@ -1455,7 +1483,10 @@
           pending.catch((error) => { if (typeof console !== 'undefined') console.warn('[AUDIO] resume rechazado', error); });
         }
       }
-      if (this.music && this.music.scene) this.musicStart();
+      if (this.music && this.music.scene) {
+        this.musicStart();
+        this.tryPlayExternalScene(this.music.scene);
+      }
       if (typeof console !== 'undefined') console.info('[AUDIO] desbloqueo', this.diagnose());
       return !this.ctx || this.ctx.state !== 'suspended';
     },
@@ -1872,7 +1903,9 @@
       // nuevo entra, y los dos se oyen solapados.
       this.music.bus = this.musicNewBus();
       this.music.bus.gain.setValueAtTime(0.0001, at);
-      this.music.bus.gain.exponentialRampToValueAtTime(presetMaster, at + 1.4);
+      if (!this.music.externalActive) {
+        this.music.bus.gain.exponentialRampToValueAtTime(presetMaster, at + 1.4);
+      }
       if (oldBus) {
         oldBus.gain.cancelScheduledValues(at);
         oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), at);
@@ -1890,6 +1923,124 @@
       }
       if (scene.riser) this.musicRiser(at, scene.riser);
       this.musicStart();
+      this.tryPlayExternalScene(name);
+    },
+
+    /* ---------------- Motor musical hibrido (pistas externas + fallback WebAudio) ----------------
+       Si existen pistas en assets/audio/music/<key>.mp3 (generadas con Google Flow / AI Music),
+       se reproducen con crossfade conectadas a musicGain. Si faltan (404, offline o standalone),
+       se marcan ausentes y el sintetizador WebAudio sigue sonando sin errores. */
+    externalTrackKey(sceneName) {
+      if (!sceneName) return null;
+      const isAbyss = !!(NK.state && NK.state.diff && NK.state.diff.key === 'maximo');
+      if (sceneName === 'portada') return 'portada';
+      if (sceneName === 'hangar') return 'hangar';
+      if (sceneName === 'combate') return isAbyss ? 'abismo' : 'combate';
+      if (sceneName === 'jefe-10') return isAbyss ? 'abismo' : 'leviatan';
+      if (sceneName.indexOf('jefe-') === 0) {
+        if (isAbyss) return 'abismo';
+        const n = parseInt(sceneName.slice(5), 10) || 1;
+        if (n <= 3) return 'jefes-tempranos';
+        if (n <= 6) return 'jefes-medios';
+        return 'jefes-tardios';
+      }
+      return null;
+    },
+
+    stopExternalTrack(fadeSeconds) {
+      if (!this.music) return;
+      const fade = Number.isFinite(fadeSeconds) ? Math.max(0.05, fadeSeconds) : 2.0;
+      const ext = this.music.externalNode;
+      const extGain = this.music.externalGain;
+      this.music.externalNode = null;
+      this.music.externalGain = null;
+      this.music.externalTrack = null;
+      this.music.externalActive = false;
+      if (extGain && this.ctx) {
+        try {
+          const at = this.ctx.currentTime;
+          extGain.gain.cancelScheduledValues(at);
+          extGain.gain.setValueAtTime(Math.max(0, extGain.gain.value), at);
+          extGain.gain.linearRampToValueAtTime(0, at + fade);
+        } catch (e) { /* nada */ }
+      }
+      if (ext) {
+        try { ext.stop(this.ctx ? this.ctx.currentTime + fade + 0.08 : 0); } catch (e) { /* ya detenido */ }
+      }
+    },
+
+    tryPlayExternalScene(sceneName) {
+      if (!this.ctx || !this.music || typeof fetch !== 'function' || typeof this.ctx.decodeAudioData !== 'function') return;
+      if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+      const key = this.externalTrackKey(sceneName);
+      if (!key) { this.stopExternalTrack(1.4); return; }
+      if (this.music.externalTrack === key && this.music.externalActive) return;
+      if (!this.music.trackBuffers) this.music.trackBuffers = Object.create(null);
+      const cached = this.music.trackBuffers[key];
+      if (cached === 'missing') {
+        // Si abismo.mp3 no existe, intenta la pista base de la escena antes de caer a WebAudio.
+        if (key === 'abismo' && sceneName !== 'combate') {
+          const fallbackKey = sceneName === 'jefe-10' ? 'leviatan'
+            : (parseInt(sceneName.slice(5), 10) || 1) <= 3 ? 'jefes-tempranos'
+            : (parseInt(sceneName.slice(5), 10) || 1) <= 6 ? 'jefes-medios' : 'jefes-tardios';
+          if (this.music.trackBuffers[fallbackKey] !== 'missing') this.startExternalKey(fallbackKey, sceneName);
+          else this.stopExternalTrack(1.4);
+        } else {
+          this.stopExternalTrack(1.4);
+        }
+        return;
+      }
+      this.startExternalKey(key, sceneName);
+    },
+
+    startExternalKey(key, sceneName) {
+      if (!this.ctx || !this.music) return;
+      if (!this.music.trackBuffers) this.music.trackBuffers = Object.create(null);
+      const cached = this.music.trackBuffers[key];
+      const mount = (buffer) => {
+        if (!this.ctx || !this.music || this.music.scene !== sceneName || this.music.silenceActive) return;
+        // Crossfade suave (2.0 s salida, 2.2 s entrada) para evitar saltos bruscos.
+        this.stopExternalTrack(2.0);
+        // Apaga suavemente el bus sintetizado si estaba sonando de respaldo.
+        if (this.music.bus) {
+          try {
+            const atBus = this.ctx.currentTime;
+            this.music.bus.gain.cancelScheduledValues(atBus);
+            this.music.bus.gain.setValueAtTime(Math.max(0.0001, this.music.bus.gain.value), atBus);
+            this.music.bus.gain.linearRampToValueAtTime(0.0001, atBus + 1.2);
+          } catch (e) { /* nada */ }
+        }
+        try {
+          const src = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          const at = this.ctx.currentTime;
+          src.buffer = buffer;
+          src.loop = true;
+          gain.gain.setValueAtTime(0, at);
+          gain.gain.linearRampToValueAtTime(0.95, at + 2.2);
+          src.connect(gain);
+          gain.connect(this.musicGain || this.master);
+          src.start(at);
+          this.music.externalNode = src;
+          this.music.externalGain = gain;
+          this.music.externalTrack = key;
+          this.music.externalActive = true;
+        } catch (e) {
+          this.music.externalActive = false;
+        }
+      };
+      if (cached && cached !== 'loading' && cached !== 'missing') { mount(cached); return; }
+      if (cached === 'loading' || cached === 'missing') return;
+      this.music.trackBuffers[key] = 'loading';
+      fetch('assets/audio/music/' + key + '.mp3')
+        .then((res) => (res && res.ok ? res.arrayBuffer() : null))
+        .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf.slice(0)) : null))
+        .then((decoded) => {
+          if (!decoded) { this.music.trackBuffers[key] = 'missing'; return; }
+          this.music.trackBuffers[key] = decoded;
+          mount(decoded);
+        })
+        .catch(() => { if (this.music && this.music.trackBuffers) this.music.trackBuffers[key] = 'missing'; });
     },
 
     // Cadena de la musica: bus de escena -> filtro de transicion -> master.
@@ -2054,6 +2205,7 @@
      musicSilence(duration) {
        if (!this.music) return;
        this.cancelSilence();
+       this.stopExternalTrack(0.35);
        const dur = Math.max(10, Number(duration) || 12);
        this.music.silenceActive = true;
        this.music.silenceBeat = this.musicBeat(2, 'jefe-10');
@@ -2109,6 +2261,7 @@
 
      stopTheme() {
        this.cancelSilence();
+       this.stopExternalTrack(0.3);
        if (this.music) { this.music.scene = null; }
        this.musicStop();
        if (this.music && this.music.bus && this.ctx) {
@@ -2129,6 +2282,9 @@
       const now = this.ctx.currentTime;
       // El tempo no salta: glidea al nuevo durante un segundo y medio.
       this.music.bpm += (this.music.targetBpm - this.music.bpm) * 0.09;
+      // Si hay una pista externa (Google Flow / AI Music) sonando, se mantiene
+      // el pulso BPM para el fondo reactivo pero no se solapan notas synth.
+      if (this.music.externalActive) return;
       const stepDur = 60 / Math.max(30, this.music.bpm) / 2;
       // Los buses de las escenas que ya se apagaron se desconectan.
       const keep = [];

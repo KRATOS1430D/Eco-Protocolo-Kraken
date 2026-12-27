@@ -127,6 +127,7 @@
     if (!current) return;
     current.disposed = true;
     if (current.resizeObserver) current.resizeObserver.disconnect();
+    if (current.windowResize) window.removeEventListener('resize', current.windowResize);
     if (current.controls) current.controls.dispose();
     if (current.renderer) {
       current.renderer.setAnimationLoop(null);
@@ -366,18 +367,20 @@
       camera.updateProjectionMatrix();
     };
     let resizeObserver = null;
+    let windowResize = null;
     if (window.ResizeObserver) {
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(container);
     } else {
-      window.addEventListener('resize', resize);
+      windowResize = resize;
+      window.addEventListener('resize', windowResize);
     }
     resize();
 
     container.dataset.ready = '1';
     viewer = {
       token, scene, camera, renderer, controls, root, pivot,
-      flames, envRT, resizeObserver, disposed: false,
+      flames, envRT, resizeObserver, windowResize, disposed: false,
     };
     return true;
   }
