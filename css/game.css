@@ -1478,3 +1478,39 @@ a.landing-atlas,a.atlas-tab,button.landing-atlas,button.atlas-tab{display:inline
   .buffs { left: 6px; bottom: 90px; max-width: 54vw; gap: 3px; }
   .buff-chip { padding: 2px 5px; font-size: 9px; }
 }
+
+/* Touch compacto (<= 420px / 390px): evita truncar NODO + dificultad y usa
+   todo el ancho en la fila inferior de vidas/escudo/chatarra/graze. */
+@media (max-width: 700px) {
+  html[data-ui-mode="touch"] .hud {
+    right: calc(var(--safe-r) + 92px);
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.38fr);
+    gap: 3px;
+  }
+  html[data-ui-mode="touch"] .hud-corner .hud-sound,
+  html[data-ui-mode="touch"] .hud-corner .pause-button {
+    width: 39px;
+    height: 34px;
+  }
+  html[data-ui-mode="touch"] .hud-score strong { font-size: 16px; }
+  html[data-ui-mode="touch"] .hud-score-meta { gap: 4px; font-size: 9.5px; }
+  html[data-ui-mode="touch"] .hud-campaign-top {
+    gap: 4px;
+    font-size: 9px;
+    letter-spacing: .02em;
+  }
+  html[data-ui-mode="touch"] .hud-campaign-bottom {
+    font-size: 9px;
+    letter-spacing: .03em;
+  }
+  html[data-ui-mode="touch"] .hud-status {
+    width: calc(100vw - var(--safe-l) - var(--safe-r) - 12px);
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding: 3px 7px;
+  }
+  html[data-ui-mode="touch"] #hud-shield,
+  html[data-ui-mode="touch"] #hud-scrap,
+  html[data-ui-mode="touch"] #hud-graze,
+  html[data-ui-mode="touch"] #hud-graze-mult { font-size: 9.5px; }
+}
