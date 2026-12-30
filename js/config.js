@@ -142,6 +142,7 @@
         buy2: { wave: 'triangle', f0: 660, f1: 990, dur: .13, vol: .024, priority: 0 },
         error: { wave: 'square', f0: 190, f1: 95, dur: .17, vol: .024, noise: .25, cutoff: 600, priority: 0 },
         dash: { wave: 'square', f0: 620, f1: 180, dur: .055, vol: .022, noise: .8, cutoff: 1600, cutoffEnd: 300, priority: 0 },
+        perfectDodge: { wave: 'sine', f0: 1320, f1: 2240, dur: .11, vol: .028, priority: 3 },
         graze: { wave: 'sine', f0: 2000, f1: 1500, dur: .022, vol: .008, priority: 0 },
         purge: { wave: 'sawtooth', f0: 70, f1: 26, dur: .55, vol: .055, sub: .6, noise: .5, cutoff: 420, cutoffEnd: 120, priority: 1 },
         purgeEcho: { wave: 'sine', f0: 680, f1: 420, dur: .12, vol: .018, priority: 0 },

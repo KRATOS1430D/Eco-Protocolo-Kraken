@@ -54,8 +54,12 @@
     };
   }
 
+  const seenBossIntros = new Set();
+
   function startRun(options) {
     const opts = options || {};
+    state.skipSeenIntro = !!opts.skipSeenIntro;
+    state.perfectDodges = 0;
     state.multiplayerSession = !!opts.multiplayerHost;
     const multiplayerHost = state.multiplayerSession;
     const save = NK.save;
@@ -315,8 +319,8 @@
     if (NK.narrative) {
       NK.narrative.reset();
       // El prologo de LA SEMILLA va antes del Nodo 1: su apertura espera.
-      // El modo dev salta la narrativa para probar el combate sin rodeos.
-      if (!devMode && !weekly && !state.seedPending) {
+      // El modo dev o reintento rapido salta la narrativa de apertura.
+      if (!devMode && !weekly && !state.seedPending && !state.skipSeenIntro) {
         if (state.cycle === 1 && !multiplayerHost) NK.narrative.playOpening();
         NK.narrative.open(1);
       }
@@ -343,6 +347,33 @@
       if (NK.ui) { NK.ui.hideThreat(true); NK.ui.updateThreat(); }
       NK.bosses.spawn();
     }
+    if (!dev && !weekly && Number.isInteger(opts.retryNode) && opts.retryNode >= 0 && opts.retryNode < NK.BOSSES.length) {
+      state.nodeIndex = opts.retryNode;
+      state.threat = 0;
+      state.bossCooldown = 0;
+      if (opts.retryBoss) {
+        state.spawnTimer = 999;
+        startBoss();
+      }
+    }
+  }
+
+  function retryInstant() {
+    if (state.multiplayerSession) return false;
+    const retryNode = Number.isInteger(state.lastDefeatNode) ? state.lastDefeatNode : state.nodeIndex;
+    const retryBoss = Number(state.lastDefeatBossId) > 0;
+    const keepCycle = state.cycle || 1;
+    const keepMode = state.runMode || 'campana';
+    const keepWeekly = state.weekly ? state.weekly.key : false;
+    startRun({
+      skipSeenIntro: true,
+      retryNode,
+      retryBoss,
+      cycle: keepCycle,
+      runMode: keepMode,
+      weekly: keepWeekly,
+    });
+    return true;
   }
 
   function addScore(base, x, y, colorOverride) {
@@ -661,8 +692,16 @@
       });
     }
     // Escena: Primera Impresion -> llegada -> conversacion -> intro del jefe.
-    if (NK.narrative && typeof NK.narrative.playBossScene === 'function') NK.narrative.playBossScene(bossId, def);
-    else if (NK.ui) NK.ui.showBossIntro(def);
+    // En reintento rapido con intro ya vista en la sesion, entra en combate (< 1 s).
+    const skipIntro = !!(state.skipSeenIntro && seenBossIntros.has(bossId));
+    seenBossIntros.add(bossId);
+    if (skipIntro) {
+      if (state.boss) state.boss.entryDuration = 0.35;
+    } else if (NK.narrative && typeof NK.narrative.playBossScene === 'function') {
+      NK.narrative.playBossScene(bossId, def);
+    } else if (NK.ui) {
+      NK.ui.showBossIntro(def);
+    }
   }
 
   /* ---------------- KRAKEN RELEE ---------------- */
@@ -824,6 +863,9 @@
       return;
     }
     if (NK.audio && NK.audio.musicScene) NK.audio.musicScene('combate');
+    if (!state.multiplayerSession && def && def.id >= 1 && NK.save && NK.save.recordBossProgress) {
+      NK.save.recordBossProgress(state.diff ? state.diff.key : state.difficulty, def.id, 100);
+    }
     /* NODO 0: cierra el prologo sin tocar el indice de la campana, los
        records ni los desbloqueos de Nodo. Despues vuelve a Amenaza normal. */
     if (def && def.id === 0) {
@@ -1276,6 +1318,24 @@
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
     // T3: conversion score -> chatarra (tambien en derrota; en dev no se guarda)
     const scoreScrap = dev ? 0 : convertScoreToScrap();
+    const diffKeyNow = state.diff ? state.diff.key : state.difficulty;
+    let bossId = 0;
+    let bossName = '';
+    let bossProgressPct = null;
+    let bestBossProgressPct = null;
+    if (state.boss && state.boss.def && state.boss.def.id >= 1 && state.boss.maxHp > 0) {
+      bossId = state.boss.def.id;
+      bossName = state.boss.def.name || '';
+      bossProgressPct = Math.max(0, Math.min(100, Math.round(((state.boss.maxHp - Math.max(0, state.boss.hp)) / state.boss.maxHp) * 100)));
+      const prevBest = NK.save && NK.save.bestBossProgress ? NK.save.bestBossProgress(diffKeyNow, bossId) : 0;
+      if (!dev && !state.multiplayerSession && NK.save && NK.save.recordBossProgress) {
+        bestBossProgressPct = NK.save.recordBossProgress(diffKeyNow, bossId, bossProgressPct).best;
+      } else {
+        bestBossProgressPct = Math.max(prevBest, bossProgressPct);
+      }
+    }
+    state.lastDefeatNode = state.nodeIndex;
+    state.lastDefeatBossId = bossId;
     state.lastRun = {
       score: Math.floor(state.score),
       node: state.nodeIndex,
@@ -1285,7 +1345,11 @@
       victory: false,
       ship: state.ship.name,
       difficulty: state.diff.label,
-      difficultyKey: state.diff ? state.diff.key : state.difficulty,
+      difficultyKey: diffKeyNow,
+      bossId,
+      bossName,
+      bossProgressPct,
+      bestBossProgressPct,
       elapsed: Math.round(state.elapsed || 0),
       sealBroken: !!state.sealBroken,
       ...weeklyRunFields(),
@@ -1609,6 +1673,9 @@
   function resetRun() { state.countermeasures = { bait: false, blindNode: null }; state.focusTime = 0; }
   NK.director = {
     startRun,
+    retryInstant,
+    hasSeenBossIntro: function (id) { return seenBossIntros.has(id); },
+    clearSeenBossIntros: function () { seenBossIntros.clear(); },
     resetRun,
     update,
     addScore,

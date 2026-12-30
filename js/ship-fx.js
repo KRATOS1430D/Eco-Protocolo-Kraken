@@ -62,7 +62,16 @@
   let damageClock = 0;
   let lowHullTimer = 0;
   let prevInvuln = 0;
+  let perfectPulseLife = 0;
+  let perfectPulseX = 0;
+  let perfectPulseY = 0;
   let rngState = 1337;
+
+  function triggerPerfectDodge(x, y) {
+    perfectPulseLife = 0.28;
+    perfectPulseX = Number(x) || 0;
+    perfectPulseY = Number(y) || 0;
+  }
 
   function fastRand() {
     rngState = (rngState * 1664525 + 1013904223) >>> 0;
@@ -163,6 +172,7 @@
     }
 
     if (damageClock > 0) damageClock = Math.max(0, damageClock - dt);
+    if (perfectPulseLife > 0) perfectPulseLife = Math.max(0, perfectPulseLife - dt);
 
     if (lowHull && dt > 0) {
       lowHullTimer -= dt;
@@ -359,14 +369,33 @@
     c.restore();
   }
 
-  /* Capa frontal: luces de ala. Menta cuando el dash esta listo,
-     coral pulsante cuando el casco esta bajo. */
+  /* Capa frontal: luces de ala y pulso radial de Evasion Perfecta. */
   function drawFront(c, st) {
     const p = localPlayer(st);
     if (!p || p.alive === false) return;
     const r = Number(p.r) || 14;
     const lowHull = Number(p.lives) <= 1;
     const ready = Number(st.dodgeCooldown) <= 0;
+
+    if (perfectPulseLife > 0) {
+      const prog = 1 - perfectPulseLife / 0.28;
+      const rad = r * (1.2 + prog * 3.1);
+      c.save();
+      c.globalAlpha = (1 - prog) * 0.9;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = Math.max(1.2, 3.2 * (1 - prog));
+      c.beginPath();
+      c.arc(perfectPulseX, perfectPulseY, rad, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = (1 - prog) * 0.65;
+      c.strokeStyle = '#e8e2d2';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(perfectPulseX, perfectPulseY, rad * 0.78, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+
     if (!lowHull && !ready) return;
 
     const t = Number(st.time) || 0;
@@ -398,6 +427,7 @@
     drawBehind,
     drawFront,
     paletteFor,
+    triggerPerfectDodge,
     ensureImage,
     ready: () => true,
   };

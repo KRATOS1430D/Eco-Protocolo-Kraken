@@ -8140,7 +8140,22 @@
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 2,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
-    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="share-run-card">Compartir incursión</button><button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
+    const soCloseBlock = (!victory && data.bossId && Number.isFinite(data.bossProgressPct))
+      ? '<div class="so-close-card" style="margin:10px 0 12px;padding:10px 12px;border:1px solid rgba(120,216,194,.28);background:rgba(8,13,26,.72);border-radius:6px;">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;letter-spacing:.06em;margin-bottom:6px;">'
+        + '<span style="color:#78d8c2;font-weight:700;">PROGRESO · ' + escapeHtml(data.bossName || ('NODO ' + pad2(data.bossId))) + '</span>'
+        + '<span style="color:#e8e2d2;">ESTE INTENTO <b>' + data.bossProgressPct + '%</b> · MEJOR <b>' + Math.max(data.bossProgressPct, Number(data.bestBossProgressPct) || 0) + '%</b></span>'
+        + '</div>'
+        + '<div style="position:relative;height:8px;background:rgba(232,226,210,.14);border-radius:4px;overflow:visible;">'
+        + '<div style="height:100%;width:' + data.bossProgressPct + '%;background:#78d8c2;border-radius:4px;"></div>'
+        + '<span title="Intento actual" style="position:absolute;top:-3px;left:' + data.bossProgressPct + '%;width:3px;height:14px;background:#e8e2d2;transform:translateX(-50%);border-radius:1px;"></span>'
+        + '<span title="Mejor marca" style="position:absolute;top:-4px;left:' + Math.max(data.bossProgressPct, Number(data.bestBossProgressPct) || 0) + '%;width:3px;height:16px;background:#d19a62;transform:translateX(-50%);border-radius:1px;"></span>'
+        + '</div></div>'
+      : '';
+    const actionRow = '<div class="action-row">'
+      + (!victory ? '<button class="primary-button" data-action="retry-instant">Reintentar (R)</button><button class="secondary-button" data-action="start">Nueva incursión&nbsp; ></button>' : '<button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>')
+      + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '')
+      + '<button class="secondary-button" data-action="share-run-card">Compartir incursión</button><button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
     const krakenNote = victory ? '' : (state.krakenNote || (NK.reading ? NK.reading.lineNow() : ''));
     const krakenNoteBlock = krakenNote
@@ -8183,7 +8198,7 @@
     const weeklyBlock = state.weekly
       ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(weeklyBest) + '</p>' + (weeklyCode ? '<p class="weekly-code-line">CÓDIGO SEMANAL: <code>' + escapeHtml(weeklyCode) + '</code><button type="button" class="secondary-button" data-action="copy-weekly-code">COPIAR CÓDIGO</button></p>' : '') + '</div>'
       : '';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + lecturaBlock + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + soCloseBlock + lecturaBlock + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -8774,6 +8789,16 @@
       case 'open-settings': settingsReturnView = state.mode === 'paused' ? 'pause' : 'jugar'; renderScreen('ajustes'); break;
       case 'back-settings': settingsOpen = false; renderScreen(settingsReturnView); break;
       case 'start': event.preventDefault(); startRun(); break;
+      case 'retry-instant':
+        event.preventDefault();
+        if (NK.director && NK.director.retryInstant && NK.director.retryInstant()) {
+          clearRunOverlays();
+          overlay.hidden = true;
+          landing.hidden = true;
+          ui.showHUD(true);
+          ui.updateHUD();
+        }
+        break;
       case 'continue-run':
         if (NK.checkpoint && NK.checkpoint.resume && NK.checkpoint.resume()) {
           overlay.hidden = true; landing.hidden = true; ui.showHUD(true); ui.updateHUD();
@@ -9028,6 +9053,18 @@
       if (state.mode === 'playing' && !(state.multiplayerActive && state.multiplayerRole === 'guest')) pauseRun();
       else if (state.mode === 'paused' && settingsOpen) renderScreen('pause');
       else if (state.mode === 'paused') resumeRun();
+      return;
+    }
+    // Reintento instantaneo (R): solo escucha cuando la pantalla de derrota esta activa.
+    if (!typing && !event.repeat && key === 'KeyR' && state.mode === 'over' && !overlay.hidden && landing.hidden && !state.multiplayerActive) {
+      if (NK.director && NK.director.retryInstant && NK.director.retryInstant()) {
+        clearRunOverlays();
+        overlay.hidden = true;
+        landing.hidden = true;
+        ui.showHUD(true);
+        ui.updateHUD();
+        event.preventDefault();
+      }
       return;
     }
     // Flechas en menus: misma navegacion que el mando, solo con teclado.

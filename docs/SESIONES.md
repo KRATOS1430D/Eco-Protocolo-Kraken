@@ -1701,3 +1701,7 @@
 ### 2026-12-30 — Tanda 0.5: Migración visual procedural de proyectiles (16 familias) y FX de nave
 - Archivos: `js/interface.js`, `js/ship-fx.js`, `tools/qa-ship-fx.js` (rama `refactor/fx-y-proyectiles-procedurales` desde `balance/economia-drops-nodos-1-4`).
 - Verificación: `node --check`, `qa-ship-fx` (12/12), `qa-danmaku` (26/26), `qa-abyss` (39/39), `qa-refs` (7/7). Pendiente: revisión visual en partida y commit cuando lo pida el usuario.
+
+### 2026-12-30 — Tanda 1: Instant Retry (< 1 s), So Close, Evasión Perfecta y Casco Crítico
+- Archivos: `js/config.js`, `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/entities.js`, `js/bosses.js`, `js/director.js`, `js/interface.js`, `tools/qa-save.js`, `tools/qa-combat-damage.js` (rama `feature/retry-so-close-y-evasion-perfecta`).
+- Verificación: `node --check`, `qa-save` (19/19), `qa-combat-damage` (14/14), `qa-ship-fx` (12/12). Pendiente: playtest manual y commit cuando lo indique el usuario.

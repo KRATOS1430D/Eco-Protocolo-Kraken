@@ -189,6 +189,7 @@
       kits: { volley: 0, prism: 0 },
       paints: ['standard'],
       weekly: {},
+      bestBossProgressPct: {},
       records,
       settings: {
         volume: 0.7,
@@ -315,6 +316,8 @@
           kits: { ...base.kits, ...(loaded.kits || {}) },
           paints: Array.isArray(loaded.paints) ? [...new Set(['standard', ...loaded.paints])] : ['standard'],
           weekly: loaded.weekly && typeof loaded.weekly === 'object' && !Array.isArray(loaded.weekly) ? { ...loaded.weekly } : {},
+          bestBossProgressPct: loaded.bestBossProgressPct && typeof loaded.bestBossProgressPct === 'object' && !Array.isArray(loaded.bestBossProgressPct)
+            ? JSON.parse(JSON.stringify(loaded.bestBossProgressPct)) : {},
           records: { ...base.records },
           settings: {
             ...base.settings,
@@ -1783,6 +1786,7 @@
 
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     sfxDash() { this.sfxr('dash'); },
+    sfxPerfectDodge() { this.sfxr('perfectDodge'); },
     sfxGraze() { this.sfxr('graze'); },
     sfxPurge() {
       this.sfxr('purge');

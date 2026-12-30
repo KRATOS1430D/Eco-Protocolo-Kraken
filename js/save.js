@@ -23,6 +23,39 @@
     return !(NK.state && NK.state.devDanmaku && NK.state.devDanmaku.active);
   }
 
+  function ensureBestBossProgressMap() {
+    if (!NK.save || !NK.save.data) return {};
+    if (!NK.save.data.bestBossProgressPct || typeof NK.save.data.bestBossProgressPct !== 'object' || Array.isArray(NK.save.data.bestBossProgressPct)) {
+      NK.save.data.bestBossProgressPct = {};
+    }
+    return NK.save.data.bestBossProgressPct;
+  }
+
+  if (NK.save) {
+    NK.save.bestBossProgress = function (diffKey, bossId) {
+      const map = ensureBestBossProgressMap();
+      const dKey = String(diffKey || 'contencion');
+      const bKey = String(bossId || '');
+      const val = map[dKey] && Number(map[dKey][bKey]);
+      return Number.isFinite(val) ? Math.max(0, Math.min(100, Math.round(val))) : 0;
+    };
+    NK.save.recordBossProgress = function (diffKey, bossId, pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const dKey = String(diffKey || 'contencion');
+      const bKey = String(bossId || '');
+      const prev = NK.save.bestBossProgress(dKey, bKey);
+      if (!bKey || !memoryWriteAllowed()) return { best: prev, improved: false, pct: clamped };
+      const map = ensureBestBossProgressMap();
+      if (!map[dKey] || typeof map[dKey] !== 'object' || Array.isArray(map[dKey])) map[dKey] = {};
+      if (clamped > prev) {
+        map[dKey][bKey] = clamped;
+        if (typeof NK.save.persist === 'function') NK.save.persist();
+        return { best: clamped, improved: true, pct: clamped };
+      }
+      return { best: prev, improved: false, pct: clamped };
+    };
+  }
+
   function normalizeBossMemory(raw) {
     const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const out = {};

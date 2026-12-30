@@ -173,6 +173,8 @@
       dodgeTime: 0,
       dodgeX: 0,
       dodgeY: -1,
+      perfectDodgeWindow: 0,
+      perfectDodgeUsed: false,
       alive: true,
       lives: startLives,
       invuln: 0.85,
@@ -190,6 +192,7 @@
     state.novaTimer = 3.5;
     state.invuln = localPlayer.invuln;
     state.dodgeCooldown = 0;
+    state.perfectDodges = 0;
     state.dodgeTap = false;
     state.echoFireCounter = 0;
     state.decoy = null;
@@ -302,7 +305,10 @@
       }
     }
     const imprintDashRate = state.pilotImprint === 'vigia' ? 1 / 1.15 : state.pilotImprint === 'carronera' ? 1 / .85 : 1;
-    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate);
+    const lp = localPilot();
+    const criticalHullDash = ((lp && lp.lives === 1) || player.lives === 1) ? 1.25 : 1;
+    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate * criticalHullDash);
+    if (player.perfectDodgeWindow > 0) player.perfectDodgeWindow = Math.max(0, player.perfectDodgeWindow - dt);
     state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
       state.dodgeTap = false;
@@ -312,8 +318,10 @@
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
         player.dodgeTime = .24;
+        player.perfectDodgeWindow = 0.10;
+        player.perfectDodgeUsed = false;
         state.contractDashUsed = true;
-      state.dodgeCooldown = 1.9;
+        state.dodgeCooldown = 1.9;
         player.invuln = Math.max(player.invuln, .52);
         state.invuln = player.invuln;
         // Estela de la evasiva, orientada hacia donde se lanza la nave.
@@ -325,6 +333,16 @@
         } else if (player.dodgeX > 0.25) {
           state.dodgeHabit = 1;
           state.dodgeHabitRun = (state.dodgeHabitRun || 0) * .5 + 1;
+        }
+        // Evasion Perfecta al iniciar dash: cualquier bala dentro de <= player.r.
+        const pr = player.r || 14;
+        const pr2 = pr * pr;
+        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+          const b = state.enemyBullets[i];
+          if (!player.perfectDodgeUsed && U.dist2(player.x, player.y, b.x, b.y) <= pr2) {
+            triggerPerfectDodge(player);
+            break;
+          }
         }
         const radius = 116;
         for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
@@ -910,6 +928,20 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   // UNICA FUENTE DEL NUCLEO DE IMPACTO. Es el radio que colisiona con las balas
   // y el que se dibuja como punto blanco: no puede haber dos verdades.
+  function triggerPerfectDodge(player) {
+    if (!player || player.perfectDodgeUsed) return false;
+    player.perfectDodgeUsed = true;
+    player.perfectDodgeWindow = 0;
+    state.perfectDodges = (state.perfectDodges || 0) + 1;
+    state.dodgeCooldown = Math.max(0, (state.dodgeCooldown || 0) * 0.60);
+    state.hitstop = Math.max(state.hitstop || 0, 0.018);
+    if (NK.shipFx && typeof NK.shipFx.triggerPerfectDodge === 'function') {
+      NK.shipFx.triggerPerfectDodge(player.x, player.y);
+    }
+    if (A && typeof A.sfxPerfectDodge === 'function') A.sfxPerfectDodge();
+    return true;
+  }
+
   // Graze sigue usando player.r (radio exterior) para conservar el roce.
   function playerCoreHitRadius(player) {
     if (!player) return 0;
@@ -2866,6 +2898,15 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
       }
 
+      // EVASION PERFECTA: durante la ventana de 100 ms tras iniciar dash,
+      // cualquier bala enemiga dentro de <= player.r activa el pulso (max 1 por dash).
+      if (state.mode === 'playing' && state.player && state.player.perfectDodgeWindow > 0 && !state.player.perfectDodgeUsed) {
+        const pr = state.player.r || 14;
+        if (U.dist2(b.x, b.y, state.player.x, state.player.y) <= pr * pr) {
+          triggerPerfectDodge(state.player);
+        }
+      }
+
       // GRAZE: pasar rozando un proyectil sin que te toque es la habilidad que
       // mas rinde. Suma puntos, multiplica la puntuacion y carga la purga.
       if (state.mode === 'playing' && !b.grazed && state.player) {
@@ -2874,7 +2915,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         // BRÚJULA: en FOCO la ventana de roce se abre un 50% mas.
         const relicGraze = NK.relics ? NK.relics.grazeMultiplier(state.focus) : 1;
         const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 * relicGraze : 1);
-        const grazeR = hitR + ventana;
+        const lpGraze = localPilot();
+        const criticalHullGraze = ((lpGraze && lpGraze.lives === 1) || state.player.lives === 1) ? 1.20 : 1;
+        const grazeR = (hitR + ventana) * criticalHullGraze;
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;

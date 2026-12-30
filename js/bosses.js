@@ -996,7 +996,8 @@
     if (A.musicPhase) A.musicPhase(1);
     if (NK.ui) {
       NK.ui.showBossBar(boss);
-      NK.ui.showBossIntro(def);
+      const skipIntro = !!(state.skipSeenIntro && NK.director && NK.director.hasSeenBossIntro && NK.director.hasSeenBossIntro(def.id));
+      if (!skipIntro) NK.ui.showBossIntro(def);
     }
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 14);
