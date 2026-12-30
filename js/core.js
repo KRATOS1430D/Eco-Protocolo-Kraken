@@ -1787,7 +1787,11 @@
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     sfxDash() { this.sfxr('dash'); },
     sfxPerfectDodge() { this.sfxr('perfectDodge'); },
-    sfxGraze() { this.sfxr('graze'); },
+    sfxGraze(combo) {
+      const c = Math.max(0, Math.min(30, Number(combo) || 0));
+      if (c > 0) this.sfxr('graze', { f0: 2000 + c * 26, f1: 1500 + c * 20 });
+      else this.sfxr('graze');
+    },
     sfxPurge() {
       this.sfxr('purge');
       window.setTimeout(() => this.sfxr('purgeEcho'), 400);
@@ -2307,9 +2311,11 @@
           const target = Math.max(170, 520 - this.music.step * 5);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
         } else {
-          // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz.
+          // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz + modulacion sutil por Combo Meter.
           const cutoff = (this.music.activePreset && this.music.activePreset.cutoff) || 520;
-          const target = cutoff * (1 + ((this.music.phaseIntensity || 1) - 1) * .25);
+          const comboBoost = Math.min(0.28, (Number(NK.state && NK.state.combo) || 0) * 0.008);
+          this.music.comboTension = comboBoost;
+          const target = cutoff * (1 + ((this.music.phaseIntensity || 1) - 1) * .25 + comboBoost);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.8);
         }
       }

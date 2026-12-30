@@ -1705,3 +1705,7 @@
 ### 2026-12-30 — Tanda 1: Instant Retry (< 1 s), So Close, Evasión Perfecta y Casco Crítico
 - Archivos: `js/config.js`, `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/entities.js`, `js/bosses.js`, `js/director.js`, `js/interface.js`, `tools/qa-save.js`, `tools/qa-combat-damage.js` (rama `feature/retry-so-close-y-evasion-perfecta`).
 - Verificación: `node --check`, `qa-save` (19/19), `qa-combat-damage` (14/14), `qa-ship-fx` (12/12). Pendiente: playtest manual y commit cuando lo indique el usuario.
+
+### 2026-12-30 — Tanda 2: Pulso ECO, Graze 3.75x, Combo Meter y Protocolo de Purga
+- Archivos: `index.html`, `css/game.css`, `js/core.js`, `js/bg-reactive.js`, `js/ship-fx.js`, `js/entities.js`, `js/interface.js`, `tools/qa-combat-damage.js` (rama `feature/pulso-eco-y-combo`).
+- Verificación: `node --check`, `qa-combat-damage` (20/20), `qa-ship-fx` (12/12), `qa-audio-presets` (6/6), `qa-sfxr` (11/11), `qa-bg-reactive` (OK). Pendiente: playtest manual móvil 390 px / PC y commit cuando lo indique el usuario.

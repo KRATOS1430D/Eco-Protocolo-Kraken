@@ -193,6 +193,14 @@
     state.invuln = localPlayer.invuln;
     state.dodgeCooldown = 0;
     state.perfectDodges = 0;
+    state.ecoCharge = 0;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.ecoPurgeTimer = 0;
+    state.ecoPurgeMax = 3.8;
+    state.ecoPurgeRadius = 118;
+    state.ecoPurgeScale = 1.0;
+    state.ecoPurgeCleared = 0;
     state.dodgeTap = false;
     state.echoFireCounter = 0;
     state.decoy = null;
@@ -309,6 +317,13 @@
     const criticalHullDash = ((lp && lp.lives === 1) || player.lives === 1) ? 1.25 : 1;
     state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate * criticalHullDash);
     if (player.perfectDodgeWindow > 0) player.perfectDodgeWindow = Math.max(0, player.perfectDodgeWindow - dt);
+    if (state.comboTimer > 0) {
+      state.comboTimer = Math.max(0, state.comboTimer - dt);
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+    if (state.ecoPurgeTimer > 0) {
+      state.ecoPurgeTimer = Math.max(0, state.ecoPurgeTimer - dt);
+    }
     state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
       state.dodgeTap = false;
@@ -928,6 +943,64 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   // UNICA FUENTE DEL NUCLEO DE IMPACTO. Es el radio que colisiona con las balas
   // y el que se dibuja como punto blanco: no puede haber dos verdades.
+  function addEcoCharge(baseAmount) {
+    if (state.ecoPurgeTimer > 0) return 0;
+    const amt = Number(baseAmount) || 0;
+    if (amt <= 0) return 0;
+    const lp = localPilot();
+    const critMult = ((lp && lp.lives === 1) || (state.player && state.player.lives === 1)) ? 1.25 : 1;
+    const before = Number(state.ecoCharge) || 0;
+    state.ecoCharge = Math.min(100, before + amt * critMult);
+    return state.ecoCharge - before;
+  }
+
+  function bumpCombo(delta) {
+    state.combo = (Number(state.combo) || 0) + (delta || 1);
+    state.comboTimer = 2.9;
+  }
+
+  function triggerEcoPulse(purgeScale) {
+    const player = localPilot() || state.player;
+    if (state.mode !== 'playing' || !player || player.alive === false) return null;
+    const charge = Number(state.ecoCharge) || 0;
+    if (charge >= 100) {
+      const scale = Number.isFinite(Number(purgeScale)) && Number(purgeScale) > 0 ? Number(purgeScale) : 1.0;
+      state.ecoCharge = 0;
+      state.ecoPurgeScale = scale;
+      state.ecoPurgeMax = 3.8 * scale;
+      state.ecoPurgeTimer = state.ecoPurgeMax;
+      state.ecoPurgeCleared = 0;
+      state.shockwaves.push({ x: player.x, y: player.y, r: 20, max: state.ecoPurgeRadius || 118, life: 0.32, maxLife: 0.32, color: '#78d8c2' });
+      if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
+      if (NK.ui && NK.ui.showToast) NK.ui.showToast('PROTOCOLO DE PURGA ACTIVO', 'memory');
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      return 'purge';
+    }
+    if (charge >= 50) {
+      state.ecoCharge = Math.max(0, charge - 50);
+      const maxS = Math.max(0, Number(state.maxShield) || 0);
+      if (maxS > 0 && (Number(player.shield) || 0) < maxS) {
+        player.shield = Math.min(maxS, (Number(player.shield) || 0) + 1);
+        if (state.player && state.player !== player) state.player.shield = player.shield;
+      }
+      // Limpia proyectiles cercanos incluso con escudo al maximo (nunca clic muerto en panico).
+      const clearR = 150;
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const b = state.enemyBullets[i];
+        if (U.dist2(player.x, player.y, b.x, b.y) <= (clearR + (b.r || 0)) ** 2) {
+          removeEnemyBulletAt(i);
+        }
+      }
+      state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: clearR, life: 0.30, maxLife: 0.30, color: '#78d8c2' });
+      burst(player.x, player.y, 10, '#78d8c2', 160, 1.8, 0.28);
+      if (A && typeof A.sfxGrazeShield === 'function') A.sfxGrazeShield();
+      if (NK.ui && NK.ui.showToast) NK.ui.showToast('ESCUDO DE CONTENCIÓN', 'loot');
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+      return 'shield';
+    }
+    return null;
+  }
+
   function triggerPerfectDodge(player) {
     if (!player || player.perfectDodgeUsed) return false;
     player.perfectDodgeUsed = true;
@@ -935,6 +1008,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     state.perfectDodges = (state.perfectDodges || 0) + 1;
     state.dodgeCooldown = Math.max(0, (state.dodgeCooldown || 0) * 0.60);
     state.hitstop = Math.max(state.hitstop || 0, 0.018);
+    addEcoCharge(15);
+    bumpCombo(3);
     if (NK.shipFx && typeof NK.shipFx.triggerPerfectDodge === 'function') {
       NK.shipFx.triggerPerfectDodge(player.x, player.y);
     }
@@ -2074,6 +2149,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (enemy.routeSac && enemy.resolved) return;
     enemy.hp -= amount;
     enemy.flash = 0.09;
+    addEcoCharge(0.8);
+    bumpCombo(1);
     if (enemy.hp <= 0) {
       const idx = state.enemies.indexOf(enemy);
       if (idx >= 0) killEnemy(idx, true);
@@ -2692,6 +2769,8 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (NK.bosses && NK.bosses.hitTest && NK.bosses.hitTest(b)) {
         const damage = b.damage || 1;
         NK.bosses.damage(damage, b);
+        addEcoCharge(0.8);
+        bumpCombo(1);
         addImpactSprite(b.x, b.y, 1, 7, .19);
         burst(b.x, b.y, 4, '#ffffff', 140, 1.8, 0.25);
         burst(b.x, b.y, 3, '#d19a62', 120, 2, 0.3);
@@ -2898,6 +2977,28 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
       }
 
+      // PROTOCOLO DE PURGA: manipulacion pura de balas (0 bono de dano al arma).
+      // Evapora balas dentro del halo unico de ECO y ralentiza las del borde.
+      if (state.mode === 'playing' && state.ecoPurgeTimer > 0 && state.player) {
+        const purgeR = state.ecoPurgeRadius || 118;
+        const slowR = purgeR + 52;
+        const pd2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
+        if (pd2 <= purgeR * purgeR) {
+          const bx = b.x;
+          const by = b.y;
+          removeEnemyBulletAt(i);
+          state.ecoPurgeCleared = (state.ecoPurgeCleared || 0) + 1;
+          bumpCombo(1);
+          if (NK.director && NK.director.addScore) NK.director.addScore(25);
+          burst(bx, by, 2, '#78d8c2', 85, 1.3, 0.22);
+          continue;
+        } else if (pd2 <= slowR * slowR && !b.purgeSlowed) {
+          b.vx = (b.vx || 0) * 0.65;
+          b.vy = (b.vy || 0) * 0.65;
+          b.purgeSlowed = true;
+        }
+      }
+
       // EVASION PERFECTA: durante la ventana de 100 ms tras iniciar dash,
       // cualquier bala enemiga dentro de <= player.r activa el pulso (max 1 por dash).
       if (state.mode === 'playing' && state.player && state.player.perfectDodgeWindow > 0 && !state.player.perfectDodgeUsed) {
@@ -2929,7 +3030,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
             if (state.imprintGraze % 5 === 0 && NK.save && NK.save.addScrap) NK.save.addScrap(1);
           }
           state.grazeFlash = .25;
-          A.sfxGraze();
+          addEcoCharge(3.0);
+          bumpCombo(state.focus ? 2 : 1);
+          A.sfxGraze(state.combo);
           spawnSpriteEffect('fx-graze-spark', 0, b.x, b.y, 24, 0.18, 0, 'front');
           if (NK.ui && NK.ui.updateHUD && state.graze % 5 === 0) NK.ui.updateHUD();
           NK.entities.burst(b.x, b.y, 2, '#78d8c2', 90, 1.2, .3);
@@ -3758,6 +3861,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     laserStrike,
     dronePosition,
     launchMissiles,
+    triggerEcoPulse,
+    addEcoCharge,
+    bumpCombo,
     _hazardCorridor: hazardCorridor,
   };
 })(window.NK = window.NK || {});

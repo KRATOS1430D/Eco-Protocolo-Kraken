@@ -396,6 +396,45 @@
       c.restore();
     }
 
+    // ECO canon: una sola esfera cian (#78d8c2) con UN UNICO halo fino.
+    // Durante Protocolo de Purga, ese mismo halo se expande con countdown circular.
+    const purgeTimer = Number(st && st.ecoPurgeTimer) || 0;
+    const purgeMax = Math.max(0.1, Number(st && st.ecoPurgeMax) || 3.8);
+    const ecoCharge = Math.max(0, Math.min(100, Number(st && st.ecoCharge) || 0));
+    if (purgeTimer > 0) {
+      const ratio = Math.max(0, Math.min(1, purgeTimer / purgeMax));
+      const purgeR = Number(st && st.ecoPurgeRadius) || 118;
+      c.save();
+      c.globalAlpha = 0.85;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 2.0;
+      c.beginPath();
+      c.arc(p.x, p.y, purgeR, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 0.92;
+      c.fillStyle = '#78d8c2';
+      c.beginPath();
+      c.arc(p.x + r * 1.15, p.y - r * 0.65, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    } else if (ecoCharge > 0) {
+      const ox = p.x + r * 1.15;
+      const oy = p.y - r * 0.65;
+      c.save();
+      c.globalAlpha = 0.35 + (ecoCharge / 100) * 0.55;
+      c.strokeStyle = '#78d8c2';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(ox, oy, 6.2, -Math.PI / 2, -Math.PI / 2 + (ecoCharge / 100) * Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 0.88;
+      c.fillStyle = '#78d8c2';
+      c.beginPath();
+      c.arc(ox, oy, 2.8, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
     if (!lowHull && !ready) return;
 
     const t = Number(st.time) || 0;

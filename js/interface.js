@@ -5384,6 +5384,8 @@
       byId('dodge-button').hidden = !show;
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.hidden = !show;
+      const ecoPulseBtn = byId('eco-pulse-button');
+      if (ecoPulseBtn) ecoPulseBtn.hidden = !show;
       // Radar táctil: solo en co-op.
       const radarVisible = !!(show && state.multiplayerActive);
       const radarAlert = byId('radar-alert-button');
@@ -5474,6 +5476,23 @@
       focusTag.textContent = st.focus ? ('FOCO ' + skill) : 'FOCO';
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.classList.toggle('on', !!st.focus);
+    }
+    const ecoPulseBtn = byId('eco-pulse-button');
+    if (ecoPulseBtn) {
+      const charge = Math.floor(Math.max(0, Math.min(100, Number(st.ecoCharge) || 0)));
+      const purging = (Number(st.ecoPurgeTimer) || 0) > 0;
+      const stateKey = (purging || charge >= 100) ? 'purge' : charge >= 50 ? 'shield' : 'charging';
+      if (ecoPulseBtn.dataset.state !== stateKey) ecoPulseBtn.dataset.state = stateKey;
+      const span = ecoPulseBtn.querySelector('span');
+      const small = ecoPulseBtn.querySelector('small');
+      if (span) {
+        span.textContent = purging
+          ? ('PURGA ' + st.ecoPurgeTimer.toFixed(1) + 's')
+          : stateKey === 'purge' ? 'PURGA 100%'
+          : stateKey === 'shield' ? ('ESCUDO ' + charge + '%')
+          : ('ECO ' + charge + '%');
+      }
+      if (small) small.textContent = stateKey === 'purge' ? 'E · PURGA' : stateKey === 'shield' ? 'E · ESCUDO' : 'E';
     }
     const timer = byId('hud-timer');
     if (timer) {
@@ -9077,6 +9096,14 @@
       event.preventDefault();
       return;
     }
+    // Pulso ECO contextual (tecla E): <50% nada, 50-99% Escudo de Contencion, 100% Purga.
+    if (!typing && !event.repeat && key === 'KeyE' && state.mode === 'playing') {
+      if (NK.entities && NK.entities.triggerEcoPulse) {
+        NK.entities.triggerEcoPulse(1.0);
+        event.preventDefault();
+      }
+      return;
+    }
     // Pulso de radar en co-op: Q = alerta, MAYÚS+Q = seguro.
     if (!event.repeat && key === 'KeyQ' && (state.mode === 'playing' || lobbyActive) && (state.multiplayerActive || lobbyActive)
       && NK.multiplayer && NK.multiplayer.sendTelemetry) {
@@ -9156,6 +9183,14 @@
     focusButton.addEventListener('pointerup', focusOff);
     focusButton.addEventListener('pointercancel', focusOff);
     focusButton.addEventListener('pointerleave', focusOff);
+  }
+  const ecoPulseButton = byId('eco-pulse-button');
+  if (ecoPulseButton) {
+    ecoPulseButton.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      if (state.mode !== 'playing') return;
+      if (NK.entities && NK.entities.triggerEcoPulse) NK.entities.triggerEcoPulse(1.0);
+    });
   }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
