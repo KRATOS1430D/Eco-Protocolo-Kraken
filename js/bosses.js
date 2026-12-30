@@ -50,9 +50,8 @@
   const LEVIATHAN_GAP_40_RAD = (40 * Math.PI) / 180;
   const LEVIATHAN_INVERT_WARN = 0.6;
   const LEVIATHAN_HOMING_ALIVE_MAX = 4;
-  // Techo global por encuentro. Cuenta drops iniciales, hitos, fases, piezas
-  // y minions, para que ninguna fuente pueda exceder el presupuesto.
-  const graftBudget = 4;
+  // Techo global por encuentro: 0 injertos ofensivos apilables desde jefes.
+  const graftBudget = 0;
 
   function spawnBossGraft(boss, x, y, forcedType) {
     if (!boss || (Number(boss.graftsSpawned) || 0) >= graftBudget) return null;
@@ -880,10 +879,12 @@
       r: 70 * scale,
       maxHp: hp,
       hp,
-      graftMilestones: [0.8, 0.6, 0.4, 0.2],
+      graftMilestones: [],
       graftsSpawned: 0,
-      supplyMilestones: [0.70, 0.35],
-      supplyTimer: 22,
+      supplyMilestones: [0.50],
+      supplyDropped: false,
+      dpsWindowTimer: 0,
+      dpsWindowDamage: 0,
       phase: 1,
       phases: def.phases,
       lanePatternTimer: 0,
@@ -953,12 +954,6 @@
 
     state.boss = boss;
     if (def.id === 4) boss.spiralSeam = makeSeam(boss);
-    const offensive = ['rapid', 'triple', 'prism', 'pierce', 'drone', 'laser', 'chain', 'mirror',
-      'overdrive', 'homing', 'echo', 'mycelium', 'thread', 'sentry', 'brood', 'synapse'];
-    const hasOffensive = offensive.some((k) => (state.buffs[k] || 0) > 0);
-    if (!hasOffensive && state.player) {
-      spawnBossGraft(boss, state.player.x, state.player.y - 70);
-    }
     boss.pastDeaths = collectPastDeaths(boss);
     // La campana sincroniza un escudo por organo. Recitados conserva el casco
     // durante toda la partitura: no hay recarga entre sus ocho encuentros.
@@ -1114,10 +1109,6 @@
     state.flash = Math.max(state.flash, 0.55);
     state.shake = Math.max(state.shake, 16);
     burstBoss(boss, 34, 280);
-    const graftCount = boss.phase >= boss.phases ? 2 : 1;
-    for (let g = 0; g < graftCount; g++) {
-      spawnBossGraft(boss, boss.x + (g - (graftCount - 1) * 0.5) * 80, boss.y + 34);
-    }
     if (NK.entities && NK.entities.spawnSpriteEffect) {
       NK.entities.spawnSpriteEffect('fx-phase-shockwave', 0, boss.x, boss.y, 180, 0.45, 0, 'front');
     }
@@ -1219,14 +1210,21 @@
     // ARIETE: el asedio solo duele el doble cuando el piloto se concentra.
     const asedio = projectile && projectile.siege && state.focus ? 1.5 : 1;
     const armorMult = (boss.def.armor && !boss.partBroken) ? (1 - boss.def.armor) : 1;
-    const value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio * armorMult);
-    boss.hp -= value;
-    if (!Array.isArray(boss.graftMilestones)) boss.graftMilestones = [0.8, 0.6, 0.4, 0.2];
-    const graftRatio = boss.hp / boss.maxHp;
-    while (boss.graftMilestones.length && graftRatio <= boss.graftMilestones[0]) {
-      boss.graftMilestones.shift();
-      spawnBossGraft(boss, boss.x + U.rand(-40, 40), boss.y + 36);
+    let value = Math.max(1, amount * (weakHit ? 1.75 : 1) * asedio * armorMult);
+    // Amortiguacion de picos de DPS en Nodos 01-04 (ventana de 1 s sin alocaciones):
+    // permite sentir el impacto agresivo sin deletear al jefe antes de su firma.
+    if (boss.def && boss.def.id >= 1 && boss.def.id <= 4 && boss.maxHp > 0) {
+      const dpsCap = boss.maxHp / (boss.def.id === 1 ? 35 : 42);
+      const used = boss.dpsWindowDamage || 0;
+      if (used >= dpsCap) {
+        value = Math.max(1, value * 0.35);
+      } else if (used + value > dpsCap) {
+        const under = dpsCap - used;
+        value = Math.max(1, under + (value - under) * 0.35);
+      }
+      boss.dpsWindowDamage = used + value;
     }
+    boss.hp -= value;
      if (!boss.halfHealthTriggered && boss.hp <= boss.maxHp * 0.5) { boss.halfHealthTriggered = true; if (NK.audio && NK.audio.musicBossHalf) NK.audio.musicBossHalf(); }
     boss.flash = 0.08;
     if (!boss.damagePopups) boss.damagePopups = [];
@@ -6515,31 +6513,25 @@
       }
     }
 
-    // Suministro tactico en combates largos contra jefes: al cruzar 70% y 35%
-    // de vida, o tras 22 s de combate sostenido si el piloto no tiene buffs
-    // ofensivos activos, el organo desprende una capsula util.
-    if (boss.maxHp > 0 && NK.entities && NK.entities.spawnPowerup) {
+    boss.dpsWindowTimer = (boss.dpsWindowTimer || 0) + sdt;
+    if (boss.dpsWindowTimer >= 1) {
+      boss.dpsWindowTimer -= 1;
+      if (boss.dpsWindowTimer >= 1) boss.dpsWindowTimer = 0;
+      boss.dpsWindowDamage = 0;
+    }
+
+    // Suministro controlado en jefes: como maximo 1 capsula de escudo al cruzar
+    // 50% de vida si el piloto tiene el escudo bajo. Sin poderes ofensivos apilables.
+    if (boss.maxHp > 0 && !boss.supplyDropped && NK.entities && NK.entities.spawnPowerup) {
       const hpRatio = boss.hp / boss.maxHp;
-      let dropSupply = false;
       if (Array.isArray(boss.supplyMilestones) && boss.supplyMilestones.length && hpRatio <= boss.supplyMilestones[0]) {
         boss.supplyMilestones.shift();
-        dropSupply = true;
-      } else {
-        boss.supplyTimer = (Number.isFinite(boss.supplyTimer) ? boss.supplyTimer : 22) - sdt;
-        if (boss.supplyTimer <= 0) {
-          const b = state.buffs || {};
-          const hasOffense = (b.rapid || 0) > 0 || (b.triple || 0) > 0 || (b.pierce || 0) > 0 || (b.overdrive || 0) > 0;
-          boss.supplyTimer = hasOffense ? 12 : 22;
-          if (!hasOffense) dropSupply = true;
+        boss.supplyDropped = true;
+        if (state.player && state.maxShield > 0 && state.player.shield < state.maxShield) {
+          const sx = U.clamp(boss.x + U.rand(-48, 48), 36, state.W - 36);
+          const sy = U.clamp(boss.y + 34, 48, state.H * 0.48);
+          NK.entities.spawnPowerup(sx, sy, 'shield');
         }
-      }
-      if (dropSupply) {
-        const needShield = state.player && state.player.shield < state.maxShield && NK.rng.chance(0.28);
-        const supplyType = needShield ? 'shield' : NK.rng.pick(['rapid', 'triple', 'pierce', 'overdrive']);
-        const sx = U.clamp(boss.x + U.rand(-56, 56), 36, state.W - 36);
-        const sy = U.clamp(boss.y + 34, 48, state.H * 0.48);
-        NK.entities.spawnPowerup(sx, sy, supplyType);
-        boss.supplyTimer = 22;
       }
     }
 

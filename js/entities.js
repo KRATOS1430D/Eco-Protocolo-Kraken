@@ -1077,6 +1077,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       t: 0,
       rot: Math.PI,
       flash: 0,
+      waveId: state.waveBeatCount || 0,
     };
 
     if (type === 'shooter') {
@@ -2153,18 +2154,32 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   function maybeDropPowerup(e) {
     const cfg = NK.ENEMY_TYPES[e.type];
     if (!cfg) return;
+    if (state.bossActive || state.boss) return;
+    const nodeIdx = Number(state.nodeIndex) || 0;
+    if (state.nodePowerupDropNode !== nodeIdx) {
+      state.nodePowerupDropNode = nodeIdx;
+      state.nodePowerupDrops = 0;
+      state.lastPowerupDropWave = -1;
+    }
+    const maxDropsPerNode = 2;
+    if ((state.nodePowerupDrops || 0) >= maxDropsPerNode) return;
+    const waveId = Number.isFinite(e.waveId) ? e.waveId : (Number(state.waveBeatCount) || 0);
+    if (waveId > 0 && state.lastPowerupDropWave === waveId) return;
     const now = Number(state.elapsed) || 0;
     const lastAt = Number(state.lastPowerupDropAt);
-    const minGap = e.elite ? 2.2 : 4.8;
-    if (Number.isFinite(lastAt) && lastAt > 0 && now - lastAt < minGap) return;
+    const minGap = e.elite ? 14 : 16;
+    const hasPrevDrop = Number.isFinite(lastAt) && lastAt >= 0 && ((state.nodePowerupDrops || 0) > 0 || lastAt > 0);
+    if (hasPrevDrop && now - lastAt < minGap) return;
     // Atenua el drop cuando el piloto ya tiene varios poderes activos para
     // evitar inflar las oleadas normales, sin cortar el suministro si va vacio.
     const active = activePowerBuffCount();
     const saturation = active >= 3 ? 0.16 : active === 2 ? 0.34 : active === 1 ? 0.62 : 1.0;
-    const baseRate = e.elite ? 0.78 : 0.46;
-    const chance = Math.min(0.65, cfg.drop * state.diff.drop * baseRate * saturation);
+    const baseRate = e.elite ? 0.38 : 0.22;
+    const chance = Math.min(0.45, cfg.drop * state.diff.drop * baseRate * saturation);
     if (NK.rng.random() > chance) return;
     state.lastPowerupDropAt = now;
+    if (waveId > 0) state.lastPowerupDropWave = waveId;
+    state.nodePowerupDrops = (state.nodePowerupDrops || 0) + 1;
     spawnPowerup(e.x, e.y, choosePowerupType(e));
   }
 

@@ -174,7 +174,7 @@ function finishBeam(engine, dt) {
 test('1. configuracion de las dos fases TALADRO', () => {
   const e = createEngine(1280, 720);
   const def = e.NK.BOSSES.find((b) => b.id === 3);
-  assert.equal(def.hp, 1900); assert.equal(def.phases, 2);
+  assert.equal(def.hp, 2900); assert.equal(def.phases, 2);
   assert.equal(def.move.pattern, 'lane');
   assert.equal(def.move.hold, 2.6);
   assert.ok(Math.abs(def.move.anchorLeft - 0.28) < 1e-9);

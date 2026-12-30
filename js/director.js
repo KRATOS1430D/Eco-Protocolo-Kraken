@@ -251,7 +251,10 @@
     state.arcs = [];
     state.spawnTimer = 0.28;
     state.waveBeatCount = 0;
-    state.lastPowerupDropAt = 0;
+    state.lastPowerupDropAt = -Infinity;
+    state.lastPowerupDropWave = -1;
+    state.nodePowerupDrops = 0;
+    state.nodePowerupDropNode = 0;
     state.invuln = 0;
     state.flash = 0;
     state.shake = 0;

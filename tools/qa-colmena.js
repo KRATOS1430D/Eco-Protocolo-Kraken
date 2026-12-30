@@ -142,8 +142,8 @@ test('Capa A: core ring con 3 huecos y doble pulso hexagonal en F2', () => {
   assert.ok(ringBullets.every((b) => b.color === '#7f8d9a' && b.core === '#e8e2d2'), 'acero frío y núcleo legible');
   assert.ok(boss.danmaku.ringTurn >= 1, 'rotación hexagonal registrada');
 
-  // Transicion a Fase 2
-  NK.bosses.damage(boss.maxHp * 0.55);
+  // Transicion a Fase 2 (con amortiguacion de DPS activa, bajar por debajo de 50%)
+  boss.hp = boss.maxHp * 0.48;
   for (let i = 0; i < 5; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2);
   assert.equal(state.enemyBullets.length, 0, 'Transicion debe limpiar balas');
@@ -253,7 +253,8 @@ test('Limpieza al morir y compatibilidad con modo Recitados', () => {
   const { NK, state, boss } = setupBattle(ctx, 2);
   boss.pendingAimed = { timer: 0.2, spec: { type: 'aimed', count: 2 } };
   state.bossCysts.push({ x: 640, y: 200, r: 14, hatch: 1, alive: true });
-  NK.bosses.damage(boss.maxHp + 100);
+  boss.hp = 1;
+  NK.bosses.damage(20);
   assert.equal(boss.secondary, null, 'secondary debe limpiarse al morir');
   assert.equal(boss.pendingAimed, null, 'pendingAimed debe limpiarse al morir');
   assert.equal(state.bossCysts.length, 0, 'bossCysts debe limpiarse al morir');

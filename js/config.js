@@ -1450,7 +1450,7 @@
       lore: 'Primera lente de la cámara. Lee cada señal y decide si se contiene o se borra.',
       memory: 'Señal nueva. Contorno conocido. Coincidencia incompleta.',
       intro: 'VIGÍA ha fijado la lente en ti.',
-      hp: 960, phases: 2, module: 'aim',
+      hp: 1650, phases: 2, module: 'aim',
       palette: { hull: '#e8e2d2', hull2: '#a84e58', hull3: '#382a3a', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'sweep', reach: 0.52, speed: 0.42, vertical: 8, depth: 'fondo' },
       attacks: [
@@ -1475,7 +1475,7 @@
       lore: 'Fortaleza hexagonal de acero frío. Reparte la presión entre sus celdas y sella cada brecha.',
       memory: 'Una celda permanece reservada. No consta para quién.',
       intro: 'Las celdas de COLMENA empiezan a cerrarse.',
-      hp: 1300, phases: 2, module: 'drone',
+      hp: 2200, phases: 2, module: 'drone',
       palette: { hull: '#e8e2d2', hull2: '#8b9aa8', hull3: '#37424e', dark: '#0d1322', wing: '#303b47', accent: '#78d8c2', core: '#e8e2d2', core2: '#a84e58' },
       move: { pattern: 'hive_windows', anchors: [0.50, 0.35, 0.50, 0.65], marchSpeed: 155, marchSpeed2: 185, hold: 2.6, hold2: 2.0, vertical: 8, depth: 'avance', depthAmount: 0.12, depthAmount2: 0.14, depthSpeed: 0.22 },
       attacks: [
@@ -1504,7 +1504,7 @@
       lore: 'Abre y cierra los conductos de la cámara. Sus haces marcan el punto antes de cortarlo.',
       memory: 'Ruta de entrada repetida. Sellar otra vez.',
       intro: 'TALADRO carga el haz de perforación.',
-      hp: 1900, phases: 2, module: 'laser',
+      hp: 2900, phases: 2, module: 'laser',
       scarLife: 2.4,
       palette: { hull: '#e8e2d2', hull2: '#c66c68', hull3: '#3c3040', dark: '#111728', wing: '#302733', accent: '#d19a62', core: '#d19a62', core2: '#a84e58' },
       move: { pattern: 'lane', reach: 1, hold: 2.6, run: 430, vertical: 5, depth: 'fondo', anchorLeft: 0.28, anchorRight: 0.72 },
@@ -1528,7 +1528,7 @@
       lore: 'Regula el giro de la cámara. Sus curvas parecen abiertas hasta que se cierran.',
       memory: 'Esta vuelta ya se midió. La forma coincide; quien la traza, no.',
       intro: 'ESPIRAL empieza a cerrar la curva.',
-      hp: 2240, phases: 2, module: 'chain',
+      hp: 3500, phases: 2, module: 'chain',
       palette: { hull: '#e8e2d2', hull2: '#78869a', hull3: '#303044', dark: '#111728', wing: '#302733', accent: '#78d8c2', core: '#e8e2d2', core2: '#78d8c2' },
       // ESPIRAL no orbita: el unico movimiento dominante son las dos corrientes.
       // El organo se queda cerca del centro para que el canal sea legible.

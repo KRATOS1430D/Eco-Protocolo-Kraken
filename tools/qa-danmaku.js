@@ -195,7 +195,7 @@ test('fase 2 de VIGIA: espiral + rafaga dirigida sin excepciones', () => {
   const ctx = createHarness();
   const { NK, state, boss } = setupBoss(ctx, 1, 'contencion');
   const dt = 1 / 60;
-  NK.bosses.damage(boss.maxHp * 0.55);
+  boss.hp = boss.maxHp * 0.45;
   for (let i = 0; i < 4; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2);
   boss.transition = 0;
@@ -791,7 +791,7 @@ test('ESPIRAL fase 2: inversion de vortice telegrafiada 0.5-0.7s, curtain y fan'
   const { NK, state, boss } = setupBoss(ctx, 4, 'contencion');
   const DM = NK.DanmakuCore;
   const dt = 1 / 60;
-  NK.bosses.damage(boss.maxHp * 0.6);
+  boss.hp = boss.maxHp * 0.45;
   for (let i = 0; i < 6; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2, 'ESPIRAL entra en fase 2');
   boss.transition = 0;
@@ -876,7 +876,7 @@ test('ESPIRAL ABISMO: un brazo extra, inversion mas frecuente, huecos mas estrec
   assert.equal(abyssArms, normalArms + 1, 'un brazo extra en ABISMO');
   assert.ok(abyss.boss.danmaku.ringWidth < normal.boss.danmaku.ringWidth, 'huecos mas estrechos en ABISMO');
   for (const env of [normal, abyss]) {
-    env.NK.bosses.damage(env.boss.maxHp * 0.6);
+    env.boss.hp = env.boss.maxHp * 0.45;
     for (let i = 0; i < 6; i++) env.NK.bosses.update(dt);
     assert.equal(env.boss.phase, 2);
     env.boss.transition = 0;
@@ -908,7 +908,7 @@ test('ESPIRAL conserva HP, dano, partBroken y transicion de fase; solo su shape 
   NK.bosses.update(dt);
   assert.equal(boss.danmaku.arms, 2, 'partBroken quita un brazo');
   const hpMid = boss.hp;
-  NK.bosses.damage(boss.maxHp * 0.6);
+  boss.hp = boss.maxHp * 0.45;
   for (let i = 0; i < 6; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2, 'transicion de fase intacta');
   assert.equal(boss.danmaku.phase, 2, 'coreografia se reinicia en fase 2');
