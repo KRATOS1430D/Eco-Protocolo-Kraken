@@ -1,23 +1,23 @@
 /* ============================================================
    ECO - Protocolo Kraken
-   FX de la nave del jugador desde assets/effects/ship_fx_sheet.png.
-   Hoja 384x128 RGBA: rejilla 12x4 de celdas 32x32, sin padding.
-     fila 0 propulsores (3 frames x 3 paletas: menta, bronce, coral)
-     fila 1 dash / evasion (4 frames x 3 paletas)
-     fila 2 dano (0-2 chispas, 3 brasa, 4 humo, 5 micro-fuego)
-     fila 3 luz de ala (0-1 menta lista, 2-3 coral casco bajo)
-   Si la imagen no ha cargado, no dibuja nada: el render procedural
-   de la nave sigue intacto.
+   FX procedurales de la nave del jugador (sin spritesheet en combate).
+   - Propulsores reactivos a velocidad y FOCO (paletas mint, bronze, coral).
+   - Estela de dash fluida en 360 grados (buffer circular fijo).
+   - Chispas, brasa y humo de dano sobre pool fijo prealocado (0 alocaciones/frame).
+   - Luces de ala frontales (menta lista / coral casco bajo).
+   Mantiene la firma publica de NK.shipFx para compatibilidad.
    ============================================================ */
 (function (NK) {
   'use strict';
 
   const KEY = 'effects/ship-fx-sheet.png';
-  const CELL = 32;
 
-  // Columna inicial de cada paleta en las filas 0 y 1.
-  const THRUSTER_COL = { mint: 0, bronze: 3, coral: 6 };
-  const DASH_COL = { mint: 0, bronze: 4, coral: 8 };
+  const PALETTES = {
+    mint: { outer: '#4aa896', mid: '#78d8c2', core: '#e8e2d2' },
+    bronze: { outer: '#8f5d32', mid: '#d19a62', core: '#e8e2d2' },
+    coral: { outer: '#7a2b36', mid: '#c66c68', core: '#e8e2d2' },
+  };
+  const ABYSS_CORAL = { outer: '#5e1422', mid: '#d9384a', core: '#e8e2d2' };
 
   // Offset de toberas por nave, en unidades del radio de hitbox.
   const THRUSTERS = {
@@ -41,23 +41,61 @@
   };
   const DEFAULT_WINGS = [[-0.36, 0], [0.36, 0]];
 
-  let image = null;
+  // Pool fijo de particulas de dano/casco bajo (0 alocaciones por frame).
+  // kind: 0 = chispa, 1 = brasa, 2 = humo.
+  const POOL_SIZE = 32;
+  const pool = Array.from({ length: POOL_SIZE }, () => ({
+    active: false, kind: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.3, size: 2,
+  }));
+  let poolCursor = 0;
+
+  // Buffer fijo para estela de dash en 360 grados (0 alocaciones por frame).
+  const TRAIL_SIZE = 8;
+  const dashTrail = Array.from({ length: TRAIL_SIZE }, () => ({
+    active: false, x: 0, y: 0, ang: 0, life: 0, maxLife: 0.22,
+  }));
+  let trailCursor = 0;
+
   let lastTime = -1;
   let dashClock = 0;
+  let dashSampleTimer = 0;
   let damageClock = 0;
+  let lowHullTimer = 0;
   let prevInvuln = 0;
+  let rngState = 1337;
+
+  function fastRand() {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0;
+    return rngState / 4294967296;
+  }
+
+  function spawnParticle(kind, x, y, vx, vy, maxLife, size) {
+    const slot = pool[poolCursor];
+    poolCursor = (poolCursor + 1) % POOL_SIZE;
+    slot.active = true;
+    slot.kind = kind;
+    slot.x = x;
+    slot.y = y;
+    slot.vx = vx;
+    slot.vy = vy;
+    slot.life = maxLife;
+    slot.maxLife = maxLife;
+    slot.size = size;
+  }
+
+  function pushDashTrail(x, y, ang) {
+    const node = dashTrail[trailCursor];
+    trailCursor = (trailCursor + 1) % TRAIL_SIZE;
+    node.active = true;
+    node.x = x;
+    node.y = y;
+    node.ang = ang;
+    node.life = 0.22;
+    node.maxLife = 0.22;
+  }
 
   function ensureImage() {
-    if (image) return image;
-    if (!NK.assets || typeof NK.assets.get !== 'function') return null;
-    const cached = NK.assets.get(KEY);
-    if (cached && cached.width) { image = cached; return image; }
-    if (typeof NK.assets.load === 'function') {
-      NK.assets.load(KEY).then((img) => {
-        if (img && img.width) image = img;
-      }).catch(() => { /* fallback procedural */ });
-    }
-    return null;
+    return true;
   }
 
   function localPlayer(st) {
@@ -83,25 +121,12 @@
     return 'mint';
   }
 
-  function cellSize(st, factor) {
-    const dpr = (st && Number(st.DPR)) || 1;
-    const integerScale = Math.max(1, Math.round(dpr));
-    return CELL * integerScale / dpr * (factor || 1);
+  function resolveColors(palette, st) {
+    if (palette === 'coral' && st && st.diff && st.diff.key === 'maximo') return ABYSS_CORAL;
+    return PALETTES[palette] || PALETTES.mint;
   }
 
-  function drawCell(c, col, row, x, y, size, rotation, alpha) {
-    if (!image) return;
-    c.save();
-    c.globalAlpha = alpha == null ? 1 : alpha;
-    c.translate(x, y);
-    if (rotation) c.rotate(rotation);
-    c.imageSmoothingEnabled = false;
-    c.drawImage(image, col * CELL, row * CELL, CELL, CELL,
-      -size / 2, -size / 2, size, size);
-    c.restore();
-  }
-
-  function tick(st, p) {
+  function tick(st, p, r, lowHull) {
     const t = Number(st && st.time) || 0;
     const dt = lastTime < 0 ? 0 : Math.min(0.1, Math.max(0, t - lastTime));
     lastTime = t;
@@ -109,83 +134,263 @@
     const inv = Number(p && p.invuln) || 0;
     // Subida brusca de invulnerabilidad = impacto de escudo (1.2), casco
     // (2.2) o reaparicion. El dash (.52) queda fuera a proposito.
-    if (inv >= 1 && inv > prevInvuln + 0.25) damageClock = 0.55;
+    if (inv >= 1 && inv > prevInvuln + 0.25) {
+      damageClock = 0.55;
+      for (let k = 0; k < 8; k++) {
+        const a = fastRand() * Math.PI * 2;
+        const spd = 65 + fastRand() * 140;
+        spawnParticle(0, p.x, p.y - r * 0.2, Math.cos(a) * spd, Math.sin(a) * spd,
+          0.22 + fastRand() * 0.22, 1.8 + fastRand() * 1.4);
+      }
+    }
     prevInvuln = inv;
 
-    const dashing = p && (Number(p.dodgeTime) > 0
-      || (inv > 0 && Number(st && st.dodgeCooldown) > 1));
-    dashClock = dashing ? dashClock + dt : 0;
+    const dashing = !!(p && (Number(p.dodgeTime) > 0
+      || (inv > 0 && Number(st && st.dodgeCooldown) > 1)));
+    if (dashing) {
+      const dashDx = Number.isFinite(Number(p.dodgeX)) ? Number(p.dodgeX) : 0;
+      const dashDy = Number.isFinite(Number(p.dodgeY)) ? Number(p.dodgeY) : -1;
+      const ang = Math.atan2(dashDy, dashDx);
+      dashClock += dt;
+      dashSampleTimer -= dt;
+      if (dashSampleTimer <= 0) {
+        dashSampleTimer = 0.028;
+        pushDashTrail(p.x - Math.cos(ang) * r * 0.65, p.y - Math.sin(ang) * r * 0.65, ang);
+      }
+    } else {
+      dashClock = 0;
+      dashSampleTimer = 0;
+    }
+
     if (damageClock > 0) damageClock = Math.max(0, damageClock - dt);
+
+    if (lowHull && dt > 0) {
+      lowHullTimer -= dt;
+      if (lowHullTimer <= 0) {
+        lowHullTimer = 0.14;
+        const ox = (fastRand() - 0.5) * r * 0.85;
+        spawnParticle(2, p.x + ox, p.y - r * 0.15, (fastRand() - 0.5) * 24, 34 + fastRand() * 30,
+          0.42 + fastRand() * 0.22, 3.2 + fastRand() * 2.2);
+        if (fastRand() < 0.65) {
+          spawnParticle(1, p.x - ox * 0.6, p.y - r * 0.1, (fastRand() - 0.5) * 42, 48 + fastRand() * 44,
+            0.28 + fastRand() * 0.2, 1.5 + fastRand() * 1.2);
+        }
+      }
+    }
+
+    if (dt > 0) {
+      for (let i = 0; i < POOL_SIZE; i++) {
+        const pt = pool[i];
+        if (!pt.active) continue;
+        pt.life -= dt;
+        if (pt.life <= 0) { pt.active = false; continue; }
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.kind === 0) { pt.vx *= 0.92; pt.vy *= 0.92; }
+      }
+      for (let i = 0; i < TRAIL_SIZE; i++) {
+        const tr = dashTrail[i];
+        if (!tr.active) continue;
+        tr.life -= dt;
+        if (tr.life <= 0) tr.active = false;
+      }
+    }
   }
 
-  /* Capa trasera: propulsores, estela de dash y dano sutil. */
+  /* Capa trasera: propulsores reactivos, estela de dash 360 y particulas de dano. */
   function drawBehind(c, st) {
     const p = localPlayer(st);
     if (!p || p.alive === false) return;
-    if (!ensureImage()) return;
-    tick(st, p);
 
     const r = Number(p.r) || 14;
     const shipKey = (st.ship && st.ship.key) || p.shipKey || 'vega';
     const lowHull = Number(p.lives) <= 1;
-    const palette = paletteFor(shipKey, lowHull);
-    const size = cellSize(st, 1);
-    const t = Number(st.time) || 0;
+    tick(st, p, r, lowHull);
 
-    const plumeFrame = Math.floor(t * 12) % 3;
-    const thrusters = THRUSTERS[shipKey] || DEFAULT_THRUSTERS;
-    for (const [ox, oy] of thrusters) {
-      drawCell(c, THRUSTER_COL[palette] + plumeFrame, 0,
-        p.x + ox * r, p.y + oy * r, size, 0, .9);
+    const palette = paletteFor(shipKey, lowHull);
+    const col = resolveColors(palette, st);
+    const t = Number(st.time) || 0;
+    const focus = !!(st && st.focus);
+    const vx = Number(p.vx) || 0;
+    const vy = Number(p.vy) || 0;
+    const speedRatio = Math.min(1, Math.hypot(vx, vy) / 460);
+    const thrustBoost = vy < -40 ? 1.22 : vy > 40 ? 0.78 : 1.0;
+    const flicker = 0.88 + 0.14 * Math.sin(t * 36) + 0.06 * Math.cos(t * 53);
+
+    c.save();
+
+    // 1. Estela de dash fluida en 360 grados
+    for (let i = 0; i < TRAIL_SIZE; i++) {
+      const tr = dashTrail[i];
+      if (!tr.active) continue;
+      const ratio = tr.life / tr.maxLife;
+      const span = r * (0.95 + (1 - ratio) * 0.45);
+      c.save();
+      c.translate(tr.x, tr.y);
+      c.rotate(tr.ang);
+      c.globalAlpha = ratio * 0.65;
+      c.strokeStyle = col.mid;
+      c.lineWidth = Math.max(1.5, 3.2 * ratio);
+      c.beginPath();
+      c.moveTo(span * 0.35, 0);
+      c.lineTo(-span * 0.45, -span * 0.55);
+      c.moveTo(span * 0.35, 0);
+      c.lineTo(-span * 0.45, span * 0.55);
+      c.stroke();
+      c.globalAlpha = ratio * 0.45;
+      c.fillStyle = col.core;
+      c.beginPath();
+      c.moveTo(span * 0.2, 0);
+      c.lineTo(-span * 0.55, -span * 0.24);
+      c.lineTo(-span * 0.55, span * 0.24);
+      c.closePath();
+      c.fill();
+      c.restore();
     }
 
     if (dashClock > 0) {
-      const frame = Math.min(3, Math.floor(dashClock / 0.055));
-      // Ojo: un 0 es una direccion valida (dash horizontal). El viejo
-      // `|| -1` convertia dodgeY=0 en -1 y giraba el dash 45 grados.
       const dashDx = Number.isFinite(Number(p.dodgeX)) ? Number(p.dodgeX) : 0;
       const dashDy = Number.isFinite(Number(p.dodgeY)) ? Number(p.dodgeY) : -1;
       const ang = Math.atan2(dashDy, dashDx);
-      // El arte de dash apunta a la derecha: rotarlo al angulo del movimiento
-      // ya alinea la punta con el morro. Se dibuja detras de la nave, a lo
-      // largo de la direccion contraria, para que no quede tapado por el casco.
-      const back = r * 1.5;
-      drawCell(c, DASH_COL[palette] + frame, 1,
-        p.x - Math.cos(ang) * back, p.y - Math.sin(ang) * back, size, ang, .8);
+      const back = r * 1.15;
+      const len = r * 1.65;
+      c.save();
+      c.translate(p.x - Math.cos(ang) * back, p.y - Math.sin(ang) * back);
+      c.rotate(ang);
+      c.globalAlpha = 0.78;
+      c.fillStyle = col.mid;
+      c.beginPath();
+      c.moveTo(len * 0.3, 0);
+      c.lineTo(-len * 0.75, -r * 0.52);
+      c.lineTo(-len * 0.45, 0);
+      c.lineTo(-len * 0.75, r * 0.52);
+      c.closePath();
+      c.fill();
+      c.globalAlpha = 0.9;
+      c.fillStyle = col.core;
+      c.beginPath();
+      c.moveTo(len * 0.22, 0);
+      c.lineTo(-len * 0.42, -r * 0.22);
+      c.lineTo(-len * 0.42, r * 0.22);
+      c.closePath();
+      c.fill();
+      c.restore();
     }
 
-    if (damageClock > 0) {
-      const frame = Math.min(2, Math.floor((0.55 - damageClock) / 0.12));
-      drawCell(c, frame, 2, p.x, p.y - r * .3, size, 0, .95);
+    // 2. Propulsores reactivos a velocidad y FOCO
+    const thrusters = THRUSTERS[shipKey] || DEFAULT_THRUSTERS;
+    const plumeLen = r * (0.95 + speedRatio * 0.55) * thrustBoost * (focus ? 0.74 : 1.0) * flicker;
+    const plumeHalfW = r * (focus ? 0.19 : 0.27);
+    const tiltX = Math.max(-0.28, Math.min(0.28, -vx / 1400)) * r;
+
+    for (let i = 0; i < thrusters.length; i++) {
+      const ox = thrusters[i][0];
+      const oy = thrusters[i][1];
+      const nx = p.x + ox * r;
+      const ny = p.y + oy * r;
+
+      c.globalAlpha = focus ? 0.62 : 0.45;
+      c.fillStyle = col.outer;
+      c.beginPath();
+      c.moveTo(nx - plumeHalfW * 1.25, ny);
+      c.lineTo(nx + tiltX, ny + plumeLen * 1.18);
+      c.lineTo(nx + plumeHalfW * 1.25, ny);
+      c.closePath();
+      c.fill();
+
+      c.globalAlpha = 0.88;
+      c.fillStyle = col.mid;
+      c.beginPath();
+      c.moveTo(nx - plumeHalfW, ny);
+      c.lineTo(nx + tiltX * 0.7, ny + plumeLen);
+      c.lineTo(nx + plumeHalfW, ny);
+      c.closePath();
+      c.fill();
+
+      c.globalAlpha = focus ? 0.98 : 0.9;
+      c.fillStyle = col.core;
+      c.beginPath();
+      c.moveTo(nx - plumeHalfW * 0.45, ny);
+      c.lineTo(nx + tiltX * 0.35, ny + plumeLen * 0.58);
+      c.lineTo(nx + plumeHalfW * 0.45, ny);
+      c.closePath();
+      c.fill();
     }
 
-    if (lowHull) {
-      const pulse = .40 + .22 * Math.sin(t * 7);
-      drawCell(c, 3, 2, p.x, p.y - r * .1, size * .5, 0, pulse);
-      drawCell(c, 4, 2, p.x + r * .22, p.y - r * .5, size * .5, 0, pulse * .6);
-      drawCell(c, 5, 2, p.x - r * .22, p.y - r * .45, size * .5, 0, pulse * .55);
+    // 3. Particulas de dano (chispas, brasa, humo) desde el pool fijo
+    for (let i = 0; i < POOL_SIZE; i++) {
+      const pt = pool[i];
+      if (!pt.active) continue;
+      const ratio = pt.life / pt.maxLife;
+      if (pt.kind === 2) {
+        c.globalAlpha = ratio * 0.42;
+        c.fillStyle = '#3a2c38';
+        c.beginPath();
+        c.arc(pt.x, pt.y, pt.size * (1.35 - ratio * 0.4), 0, Math.PI * 2);
+        c.fill();
+      } else if (pt.kind === 1) {
+        c.globalAlpha = ratio * 0.85;
+        c.fillStyle = '#d19a62';
+        c.beginPath();
+        c.arc(pt.x, pt.y, pt.size * ratio, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        c.globalAlpha = ratio * 0.95;
+        c.strokeStyle = ratio > 0.5 ? '#e8e2d2' : '#d19a62';
+        c.lineWidth = Math.max(1.2, pt.size * 0.75);
+        c.beginPath();
+        c.moveTo(pt.x, pt.y);
+        c.lineTo(pt.x - pt.vx * 0.032, pt.y - pt.vy * 0.032);
+        c.stroke();
+      }
     }
+
+    // 4. Pulso sutil de casco critico
+    if (lowHull || damageClock > 0) {
+      const pulse = lowHull ? (0.34 + 0.22 * Math.sin(t * 8)) : (damageClock / 0.55) * 0.6;
+      c.globalAlpha = pulse;
+      c.strokeStyle = resolveColors('coral', st).mid;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.arc(p.x, p.y, r * (1.08 + (damageClock > 0 ? (0.55 - damageClock) * 0.5 : 0)), 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    c.restore();
   }
 
   /* Capa frontal: luces de ala. Menta cuando el dash esta listo,
-     coral cuando el casco esta bajo. */
+     coral pulsante cuando el casco esta bajo. */
   function drawFront(c, st) {
     const p = localPlayer(st);
-    if (!p || p.alive === false || !image) return;
+    if (!p || p.alive === false) return;
     const r = Number(p.r) || 14;
     const lowHull = Number(p.lives) <= 1;
     const ready = Number(st.dodgeCooldown) <= 0;
     if (!lowHull && !ready) return;
 
     const t = Number(st.time) || 0;
-    const frame = Math.floor(t * 6) % 2;
-    const size = cellSize(st, .5);
+    const pulse = 0.65 + 0.35 * Math.sin(t * (lowHull ? 12 : 6));
+    const col = lowHull ? resolveColors('coral', st) : PALETTES.mint;
     const shipKey = (st.ship && st.ship.key) || p.shipKey || 'vega';
     const wings = WINGS[shipKey] || DEFAULT_WINGS;
-    for (const [ox, oy] of wings) {
-      if (lowHull) drawCell(c, 2 + frame, 3, p.x + ox * r, p.y + oy * r, size, 0, .8);
-      else drawCell(c, frame, 3, p.x + ox * r, p.y + oy * r, size, 0, .62);
+
+    c.save();
+    for (let i = 0; i < wings.length; i++) {
+      const wx = p.x + wings[i][0] * r;
+      const wy = p.y + wings[i][1] * r;
+      c.globalAlpha = (lowHull ? 0.5 : 0.36) * pulse;
+      c.fillStyle = col.mid;
+      c.beginPath();
+      c.arc(wx, wy, lowHull ? 4.4 : 3.4, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = (lowHull ? 0.92 : 0.78) * pulse;
+      c.fillStyle = col.core;
+      c.beginPath();
+      c.arc(wx, wy, lowHull ? 1.8 : 1.4, 0, Math.PI * 2);
+      c.fill();
     }
+    c.restore();
   }
 
   NK.shipFx = {
@@ -194,9 +399,6 @@
     drawFront,
     paletteFor,
     ensureImage,
-    ready: () => !!image,
+    ready: () => true,
   };
-
-  // Precarga temprana; si falla, el juego sigue con la nave procedural.
-  ensureImage();
 })(window.NK);

@@ -222,7 +222,391 @@
     espora_alveolo: { col: 6, row: 1 },
     drenaje_carronero: { col: 7, row: 1 },
   };
-  const PROJECTILE_ROTATING = new Set(['aguja_presagio', 'dardo_vigia', 'esquirla_cancerbero', 'pulso_crisol']);
+  const PROJECTILE_ROTATING = new Set([
+    'aguja_presagio', 'dardo_vigia', 'esquirla_cancerbero', 'pulso_crisol',
+    'perseguidor_leviatan', 'capsula_geminis_coral', 'capsula_geminis_cyan', 'capsula_fragmento',
+  ]);
+  /* Cache offscreen 100 % procedural de las 16 familias canon de proyectiles
+     (64x64 px para nitidez en DPR 2-3). Se genera una sola vez por paleta
+     (base vs. ABISMO) y en combate solo dibuja con drawImage (0 alocaciones). */
+  const PROJECTILE_CACHE_SIZE = 64;
+  const projectileCache = { base: null, abismo: null };
+
+  function renderProjectileFamily(family, abyss) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const S = PROJECTILE_CACHE_SIZE;
+    const H = S / 2;
+    const cnv = document.createElement('canvas');
+    cnv.width = S;
+    cnv.height = S;
+    const g = cnv.getContext('2d');
+    if (!g) return null;
+
+    const rim = abyss ? '#0b0710' : '#080d1a';
+    const core = '#e8e2d2';
+    const mint = abyss ? '#6be8dc' : '#78d8c2';
+    const mintDeep = abyss ? '#247e78' : '#35796e';
+    const amber = abyss ? '#e57a50' : '#d19a62';
+    const amberDeep = abyss ? '#8a351e' : '#7d522a';
+    const coral = abyss ? '#e03a4e' : '#c66c68';
+    const coralDeep = abyss ? '#7a1222' : '#a84e58';
+    const steel = abyss ? '#a63a4c' : '#8b9aa8';
+
+    g.save();
+    g.translate(H, H);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+
+    const drawCore = (rx, ry, ox) => {
+      g.fillStyle = core;
+      g.beginPath();
+      if (ry && ry !== rx) {
+        g.ellipse(ox || 0, 0, rx, ry, 0, 0, Math.PI * 2);
+      } else {
+        g.arc(ox || 0, 0, rx, 0, Math.PI * 2);
+      }
+      g.fill();
+    };
+
+    switch (family) {
+      case 'aguja_presagio': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(26, 0);
+        g.lineTo(-4, -9);
+        g.lineTo(-24, 0);
+        g.lineTo(-4, 9);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(11, 3.2, 4);
+        break;
+      }
+      case 'hex_colmena': {
+        g.fillStyle = steel;
+        g.strokeStyle = rim;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * 20;
+          const py = Math.sin(a) * 20;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.2;
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * 12;
+          const py = Math.sin(a) * 12;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.stroke();
+        drawCore(6.5);
+        break;
+      }
+      case 'escoria_forja': {
+        g.fillStyle = amberDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(20, -4); g.lineTo(8, -18); g.lineTo(-14, -14);
+        g.lineTo(-21, 3); g.lineTo(-9, 18); g.lineTo(13, 14);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = amber;
+        g.beginPath();
+        g.arc(0, 0, 11, 0, Math.PI * 2);
+        g.fill();
+        drawCore(6.2);
+        break;
+      }
+      case 'esquirla_cancerbero': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(24, 0);
+        g.lineTo(-12, -16);
+        g.lineTo(-4, 0);
+        g.lineTo(-12, 16);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(8, 3.8, 4);
+        break;
+      }
+      case 'capsula_geminis_coral': {
+        // Silueta alargada con aletas traseras en coral/carmesi y barra central
+        g.fillStyle = coralDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(23, 0);
+        g.lineTo(10, -11);
+        g.lineTo(-18, -15);
+        g.lineTo(-12, -6);
+        g.lineTo(-22, 0);
+        g.lineTo(-12, 6);
+        g.lineTo(-18, 15);
+        g.lineTo(10, 11);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = coral;
+        g.beginPath();
+        g.ellipse(1, 0, 14, 7.5, 0, 0, Math.PI * 2);
+        g.fill();
+        drawCore(9.5, 3.4, 2);
+        break;
+      }
+      case 'capsula_geminis_cyan': {
+        // Silueta romboidal/cristalina con doble arco cian/menta y nucleo diamante
+        g.fillStyle = mintDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(22, 0);
+        g.lineTo(2, -18);
+        g.lineTo(-16, -9);
+        g.lineTo(-20, 0);
+        g.lineTo(-16, 9);
+        g.lineTo(2, 18);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = mint;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(0, 0, 12, -Math.PI * 0.72, -Math.PI * 0.18);
+        g.stroke();
+        g.beginPath();
+        g.arc(0, 0, 12, Math.PI * 0.18, Math.PI * 0.72);
+        g.stroke();
+        g.fillStyle = core;
+        g.beginPath();
+        g.moveTo(9, 0); g.lineTo(0, -6.5); g.lineTo(-9, 0); g.lineTo(0, 6.5);
+        g.closePath();
+        g.fill();
+        break;
+      }
+      case 'anillo_reverso': {
+        g.strokeStyle = rim;
+        g.lineWidth = 9;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 4.5;
+        g.beginPath(); g.arc(0, 0, 16, 0.25, Math.PI - 0.25); g.stroke();
+        g.beginPath(); g.arc(0, 0, 16, Math.PI + 0.25, Math.PI * 2 - 0.25); g.stroke();
+        drawCore(6.5);
+        break;
+      }
+      case 'dardo_vigia': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(25, 0);
+        g.lineTo(2, -11);
+        g.lineTo(-19, -7);
+        g.lineTo(-13, 0);
+        g.lineTo(-19, 7);
+        g.lineTo(2, 11);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(7.5, 4.2, 5);
+        break;
+      }
+      case 'orbe_oraculo': {
+        g.fillStyle = abyss ? coralDeep : '#33445e';
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.6;
+        g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.stroke();
+        drawCore(7.5);
+        break;
+      }
+      case 'pulso_crisol': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(-4, 0, 20, -1.15, 1.15);
+        g.arc(-11, 0, 15, 1.05, -1.05, true);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.5, 8.5, 8);
+        break;
+      }
+      case 'malla_antifona': {
+        g.fillStyle = abyss ? coralDeep : mintDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(0, -20); g.lineTo(20, 0); g.lineTo(0, 20); g.lineTo(-20, 0);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(-13, 0); g.lineTo(13, 0);
+        g.moveTo(0, -13); g.lineTo(0, 13);
+        g.stroke();
+        drawCore(6.4);
+        break;
+      }
+      case 'barrera_bastion': {
+        g.fillStyle = steel;
+        g.strokeStyle = rim;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 + Math.PI / 8;
+          const px = Math.cos(a) * 19;
+          const py = Math.sin(a) * 19;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = amber;
+        g.lineWidth = 2.4;
+        g.strokeRect(-9, -9, 18, 18);
+        drawCore(6.2);
+        break;
+      }
+      case 'perseguidor_leviatan': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(25, 0);
+        g.lineTo(3, -15);
+        g.lineTo(-6, -7);
+        g.lineTo(-22, -11);
+        g.lineTo(-14, 0);
+        g.lineTo(-22, 11);
+        g.lineTo(-6, 7);
+        g.lineTo(3, 15);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(7.2, 4.2, 5);
+        break;
+      }
+      case 'capsula_fragmento': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(21, 0);
+        g.lineTo(-8, -14);
+        g.lineTo(-18, -5);
+        g.lineTo(-12, 0);
+        g.lineTo(-18, 5);
+        g.lineTo(-8, 14);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.8, 4.5, 2);
+        break;
+      }
+      case 'espora_alveolo': {
+        g.fillStyle = abyss ? coral : mint;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+          g.beginPath();
+          g.arc(Math.cos(a) * 9, Math.sin(a) * 9, 10, 0, Math.PI * 2);
+          g.fill(); g.stroke();
+        }
+        drawCore(7.2);
+        break;
+      }
+      case 'drenaje_carronero': {
+        g.strokeStyle = rim;
+        g.lineWidth = 8.5;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = amber;
+        g.lineWidth = 4;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = amber;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          g.beginPath();
+          g.arc(Math.cos(a) * 12, Math.sin(a) * 12, 3.6, 0, Math.PI * 2);
+          g.fill();
+        }
+        drawCore(6.8);
+        break;
+      }
+      case '_homing': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(22, 0); g.lineTo(-10, -12); g.lineTo(-5, 0); g.lineTo(-10, 12);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.5, 3.5, 3);
+        break;
+      }
+      case '_tone3': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.2);
+        break;
+      }
+      case '_tone2': {
+        g.fillStyle = abyss ? coral : mint;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.2);
+        break;
+      }
+      default: {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.5);
+        break;
+      }
+    }
+
+    g.restore();
+    return cnv;
+  }
+
+  function ensureProjectileCache(abyss) {
+    const key = abyss ? 'abismo' : 'base';
+    if (projectileCache[key]) return projectileCache[key];
+    const bank = {};
+    const names = Object.keys(PROJECTILE_CELLS);
+    for (let i = 0; i < names.length; i++) {
+      bank[names[i]] = renderProjectileFamily(names[i], !!abyss);
+    }
+    bank._tone1 = renderProjectileFamily('_tone1', !!abyss);
+    bank._tone2 = renderProjectileFamily('_tone2', !!abyss);
+    bank._tone3 = renderProjectileFamily('_tone3', !!abyss);
+    bank._homing = renderProjectileFamily('_homing', !!abyss);
+    projectileCache[key] = bank;
+    return bank;
+  }
+
+  function getProjectileSprite(b, abyss) {
+    const bank = ensureProjectileCache(abyss);
+    if (b.family && bank[b.family]) return bank[b.family];
+    if (b.homing) return bank._homing;
+    if (b.tone === 3) return bank._tone3;
+    if (b.tone === 2) return bank._tone2;
+    return bank._tone1;
+  }
   /* Rutas literales de las naves: el build autonomo solo puede incrustar
      rutas que aparecen completas en el codigo. */
   const SHIP_IMAGE_FILES = {
@@ -3878,6 +4262,7 @@
     const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
     const a11y = (NK.save && NK.save.data && NK.save.data.settings) || {};
     const cbMode = !!a11y.colorblind;
+    const isAbyss = !!(st.diff && st.diff.key === 'maximo');
     const enemyAlpha = Math.max(.35, Math.min(1, Number(a11y.enemyBulletOpacity) || 1));
     drawTelemetryPulses(c, st);
     for (const b of st.enemyBullets) {
@@ -3910,7 +4295,6 @@
         c.beginPath(); c.arc(b.x, b.y, size + 2, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2); c.stroke();
         c.restore();
       }
-      const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
       // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
       if (st.focus && st.player) {
         const fd = Math.hypot(b.x - st.player.x, b.y - st.player.y);
@@ -3925,13 +4309,6 @@
           c.restore();
         }
       }
-      // Nucleo legible del danmaku core: punto claro sobre el halo/atlas.
-      if (b.core) {
-        c.fillStyle = cbMode ? '#fff1c9' : b.core;
-        c.beginPath();
-        c.arc(b.x, b.y, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
-        c.fill();
-      }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
       if (speed > 300) {
         const k = Math.min(.05, 18 / speed);
@@ -3945,25 +4322,27 @@
         c.stroke();
         c.restore();
       }
-      const projectileAtlas = SPRITE_ATLASES.projectiles;
-      const projectileCell = b.family ? PROJECTILE_CELLS[b.family] : null;
-      if (projectileCell && isAtlasDrawable(projectileAtlas)) {
-        // Dibujo por familia; el hitbox no cambia (sigue siendo b.r).
+      const procSprite = getProjectileSprite(b, isAbyss);
+      if (procSprite) {
+        // Dibujo procedural desde cache offscreen (0 alocaciones/frame); hitbox = b.r.
         const psize = Math.max(14, size * 4.2);
-        c.save();
         c.translate(b.x, b.y);
-        if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
-        drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
-        c.restore();
-      } else if (combatAtlas.complete && combatAtlas.naturalWidth) {
-        c.translate(b.x, b.y);
-        if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
-        drawAtlasCell(c, combatAtlas, 4, 4, enemyCell, 1, -size * 2, -size * 2, size * 4, size * 4);
+        if (b.homing || (b.family && PROJECTILE_ROTATING.has(b.family))) {
+          c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
+        }
+        c.drawImage(procSprite, -psize / 2, -psize / 2, psize, psize);
       } else if (b.homing) {
         c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         c.fillRect(-size * 1.5, -size * .65, size * 3, size * 1.3);
       } else {
         c.fillRect(Math.round(b.x - size), Math.round(b.y - size), Math.ceil(size * 2), Math.ceil(size * 2));
+      }
+      // Nucleo legible del danmaku core (refuerzo sobre daltonismo o balas core).
+      if (b.core && cbMode) {
+        c.fillStyle = '#fff1c9';
+        c.beginPath();
+        c.arc(0, 0, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
+        c.fill();
       }
       c.restore();
     }

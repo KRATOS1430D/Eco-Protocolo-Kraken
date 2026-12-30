@@ -1697,3 +1697,7 @@
 ### 2026-12-30 — Tanda 0: Rebalanceo de economía de drops y ritmo de Nodos 01–04
 - Archivos: `js/config.js`, `js/director.js`, `js/entities.js`, `js/bosses.js`, `tools/qa-boss-economy.js`, `tools/qa-vigia.js`, `tools/qa-colmena.js`, `tools/qa-taladro.js` (rama `balance/economia-drops-nodos-1-4`).
 - Verificación: `qa-boss-economy` (30 OK), `qa-combat-damage` (10/10), `qa-vigia` (5/5), `qa-colmena` (6/6), `qa-taladro` (38/38), `qa-espiral` (26/26), `qa-unstable-graft` (8/8). Pendiente: playtest manual Nodos 01–04 y commit cuando lo pida el usuario.
+
+### 2026-12-30 — Tanda 0.5: Migración visual procedural de proyectiles (16 familias) y FX de nave
+- Archivos: `js/interface.js`, `js/ship-fx.js`, `tools/qa-ship-fx.js` (rama `refactor/fx-y-proyectiles-procedurales` desde `balance/economia-drops-nodos-1-4`).
+- Verificación: `node --check`, `qa-ship-fx` (12/12), `qa-danmaku` (26/26), `qa-abyss` (39/39), `qa-refs` (7/7). Pendiente: revisión visual en partida y commit cuando lo pida el usuario.
