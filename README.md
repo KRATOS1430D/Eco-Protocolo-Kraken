@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión v3.2.0" src="https://img.shields.io/badge/version-v3.2.0-78d8c2">
+  <img alt="Versión v3.3.0" src="https://img.shields.io/badge/version-v3.3.0-78d8c2">
   <img alt="HTML5 y Web Audio" src="https://img.shields.io/badge/HTML5-Web%20Audio-d19a62">
   <img alt="Standalone offline" src="https://img.shields.io/badge/Offline-Standalone-a84e58">
   <img alt="Co-op 2 a 4 jugadores" src="https://img.shields.io/badge/Co--op-2--4P-8e8492">
@@ -20,9 +20,9 @@ Elige una de las tres opciones:
 
 | Opción | Qué descargas | Para |
 |---|---|---|
-| **Windows (instalador)** | `ECO - Protocolo Kraken_3.2.0_x64-setup.exe` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC con Windows. Instala el juego como aplicación de escritorio. |
+| **Windows (instalador)** | `ECO - Protocolo Kraken_3.3.0_x64-setup.exe` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC con Windows. Instala el juego como aplicación de escritorio. |
 | **Celular (web app)** | Abre <https://kratos1430d.github.io/Eco-Protocolo-Kraken/> en el navegador del móvil y añádelo a la pantalla de inicio | Android y iPhone. Funciona como PWA sin instalar nada. |
-| **HTML offline (PC)** | `Eco_Protocolo_Kraken_v3.2.0.html` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC sin conexión. Único archivo HTML autónomo: ábrelo con doble clic, no necesita servidor. |
+| **HTML offline (PC)** | `Eco_Protocolo_Kraken_v3.3.0.html` desde [Releases](https://github.com/KRATOS1430D/Eco-Protocolo-Kraken/releases) | PC sin conexión. Único archivo HTML autónomo: ábrelo con doble clic, no necesita servidor. |
 
 > **Nota:** el instalador de Windows (`.exe`/`.msi`) **no está firmado** digitalmente. Si aparece el aviso de Windows SmartScreen la primera vez, pulsa **"Más información" → "Ejecutar de todas formas"** (siempre que lo hayas descargado desde este repositorio oficial).
 
@@ -53,6 +53,16 @@ También existe una [página promocional (landing)](https://kratos1430d.github.i
   <img src="docs/showcase/vista-movil-390.jpg" width="280" alt="Portada móvil 390×844 (PWA)">
 </p>
 
+## Novedades en v3.3.0
+
+- **Economía y ritmo de Nodos 01–04:** cooldown global y tope de drops de potencia en enemigos comunes, eliminación del triple drop de jefes y curvas de HP con amortiguación de DPS para ver los ciclos de firma completos.
+- **Proyectiles y FX 100 % procedurales:** las 16 familias canon de proyectiles pre-renderizadas en caché offscreen (base y `ABISMO`) y FX de nave procedurales a 60 FPS sin alocaciones por frame.
+- **Retención y techo de habilidad:** **Reintento instantáneo** (`R` / `< 1 s`, saltando intros ya vistas), barra **So Close** con mejor marca histórica por jefe/dificultad, **Evasión Perfecta** (`100 ms`, devolución del 40 % de dash) y **Sobrecarga de Casco Crítico** (sin bono de DPS).
+- **Pulso ECO, Combo Meter y Protocolo de Purga:** recurso único `ecoCharge` acelerado por *graze* (3.75×) y Evasión Perfecta con botón contextual (`E` / móvil) para **Escudo de Contención** (50 %) o **Protocolo de Purga** (100 %, manipulación pura de balas sin daño extra).
+- **Co-op Purga Sincronizada:** señal `ENLACE LISTO` y ventana de `1.2 s` para ascender de Media Purga individual a **Purga Sincronizada** con haz menta entre pilotos.
+- **Adaptaciones de ECO:** 15 módulos (máx. 5 ranuras), 6 sinergias, afinidad por las 6 naves + MK-II, continuidad al siguiente ciclo y **Módulos Corruptos** de doble filo exclusivos de `PROTOCOLO ABISMO`.
+- **Rejugabilidad de alto riesgo:** **Press Your Luck** exclusivo de Boss Rush / Modo Arquitecto diario, **Eco Fantasma** de tu mejor intento, **Anomalías de Registro** en el Códice y colisiones emergentes (`CARROÑERO`, `COLMENA`, `CANCERBERO`/`ORÁCULO`).
+
 ## Qué incluye
 
 - **Hangar 3D:** las 6 naves (`vega`, `titan`, `specter`, `aurora`, `quasar`, `nova`) con modelos GLB, `+Y Up`, morro `-Z` y brillos de tobera calibrados.
@@ -81,6 +91,8 @@ También existe una [página promocional (landing)](https://kratos1430d.github.i
 | Disparar | ESPACIO / Z (mantener) | A | Arrastrar |
 | Foco | MAYÚS | FOCO / gatillo | Botón FOCO |
 | Evadir | ESPACIO ×2 | B | Botón EVADIR |
+| Pulso ECO / Purga | E | — | Botón PULSO |
+| Reintentar (derrota) | R | — | Botón REINTENTAR |
 | Pausa | P / ESC | START | Botón PAUSA |
 | Silencio | M | — | Botón AUDIO |
 
@@ -115,7 +127,7 @@ Para apuntar a un relay desplegado: abre el juego con `?relay=wss://tu-servicio.
 
 ```bash
 node tools/check-all.js                     # sintaxis + suites de QA
-powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v3.2.0.html
+powershell -File tools/build-standalone.ps1 # genera dist/Eco_Protocolo_Kraken_v3.3.0.html
 ```
 
 El juego no depende de frameworks ni de fuentes externas: HTML, CSS y JavaScript cargados en este orden desde `index.html`. Todas las rutas son relativas, así que funciona igual servido desde la raíz o desde un subdirectorio (GitHub Pages).

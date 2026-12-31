@@ -1721,3 +1721,7 @@
 ### 2026-12-30 — Tanda 5: Press Your Luck (Boss Rush/Arquitecto), Eco Fantasma, Anomalías y Sistemas que Colisionan
 - Archivos: `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/bosses.js`, `js/entities.js`, `js/director.js`, `js/interface.js`, `tools/qa-tanda5.js`, `tools/check-all.js` (rama `feature/arquitecto-fantasma-y-anomalias`).
 - Verificación: `node --check`, `qa-tanda5` (4/4), `qa-save` (19/19), `qa-carronero` (31 OK), `qa-colmena` (6/6), `qa-danmaku` (26/26). Pendiente: commit final de Tanda 5 y playtest completo v3.3.0.
+
+### 2026-12-30 — Cierre v3.3.0: Merge `--no-ff` a `main`, bump de versión y builds
+- Archivos: `js/config.js`, `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `sw.js`, `README.md`, `docs/SESIONES.md`.
+- Verificación: merge `--no-ff` de `feature/arquitecto-fantasma-y-anomalias` en `main`, pre-commit `check-all` (`4/4 passed`), standalone `dist/Eco_Protocolo_Kraken_v3.3.0.html` y `npm run desktop:build`. Pendiente: aprobación del usuario para `git push origin main`, tag `v3.3.0` y limpieza de ramas mergeadas.

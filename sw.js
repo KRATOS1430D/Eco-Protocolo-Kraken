@@ -4,7 +4,7 @@
    No intercepta otros orígenes, ni POST, ni peticiones fuera del alcance. */
 'use strict';
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = 'eco-kraken-' + CACHE_VERSION;
 const CACHE_PREFIX = 'eco-kraken-';
 const CORE_ASSETS = [
@@ -25,6 +25,8 @@ const CORE_ASSETS = [
   './js/narrative.js',
   './js/scenes.js',
   './js/relics.js',
+  './js/run-mods.js',
+  './js/abyss-mods.js',
   './js/assets.js',
   './js/ship-fx.js',
   './js/danmaku-core.js',
