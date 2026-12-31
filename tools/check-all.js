@@ -105,7 +105,8 @@ const QA_SCRIPTS = [
   'tools/qa-combat-damage.js',
   'tools/qa-danmaku.js',
   'tools/qa-hangar-models.js',
-  'tools/qa-run-mods.js'
+  'tools/qa-run-mods.js',
+  'tools/qa-tanda5.js'
 ];
 
 let allPassed = true;

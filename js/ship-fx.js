@@ -229,6 +229,33 @@
 
     c.save();
 
+    // 0. Eco Fantasma (Boss Rush / Arquitecto): silueta cian translucida del mejor intento
+    if (NK.ghost && typeof NK.ghost.getPlayback === 'function') {
+      const gh = NK.ghost.getPlayback();
+      if (gh && gh.active) {
+        c.save();
+        c.translate(gh.x, gh.y);
+        c.globalAlpha = 0.28;
+        c.strokeStyle = '#78d8c2';
+        c.fillStyle = 'rgba(120,216,194,0.16)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(0, -r * 1.15);
+        c.lineTo(r * 0.85, r * 0.8);
+        c.lineTo(0, r * 0.38);
+        c.lineTo(-r * 0.85, r * 0.8);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.globalAlpha = 0.45;
+        c.fillStyle = '#e8e2d2';
+        c.beginPath();
+        c.arc(0, 0, 2.2, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+
     // 1. Estela de dash fluida en 360 grados
     for (let i = 0; i < TRAIL_SIZE; i++) {
       const tr = dashTrail[i];

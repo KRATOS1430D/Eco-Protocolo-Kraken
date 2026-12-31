@@ -5919,6 +5919,12 @@
       renderScreen('mod-choice', { choices, def });
       return true;
     },
+    showPressLuckChoice(info) {
+      if (!panel || !overlay || !info) return false;
+      overlay.hidden = false;
+      renderScreen('press-luck', info);
+      return true;
+    },
     showGameOver(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     showWin(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
@@ -7382,7 +7388,16 @@
     const liveReading = NK.reading ? NK.reading.liveLine() : '';
     const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibodyLabel.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
     const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN te lee desde el primer Nodo; desde el Nodo 4 los anticuerpos salen de esta incursion. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
-    return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
+    const anomalyUnlocked = NK.anomalies ? NK.anomalies.unlockedList() : [];
+    const anomalyCatalog = Array.isArray(NK.ANOMALY_CATALOG) ? NK.ANOMALY_CATALOG : [];
+    const anomalyBlock = anomalyCatalog.length
+      ? '<div class="section-head" style="margin-top:18px;"><div><span class="eyebrow" style="color:#d19a62;">ANOMALÍAS DE REGISTRO · CÁPSULAS ÁMBAR</span><h3>Registros anómalos (' + anomalyUnlocked.length + ' / ' + anomalyCatalog.length + ')</h3></div></div><div class="boss-codex-grid">'
+        + anomalyCatalog.map((a) => {
+          const open = anomalyUnlocked.includes(a.id);
+          return '<article class="boss-codex-card" style="border-color:' + (open ? 'rgba(209,154,98,.65)' : 'rgba(232,226,210,.15)') + ';"><div class="boss-codex-copy"><h4 style="color:' + (open ? '#d19a62' : '#7d8b96') + ';">' + escapeHtml(open ? a.name : 'ANOMALÍA SIN DESCIFRAR') + '</h4><p>' + escapeHtml(open ? a.text : 'Vence a un jefe o guardián con maestría para encontrar esta cápsula ámbar.') + '</p></div></article>';
+        }).join('') + '</div>'
+      : '';
+    return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>' + anomalyBlock;
   }
 
   let bossCodexFrame = 0;
@@ -8399,6 +8414,16 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="atlas-open">Atlas</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
       return;
     }
+    if (view === 'press-luck') {
+      const info = run || {};
+      const pot = Math.floor(Number(info.pot) || 0);
+      const banked = Math.floor(Number(info.banked) || 0);
+      const mult = Number(info.mult) || 1;
+      const nextName = info.nextBoss ? info.nextBoss.name : 'SIGUIENTE ÓRGANO';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">BOSS RUSH · RIESGO Y RECOMPENSA</span><h2>Bote en riesgo: ' + format(pot) + '</h2><p>Asegurado: ' + format(banked) + ' · Multiplicador actual: x' + mult.toFixed(1) + ' · Siguiente: ' + escapeHtml(nextName) + '</p></div><span class="tag">x' + mult.toFixed(1) + '</span></div>'
+        + '<div class="action-row"><button type="button" class="primary-button" data-action="press-luck-bank">Asegurar Registro (guarda bote y repara casco)</button><button type="button" class="secondary-button" data-action="press-luck-push">Forzar Profundidad (+50% multiplicador, sin reparar)</button></div>';
+      return;
+    }
     if (view === 'mod-choice') {
       const choices = (run && run.choices) || state.pendingModChoices || [];
       const abyss = !!(state.diff && state.diff.key === 'maximo');
@@ -8990,6 +9015,18 @@
         break;
       case 'mod-discard':
         if (NK.director && NK.director.chooseRunMod('discard')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'press-luck-bank':
+        if (NK.director && NK.director.resolvePressLuck('bank')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'press-luck-push':
+        if (NK.director && NK.director.resolvePressLuck('push')) {
           overlay.hidden = true;
           ui.showHUD(true);
         }

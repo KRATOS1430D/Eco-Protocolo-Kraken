@@ -365,6 +365,10 @@
       state.synergyEstelaTimer = Math.max(0, state.synergyEstelaTimer - dt);
       if (state.synergyEstelaTimer <= 0) state.synergyEstelaCharges = 0;
     }
+    if (NK.ghost && typeof NK.ghost.sample === 'function') {
+      const gFlags = (state.focus ? 1 : 0) | (player.dodgeTime > 0 ? 2 : 0) | (state.ecoPurgeTimer > 0 ? 4 : 0);
+      NK.ghost.sample(dt, player.x, player.y, gFlags);
+    }
     if (state.coopPurgeSyncWindow > 0) state.coopPurgeSyncWindow = Math.max(0, state.coopPurgeSyncWindow - dt);
     if (state.coopPartnerPurgeWindow > 0) state.coopPartnerPurgeWindow = Math.max(0, state.coopPartnerPurgeWindow - dt);
     if (state.coopPurgeLinked && !hasLiveCoopPartner()) {
@@ -1118,6 +1122,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       return 'purge';
     }
     if (charge >= shieldCost) {
+      state.encounterShieldUsed = true;
       state.ecoCharge = Math.max(0, charge - shieldCost);
       notifyEcoReadyEdge();
       const maxS = Math.max(0, Number(state.maxShield) || 0);
@@ -3141,11 +3146,21 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
       // PROTOCOLO DE PURGA: manipulacion pura de balas (0 bono de dano al arma).
       // Evapora balas dentro del halo unico de ECO, en el haz enlazado Co-op
-      // (Purga Sincronizada) y ralentiza las del borde.
+      // (Purga Sincronizada), empuja capsulas de COLMENA antes de fragmentarse
+      // y ralentiza las balas del borde.
       if (state.mode === 'playing' && state.ecoPurgeTimer > 0 && purgePilot) {
         const purgeR = state.ecoPurgeRadius || 118;
         const slowR = purgeR + 52;
         const pd2 = U.dist2(b.x, b.y, purgePilot.x, purgePilot.y);
+        if (b.capsule && pd2 <= (purgeR + 75) * (purgeR + 75)) {
+          const d = Math.max(1, Math.sqrt(pd2));
+          const nx = (b.x - purgePilot.x) / d;
+          const ny = (b.y - purgePilot.y) / d;
+          b.vx = (b.vx || 0) + nx * 190 * Math.max(dt, 0.016);
+          b.vy = (b.vy || 0) + ny * 190 * Math.max(dt, 0.016);
+          b.purgePushed = true;
+          continue;
+        }
         let evaporated = pd2 <= purgeR * purgeR;
         if (!evaporated && state.coopPurgeLinked) {
           const partner = liveCoopPartner();

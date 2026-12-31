@@ -1115,6 +1115,10 @@
     }
     if (NK.ui) {
       NK.ui.showBanner('FASE ' + boss.phase);
+      if (NK.ghost && typeof NK.ghost.onPhaseChange === 'function') {
+        const delta = NK.ghost.onPhaseChange(boss.phase);
+        if (delta !== null) NK.ui.showToast('ECO FANTASMA ' + (delta > 0 ? '+' : '') + delta.toFixed(1) + 's', 'memory');
+      }
       if (boss.def.id === 10 && boss.phase === 3 && boss.memoryPattern) {
         NK.ui.showToast('KRAKEN REIMPRIME - ' + boss.memoryPattern.name + ' - LEE LA SALIDA', 'memory');
       }
@@ -1242,6 +1246,17 @@
           // interrumpe la descarga y devuelve fisicamente las piezas guardadas.
           // Fuera de la ventana la ruptura es normal (no hay nada que devolver).
           if (boss.def.id === 5 && boss.exposed) restoreCapacitorPowerups(boss);
+          // Sistemas que Colisionan (Tanda 5): romper la pieza secundaria de
+          // CANCERBERO (8) u ORACULO (9) acorta/interrumpe su patron activo.
+          if ((boss.def.id === 8 || boss.def.id === 9) && boss.danmaku) {
+            boss.danmaku.state = 'idle';
+            boss.danmaku.warn = 0;
+            boss.danmaku.action = 0;
+            boss.danmaku.cool = Math.max(Number(boss.danmaku.cool) || 0, 0.6);
+            if (boss.danmaku.telegraphs && typeof boss.danmaku.telegraphs.clear === 'function') {
+              boss.danmaku.telegraphs.clear();
+            }
+          }
            if (NK.audio && NK.audio.musicPartBroken) NK.audio.musicPartBroken();
           if (!Array.isArray(state.runBrokenParts)) state.runBrokenParts = [];
           if (!state.runBrokenParts.includes(boss.def.id)) state.runBrokenParts.push(boss.def.id);
@@ -6984,6 +6999,25 @@
         }
       }
       NK.entities.pullPowerups(boss.x, boss.y, boss.drainRadius || 480, dt);
+      // Sistemas que Colisionan (Tanda 5): la succion de CARRONERO desvia levemente
+      // balas enemigas cercanas hacia su nucleo (respetando carriles y balas de capacitor).
+      if (boss.def && boss.def.id === 5 && Array.isArray(state.enemyBullets)) {
+        const pullR = boss.drainRadius || 480;
+        const pullR2 = pullR * pullR;
+        for (let bi = state.enemyBullets.length - 1; bi >= 0; bi--) {
+          const eb = state.enemyBullets[bi];
+          if (!eb || eb.capacitor || eb.tag === 'capacitor') continue;
+          const bdx = boss.x - eb.x;
+          const bdy = boss.y - eb.y;
+          const bd2 = bdx * bdx + bdy * bdy;
+          if (bd2 > 900 && bd2 < pullR2) {
+            const dist = Math.sqrt(bd2);
+            const pull = (1 - dist / pullR) * 26 * dt;
+            eb.vx = (eb.vx || 0) + (bdx / dist) * pull;
+            eb.vy = (eb.vy || 0) + (bdy / dist) * pull;
+          }
+        }
+      }
       if (state.player.dodgeTime <= 0) {
         const dx = boss.x - state.player.x;
         const dy = boss.y - state.player.y;

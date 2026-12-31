@@ -109,6 +109,18 @@
     // Determinar runMode ANTES de la logica de semilla
     state.runMode = (devMode || weekly) ? 'campana' : ((opts && opts.runMode) || save.data.settings.runMode || 'campana');
     if (!NK.RUN_MODES[state.runMode]) state.runMode = 'campana';
+    state.architectMode = !!(opts && opts.architect);
+    if (state.architectMode && NK.rng && typeof NK.rng.setSeed === 'function' && typeof NK.dateKey === 'function') {
+      NK.rng.setSeed('architect-' + NK.dateKey());
+    }
+    // Press Your Luck: EXCLUSIVO de Boss Rush (descarga) y Modo Arquitecto (NUNCA campana).
+    state.pressLuckActive = !!(state.runMode === 'descarga' || state.architectMode);
+    state.pressLuckPot = 0;
+    state.pressLuckBanked = 0;
+    state.pressLuckMult = 1.0;
+    state.pressLuckDepth = 0;
+    state.encounterHit = false;
+    state.encounterShieldUsed = false;
 
     // MODO ESPEJO / NODO 0 / FUSIONES TEMPORALES: estado de incursion.
     // Solo se activan desde ajustes, con desenlaces ya registrados en v14.
@@ -496,6 +508,9 @@
       if (first) NK.ui.showToast('ECO ARCHIVA - ' + def.name + ' - ' + def.memory, 'memory');
     }
     if (NK.narrative && NK.narrative.playGuardianResult) NK.narrative.playGuardianResult(def.key, 'victory');
+    if (NK.anomalies && typeof NK.anomalies.rollReward === 'function') NK.anomalies.rollReward(state);
+    state.encounterHit = false;
+    state.encounterShieldUsed = false;
     // Tanda 4: ofrecer Adaptaciones de ECO (1 de 3) tras derrotar al Guardian.
     // Solo pausa cuando existe UI real montada (no bloquea tests headless).
     if (NK.runMods && !state.multiplayerSession && NK.ui && typeof NK.ui.showModChoice === 'function') {
@@ -700,6 +715,11 @@
     if (NK.ui) NK.ui.hideThreat(true);
     NK.bosses.spawn();
     const bossId = state.boss && state.boss.def ? state.boss.def.id : (NK.BOSSES[state.nodeIndex] ? NK.BOSSES[state.nodeIndex].id : state.nodeIndex + 1);
+    state.encounterHit = false;
+    state.encounterShieldUsed = false;
+    if (NK.ghost && typeof NK.ghost.startFight === 'function') {
+      NK.ghost.startFight(bossId, !!(state.runMode === 'descarga' || state.architectMode));
+    }
     const def = state.boss && state.boss.def ? state.boss.def : NK.BOSSES[state.nodeIndex];
     state.bossMemoryLine = null;
     if (def && def.id >= 1 && def.id <= 10 && NK.memoryLines && NK.bossMemory) {
@@ -950,15 +970,17 @@
       NK.ui.hideThreat(false);
     }
     if (NK.narrative && NK.narrative.playBossDefeat) NK.narrative.playBossDefeat(def.id);
-    if (state.runMode === 'descarga') {
-      // El escudo vuelve, la vida no: la cadena es de una sola oportunidad.
-      if (state.player && state.player.shield < state.maxShield) state.player.shield += 1;
+    if (NK.ghost && typeof NK.ghost.finishFight === 'function') NK.ghost.finishFight(true);
+    if (NK.anomalies && typeof NK.anomalies.rollReward === 'function') NK.anomalies.rollReward(state);
+    if (state.runMode === 'descarga' || state.architectMode) {
+      // Press Your Luck (exclusivo Boss Rush / Arquitecto, sin auto-bank).
+      const roundPot = Math.round((800 + def.id * 350) * (state.pressLuckMult || 1));
+      state.pressLuckPot = (Number(state.pressLuckPot) || 0) + roundPot;
       state.chainIndex = def.id;
       state.chainTimer = 2.5;
       state.chainGuardians = NK.MINIBOSSES
         .filter((entry) => entry.targetBoss === def.id + 1 && !state.minibossesDone.includes(entry.key))
         .map((entry) => entry.key);
-      addScore(0, state.W / 2, state.H * .2);
       if (NK.ui) {
         NK.ui.updateHUD();
         NK.ui.updateThreat();
@@ -971,6 +993,15 @@
       state.bossCooldown = 2.6;
       state.spawnTimer = 1.6;
       A.sfxExplosion(true);
+      if (NK.ui && typeof NK.ui.showPressLuckChoice === 'function') {
+        const opened = NK.ui.showPressLuckChoice({
+          pot: state.pressLuckPot,
+          banked: state.pressLuckBanked,
+          mult: state.pressLuckMult,
+          nextBoss: NK.BOSSES[def.id],
+        });
+        if (opened === true) state.mode = 'press-luck';
+      }
       return;
     }
 
@@ -1335,6 +1366,8 @@
     // Lo que KRAKEN se lleva de esta caida: dos rasgos y su anticuerpo.
     state.krakenNote = NK.reading ? NK.reading.lineNow() : '';
     // T3: conversion score -> chatarra (tambien en derrota; en dev no se guarda)
+    if (NK.ghost && typeof NK.ghost.finishFight === 'function') NK.ghost.finishFight(false);
+    if (state.pressLuckActive) state.pressLuckPot = 0; // Pierde bote no asegurado
     const scoreScrap = dev ? 0 : convertScoreToScrap();
     const diffKeyNow = state.diff ? state.diff.key : state.difficulty;
     let bossId = 0;
@@ -1471,6 +1504,33 @@
       A.sfxRescue();
       NK.ui.showToast('Rescate usado - invulnerabilidad breve - no disponible otra vez', 'memory');
     }
+    return true;
+  }
+
+  function resolvePressLuck(choice) {
+    if (!state.pressLuckActive) return false;
+    const player = NK.players && NK.players.local ? NK.players.local() : state.player;
+    if (choice === 'bank') {
+      state.pressLuckBanked = (Number(state.pressLuckBanked) || 0) + (Number(state.pressLuckPot) || 0);
+      state.score += Number(state.pressLuckPot) || 0;
+      state.pressLuckPot = 0;
+      state.pressLuckMult = 1.0;
+      if (player) {
+        if (player.lives < (state.lifeSlots || 2)) {
+          player.lives += 1;
+          state.lives = player.lives;
+        }
+        player.shield = Math.max(player.shield || 0, state.maxShield || 0);
+      }
+    } else if (choice === 'push') {
+      state.pressLuckMult = Math.round(((Number(state.pressLuckMult) || 1) + 0.5) * 100) / 100;
+      state.pressLuckDepth = (Number(state.pressLuckDepth) || 0) + 1;
+      // Sin reparar casco: riesgo real.
+    } else {
+      return false;
+    }
+    if (state.mode === 'press-luck') state.mode = 'playing';
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     return true;
   }
 
@@ -1724,6 +1784,7 @@
     endRunVictory,
     descend,
     chooseRunMod,
+    resolvePressLuck,
     thresholdFor,
     checkThreshold,
     startBoss,

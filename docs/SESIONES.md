@@ -1717,3 +1717,7 @@
 ### 2026-12-30 — Tanda 4: «Adaptaciones de ECO» (15 módulos, 6 sinergias, afinidad por nave y Corruptos en ABISMO)
 - Archivos: `js/run-mods.js`, `js/abyss-mods.js`, `index.html`, `css/game.css`, `js/entities.js`, `js/director.js`, `js/save.js`, `js/interface.js`, `tools/qa-run-mods.js` (rama `feature/adaptaciones-eco-modulos`).
 - Verificación: `node --check`, `qa-run-mods` (6/6), `qa-save` (19/19), `qa-combat-damage` (20/20), `qa-abyss` (39/39), `qa-miniboss-stall` (OK), `qa-refs` (7/7). Pendiente: commit en rama y pasar a Tanda 5.
+
+### 2026-12-30 — Tanda 5: Press Your Luck (Boss Rush/Arquitecto), Eco Fantasma, Anomalías y Sistemas que Colisionan
+- Archivos: `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/bosses.js`, `js/entities.js`, `js/director.js`, `js/interface.js`, `tools/qa-tanda5.js`, `tools/check-all.js` (rama `feature/arquitecto-fantasma-y-anomalias`).
+- Verificación: `node --check`, `qa-tanda5` (4/4), `qa-save` (19/19), `qa-carronero` (31 OK), `qa-colmena` (6/6), `qa-danmaku` (26/26). Pendiente: commit final de Tanda 5 y playtest completo v3.3.0.
