@@ -1693,3 +1693,31 @@
   - **Verificación:** `node tools/check-all.js` (`4/4`), `npm --prefix server test` (exit 0), `node tools/qa-service-worker.js` (`9/9`), `qa-audio-review.js` (`12/12`), escaneo de secretos limpio. Pendiente: revisar/fusionar PR (Pages despliega al mergear) y capturas reales de combate/móvil.
 - **2026-12-27 · Cierre post-PR #1:** rama `nuevo/musica-hud-y-arreglos` borrada (local/remota), servidor local detenido, `gameplay-ship-fx.jpg` recapturada en combate real (`00:06`, 8 enemigos, HUD compacto, fondo Nodo 01) en `docs/showcase/` y `landing/assets/showcase/`, y regenerados `dist/Eco_Protocolo_Kraken_v3.2.0.html` (`2c644e5`, LIMPIO, 14.31 MB) y `dist/Eco_Protocolo_Kraken_v3.2.0_itchio.zip` (849 archivos, 71.56 MB).
 - **2026-12-27 · Fix HUD móvil:** ajustadas reglas `html[data-ui-mode="touch"]` en `css/game.css` (`390×844` y `360×800`); `NODO 01` y `CONTENCIÓN` sin recorte y fila inferior a ancho completo. Verificado con `qa-layout` (20/20), `qa-touch-screen` (146/146), `qa-pwa-touch` (37/37) y medición DOM real (`nodeTruncated:false`, `diffTruncated:false`, `statusOverflow:false`).
+
+### 2026-12-30 — Tanda 0: Rebalanceo de economía de drops y ritmo de Nodos 01–04
+- Archivos: `js/config.js`, `js/director.js`, `js/entities.js`, `js/bosses.js`, `tools/qa-boss-economy.js`, `tools/qa-vigia.js`, `tools/qa-colmena.js`, `tools/qa-taladro.js` (rama `balance/economia-drops-nodos-1-4`).
+- Verificación: `qa-boss-economy` (30 OK), `qa-combat-damage` (10/10), `qa-vigia` (5/5), `qa-colmena` (6/6), `qa-taladro` (38/38), `qa-espiral` (26/26), `qa-unstable-graft` (8/8). Pendiente: playtest manual Nodos 01–04 y commit cuando lo pida el usuario.
+
+### 2026-12-30 — Tanda 0.5: Migración visual procedural de proyectiles (16 familias) y FX de nave
+- Archivos: `js/interface.js`, `js/ship-fx.js`, `tools/qa-ship-fx.js` (rama `refactor/fx-y-proyectiles-procedurales` desde `balance/economia-drops-nodos-1-4`).
+- Verificación: `node --check`, `qa-ship-fx` (12/12), `qa-danmaku` (26/26), `qa-abyss` (39/39), `qa-refs` (7/7). Pendiente: revisión visual en partida y commit cuando lo pida el usuario.
+
+### 2026-12-30 — Tanda 1: Instant Retry (< 1 s), So Close, Evasión Perfecta y Casco Crítico
+- Archivos: `js/config.js`, `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/entities.js`, `js/bosses.js`, `js/director.js`, `js/interface.js`, `tools/qa-save.js`, `tools/qa-combat-damage.js` (rama `feature/retry-so-close-y-evasion-perfecta`).
+- Verificación: `node --check`, `qa-save` (19/19), `qa-combat-damage` (14/14), `qa-ship-fx` (12/12). Pendiente: playtest manual y commit cuando lo indique el usuario.
+
+### 2026-12-30 — Tanda 2: Pulso ECO, Graze 3.75x, Combo Meter y Protocolo de Purga
+- Archivos: `index.html`, `css/game.css`, `js/core.js`, `js/bg-reactive.js`, `js/ship-fx.js`, `js/entities.js`, `js/interface.js`, `tools/qa-combat-damage.js` (rama `feature/pulso-eco-y-combo`).
+- Verificación: `node --check`, `qa-combat-damage` (20/20), `qa-ship-fx` (12/12), `qa-audio-presets` (6/6), `qa-sfxr` (11/11), `qa-bg-reactive` (OK). Pendiente: playtest manual móvil 390 px / PC y commit cuando lo indique el usuario.
+
+### 2026-12-30 — Tanda 3: Mecánica Cooperativa «Purga Sincronizada»
+- Archivos: `server/relay.js`, `server/index.js`, `js/multiplayer.js`, `js/entities.js`, `js/ship-fx.js`, `js/interface.js`, `tools/qa-coop-client.js` (rama `feature/coop-purga-sincronizada`).
+- Verificación: `node --check`, `qa-coop-client` (51/51), `qa-coop-resume` (9/9), `npm --prefix server test` (17/17 OK). Pendiente: commit en rama y prueba en sala real de 2 pilotos.
+
+### 2026-12-30 — Tanda 4: «Adaptaciones de ECO» (15 módulos, 6 sinergias, afinidad por nave y Corruptos en ABISMO)
+- Archivos: `js/run-mods.js`, `js/abyss-mods.js`, `index.html`, `css/game.css`, `js/entities.js`, `js/director.js`, `js/save.js`, `js/interface.js`, `tools/qa-run-mods.js` (rama `feature/adaptaciones-eco-modulos`).
+- Verificación: `node --check`, `qa-run-mods` (6/6), `qa-save` (19/19), `qa-combat-damage` (20/20), `qa-abyss` (39/39), `qa-miniboss-stall` (OK), `qa-refs` (7/7). Pendiente: commit en rama y pasar a Tanda 5.
+
+### 2026-12-30 — Tanda 5: Press Your Luck (Boss Rush/Arquitecto), Eco Fantasma, Anomalías y Sistemas que Colisionan
+- Archivos: `js/core.js`, `js/save.js`, `js/ship-fx.js`, `js/bosses.js`, `js/entities.js`, `js/director.js`, `js/interface.js`, `tools/qa-tanda5.js`, `tools/check-all.js` (rama `feature/arquitecto-fantasma-y-anomalias`).
+- Verificación: `node --check`, `qa-tanda5` (4/4), `qa-save` (19/19), `qa-carronero` (31 OK), `qa-colmena` (6/6), `qa-danmaku` (26/26). Pendiente: commit final de Tanda 5 y playtest completo v3.3.0.

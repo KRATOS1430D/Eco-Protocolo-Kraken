@@ -157,7 +157,21 @@ NK.players = { local: () => ({ lives: 2, shield: 0 }) };
 sandbox.location.search = '?dev=1';
 const devSave = checkpoint.save('manual');
 check('cero checkpoint en ?dev=1', devSave === false && !checkpoint.hasActive(), 'save=' + devSave + ' active=' + checkpoint.hasActive());
+const devProg = NK.save.recordBossProgress('contencion', 1, 78);
+check('bestBossProgressPct bloqueado en ?dev=1', devProg.improved === false && NK.save.bestBossProgress('contencion', 1) === 0,
+  'best=' + NK.save.bestBossProgress('contencion', 1));
 sandbox.location.search = '';
+
+// 7) So Close: bestBossProgressPct persiste progreso real por dificultad y jefe.
+const p1 = NK.save.recordBossProgress('contencion', 1, 64);
+const p2 = NK.save.recordBossProgress('contencion', 1, 42);
+const p3 = NK.save.recordBossProgress('contencion', 1, 88);
+const p4 = NK.save.recordBossProgress('maximo', 1, 35);
+check('bestBossProgressPct guarda maximo real por jefe y dificultad',
+  p1.improved === true && p2.improved === false && p3.improved === true
+  && NK.save.bestBossProgress('contencion', 1) === 88
+  && NK.save.bestBossProgress('maximo', 1) === 35 && p4.best === 35,
+  'contencion=' + NK.save.bestBossProgress('contencion', 1) + ' maximo=' + NK.save.bestBossProgress('maximo', 1));
 
 const passed = results.filter((r) => r.ok).length;
 console.log('\nRESULTADO SAVE: ' + passed + '/' + results.length);

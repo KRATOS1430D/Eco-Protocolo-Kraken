@@ -222,7 +222,391 @@
     espora_alveolo: { col: 6, row: 1 },
     drenaje_carronero: { col: 7, row: 1 },
   };
-  const PROJECTILE_ROTATING = new Set(['aguja_presagio', 'dardo_vigia', 'esquirla_cancerbero', 'pulso_crisol']);
+  const PROJECTILE_ROTATING = new Set([
+    'aguja_presagio', 'dardo_vigia', 'esquirla_cancerbero', 'pulso_crisol',
+    'perseguidor_leviatan', 'capsula_geminis_coral', 'capsula_geminis_cyan', 'capsula_fragmento',
+  ]);
+  /* Cache offscreen 100 % procedural de las 16 familias canon de proyectiles
+     (64x64 px para nitidez en DPR 2-3). Se genera una sola vez por paleta
+     (base vs. ABISMO) y en combate solo dibuja con drawImage (0 alocaciones). */
+  const PROJECTILE_CACHE_SIZE = 64;
+  const projectileCache = { base: null, abismo: null };
+
+  function renderProjectileFamily(family, abyss) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const S = PROJECTILE_CACHE_SIZE;
+    const H = S / 2;
+    const cnv = document.createElement('canvas');
+    cnv.width = S;
+    cnv.height = S;
+    const g = cnv.getContext('2d');
+    if (!g) return null;
+
+    const rim = abyss ? '#0b0710' : '#080d1a';
+    const core = '#e8e2d2';
+    const mint = abyss ? '#6be8dc' : '#78d8c2';
+    const mintDeep = abyss ? '#247e78' : '#35796e';
+    const amber = abyss ? '#e57a50' : '#d19a62';
+    const amberDeep = abyss ? '#8a351e' : '#7d522a';
+    const coral = abyss ? '#e03a4e' : '#c66c68';
+    const coralDeep = abyss ? '#7a1222' : '#a84e58';
+    const steel = abyss ? '#a63a4c' : '#8b9aa8';
+
+    g.save();
+    g.translate(H, H);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+
+    const drawCore = (rx, ry, ox) => {
+      g.fillStyle = core;
+      g.beginPath();
+      if (ry && ry !== rx) {
+        g.ellipse(ox || 0, 0, rx, ry, 0, 0, Math.PI * 2);
+      } else {
+        g.arc(ox || 0, 0, rx, 0, Math.PI * 2);
+      }
+      g.fill();
+    };
+
+    switch (family) {
+      case 'aguja_presagio': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(26, 0);
+        g.lineTo(-4, -9);
+        g.lineTo(-24, 0);
+        g.lineTo(-4, 9);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(11, 3.2, 4);
+        break;
+      }
+      case 'hex_colmena': {
+        g.fillStyle = steel;
+        g.strokeStyle = rim;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * 20;
+          const py = Math.sin(a) * 20;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.2;
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * 12;
+          const py = Math.sin(a) * 12;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.stroke();
+        drawCore(6.5);
+        break;
+      }
+      case 'escoria_forja': {
+        g.fillStyle = amberDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(20, -4); g.lineTo(8, -18); g.lineTo(-14, -14);
+        g.lineTo(-21, 3); g.lineTo(-9, 18); g.lineTo(13, 14);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = amber;
+        g.beginPath();
+        g.arc(0, 0, 11, 0, Math.PI * 2);
+        g.fill();
+        drawCore(6.2);
+        break;
+      }
+      case 'esquirla_cancerbero': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(24, 0);
+        g.lineTo(-12, -16);
+        g.lineTo(-4, 0);
+        g.lineTo(-12, 16);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(8, 3.8, 4);
+        break;
+      }
+      case 'capsula_geminis_coral': {
+        // Silueta alargada con aletas traseras en coral/carmesi y barra central
+        g.fillStyle = coralDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(23, 0);
+        g.lineTo(10, -11);
+        g.lineTo(-18, -15);
+        g.lineTo(-12, -6);
+        g.lineTo(-22, 0);
+        g.lineTo(-12, 6);
+        g.lineTo(-18, 15);
+        g.lineTo(10, 11);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = coral;
+        g.beginPath();
+        g.ellipse(1, 0, 14, 7.5, 0, 0, Math.PI * 2);
+        g.fill();
+        drawCore(9.5, 3.4, 2);
+        break;
+      }
+      case 'capsula_geminis_cyan': {
+        // Silueta romboidal/cristalina con doble arco cian/menta y nucleo diamante
+        g.fillStyle = mintDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(22, 0);
+        g.lineTo(2, -18);
+        g.lineTo(-16, -9);
+        g.lineTo(-20, 0);
+        g.lineTo(-16, 9);
+        g.lineTo(2, 18);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = mint;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(0, 0, 12, -Math.PI * 0.72, -Math.PI * 0.18);
+        g.stroke();
+        g.beginPath();
+        g.arc(0, 0, 12, Math.PI * 0.18, Math.PI * 0.72);
+        g.stroke();
+        g.fillStyle = core;
+        g.beginPath();
+        g.moveTo(9, 0); g.lineTo(0, -6.5); g.lineTo(-9, 0); g.lineTo(0, 6.5);
+        g.closePath();
+        g.fill();
+        break;
+      }
+      case 'anillo_reverso': {
+        g.strokeStyle = rim;
+        g.lineWidth = 9;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 4.5;
+        g.beginPath(); g.arc(0, 0, 16, 0.25, Math.PI - 0.25); g.stroke();
+        g.beginPath(); g.arc(0, 0, 16, Math.PI + 0.25, Math.PI * 2 - 0.25); g.stroke();
+        drawCore(6.5);
+        break;
+      }
+      case 'dardo_vigia': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(25, 0);
+        g.lineTo(2, -11);
+        g.lineTo(-19, -7);
+        g.lineTo(-13, 0);
+        g.lineTo(-19, 7);
+        g.lineTo(2, 11);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(7.5, 4.2, 5);
+        break;
+      }
+      case 'orbe_oraculo': {
+        g.fillStyle = abyss ? coralDeep : '#33445e';
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.6;
+        g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.stroke();
+        drawCore(7.5);
+        break;
+      }
+      case 'pulso_crisol': {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(-4, 0, 20, -1.15, 1.15);
+        g.arc(-11, 0, 15, 1.05, -1.05, true);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.5, 8.5, 8);
+        break;
+      }
+      case 'malla_antifona': {
+        g.fillStyle = abyss ? coralDeep : mintDeep;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(0, -20); g.lineTo(20, 0); g.lineTo(0, 20); g.lineTo(-20, 0);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = abyss ? coral : mint;
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.moveTo(-13, 0); g.lineTo(13, 0);
+        g.moveTo(0, -13); g.lineTo(0, 13);
+        g.stroke();
+        drawCore(6.4);
+        break;
+      }
+      case 'barrera_bastion': {
+        g.fillStyle = steel;
+        g.strokeStyle = rim;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 + Math.PI / 8;
+          const px = Math.cos(a) * 19;
+          const py = Math.sin(a) * 19;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = amber;
+        g.lineWidth = 2.4;
+        g.strokeRect(-9, -9, 18, 18);
+        drawCore(6.2);
+        break;
+      }
+      case 'perseguidor_leviatan': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(25, 0);
+        g.lineTo(3, -15);
+        g.lineTo(-6, -7);
+        g.lineTo(-22, -11);
+        g.lineTo(-14, 0);
+        g.lineTo(-22, 11);
+        g.lineTo(-6, 7);
+        g.lineTo(3, 15);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(7.2, 4.2, 5);
+        break;
+      }
+      case 'capsula_fragmento': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(21, 0);
+        g.lineTo(-8, -14);
+        g.lineTo(-18, -5);
+        g.lineTo(-12, 0);
+        g.lineTo(-18, 5);
+        g.lineTo(-8, 14);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.8, 4.5, 2);
+        break;
+      }
+      case 'espora_alveolo': {
+        g.fillStyle = abyss ? coral : mint;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+          g.beginPath();
+          g.arc(Math.cos(a) * 9, Math.sin(a) * 9, 10, 0, Math.PI * 2);
+          g.fill(); g.stroke();
+        }
+        drawCore(7.2);
+        break;
+      }
+      case 'drenaje_carronero': {
+        g.strokeStyle = rim;
+        g.lineWidth = 8.5;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = amber;
+        g.lineWidth = 4;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = amber;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          g.beginPath();
+          g.arc(Math.cos(a) * 12, Math.sin(a) * 12, 3.6, 0, Math.PI * 2);
+          g.fill();
+        }
+        drawCore(6.8);
+        break;
+      }
+      case '_homing': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(22, 0); g.lineTo(-10, -12); g.lineTo(-5, 0); g.lineTo(-10, 12);
+        g.closePath();
+        g.fill(); g.stroke();
+        drawCore(6.5, 3.5, 3);
+        break;
+      }
+      case '_tone3': {
+        g.fillStyle = coral;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.2);
+        break;
+      }
+      case '_tone2': {
+        g.fillStyle = abyss ? coral : mint;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.2);
+        break;
+      }
+      default: {
+        g.fillStyle = amber;
+        g.strokeStyle = rim;
+        g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawCore(7.5);
+        break;
+      }
+    }
+
+    g.restore();
+    return cnv;
+  }
+
+  function ensureProjectileCache(abyss) {
+    const key = abyss ? 'abismo' : 'base';
+    if (projectileCache[key]) return projectileCache[key];
+    const bank = {};
+    const names = Object.keys(PROJECTILE_CELLS);
+    for (let i = 0; i < names.length; i++) {
+      bank[names[i]] = renderProjectileFamily(names[i], !!abyss);
+    }
+    bank._tone1 = renderProjectileFamily('_tone1', !!abyss);
+    bank._tone2 = renderProjectileFamily('_tone2', !!abyss);
+    bank._tone3 = renderProjectileFamily('_tone3', !!abyss);
+    bank._homing = renderProjectileFamily('_homing', !!abyss);
+    projectileCache[key] = bank;
+    return bank;
+  }
+
+  function getProjectileSprite(b, abyss) {
+    const bank = ensureProjectileCache(abyss);
+    if (b.family && bank[b.family]) return bank[b.family];
+    if (b.homing) return bank._homing;
+    if (b.tone === 3) return bank._tone3;
+    if (b.tone === 2) return bank._tone2;
+    return bank._tone1;
+  }
   /* Rutas literales de las naves: el build autonomo solo puede incrustar
      rutas que aparecen completas en el codigo. */
   const SHIP_IMAGE_FILES = {
@@ -3878,6 +4262,7 @@
     const hc = document.body && document.body.classList && typeof document.body.classList.contains === 'function' && document.body.classList.contains('high-contrast');
     const a11y = (NK.save && NK.save.data && NK.save.data.settings) || {};
     const cbMode = !!a11y.colorblind;
+    const isAbyss = !!(st.diff && st.diff.key === 'maximo');
     const enemyAlpha = Math.max(.35, Math.min(1, Number(a11y.enemyBulletOpacity) || 1));
     drawTelemetryPulses(c, st);
     for (const b of st.enemyBullets) {
@@ -3910,7 +4295,6 @@
         c.beginPath(); c.arc(b.x, b.y, size + 2, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2); c.stroke();
         c.restore();
       }
-      const enemyCell = b.homing ? 2 : b.tone === 3 ? 3 : b.tone === 2 ? 1 : 0;
       // FOCO: los proyectiles cercanos se iluminan. Concentrarse es mirar de cerca.
       if (st.focus && st.player) {
         const fd = Math.hypot(b.x - st.player.x, b.y - st.player.y);
@@ -3925,13 +4309,6 @@
           c.restore();
         }
       }
-      // Nucleo legible del danmaku core: punto claro sobre el halo/atlas.
-      if (b.core) {
-        c.fillStyle = cbMode ? '#fff1c9' : b.core;
-        c.beginPath();
-        c.arc(b.x, b.y, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
-        c.fill();
-      }
       // Estela: un proyectil rapido se lee como una linea, no como un punto.
       if (speed > 300) {
         const k = Math.min(.05, 18 / speed);
@@ -3945,25 +4322,27 @@
         c.stroke();
         c.restore();
       }
-      const projectileAtlas = SPRITE_ATLASES.projectiles;
-      const projectileCell = b.family ? PROJECTILE_CELLS[b.family] : null;
-      if (projectileCell && isAtlasDrawable(projectileAtlas)) {
-        // Dibujo por familia; el hitbox no cambia (sigue siendo b.r).
+      const procSprite = getProjectileSprite(b, isAbyss);
+      if (procSprite) {
+        // Dibujo procedural desde cache offscreen (0 alocaciones/frame); hitbox = b.r.
         const psize = Math.max(14, size * 4.2);
-        c.save();
         c.translate(b.x, b.y);
-        if (PROJECTILE_ROTATING.has(b.family)) c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
-        drawAtlasCell(c, projectileAtlas, 8, 2, projectileCell.col, projectileCell.row, -psize / 2, -psize / 2, psize, psize);
-        c.restore();
-      } else if (combatAtlas.complete && combatAtlas.naturalWidth) {
-        c.translate(b.x, b.y);
-        if (b.homing || enemyCell === 2) c.rotate(Math.atan2(b.vy, b.vx));
-        drawAtlasCell(c, combatAtlas, 4, 4, enemyCell, 1, -size * 2, -size * 2, size * 4, size * 4);
+        if (b.homing || (b.family && PROJECTILE_ROTATING.has(b.family))) {
+          c.rotate(Math.atan2(b.vy || 0, b.vx || 0));
+        }
+        c.drawImage(procSprite, -psize / 2, -psize / 2, psize, psize);
       } else if (b.homing) {
         c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx));
         c.fillRect(-size * 1.5, -size * .65, size * 3, size * 1.3);
       } else {
         c.fillRect(Math.round(b.x - size), Math.round(b.y - size), Math.ceil(size * 2), Math.ceil(size * 2));
+      }
+      // Nucleo legible del danmaku core (refuerzo sobre daltonismo o balas core).
+      if (b.core && cbMode) {
+        c.fillStyle = '#fff1c9';
+        c.beginPath();
+        c.arc(0, 0, Math.max(1.2, size * 0.44), 0, Math.PI * 2);
+        c.fill();
       }
       c.restore();
     }
@@ -5005,6 +5384,8 @@
       byId('dodge-button').hidden = !show;
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.hidden = !show;
+      const ecoPulseBtn = byId('eco-pulse-button');
+      if (ecoPulseBtn) ecoPulseBtn.hidden = !show;
       // Radar táctil: solo en co-op.
       const radarVisible = !!(show && state.multiplayerActive);
       const radarAlert = byId('radar-alert-button');
@@ -5095,6 +5476,30 @@
       focusTag.textContent = st.focus ? ('FOCO ' + skill) : 'FOCO';
       const focusButton = byId('focus-button');
       if (focusButton) focusButton.classList.toggle('on', !!st.focus);
+    }
+    const ecoPulseBtn = byId('eco-pulse-button');
+    if (ecoPulseBtn) {
+      const charge = Math.floor(Math.max(0, Math.min(100, Number(st.ecoCharge) || 0)));
+      const purging = (Number(st.ecoPurgeTimer) || 0) > 0;
+      const stateKey = (purging || charge >= 100) ? 'purge' : charge >= 50 ? 'shield' : 'charging';
+      if (ecoPulseBtn.dataset.state !== stateKey) ecoPulseBtn.dataset.state = stateKey;
+      const span = ecoPulseBtn.querySelector('span');
+      const small = ecoPulseBtn.querySelector('small');
+      if (span) {
+        span.textContent = purging
+          ? ((st.coopPurgeLinked ? 'PURGA SYNC ' : 'PURGA ') + st.ecoPurgeTimer.toFixed(1) + 's')
+          : stateKey === 'purge' ? 'PURGA 100%'
+          : stateKey === 'shield' ? ('ESCUDO ' + charge + '%')
+          : ('ECO ' + charge + '%');
+      }
+      if (small) {
+        const partnerReady = !!(st.multiplayerActive && st.coopPartnerEcoReady && !purging);
+        small.textContent = partnerReady
+          ? 'ENLACE LISTO'
+          : stateKey === 'purge' ? 'E · PURGA'
+          : stateKey === 'shield' ? 'E · ESCUDO'
+          : 'E';
+      }
     }
     const timer = byId('hud-timer');
     if (timer) {
@@ -5508,6 +5913,18 @@
     },
     refreshWorld() { buildBackground(); },
     refreshCoop() { if (activeTab === 'coop' && !overlay.hidden) renderScreen('coop'); },
+    showModChoice(choices, def) {
+      if (!panel || !overlay || !Array.isArray(choices) || !choices.length) return false;
+      overlay.hidden = false;
+      renderScreen('mod-choice', { choices, def });
+      return true;
+    },
+    showPressLuckChoice(info) {
+      if (!panel || !overlay || !info) return false;
+      overlay.hidden = false;
+      renderScreen('press-luck', info);
+      return true;
+    },
     showGameOver(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     showWin(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
@@ -6971,7 +7388,16 @@
     const liveReading = NK.reading ? NK.reading.liveLine() : '';
     const readingRows = reading.traits.map((trait) => '<div class="module-row milestone-row"><div><h3>' + escapeHtml(trait.label.toUpperCase()) + '</h3><p>ANTICUERPO: ' + escapeHtml(trait.antibodyLabel.toUpperCase()) + ' - ANOTADO EN ' + trait.count + ' DE ' + reading.samples + ' INCURSIONES LEIDAS</p></div><span class="status-label done">ANOTADO</span></div>').join('');
     const readingBlock = '<h3 class="workshop-section">LO QUE KRAKEN SABE DE TI</h3><div class="control-note">' + (liveReading ? 'ESTA INCURSION - ' + escapeHtml(liveReading) : 'KRAKEN te lee desde el primer Nodo; desde el Nodo 4 los anticuerpos salen de esta incursion. Aqui queda el acumulado.') + '</div><div class="milestone-list">' + (readingRows || '<div class="empty-state">Todavia no hay lecturas. KRAKEN anota tus dos rasgos mas fuertes al morir o al reabrir un Nodo.</div>') + '</div>';
-    return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>';
+    const anomalyUnlocked = NK.anomalies ? NK.anomalies.unlockedList() : [];
+    const anomalyCatalog = Array.isArray(NK.ANOMALY_CATALOG) ? NK.ANOMALY_CATALOG : [];
+    const anomalyBlock = anomalyCatalog.length
+      ? '<div class="section-head" style="margin-top:18px;"><div><span class="eyebrow" style="color:#d19a62;">ANOMALÍAS DE REGISTRO · CÁPSULAS ÁMBAR</span><h3>Registros anómalos (' + anomalyUnlocked.length + ' / ' + anomalyCatalog.length + ')</h3></div></div><div class="boss-codex-grid">'
+        + anomalyCatalog.map((a) => {
+          const open = anomalyUnlocked.includes(a.id);
+          return '<article class="boss-codex-card" style="border-color:' + (open ? 'rgba(209,154,98,.65)' : 'rgba(232,226,210,.15)') + ';"><div class="boss-codex-copy"><h4 style="color:' + (open ? '#d19a62' : '#7d8b96') + ';">' + escapeHtml(open ? a.name : 'ANOMALÍA SIN DESCIFRAR') + '</h4><p>' + escapeHtml(open ? a.text : 'Vence a un jefe o guardián con maestría para encontrar esta cápsula ámbar.') + '</p></div></article>';
+        }).join('') + '</div>'
+      : '';
+    return tabsMarkup() + atlasTabs + '<div class="section-head"><div><h2>Codice del Sector 5</h2><p>Cuatro registros separados: latido, herida al 50%, aviso y ataque, y colapso. Cada cuadro aparece bajo su condicion real; las lesiones avanzan por tramos de vida y la muerte conserva su propia animacion.</p></div><span class="tag">' + unlocked.size + ' / ' + NK.BOSSES.length + '</span></div>' + readingBlock + '<div class="boss-codex-grid">' + rows + '</div>' + anomalyBlock;
   }
 
   let bossCodexFrame = 0;
@@ -7761,7 +8187,22 @@
     const rescueCard = rescueAvailable
       ? '<article class="rescue-card"><div><span class="eyebrow">ECO - REIMPRESIÓN DE EMERGENCIA</span><h3>Una oportunidad para volver</h3><p>Cuesta ' + format(NK.RESCUE_COST) + ' de tu chatarra guardada. ECO te devuelve con 1 vida, 1 escudo y 2,2 s de invulnerabilidad; despeja los proyectiles y conserva esta incursion. Solo una vez.</p></div><button class="primary-button" data-action="rescue" ' + (NK.save.data.scrap < NK.RESCUE_COST ? 'disabled' : '') + '>Reimprimir - ' + format(NK.RESCUE_COST) + ' chatarra</button>' + (NK.save.data.scrap < NK.RESCUE_COST ? '<small>Te faltan ' + format(NK.RESCUE_COST - NK.save.data.scrap) + ' de chatarra.</small>' : '') + '</article>'
       : !victory ? '<div class="control-note">' + (state.diff.oneLife ? 'PROTOCOLO CERO - ECO no puede reimprimir una vida ni ofrecer rescate.' : 'El rescate de esta incursion ya fue utilizado.') + '</div>' : '';
-    const actionRow = '<div class="action-row"><button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>' + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '') + '<button class="secondary-button" data-action="share-run-card">Compartir incursión</button><button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
+    const soCloseBlock = (!victory && data.bossId && Number.isFinite(data.bossProgressPct))
+      ? '<div class="so-close-card" style="margin:10px 0 12px;padding:10px 12px;border:1px solid rgba(120,216,194,.28);background:rgba(8,13,26,.72);border-radius:6px;">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;letter-spacing:.06em;margin-bottom:6px;">'
+        + '<span style="color:#78d8c2;font-weight:700;">PROGRESO · ' + escapeHtml(data.bossName || ('NODO ' + pad2(data.bossId))) + '</span>'
+        + '<span style="color:#e8e2d2;">ESTE INTENTO <b>' + data.bossProgressPct + '%</b> · MEJOR <b>' + Math.max(data.bossProgressPct, Number(data.bestBossProgressPct) || 0) + '%</b></span>'
+        + '</div>'
+        + '<div style="position:relative;height:8px;background:rgba(232,226,210,.14);border-radius:4px;overflow:visible;">'
+        + '<div style="height:100%;width:' + data.bossProgressPct + '%;background:#78d8c2;border-radius:4px;"></div>'
+        + '<span title="Intento actual" style="position:absolute;top:-3px;left:' + data.bossProgressPct + '%;width:3px;height:14px;background:#e8e2d2;transform:translateX(-50%);border-radius:1px;"></span>'
+        + '<span title="Mejor marca" style="position:absolute;top:-4px;left:' + Math.max(data.bossProgressPct, Number(data.bestBossProgressPct) || 0) + '%;width:3px;height:16px;background:#d19a62;transform:translateX(-50%);border-radius:1px;"></span>'
+        + '</div></div>'
+      : '';
+    const actionRow = '<div class="action-row">'
+      + (!victory ? '<button class="primary-button" data-action="retry-instant">Reintentar (R)</button><button class="secondary-button" data-action="start">Nueva incursión&nbsp; ></button>' : '<button class="primary-button" data-action="start">Nueva incursión&nbsp; ></button>')
+      + (victory ? '<button class="secondary-button" data-action="descend">Descender al siguiente ciclo</button>' : '')
+      + '<button class="secondary-button" data-action="share-run-card">Compartir incursión</button><button class="secondary-button" data-action="copy-link">Copiar enlace</button><button class="secondary-button" data-tab="taller">Revisar Taller</button><button class="secondary-button" data-action="menu">Menu principal</button></div>';
     const witnessBlock = victory ? '' : witnessMarkup(state.witness);
     const krakenNote = victory ? '' : (state.krakenNote || (NK.reading ? NK.reading.lineNow() : ''));
     const krakenNoteBlock = krakenNote
@@ -7804,7 +8245,7 @@
     const weeklyBlock = state.weekly
       ? '<div class="kraken-note weekly-result"><span class="eyebrow">INVASIÓN SEMANAL - ' + escapeHtml(state.weekly.key) + ' - NODO ' + pad2(state.weekly.node) + ' - SEMILLA ' + escapeHtml(state.weekly.seed) + '</span><p>' + (data.weeklyNewBest ? 'NUEVA MEJOR MARCA DE LA SEMANA: ' : 'MEJOR MARCA DE LA SEMANA: ') + NK.utils.formatScore(weeklyBest) + '</p>' + (weeklyCode ? '<p class="weekly-code-line">CÓDIGO SEMANAL: <code>' + escapeHtml(weeklyCode) + '</code><button type="button" class="secondary-button" data-action="copy-weekly-code">COPIAR CÓDIGO</button></p>' : '') + '</div>'
       : '';
-    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + lecturaBlock + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
+    return '<div class="section-head"><div><span class="eyebrow">' + (victory ? 'SEÑAL DE ECO - RECUPERACIÓN COMPLETA' : 'SEÑAL INTERRUMPIDA - SECTOR 5') + '</span><h2>' + (endingName ? escapeHtml(endingName) : victory ? 'El sector respira' : 'La señal se apagó') + '</h2><p>' + (endingLore ? escapeHtml(endingLore) : victory ? escapeHtml(NK.LORE.victory) : 'KRAKEN conserva el sector por ahora. ECO guarda lo que alcanzaste.') + '</p></div><span class="tag">' + escapeHtml(data.difficulty || state.diff.label) + '</span></div><div class="result-score">' + NK.utils.formatScore(data.score) + '</div><div class="result-sub">PUNTOS TOTALES &nbsp;-&nbsp; NODO ' + pad2(data.node) + ' &nbsp;-&nbsp; CICLO ' + pad2(data.cycle) + '<br>CHATARRA RECUPERADA: ' + format(data.scrap) + ' &nbsp;-&nbsp; NAVE: ' + escapeHtml(data.ship || state.ship.name) + recitalLine + scoreScrapLine + '</div>' + soCloseBlock + lecturaBlock + weeklyBlock + endingCardMarkup + endingComicMarkup + (ending ? '<div class="ending-stamp">' + escapeHtml(ending.title) + '</div>' : endingKey ? '<div class="ending-stamp">PROTOCOLO CERO - NERVIO DE CIERRE</div>' : '') + (state.lastRecordBeat ? '<span class="result-badge">NUEVO RECORD PERSONAL</span>' : '') + krakenNoteBlock + witnessBlock + rescueCard + systemsMarkup + actionRow;
   }
 
   function confirmLandingMarkup() {
@@ -7971,6 +8412,59 @@
       const genomeArchive = NK.save.data.genomeArchive || {};
       const memoryTotal = Math.min(12, Math.max(0, Number(genomeArchive.summary && genomeArchive.summary.total) || 0));
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="atlas-open">Atlas</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
+      return;
+    }
+    if (view === 'press-luck') {
+      const info = run || {};
+      const pot = Math.floor(Number(info.pot) || 0);
+      const banked = Math.floor(Number(info.banked) || 0);
+      const mult = Number(info.mult) || 1;
+      const nextName = info.nextBoss ? info.nextBoss.name : 'SIGUIENTE ÓRGANO';
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">BOSS RUSH · RIESGO Y RECOMPENSA</span><h2>Bote en riesgo: ' + format(pot) + '</h2><p>Asegurado: ' + format(banked) + ' · Multiplicador actual: x' + mult.toFixed(1) + ' · Siguiente: ' + escapeHtml(nextName) + '</p></div><span class="tag">x' + mult.toFixed(1) + '</span></div>'
+        + '<div class="action-row"><button type="button" class="primary-button" data-action="press-luck-bank">Asegurar Registro (guarda bote y repara casco)</button><button type="button" class="secondary-button" data-action="press-luck-push">Forzar Profundidad (+50% multiplicador, sin reparar)</button></div>';
+      return;
+    }
+    if (view === 'mod-choice') {
+      const choices = (run && run.choices) || state.pendingModChoices || [];
+      const abyss = !!(state.diff && state.diff.key === 'maximo');
+      const equipped = Array.isArray(state.runMods) ? state.runMods : [];
+      const full = equipped.length >= 5;
+      const slotsHtml = equipped.length
+        ? '<div class="mod-slots-bar">' + equipped.map((m, idx) => {
+          const def = NK.runMods && NK.runMods.getMod(m.id);
+          const label = (def ? def.name : m.id) + (m.level >= 2 ? ' II' : '');
+          return '<span class="mod-slot-pill">#' + (idx + 1) + ' ' + escapeHtml(label) + '</span>';
+        }).join('') + '</div>'
+        : '<div class="mod-slots-bar"><span class="mod-slot-pill">0 / 5 ranuras ocupadas</span></div>';
+      const cardsHtml = choices.map((c) => {
+        const badges = [];
+        if (c.evolve) badges.push('EVOLUCIÓN NIV. II');
+        if (c.affinity) badges.push('AFINIDAD NAVE');
+        if (c.synergy) badges.push('SINERGIA: ' + c.synergy.name.toUpperCase());
+        const tagsHtml = '<div class="mod-tags">' + c.tags.map((t) => '<span class="mod-tag">' + escapeHtml(t) + '</span>').join('') + '</div>';
+        const replaceHtml = (full && !c.evolve)
+          ? '<div class="action-row">' + equipped.map((m, idx) => {
+            const def = NK.runMods && NK.runMods.getMod(m.id);
+            return '<button type="button" class="secondary-button" data-action="mod-replace" data-mod="' + escapeHtml(c.id) + '" data-slot="' + idx + '">Reemplazar #' + (idx + 1) + ' (' + escapeHtml(def ? def.name : m.id) + ')</button>';
+          }).join('') + '</div>'
+          : '';
+        return '<div class="mod-choice-card' + (c.corrupt ? ' corrupt' : '') + '">'
+          + tagsHtml
+          + '<strong>' + escapeHtml(c.name) + '</strong>'
+          + (badges.length ? '<span class="mod-badge">' + escapeHtml(badges.join(' · ')) + '</span>' : '')
+          + '<small>' + escapeHtml(c.desc) + '</small>'
+          + (c.costDesc ? '<small class="mod-cost">' + escapeHtml(c.costDesc) + '</small>' : '')
+          + ((full && !c.evolve)
+            ? replaceHtml
+            : '<button type="button" class="primary-button" data-action="mod-pick" data-mod="' + escapeHtml(c.id) + '">' + (c.evolve ? 'Evolucionar a Niv. II' : 'Instalar adaptación') + '</button>')
+          + '</div>';
+      }).join('');
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">' + (abyss ? 'PROTOCOLO ABISMO · ADAPTACIÓN CORRUPTA' : 'ADAPTACIONES DE ECO · PROTOCOLO RECUPERADO') + '</span><h2>' + (abyss ? 'Elige una fractura (1 de 3)' : 'Elige una adaptación (1 de 3)') + '</h2><p>' + (abyss ? 'Cada pieza incompleta ofrece potencia a cambio de un coste real.' : 'Máximo 5 ranuras activas. Las etiquetas repetidas activan sinergias.') + '</p></div><span class="tag">' + equipped.length + ' / 5</span></div>' + slotsHtml + '<div class="mod-choice-grid">' + cardsHtml + '</div><div class="action-row"><button type="button" class="secondary-button" data-action="mod-discard">Descartar y continuar</button></div>';
+      return;
+    }
+    if (view === 'descend-choice') {
+      const count = Array.isArray(state.runMods) ? state.runMods.length : 0;
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">SIGUIENTE CICLO · CONTINUIDAD DE BUILD</span><h2>¿Conservar tus Adaptaciones de ECO?</h2><p>Tienes ' + count + ' adaptación(es) activa(s). Puedes descender conservando tu build actual o reconstruirla desde cero.</p></div><span class="tag">CICLO ' + pad2((state.cycle || 1) + 1) + '</span></div><div class="action-row"><button type="button" class="primary-button" data-action="descend-keep">Conservar build anterior (hasta 5 módulos)</button><button type="button" class="secondary-button" data-action="descend-fresh">Reconstruir build desde cero</button></div>';
       return;
     }
     if (view === 'relic-choice') {
@@ -8395,6 +8889,16 @@
       case 'open-settings': settingsReturnView = state.mode === 'paused' ? 'pause' : 'jugar'; renderScreen('ajustes'); break;
       case 'back-settings': settingsOpen = false; renderScreen(settingsReturnView); break;
       case 'start': event.preventDefault(); startRun(); break;
+      case 'retry-instant':
+        event.preventDefault();
+        if (NK.director && NK.director.retryInstant && NK.director.retryInstant()) {
+          clearRunOverlays();
+          overlay.hidden = true;
+          landing.hidden = true;
+          ui.showHUD(true);
+          ui.updateHUD();
+        }
+        break;
       case 'continue-run':
         if (NK.checkpoint && NK.checkpoint.resume && NK.checkpoint.resume()) {
           overlay.hidden = true; landing.hidden = true; ui.showHUD(true); ui.updateHUD();
@@ -8474,7 +8978,59 @@
       }
       case 'landing-confirm': returnToLanding(); break;
       case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
-      case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
+      case 'descend':
+        NK.audio.ensure();
+        if (Array.isArray(state.runMods) && state.runMods.length > 0) {
+          overlay.hidden = false;
+          renderScreen('descend-choice');
+        } else {
+          NK.director.descend({ keepBuild: false });
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'descend-keep':
+        NK.audio.ensure();
+        NK.director.descend({ keepBuild: true });
+        overlay.hidden = true;
+        ui.showHUD(true);
+        break;
+      case 'descend-fresh':
+        NK.audio.ensure();
+        NK.director.descend({ keepBuild: false });
+        overlay.hidden = true;
+        ui.showHUD(true);
+        break;
+      case 'mod-pick':
+        if (NK.director && NK.director.chooseRunMod(action.dataset.mod)) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'mod-replace':
+        if (NK.director && NK.director.chooseRunMod(action.dataset.mod, Number(action.dataset.slot))) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'mod-discard':
+        if (NK.director && NK.director.chooseRunMod('discard')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'press-luck-bank':
+        if (NK.director && NK.director.resolvePressLuck('bank')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'press-luck-push':
+        if (NK.director && NK.director.resolvePressLuck('push')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
       case 'daily': event.preventDefault(); startRun({ mode: 'calibration', daily: true }); break;
       case 'start-weekly': startRun({ weekly: action.dataset.week || true }); break;
       case 'copy-weekly-code': {
@@ -8651,6 +9207,18 @@
       else if (state.mode === 'paused') resumeRun();
       return;
     }
+    // Reintento instantaneo (R): solo escucha cuando la pantalla de derrota esta activa.
+    if (!typing && !event.repeat && key === 'KeyR' && state.mode === 'over' && !overlay.hidden && landing.hidden && !state.multiplayerActive) {
+      if (NK.director && NK.director.retryInstant && NK.director.retryInstant()) {
+        clearRunOverlays();
+        overlay.hidden = true;
+        landing.hidden = true;
+        ui.showHUD(true);
+        ui.updateHUD();
+        event.preventDefault();
+      }
+      return;
+    }
     // Flechas en menus: misma navegacion que el mando, solo con teclado.
     if (!typing && !event.repeat && state.mode !== 'playing' && !overlay.hidden && landing.hidden && !lobbyActive
       && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
@@ -8659,6 +9227,14 @@
     if (!event.repeat && (key === 'ShiftLeft' || key === 'ShiftRight' || key === 'KeyX') && NK.save && NK.save.data && NK.save.data.settings && NK.save.data.settings.focusToggle) {
       toggleFocusLatch();
       event.preventDefault();
+      return;
+    }
+    // Pulso ECO contextual (tecla E): <50% nada, 50-99% Escudo de Contencion, 100% Purga.
+    if (!typing && !event.repeat && key === 'KeyE' && state.mode === 'playing') {
+      if (NK.entities && NK.entities.triggerEcoPulse) {
+        NK.entities.triggerEcoPulse(1.0);
+        event.preventDefault();
+      }
       return;
     }
     // Pulso de radar en co-op: Q = alerta, MAYÚS+Q = seguro.
@@ -8740,6 +9316,14 @@
     focusButton.addEventListener('pointerup', focusOff);
     focusButton.addEventListener('pointercancel', focusOff);
     focusButton.addEventListener('pointerleave', focusOff);
+  }
+  const ecoPulseButton = byId('eco-pulse-button');
+  if (ecoPulseButton) {
+    ecoPulseButton.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      if (state.mode !== 'playing') return;
+      if (NK.entities && NK.entities.triggerEcoPulse) NK.entities.triggerEcoPulse(1.0);
+    });
   }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);

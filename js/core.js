@@ -189,6 +189,8 @@
       kits: { volley: 0, prism: 0 },
       paints: ['standard'],
       weekly: {},
+      bestBossProgressPct: {},
+      anomalies: [],
       records,
       settings: {
         volume: 0.7,
@@ -251,6 +253,60 @@
     const bn = dayNumber(b);
     return an !== null && bn !== null && an === bn;
   }
+
+  NK.dateKey = function (date) {
+    const d = date instanceof Date ? date : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  };
+
+  // Anomalias de Registro (Tanda 5): datos propios fuera de js/narrative-data.js.
+  // Cero DPS permanente y sin bloquear ninguno de los 4 finales.
+  NK.ANOMALY_CATALOG = [
+    { id: 'anom_lente_duplicada', name: 'Lente Duplicada', trail: 'amber', text: 'Registro paralelo de la primera lectura: dos trayectorias coinciden al milisegundo.' },
+    { id: 'anom_celda_vacia', name: 'Celda Reservada', trail: 'amber', text: 'Una celda hexagonal de COLMENA muestra marcas de salida desde el interior.' },
+    { id: 'anom_cicatriz_termica', name: 'Cicatriz Antigua', trail: 'amber', text: 'El conducto de TALADRO ya tenía una soldadura previa de la misma nave.' },
+    { id: 'anom_costura_abierta', name: 'Costura Inversa', trail: 'amber', text: 'ESPIRAL midió esta curva antes de que llegaras; la firma no coincide del todo.' },
+    { id: 'anom_eco_anterior', name: 'Eco Anterior', trail: 'amber', text: 'Fragmento de audio en ámbar: alguien ya pidió silenciar la quinta cámara.' },
+    { id: 'anom_registro_cero', name: 'Registro Cero', trail: 'amber', text: 'Entrada sin fecha en el archivo de KRAKEN: la impresión original nunca se cerró.' },
+  ];
+
+  NK.anomalies = {
+    CHANCE: 0.14,
+    checkMastery(st) {
+      if (!st) return false;
+      return (Number(st.graze) || 0) >= 25 || !st.encounterHit || !st.encounterShieldUsed;
+    },
+    unlockedList() {
+      const arr = NK.save && NK.save.data && Array.isArray(NK.save.data.anomalies) ? NK.save.data.anomalies : [];
+      return arr;
+    },
+    rollReward(st, forcedRoll) {
+      const mastery = this.checkMastery(st);
+      if (!mastery) return { triggered: false, unlocked: false, entry: null, dpsBonus: 0 };
+      const r = Number.isFinite(Number(forcedRoll)) ? Number(forcedRoll)
+        : (NK.rng && typeof NK.rng.random === 'function' ? NK.rng.random() : Math.random());
+      if (r >= this.CHANCE) return { triggered: false, unlocked: false, entry: null, dpsBonus: 0 };
+      const unlocked = this.unlockedList();
+      const next = NK.ANOMALY_CATALOG.find((a) => !unlocked.includes(a.id)) || NK.ANOMALY_CATALOG[0];
+      let isNew = false;
+      const dev = !!(st && st.devDanmaku && st.devDanmaku.active);
+      if (!dev && NK.save && NK.save.data) {
+        if (!Array.isArray(NK.save.data.anomalies)) NK.save.data.anomalies = [];
+        if (!NK.save.data.anomalies.includes(next.id)) {
+          NK.save.data.anomalies.push(next.id);
+          isNew = true;
+          if (typeof NK.save.persist === 'function') NK.save.persist();
+        }
+      }
+      if (NK.ui && NK.ui.showToast) {
+        NK.ui.showToast('CÁPSULA ANÓMALA · ' + next.name.toUpperCase(), 'loot');
+      }
+      return { triggered: true, unlocked: isNew, entry: next, dpsBonus: 0 };
+    },
+  };
 
   NK.save = {
     key: SAVE_KEY,
@@ -315,6 +371,9 @@
           kits: { ...base.kits, ...(loaded.kits || {}) },
           paints: Array.isArray(loaded.paints) ? [...new Set(['standard', ...loaded.paints])] : ['standard'],
           weekly: loaded.weekly && typeof loaded.weekly === 'object' && !Array.isArray(loaded.weekly) ? { ...loaded.weekly } : {},
+          bestBossProgressPct: loaded.bestBossProgressPct && typeof loaded.bestBossProgressPct === 'object' && !Array.isArray(loaded.bestBossProgressPct)
+            ? JSON.parse(JSON.stringify(loaded.bestBossProgressPct)) : {},
+          anomalies: Array.isArray(loaded.anomalies) ? [...new Set(loaded.anomalies.filter((k) => typeof k === 'string'))] : [],
           records: { ...base.records },
           settings: {
             ...base.settings,
@@ -1783,7 +1842,12 @@
 
     /* T5: Sonidos sintetizados nuevos (WebAudio 0 KB) */
     sfxDash() { this.sfxr('dash'); },
-    sfxGraze() { this.sfxr('graze'); },
+    sfxPerfectDodge() { this.sfxr('perfectDodge'); },
+    sfxGraze(combo) {
+      const c = Math.max(0, Math.min(30, Number(combo) || 0));
+      if (c > 0) this.sfxr('graze', { f0: 2000 + c * 26, f1: 1500 + c * 20 });
+      else this.sfxr('graze');
+    },
     sfxPurge() {
       this.sfxr('purge');
       window.setTimeout(() => this.sfxr('purgeEcho'), 400);
@@ -2303,9 +2367,11 @@
           const target = Math.max(170, 520 - this.music.step * 5);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.5);
         } else {
-          // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz.
+          // La fase abre el filtro: F1 520 Hz, F2 650 Hz, F3 780 Hz + modulacion sutil por Combo Meter.
           const cutoff = (this.music.activePreset && this.music.activePreset.cutoff) || 520;
-          const target = cutoff * (1 + ((this.music.phaseIntensity || 1) - 1) * .25);
+          const comboBoost = Math.min(0.28, (Number(NK.state && NK.state.combo) || 0) * 0.008);
+          this.music.comboTension = comboBoost;
+          const target = cutoff * (1 + ((this.music.phaseIntensity || 1) - 1) * .25 + comboBoost);
           this.music.filter.frequency.setTargetAtTime(target, now, 0.8);
         }
       }

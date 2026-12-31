@@ -23,6 +23,150 @@
     return !(NK.state && NK.state.devDanmaku && NK.state.devDanmaku.active);
   }
 
+  function ensureBestBossProgressMap() {
+    if (!NK.save || !NK.save.data) return {};
+    if (!NK.save.data.bestBossProgressPct || typeof NK.save.data.bestBossProgressPct !== 'object' || Array.isArray(NK.save.data.bestBossProgressPct)) {
+      NK.save.data.bestBossProgressPct = {};
+    }
+    return NK.save.data.bestBossProgressPct;
+  }
+
+  if (NK.save) {
+    NK.save.bestBossProgress = function (diffKey, bossId) {
+      const map = ensureBestBossProgressMap();
+      const dKey = String(diffKey || 'contencion');
+      const bKey = String(bossId || '');
+      const val = map[dKey] && Number(map[dKey][bKey]);
+      return Number.isFinite(val) ? Math.max(0, Math.min(100, Math.round(val))) : 0;
+    };
+    NK.save.recordBossProgress = function (diffKey, bossId, pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const dKey = String(diffKey || 'contencion');
+      const bKey = String(bossId || '');
+      const prev = NK.save.bestBossProgress(dKey, bKey);
+      if (!bKey || !memoryWriteAllowed()) return { best: prev, improved: false, pct: clamped };
+      const map = ensureBestBossProgressMap();
+      if (!map[dKey] || typeof map[dKey] !== 'object' || Array.isArray(map[dKey])) map[dKey] = {};
+      if (clamped > prev) {
+        map[dKey][bKey] = clamped;
+        if (typeof NK.save.persist === 'function') NK.save.persist();
+        return { best: clamped, improved: true, pct: clamped };
+      }
+      return { best: prev, improved: false, pct: clamped };
+    };
+  }
+
+  /* Eco Fantasma (Tanda 5): buffer Float32Array prealocado (0 alocaciones/frame),
+     muestreo cada 60 ms, serializacion < 25 KB en localStorage con try/catch
+     y desactivado en ?dev=1. */
+  const GHOST_PREFIX = 'navecitas.protocolo_kraken.ghost.v1.';
+  const GHOST_MAX_SAMPLES = 1200; // 72 s a 60 ms (< 20 KB serializado)
+  const GHOST_STEP = 0.06;
+  const ghostRecBuf = new Float32Array(GHOST_MAX_SAMPLES * 4);
+  const ghostPlayOut = { active: false, x: 0, y: 0, flags: 0, t: 0 };
+  let ghostRecCount = 0;
+  let ghostRecAcc = 0;
+  let ghostElapsed = 0;
+  let ghostBossId = 0;
+  let ghostActive = false;
+  let ghostBest = null; // { time, phases: [], samples: [t100, x, y, f, ...] }
+  let ghostPhaseTimes = [];
+
+  function loadGhost(bossId) {
+    try {
+      const raw = storage.get(GHOST_PREFIX + String(bossId));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.samples) || parsed.samples.length < 4) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+
+  function saveGhost(bossId, record) {
+    if (!memoryWriteAllowed()) return false;
+    try {
+      const json = JSON.stringify(record);
+      if (json.length >= 25 * 1024) return false;
+      storage.set(GHOST_PREFIX + String(bossId), json);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  NK.ghost = {
+    MAX_BYTES: 25 * 1024,
+    startFight(bossId, enabled) {
+      ghostActive = !!(enabled && bossId > 0);
+      ghostBossId = Number(bossId) || 0;
+      ghostRecCount = 0;
+      ghostRecAcc = 0;
+      ghostElapsed = 0;
+      ghostPhaseTimes = [];
+      ghostBest = ghostActive ? loadGhost(ghostBossId) : null;
+      if (NK.state) NK.state.ghostDeltaText = '';
+    },
+    sample(dt, x, y, flags) {
+      if (!ghostActive) return;
+      const stepDt = Math.max(0, Number(dt) || 0);
+      ghostElapsed += stepDt;
+      ghostRecAcc += stepDt;
+      if (ghostRecAcc >= GHOST_STEP && ghostRecCount < GHOST_MAX_SAMPLES) {
+        ghostRecAcc -= GHOST_STEP;
+        const idx = ghostRecCount * 4;
+        ghostRecBuf[idx] = ghostElapsed;
+        ghostRecBuf[idx + 1] = Number(x) || 0;
+        ghostRecBuf[idx + 2] = Number(y) || 0;
+        ghostRecBuf[idx + 3] = Number(flags) || 0;
+        ghostRecCount += 1;
+      }
+    },
+    onPhaseChange(phase) {
+      if (!ghostActive) return null;
+      const pIdx = Math.max(0, (Number(phase) || 2) - 2);
+      ghostPhaseTimes[pIdx] = Math.round(ghostElapsed * 100) / 100;
+      if (ghostBest && Array.isArray(ghostBest.phases) && Number.isFinite(ghostBest.phases[pIdx])) {
+        const delta = Math.round((ghostElapsed - ghostBest.phases[pIdx]) * 10) / 10;
+        const sign = delta > 0 ? '+' : '';
+        if (NK.state) NK.state.ghostDeltaText = 'FANTASMA ' + sign + delta.toFixed(1) + 's';
+        return delta;
+      }
+      return null;
+    },
+    getPlayback() {
+      if (!ghostActive || !ghostBest || !Array.isArray(ghostBest.samples)) {
+        ghostPlayOut.active = false;
+        return ghostPlayOut;
+      }
+      const arr = ghostBest.samples;
+      const count = (arr.length / 4) | 0;
+      if (count <= 0) { ghostPlayOut.active = false; return ghostPlayOut; }
+      const idx = Math.min(count - 1, Math.floor(ghostElapsed / GHOST_STEP)) * 4;
+      ghostPlayOut.active = true;
+      ghostPlayOut.t = arr[idx] / 100;
+      ghostPlayOut.x = arr[idx + 1];
+      ghostPlayOut.y = arr[idx + 2];
+      ghostPlayOut.flags = arr[idx + 3];
+      return ghostPlayOut;
+    },
+    finishFight(won) {
+      if (!ghostActive || !won || !ghostBossId || ghostRecCount < 1) {
+        ghostActive = false;
+        return false;
+      }
+      const total = Math.round(ghostElapsed * 100) / 100;
+      const improved = !ghostBest || total < Number(ghostBest.time);
+      if (!improved) { ghostActive = false; return false; }
+      const samples = [];
+      for (let i = 0; i < ghostRecCount; i++) {
+        const o = i * 4;
+        samples.push(Math.round(ghostRecBuf[o] * 100), Math.round(ghostRecBuf[o + 1]), Math.round(ghostRecBuf[o + 2]), ghostRecBuf[o + 3] | 0);
+      }
+      const saved = saveGhost(ghostBossId, { time: total, phases: ghostPhaseTimes.slice(), samples });
+      ghostActive = false;
+      return saved;
+    },
+    loadBest: loadGhost,
+  };
+
   function normalizeBossMemory(raw) {
     const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const out = {};
@@ -275,6 +419,9 @@
       score: Math.floor(Number(state.score) || 0),
       cycle: Number(state.cycle) || 1,
       scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
+      runMods: NK.runMods && typeof NK.runMods.serialize === 'function'
+        ? NK.runMods.serialize(state)
+        : (Array.isArray(state.runMods) ? state.runMods.slice(0, 5) : []),
       sealBroken: !!state.sealBroken,
       // Progreso de la run: sin esto la reanudacion reinicia el ritmo del Nodo.
       threat: Number(state.threat) || 0,
@@ -374,6 +521,11 @@
     state.cycle = data.cycle || 1;
     state.sealBroken = !!data.sealBroken;
     state.activeRelics = Array.isArray(data.scanActive) ? data.scanActive.slice() : [];
+    if (NK.runMods && typeof NK.runMods.restore === 'function') {
+      NK.runMods.restore(state, data.runMods);
+    } else {
+      state.runMods = Array.isArray(data.runMods) ? data.runMods.slice(0, 5) : [];
+    }
     // Restaura el progreso acumulado de la run (compatible con checkpoints viejos).
     state.threat = Number(data.threat) || 0;
     state.elapsed = Number(data.elapsed) || 0;

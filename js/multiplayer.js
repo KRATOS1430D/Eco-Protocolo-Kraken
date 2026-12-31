@@ -206,6 +206,35 @@
     if (NK.audio && NK.audio.sfxTelemetry) NK.audio.sfxTelemetry(kind);
   }
 
+  /* Purga Sincronizada Co-op: eco_ready solo por cambio de estado (nunca por frame)
+     y eco_purge_trigger al disparar Purga al 100%. */
+  function sendEcoReady(ready) {
+    const next = !!ready;
+    if (client.lastEcoReadySent === next) return false;
+    client.lastEcoReadySent = next;
+    if (!client.socket || client.socket.readyState !== 1) return false;
+    client.socket.send(JSON.stringify(message('eco_ready', { ready: next })));
+    return true;
+  }
+
+  function sendEcoPurgeTrigger() {
+    if (!client.socket || client.socket.readyState !== 1) return false;
+    client.socket.send(JSON.stringify(message('eco_purge_trigger', { at: Date.now() })));
+    return true;
+  }
+
+  function receiveEcoSignal(packet) {
+    if (!packet || (packet.playerId && packet.playerId === client.playerId)) return;
+    if (packet.type === 'eco_ready') {
+      if (NK.state) NK.state.coopPartnerEcoReady = !!(packet.payload && packet.payload.ready);
+      if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    } else if (packet.type === 'eco_purge_trigger') {
+      if (NK.entities && typeof NK.entities.onPartnerEcoPurgeTrigger === 'function') {
+        NK.entities.onPartnerEcoPurgeTrigger(packet.playerId);
+      }
+    }
+  }
+
   function cabinReady(now) {
     const at = Number.isFinite(Number(now)) ? Number(now) : nowMs();
     return at - (client.lastCabinAt || 0) >= CABIN_COOLDOWN_MS;
@@ -732,6 +761,7 @@
         client.waiting = false;
         client.emoteFeed = [];
         client.telemetryPulses = [];
+    client.lastEcoReadySent = false;
         client.wakeTrails.clear();
         renderEmoteFeed();
         beginPresentation();
@@ -749,6 +779,8 @@
         applyPong(packet);
       } else if (packet.type === 'telemetry') {
         receiveTelemetry(packet);
+      } else if (packet.type === 'eco_ready' || packet.type === 'eco_purge_trigger') {
+        receiveEcoSignal(packet);
       } else if (packet.type === 'room.paused') {
         setPaused(true, packet.payload && packet.payload.reason);
       } else if (packet.type === 'room.resuming') {
@@ -807,6 +839,7 @@
       if (packet.type === 'snapshot') applySnapshot(packet.payload);
       if (packet.type === 'room.pong') applyPong(packet);
       if (packet.type === 'telemetry') receiveTelemetry(packet);
+      if (packet.type === 'eco_ready' || packet.type === 'eco_purge_trigger') receiveEcoSignal(packet);
       if (packet.type === 'room.player-left') removeRemotePlayer(packet.payload && packet.payload.playerId || packet.playerId);
       if (packet.type === 'room.ended') stopWithError((packet.payload && packet.payload.reason) || 'ROOM_ENDED');
       if (packet.type === 'error') stopWithError(packet.payload && packet.payload.code || 'RESUME_FAILED');
@@ -1359,6 +1392,7 @@
     if (client.cabinBox && typeof client.cabinBox.remove === 'function') client.cabinBox.remove();
     client.cabinBox = null;
     client.telemetryPulses = [];
+    client.lastEcoReadySent = false;
     client.wakeTrails.clear();
     client.emoteFeed = [];
     client.lastEmoteAt = 0;
@@ -1391,7 +1425,7 @@
     syncLobbyUI();
   }
 
-  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint, sendTelemetry, receiveTelemetry, cabinTransmission, telemetryReady, cabinReady, telemetryCooldownMs: TELEMETRY_COOLDOWN_MS, cabinCooldownMs: CABIN_COOLDOWN_MS, emoteCatalog, readyLabel, emoteCooldownMs: EMOTE_COOLDOWN_MS, lobbyActive: () => !!(client.waiting && client.room) };
+  NK.multiplayer = { startHost, join, configure, stop, syncLobbyUI, applySnapshot, update, afterSimulation, setVisibility, setPaused, hostPause, requestFullSnapshot, beginCountdown: startCountdown, tickCountdown, chooseRoute, chooseRelic, applyRemoteRoute, applyRemoteRelicChoice, recordResult, coopRecords, client, defaultRelayUrl: DEFAULT_RELAY_URL, isLocalRelay, healthUrlFor, roomCodeFromQuery, pingTone, warmRelay, inviteUrl, reconnectDelay, interpolateRemotePoint, sendTelemetry, receiveTelemetry, sendEcoReady, sendEcoPurgeTrigger, receiveEcoSignal, cabinTransmission, telemetryReady, cabinReady, telemetryCooldownMs: TELEMETRY_COOLDOWN_MS, cabinCooldownMs: CABIN_COOLDOWN_MS, emoteCatalog, readyLabel, emoteCooldownMs: EMOTE_COOLDOWN_MS, lobbyActive: () => !!(client.waiting && client.room) };
   window.addEventListener('beforeunload', () => { if (client.active && client.socket) client.socket.close(); });
   const mpMode = qp.get('mp') || '';
   if (mpMode === 'host') startHost();

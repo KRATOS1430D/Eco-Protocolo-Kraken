@@ -195,6 +195,12 @@ wss.on('connection', (ws, req) => {
           const forwarded = room.forwardTelemetry(player.id, message);
           broadcast(room, forwarded);
         }
+      } else if (message.type === 'eco_ready' || message.type === 'eco_purge_trigger') {
+        // Senales ligeras de Purga Sincronizada entre pilotos de la sala.
+        if (typeof room.forwardEcoSignal === 'function') {
+          const forwarded = room.forwardEcoSignal(player.id, message);
+          broadcast(room, forwarded);
+        }
       } else if (message.type === 'host.snapshot' && room.authority === 'host') {
         const snapshot = room.receiveSnapshot(player.id, message.payload);
         if (snapshot) { metrics.snapshotsBroadcast += 1; broadcast(room, snapshot); }

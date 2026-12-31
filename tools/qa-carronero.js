@@ -490,7 +490,7 @@ test('Economia, SAVE_VERSION y configuracion de otros jefes intactos', () => {
   assert.equal(NK.save.data.version, 14, 'La version de guardado no se toca');
   const v1 = NK.BOSSES.find((b) => b.id === 1);
   assert.equal(v1.phases, 2);
-  assert.equal(v1.hp, 960);
+  assert.equal(v1.hp, 1650);
   const v2 = NK.BOSSES.find((b) => b.id === 2);
   assert.equal(v2.move.pattern, 'hive_windows');
   const v4 = NK.BOSSES.find((b) => b.id === 4);

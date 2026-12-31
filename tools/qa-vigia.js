@@ -96,13 +96,13 @@ function test(name, fn) {
 }
 
 // 1. Configuracion de ambas fases y ausencia de ring / minions
-test('Configuracion de VIGIA: hp=960, phases=2, sweep acotado y sin ring/minions', () => {
+test('Configuracion de VIGIA: hp=1650, phases=2, sweep acotado y sin ring/minions', () => {
   const ctx = createHarness();
   const { boss } = setupVigia(ctx);
-  assert.equal(boss.def.hp, 960);
+  assert.equal(boss.def.hp, 1650);
   assert.equal(boss.def.phases, 2);
   assert.equal(boss.def.size, 0.95);
-  assert.equal(boss.maxHp, 1277, 'CONTENCION: 960 * 1.4 * 0.95 = 1277 HP');
+  assert.equal(boss.maxHp, 2195, 'CONTENCION: 1650 * 1.4 * 0.95 = 2195 HP');
   assert.equal(boss.def.move.pattern, 'sweep');
   assert.equal(boss.def.move.reach, 0.52);
   assert.equal(boss.def.move.speed, 0.42);
@@ -142,7 +142,7 @@ test('Transicion F1->F2, limpieza de proyectiles, predict y calibracion rotatori
   const { NK, state, boss } = setupVigia(ctx);
   const dt = 1 / 60;
   state.enemyBullets.push({ x: 100, y: 100, vx: 0, vy: 100, r: 5, tone: 1 });
-  NK.bosses.damage(boss.maxHp * 0.55);
+  boss.hp = boss.maxHp * 0.48;
   for (let i = 0; i < 3; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2, 'Debe avanzar a Fase 2');
   assert.equal(state.enemyBullets.length, 0, 'Transicion debe limpiar proyectiles');
@@ -180,7 +180,7 @@ test('Despedidas EL JUICIO y LA SENTENCIA se ejecutan una sola vez sin reiniciar
 
   // Marcar manualmente EL JUICIO como ya ejecutada antes de avanzar fase (caso borde de orden de ejecucion)
   // y verificar que setupPhase(2) NO la reinicia
-  NK.bosses.damage(boss.maxHp * 0.51); // <= 0.49
+  boss.hp = boss.maxHp * 0.49;
   for (let i = 0; i < 5; i++) NK.bosses.update(dt);
   assert.equal(boss.phase, 2);
   boss.transition = 0;
@@ -188,7 +188,7 @@ test('Despedidas EL JUICIO y LA SENTENCIA se ejecutan una sola vez sin reiniciar
   assert.equal(triggered.filter((n) => n === 'EL JUICIO').length, 1, 'EL JUICIO debe ejecutarse una sola vez');
 
   // Simular caida al 24 % -> LA SENTENCIA
-  NK.bosses.damage(boss.maxHp * 0.26);
+  boss.hp = boss.maxHp * 0.24;
   for (let i = 0; i < Math.round(6.0 / dt); i++) NK.bosses.update(dt);
   assert.equal(triggered.filter((n) => n === 'LA SENTENCIA').length, 1, 'LA SENTENCIA debe ejecutarse una sola vez');
 });

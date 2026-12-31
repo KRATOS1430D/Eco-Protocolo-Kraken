@@ -209,11 +209,21 @@
     const phase2 = phase >= 2, speed = opt.quiet ? 0 : (phase2 ? 1.12 : 1) * (st.diff && st.diff.key === 'maximo' ? 1.035 : 1);
     const color = palette(st, id), tilt = opt.quiet || !st.player ? 0 : Math.max(-1, Math.min(1, (st.player.x / st.W - .5) * .34));
     const shock = opt.quiet ? 0 : Math.max(0, 1 - (t - lastShockAt) / .48);
+    const comboLevel = opt.quiet ? 0 : Math.min(1, (Number(st.combo) || 0) / 30);
     lastOutput.bpm = bpm; lastOutput.beat = beat; lastOutput.phase = phase; lastOutput.phase2 = phase2;
     lastOutput.speed = speed; lastOutput.color = color; lastOutput.tilt = tilt; lastOutput.shock = shock;
+    lastOutput.combo = comboLevel;
     lastOutput.count = opt.count; lastOutput.quiet = opt.quiet; lastOutput.nodeId = id;
     const cx = st.W * .5 + tilt * st.W * .06, horizon = st.H * .33;
     c.save(); c.lineWidth = 1; c.strokeStyle = 'rgba(' + color + ',' + (opt.high ? .018 : .032 + beat * .009) + ')';
+    // Franjas laterales reactivas al Combo Meter (sutiles, 0 alocaciones).
+    if (comboLevel > 0.01) {
+      const bandW = Math.max(4, Math.round(st.W * (0.012 + comboLevel * 0.018)));
+      const bandCol = (st.diff && st.diff.key === 'maximo') ? '217,56,74' : '120,216,194';
+      c.fillStyle = 'rgba(' + bandCol + ',' + (0.025 + comboLevel * (0.075 + beat * 0.025)) + ')';
+      c.fillRect(0, 0, bandW, st.H);
+      c.fillRect(st.W - bandW, 0, bandW, st.H);
+    }
     // Capa lejana: fuga vertical, grilla de perspectiva y pulso atado al BPM.
     for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(cx, horizon); c.lineTo(cx + i * st.W * .19, st.H); c.stroke(); }
     for (let i = 0; i < 8; i++) { const p = ((i / 8 + t * .018 * speed) % 1); const y = horizon + p * p * (st.H - horizon); c.beginPath(); c.moveTo(0, y); c.lineTo(st.W, y); c.stroke(); }
