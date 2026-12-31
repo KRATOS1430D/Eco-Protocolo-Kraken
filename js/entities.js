@@ -205,6 +205,13 @@
     state.coopPurgeSyncWindow = 0;
     state.coopPartnerPurgeWindow = 0;
     state.coopPurgeLinked = false;
+    state.synergyInerciaGraze = 0;
+    state.synergyLenteTimer = 0;
+    state.synergyEstelaTimer = 0;
+    state.synergyEstelaCharges = 0;
+    state.synergyResonanciaAcc = 0;
+    state.prevFocusState = false;
+    if (NK.runMods && typeof NK.runMods.recomputeStats === 'function') NK.runMods.recomputeStats(state);
     if (NK.multiplayer && typeof NK.multiplayer.sendEcoReady === 'function') NK.multiplayer.sendEcoReady(false);
     state.dodgeTap = false;
     state.echoFireCounter = 0;
@@ -317,13 +324,15 @@
         }
       }
     }
+    const ms = state.modStats || null;
     const imprintDashRate = state.pilotImprint === 'vigia' ? 1 / 1.15 : state.pilotImprint === 'carronera' ? 1 / .85 : 1;
     const lp = localPilot();
     const criticalHullDash = ((lp && lp.lives === 1) || player.lives === 1) ? 1.25 : 1;
-    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate * criticalHullDash);
+    const modDashRate = (ms ? ms.dashRechargeMult : 1) * (state.focus && ms ? ms.focusDashRechargeMult : 1);
+    state.dodgeCooldown = Math.max(0, state.dodgeCooldown - dt * (state.buffs.branchia > 0 ? (state.buffRanks.branchia >= 2 ? 1.75 : 1.45) : 1) * imprintDashRate * criticalHullDash * modDashRate);
     if (player.perfectDodgeWindow > 0) player.perfectDodgeWindow = Math.max(0, player.perfectDodgeWindow - dt);
     if (state.comboTimer > 0) {
-      state.comboTimer = Math.max(0, state.comboTimer - dt);
+      state.comboTimer = Math.max(0, state.comboTimer - dt * (ms ? ms.comboDecayMult : 1));
       if (state.comboTimer <= 0) state.combo = 0;
     }
     if (state.ecoPurgeTimer > 0) {
@@ -331,7 +340,30 @@
       if (state.ecoPurgeTimer <= 0) {
         state.coopPurgeLinked = false;
         state.coopPurgeSyncWindow = 0;
+        if (state.synergyResonanciaAcc > 0) {
+          state.ecoCharge = Math.min(100, (Number(state.ecoCharge) || 0) + state.synergyResonanciaAcc);
+          state.synergyResonanciaAcc = 0;
+          notifyEcoReadyEdge();
+        }
       }
+    }
+    if (state.synergyLenteTimer > 0) state.synergyLenteTimer = Math.max(0, state.synergyLenteTimer - dt);
+    if (ms && ms.synergyLente && state.focus && !state.prevFocusState && state.synergyLenteTimer <= 0) {
+      state.synergyLenteTimer = 4.0;
+      const pulseR2 = 190 * 190;
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        if (U.dist2(player.x, player.y, eb.x, eb.y) <= pulseR2) {
+          eb.vx = (eb.vx || 0) * 0.85;
+          eb.vy = (eb.vy || 0) * 0.85;
+        }
+      }
+      state.shockwaves.push({ x: player.x, y: player.y, r: 16, max: 190, life: 0.25, maxLife: 0.25, color: '#78d8c2' });
+    }
+    state.prevFocusState = !!state.focus;
+    if (state.synergyEstelaTimer > 0) {
+      state.synergyEstelaTimer = Math.max(0, state.synergyEstelaTimer - dt);
+      if (state.synergyEstelaTimer <= 0) state.synergyEstelaCharges = 0;
     }
     if (state.coopPurgeSyncWindow > 0) state.coopPurgeSyncWindow = Math.max(0, state.coopPurgeSyncWindow - dt);
     if (state.coopPartnerPurgeWindow > 0) state.coopPartnerPurgeWindow = Math.max(0, state.coopPartnerPurgeWindow - dt);
@@ -348,7 +380,7 @@
         player.dodgeY = length > 0.08 ? move.y / length : (Math.abs(player.vy) > 25 ? Math.sign(player.vy) : -1);
         if (Math.hypot(player.dodgeX, player.dodgeY) < .1) player.dodgeY = -1;
         player.dodgeTime = .24;
-        player.perfectDodgeWindow = 0.10;
+        player.perfectDodgeWindow = 0.10 + (ms ? ms.perfectDodgeWindowBonus : 0);
         player.perfectDodgeUsed = false;
         state.contractDashUsed = true;
         state.dodgeCooldown = 1.9;
@@ -984,16 +1016,19 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function promoteToSyncedPurge() {
+    const ms = state.modStats || null;
+    const fullDur = Math.max(1.2, 3.8 + (ms ? ms.purgeDurationBonus : 0));
+    const fullRad = Math.round(118 * (ms ? ms.purgeRadiusMult : 1));
     state.coopPurgeLinked = true;
     state.coopPurgeSyncWindow = 0;
     state.coopPartnerPurgeWindow = 0;
     state.ecoPurgeScale = 1.0;
-    state.ecoPurgeMax = 3.8;
-    state.ecoPurgeTimer = 3.8;
-    state.ecoPurgeRadius = 118;
+    state.ecoPurgeMax = fullDur;
+    state.ecoPurgeTimer = fullDur;
+    state.ecoPurgeRadius = fullRad;
     const player = localPilot() || state.player;
     if (player) {
-      state.shockwaves.push({ x: player.x, y: player.y, r: 22, max: 140, life: 0.36, maxLife: 0.36, color: '#78d8c2' });
+      state.shockwaves.push({ x: player.x, y: player.y, r: 22, max: Math.max(140, fullRad), life: 0.36, maxLife: 0.36, color: '#78d8c2' });
     }
     if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
     if (NK.ui && NK.ui.showToast) NK.ui.showToast('PURGA SINCRONIZADA', 'memory');
@@ -1001,39 +1036,49 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
   }
 
   function onPartnerEcoPurgeTrigger() {
+    const ms = state.modStats || null;
     state.coopPartnerEcoReady = false;
     if (state.ecoPurgeTimer > 0 && state.coopPurgeSyncWindow > 0 && hasLiveCoopPartner()) {
       promoteToSyncedPurge();
       return 'purge-sync';
     }
-    state.coopPartnerPurgeWindow = 1.2;
+    state.coopPartnerPurgeWindow = 1.2 + (ms ? ms.coopSyncWindowBonus : 0);
     if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
     return 'window';
   }
 
-  function addEcoCharge(baseAmount) {
+  function addEcoCharge(baseAmount, isGraze) {
     if (state.ecoPurgeTimer > 0) return 0;
     const amt = Number(baseAmount) || 0;
     if (amt <= 0) return 0;
+    const ms = state.modStats || null;
     const lp = localPilot();
     const critMult = ((lp && lp.lives === 1) || (state.player && state.player.lives === 1)) ? 1.25 : 1;
+    const modMult = (ms ? ms.ecoChargeMult : 1) * (isGraze && ms ? ms.grazeEcoChargeMult : 1);
     const before = Number(state.ecoCharge) || 0;
-    state.ecoCharge = Math.min(100, before + amt * critMult);
+    state.ecoCharge = Math.min(100, before + amt * critMult * modMult);
     notifyEcoReadyEdge();
     return state.ecoCharge - before;
   }
 
   function bumpCombo(delta) {
+    const ms = state.modStats || null;
     state.combo = (Number(state.combo) || 0) + (delta || 1);
-    state.comboTimer = 2.9;
+    state.comboTimer = 2.9 * (ms ? ms.comboDurationMult : 1);
   }
 
   function triggerEcoPulse(purgeScale) {
     const player = localPilot() || state.player;
     if (state.mode !== 'playing' || !player || player.alive === false) return null;
+    const ms = state.modStats || null;
     const charge = Number(state.ecoCharge) || 0;
+    const shieldCost = ms ? ms.shieldCost : 50;
     if (charge >= 100) {
       const coopPaired = hasLiveCoopPartner();
+      const baseDur = Math.max(1.2, 3.8 + (ms ? ms.purgeDurationBonus : 0));
+      const fullRad = Math.round(118 * (ms ? ms.purgeRadiusMult : 1));
+      const halfRad = Math.round(88 * (ms ? ms.purgeRadiusMult : 1));
+      const syncWin = 1.2 + (ms ? ms.coopSyncWindowBonus : 0);
       state.ecoCharge = 0;
       notifyEcoReadyEdge();
       if (coopPaired) {
@@ -1046,13 +1091,13 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
         // Media Purga inmediata (sin lag percibido) + ventana de sincronia de 1.2 s.
         state.ecoPurgeScale = 0.5;
-        state.ecoPurgeMax = 3.8 * 0.5;
+        state.ecoPurgeMax = baseDur * 0.5;
         state.ecoPurgeTimer = state.ecoPurgeMax;
-        state.ecoPurgeRadius = 88;
+        state.ecoPurgeRadius = halfRad;
         state.ecoPurgeCleared = 0;
-        state.coopPurgeSyncWindow = 1.2;
+        state.coopPurgeSyncWindow = syncWin;
         state.coopPurgeLinked = false;
-        state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: 88, life: 0.28, maxLife: 0.28, color: '#78d8c2' });
+        state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: halfRad, life: 0.28, maxLife: 0.28, color: '#78d8c2' });
         if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
         if (NK.ui && NK.ui.showToast) NK.ui.showToast('MEDIA PURGA · ESPERANDO ENLACE', 'memory');
         if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
@@ -1060,9 +1105,9 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       }
       const scale = Number.isFinite(Number(purgeScale)) && Number(purgeScale) > 0 ? Number(purgeScale) : 1.0;
       state.ecoPurgeScale = scale;
-      state.ecoPurgeMax = 3.8 * scale;
+      state.ecoPurgeMax = baseDur * scale;
       state.ecoPurgeTimer = state.ecoPurgeMax;
-      state.ecoPurgeRadius = 118;
+      state.ecoPurgeRadius = fullRad;
       state.ecoPurgeCleared = 0;
       state.coopPurgeSyncWindow = 0;
       state.coopPurgeLinked = false;
@@ -1072,16 +1117,17 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
       return 'purge';
     }
-    if (charge >= 50) {
-      state.ecoCharge = Math.max(0, charge - 50);
+    if (charge >= shieldCost) {
+      state.ecoCharge = Math.max(0, charge - shieldCost);
       notifyEcoReadyEdge();
       const maxS = Math.max(0, Number(state.maxShield) || 0);
       if (maxS > 0 && (Number(player.shield) || 0) < maxS) {
         player.shield = Math.min(maxS, (Number(player.shield) || 0) + 1);
         if (state.player && state.player !== player) state.player.shield = player.shield;
       }
+      if (ms && ms.synergyRebote) state.dodgeCooldown = 0;
       // Limpia proyectiles cercanos incluso con escudo al maximo (nunca clic muerto en panico).
-      const clearR = 150;
+      const clearR = Math.round(150 * (ms ? ms.shieldClearRadiusMult : 1));
       for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const b = state.enemyBullets[i];
         if (U.dist2(player.x, player.y, b.x, b.y) <= (clearR + (b.r || 0)) ** 2) {
@@ -1100,12 +1146,18 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   function triggerPerfectDodge(player) {
     if (!player || player.perfectDodgeUsed) return false;
+    const ms = state.modStats || null;
     player.perfectDodgeUsed = true;
     player.perfectDodgeWindow = 0;
     state.perfectDodges = (state.perfectDodges || 0) + 1;
-    state.dodgeCooldown = Math.max(0, (state.dodgeCooldown || 0) * 0.60);
+    const refund = Math.min(0.85, 0.40 + (ms ? ms.perfectDodgeRefundBonus : 0));
+    state.dodgeCooldown = Math.max(0, (state.dodgeCooldown || 0) * (1 - refund));
     state.hitstop = Math.max(state.hitstop || 0, 0.018);
-    addEcoCharge(15);
+    if (ms && ms.synergyEstela) {
+      state.synergyEstelaTimer = 1.5;
+      state.synergyEstelaCharges = 3;
+    }
+    addEcoCharge(15, false);
     bumpCombo(3);
     if (NK.shipFx && typeof NK.shipFx.triggerPerfectDodge === 'function') {
       NK.shipFx.triggerPerfectDodge(player.x, player.y);
@@ -3074,10 +3126,22 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         }
       }
 
+      // ESTELA SOLIDA (DASH + ESCUDO): micro-escudo de 1.5 s que borra hasta 3 balas.
+      const msB = state.modStats || null;
+      const purgePilot = localPilot() || state.player;
+      if (state.mode === 'playing' && purgePilot && state.synergyEstelaTimer > 0 && state.synergyEstelaCharges > 0) {
+        const estelaR = (purgePilot.r || 14) + 26 + (b.r || 4);
+        if (U.dist2(b.x, b.y, purgePilot.x, purgePilot.y) <= estelaR * estelaR) {
+          removeEnemyBulletAt(i);
+          state.synergyEstelaCharges -= 1;
+          burst(b.x, b.y, 2, '#78d8c2', 80, 1.2, 0.2);
+          continue;
+        }
+      }
+
       // PROTOCOLO DE PURGA: manipulacion pura de balas (0 bono de dano al arma).
       // Evapora balas dentro del halo unico de ECO, en el haz enlazado Co-op
       // (Purga Sincronizada) y ralentiza las del borde.
-      const purgePilot = localPilot() || state.player;
       if (state.mode === 'playing' && state.ecoPurgeTimer > 0 && purgePilot) {
         const purgeR = state.ecoPurgeRadius || 118;
         const slowR = purgeR + 52;
@@ -3106,13 +3170,17 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
           const by = b.y;
           removeEnemyBulletAt(i);
           state.ecoPurgeCleared = (state.ecoPurgeCleared || 0) + 1;
+          if (msB && msB.synergyResonancia && state.ecoPurgeCleared % 10 === 0) {
+            state.synergyResonanciaAcc = Math.min(50, (state.synergyResonanciaAcc || 0) + 10);
+          }
           bumpCombo(1);
           if (NK.director && NK.director.addScore) NK.director.addScore(25);
           burst(bx, by, 2, '#78d8c2', 85, 1.3, 0.22);
           continue;
         } else if (pd2 <= slowR * slowR && !b.purgeSlowed) {
-          b.vx = (b.vx || 0) * 0.65;
-          b.vy = (b.vy || 0) * 0.65;
+          const edgeSlow = msB ? msB.purgeEdgeSlowMult : 0.65;
+          b.vx = (b.vx || 0) * edgeSlow;
+          b.vy = (b.vy || 0) * edgeSlow;
           b.purgeSlowed = true;
         }
       }
@@ -3136,19 +3204,24 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
         const ventana = (state.ship && state.ship.grazeWindow ? state.ship.grazeWindow : 22) * (state.focus ? 1.5 * relicGraze : 1);
         const lpGraze = localPilot();
         const criticalHullGraze = ((lpGraze && lpGraze.lives === 1) || state.player.lives === 1) ? 1.20 : 1;
-        const grazeR = (hitR + ventana) * criticalHullGraze;
+        const modGrazeMult = (msB ? msB.grazeRadiusMult : 1) * (state.focus && msB ? msB.focusGrazeMult : 1);
+        const grazeR = (hitR + ventana) * criticalHullGraze * modGrazeMult;
         const d2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
         if (d2 < grazeR * grazeR && d2 > hitR * hitR * .55) {
           b.grazed = true;
           // En FOCO el roce vale doble: acercar la nave al proyectil renta.
           state.graze = (state.graze || 0) + (state.focus ? 2 : 1);
+          if (msB && msB.synergyInercia) {
+            state.synergyInerciaGraze = (state.synergyInerciaGraze || 0) + 1;
+            if (state.synergyInerciaGraze % 6 === 0) state.dodgeCooldown = 0;
+          }
           if (NK.relics) NK.relics.onGraze(state.focus ? 2 : 1);
           if (state.pilotImprint === 'carronera') {
             state.imprintGraze = (state.imprintGraze || 0) + 1;
             if (state.imprintGraze % 5 === 0 && NK.save && NK.save.addScrap) NK.save.addScrap(1);
           }
           state.grazeFlash = .25;
-          addEcoCharge(3.0);
+          addEcoCharge(3.0, true);
           bumpCombo(state.focus ? 2 : 1);
           A.sfxGraze(state.combo);
           spawnSpriteEffect('fx-graze-spark', 0, b.x, b.y, 24, 0.18, 0, 'front');

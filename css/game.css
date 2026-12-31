@@ -138,6 +138,19 @@ html,body{background:#080d1a;color:var(--text)}
 .eco-pulse-button[data-state="purge"] small{color:#78d8c2}
 @keyframes ecoPulseGlow{0%,100%{box-shadow:0 0 10px rgba(120,216,194,.32)}50%{box-shadow:0 0 22px rgba(120,216,194,.65)}}
 @media(max-width:700px){.eco-pulse-button{right:calc(var(--safe-r,0px) + 12px);bottom:calc(var(--safe-b,0px) + 86px);min-width:78px;height:52px;font-size:10px}}
+.mod-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.mod-choice-card{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(120,216,194,.32);background:rgba(8,13,26,.86);color:#e8e2d2;text-align:left;border-radius:6px;cursor:pointer}
+.mod-choice-card:hover,.mod-choice-card:focus-visible{border-color:#78d8c2;background:rgba(120,216,194,.12)}
+.mod-choice-card.corrupt{border-color:rgba(217,56,74,.55);background:rgba(14,7,14,.92)}
+.mod-choice-card.corrupt:hover,.mod-choice-card.corrupt:focus-visible{border-color:#e03a4e;background:rgba(122,18,34,.28)}
+.mod-tags{display:flex;flex-wrap:wrap;gap:4px;font:700 10px var(--mono);letter-spacing:.06em}
+.mod-tag{padding:2px 6px;border-radius:3px;background:rgba(120,216,194,.15);color:#78d8c2}
+.mod-choice-card.corrupt .mod-tag{background:rgba(217,56,74,.2);color:#f28b96}
+.mod-badge{font:700 10px var(--mono);color:#d19a62}
+.mod-cost{font-size:11px;color:#c66c68}
+.mod-slots-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mod-slot-pill{padding:4px 8px;border:1px solid rgba(232,226,210,.22);border-radius:4px;font:11px var(--mono);color:#e8e2d2;background:rgba(17,23,40,.6)}
+@media(max-width:700px){.mod-choice-grid{grid-template-columns:1fr}}
 .hud-focus{color:#6f7a86}.hud-focus.on{color:#d19a62;text-shadow:0 0 10px rgba(209,154,98,.55)}
 @media(max-width:700px){.landing-vignette{background:linear-gradient(90deg,rgba(8,13,26,.96),rgba(8,13,26,.77) 62%,rgba(8,13,26,.28)),linear-gradient(0deg,rgba(8,13,26,.88),transparent 60%)}.landing-achievements{left:10px;top:10px;width:calc(100vw - 20px);padding:6px 8px}.landing-achievement-heading{margin-bottom:4px;font-size:11px}.landing-achievement-grid{gap:3px}.dodge-button{right:14px;bottom:16px;width:74px;height:62px}.focus-button{left:14px;bottom:16px;width:74px;height:62px}.touch-hint{bottom:90px;background:rgba(8,13,26,.94)}}
 

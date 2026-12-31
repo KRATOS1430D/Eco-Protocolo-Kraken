@@ -22,6 +22,8 @@ const JS_MODULES = [
   'js/narrative.js',
   'js/scenes.js',
   'js/relics.js',
+  'js/run-mods.js',
+  'js/abyss-mods.js',
   'js/assets.js',
   'js/ship-fx.js',
   'js/danmaku-core.js',
@@ -102,7 +104,8 @@ const QA_SCRIPTS = [
   'tools/qa-memory.js',
   'tools/qa-combat-damage.js',
   'tools/qa-danmaku.js',
-  'tools/qa-hangar-models.js'
+  'tools/qa-hangar-models.js',
+  'tools/qa-run-mods.js'
 ];
 
 let allPassed = true;

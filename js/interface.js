@@ -5913,6 +5913,12 @@
     },
     refreshWorld() { buildBackground(); },
     refreshCoop() { if (activeTab === 'coop' && !overlay.hidden) renderScreen('coop'); },
+    showModChoice(choices, def) {
+      if (!panel || !overlay || !Array.isArray(choices) || !choices.length) return false;
+      overlay.hidden = false;
+      renderScreen('mod-choice', { choices, def });
+      return true;
+    },
     showGameOver(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('over', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     showWin(run) { if (NK.narrative && NK.narrative.resetDialogue) NK.narrative.resetDialogue(); else closeStripDialogue(); if (!state.multiplayerActive && !state.multiplayerSession) { if (NK.save && typeof NK.save.recordRun === 'function') NK.save.recordRun(); } overlay.hidden = false; renderScreen('win', run); const lb = document.getElementById('copy-session-log-btn'); if (lb) lb.hidden = false; const sb = document.getElementById('copy-seed-link-btn'); if (sb) sb.hidden = false; },
     copyRunLink() {
@@ -8393,6 +8399,49 @@
       panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">INCURSIÓN EN PAUSA</span><h2>La señal espera</h2><p>Respira. KRAKEN también está escuchando.</p></div><span class="tag">NODO ' + pad2(state.nodeIndex + 1) + '</span></div><div class="pause-readout"><span>MEMORIA ECO <b>' + pad2(memoryTotal) + ' / 12</b></span><span>FOCO <b>MAYUS / BOTON</b></span></div><div class="action-row"><button class="primary-button" data-action="resume">Continuar incursión</button><button class="secondary-button" data-action="open-settings">Ajustes</button><button class="secondary-button" data-action="landing">Volver a la portada</button><button class="secondary-button" data-action="atlas-open">Atlas</button><button class="secondary-button" data-action="menu">Abandonar al menú</button></div>';
       return;
     }
+    if (view === 'mod-choice') {
+      const choices = (run && run.choices) || state.pendingModChoices || [];
+      const abyss = !!(state.diff && state.diff.key === 'maximo');
+      const equipped = Array.isArray(state.runMods) ? state.runMods : [];
+      const full = equipped.length >= 5;
+      const slotsHtml = equipped.length
+        ? '<div class="mod-slots-bar">' + equipped.map((m, idx) => {
+          const def = NK.runMods && NK.runMods.getMod(m.id);
+          const label = (def ? def.name : m.id) + (m.level >= 2 ? ' II' : '');
+          return '<span class="mod-slot-pill">#' + (idx + 1) + ' ' + escapeHtml(label) + '</span>';
+        }).join('') + '</div>'
+        : '<div class="mod-slots-bar"><span class="mod-slot-pill">0 / 5 ranuras ocupadas</span></div>';
+      const cardsHtml = choices.map((c) => {
+        const badges = [];
+        if (c.evolve) badges.push('EVOLUCIÓN NIV. II');
+        if (c.affinity) badges.push('AFINIDAD NAVE');
+        if (c.synergy) badges.push('SINERGIA: ' + c.synergy.name.toUpperCase());
+        const tagsHtml = '<div class="mod-tags">' + c.tags.map((t) => '<span class="mod-tag">' + escapeHtml(t) + '</span>').join('') + '</div>';
+        const replaceHtml = (full && !c.evolve)
+          ? '<div class="action-row">' + equipped.map((m, idx) => {
+            const def = NK.runMods && NK.runMods.getMod(m.id);
+            return '<button type="button" class="secondary-button" data-action="mod-replace" data-mod="' + escapeHtml(c.id) + '" data-slot="' + idx + '">Reemplazar #' + (idx + 1) + ' (' + escapeHtml(def ? def.name : m.id) + ')</button>';
+          }).join('') + '</div>'
+          : '';
+        return '<div class="mod-choice-card' + (c.corrupt ? ' corrupt' : '') + '">'
+          + tagsHtml
+          + '<strong>' + escapeHtml(c.name) + '</strong>'
+          + (badges.length ? '<span class="mod-badge">' + escapeHtml(badges.join(' · ')) + '</span>' : '')
+          + '<small>' + escapeHtml(c.desc) + '</small>'
+          + (c.costDesc ? '<small class="mod-cost">' + escapeHtml(c.costDesc) + '</small>' : '')
+          + ((full && !c.evolve)
+            ? replaceHtml
+            : '<button type="button" class="primary-button" data-action="mod-pick" data-mod="' + escapeHtml(c.id) + '">' + (c.evolve ? 'Evolucionar a Niv. II' : 'Instalar adaptación') + '</button>')
+          + '</div>';
+      }).join('');
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">' + (abyss ? 'PROTOCOLO ABISMO · ADAPTACIÓN CORRUPTA' : 'ADAPTACIONES DE ECO · PROTOCOLO RECUPERADO') + '</span><h2>' + (abyss ? 'Elige una fractura (1 de 3)' : 'Elige una adaptación (1 de 3)') + '</h2><p>' + (abyss ? 'Cada pieza incompleta ofrece potencia a cambio de un coste real.' : 'Máximo 5 ranuras activas. Las etiquetas repetidas activan sinergias.') + '</p></div><span class="tag">' + equipped.length + ' / 5</span></div>' + slotsHtml + '<div class="mod-choice-grid">' + cardsHtml + '</div><div class="action-row"><button type="button" class="secondary-button" data-action="mod-discard">Descartar y continuar</button></div>';
+      return;
+    }
+    if (view === 'descend-choice') {
+      const count = Array.isArray(state.runMods) ? state.runMods.length : 0;
+      panel.innerHTML = '<div class="section-head"><div><span class="eyebrow">SIGUIENTE CICLO · CONTINUIDAD DE BUILD</span><h2>¿Conservar tus Adaptaciones de ECO?</h2><p>Tienes ' + count + ' adaptación(es) activa(s). Puedes descender conservando tu build actual o reconstruirla desde cero.</p></div><span class="tag">CICLO ' + pad2((state.cycle || 1) + 1) + '</span></div><div class="action-row"><button type="button" class="primary-button" data-action="descend-keep">Conservar build anterior (hasta 5 módulos)</button><button type="button" class="secondary-button" data-action="descend-fresh">Reconstruir build desde cero</button></div>';
+      return;
+    }
     if (view === 'relic-choice') {
       const incoming = NK.RELICS && NK.RELICS[run && run.key];
       const activeKeys = Array.isArray(state.activeRelics) ? state.activeRelics : [];
@@ -8904,7 +8953,47 @@
       }
       case 'landing-confirm': returnToLanding(); break;
       case 'landing-cancel': { const backView = confirmReturnView; confirmReturn = false; renderScreen(backView); break; }
-      case 'descend': NK.audio.ensure(); NK.director.descend(); overlay.hidden = true; ui.showHUD(true); break;
+      case 'descend':
+        NK.audio.ensure();
+        if (Array.isArray(state.runMods) && state.runMods.length > 0) {
+          overlay.hidden = false;
+          renderScreen('descend-choice');
+        } else {
+          NK.director.descend({ keepBuild: false });
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'descend-keep':
+        NK.audio.ensure();
+        NK.director.descend({ keepBuild: true });
+        overlay.hidden = true;
+        ui.showHUD(true);
+        break;
+      case 'descend-fresh':
+        NK.audio.ensure();
+        NK.director.descend({ keepBuild: false });
+        overlay.hidden = true;
+        ui.showHUD(true);
+        break;
+      case 'mod-pick':
+        if (NK.director && NK.director.chooseRunMod(action.dataset.mod)) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'mod-replace':
+        if (NK.director && NK.director.chooseRunMod(action.dataset.mod, Number(action.dataset.slot))) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
+      case 'mod-discard':
+        if (NK.director && NK.director.chooseRunMod('discard')) {
+          overlay.hidden = true;
+          ui.showHUD(true);
+        }
+        break;
       case 'daily': event.preventDefault(); startRun({ mode: 'calibration', daily: true }); break;
       case 'start-weekly': startRun({ weekly: action.dataset.week || true }); break;
       case 'copy-weekly-code': {

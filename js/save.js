@@ -308,6 +308,9 @@
       score: Math.floor(Number(state.score) || 0),
       cycle: Number(state.cycle) || 1,
       scanActive: Array.isArray(state.activeRelics) ? state.activeRelics.slice(0, 2) : [],
+      runMods: NK.runMods && typeof NK.runMods.serialize === 'function'
+        ? NK.runMods.serialize(state)
+        : (Array.isArray(state.runMods) ? state.runMods.slice(0, 5) : []),
       sealBroken: !!state.sealBroken,
       // Progreso de la run: sin esto la reanudacion reinicia el ritmo del Nodo.
       threat: Number(state.threat) || 0,
@@ -407,6 +410,11 @@
     state.cycle = data.cycle || 1;
     state.sealBroken = !!data.sealBroken;
     state.activeRelics = Array.isArray(data.scanActive) ? data.scanActive.slice() : [];
+    if (NK.runMods && typeof NK.runMods.restore === 'function') {
+      NK.runMods.restore(state, data.runMods);
+    } else {
+      state.runMods = Array.isArray(data.runMods) ? data.runMods.slice(0, 5) : [];
+    }
     // Restaura el progreso acumulado de la run (compatible con checkpoints viejos).
     state.threat = Number(data.threat) || 0;
     state.elapsed = Number(data.elapsed) || 0;

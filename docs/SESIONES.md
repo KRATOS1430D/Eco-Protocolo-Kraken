@@ -1713,3 +1713,7 @@
 ### 2026-12-30 — Tanda 3: Mecánica Cooperativa «Purga Sincronizada»
 - Archivos: `server/relay.js`, `server/index.js`, `js/multiplayer.js`, `js/entities.js`, `js/ship-fx.js`, `js/interface.js`, `tools/qa-coop-client.js` (rama `feature/coop-purga-sincronizada`).
 - Verificación: `node --check`, `qa-coop-client` (51/51), `qa-coop-resume` (9/9), `npm --prefix server test` (17/17 OK). Pendiente: commit en rama y prueba en sala real de 2 pilotos.
+
+### 2026-12-30 — Tanda 4: «Adaptaciones de ECO» (15 módulos, 6 sinergias, afinidad por nave y Corruptos en ABISMO)
+- Archivos: `js/run-mods.js`, `js/abyss-mods.js`, `index.html`, `css/game.css`, `js/entities.js`, `js/director.js`, `js/save.js`, `js/interface.js`, `tools/qa-run-mods.js` (rama `feature/adaptaciones-eco-modulos`).
+- Verificación: `node --check`, `qa-run-mods` (6/6), `qa-save` (19/19), `qa-combat-damage` (20/20), `qa-abyss` (39/39), `qa-miniboss-stall` (OK), `qa-refs` (7/7). Pendiente: commit en rama y pasar a Tanda 5.

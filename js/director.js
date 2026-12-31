@@ -122,6 +122,12 @@
     state.activeRelics = [];
     state.pendingRelicKey = null;
     state.relicVictoryPending = false;
+    state.pendingModChoices = null;
+    if (NK.runMods && typeof NK.runMods.restore === 'function') {
+      NK.runMods.restore(state, Array.isArray(opts.keepRunMods) ? opts.keepRunMods : []);
+    } else {
+      state.runMods = Array.isArray(opts.keepRunMods) ? opts.keepRunMods.slice(0, 5) : [];
+    }
     state.relicVictoryTimer = 0;
     state.relicGeminiCounter = 0;
     state.relicGrazeRemainder = 0;
@@ -365,6 +371,7 @@
     const keepCycle = state.cycle || 1;
     const keepMode = state.runMode || 'campana';
     const keepWeekly = state.weekly ? state.weekly.key : false;
+    const keepRunMods = NK.runMods ? NK.runMods.serialize(state) : (Array.isArray(state.runMods) ? state.runMods.slice() : []);
     startRun({
       skipSeenIntro: true,
       retryNode,
@@ -372,6 +379,7 @@
       cycle: keepCycle,
       runMode: keepMode,
       weekly: keepWeekly,
+      keepRunMods,
     });
     return true;
   }
@@ -488,6 +496,16 @@
       if (first) NK.ui.showToast('ECO ARCHIVA - ' + def.name + ' - ' + def.memory, 'memory');
     }
     if (NK.narrative && NK.narrative.playGuardianResult) NK.narrative.playGuardianResult(def.key, 'victory');
+    // Tanda 4: ofrecer Adaptaciones de ECO (1 de 3) tras derrotar al Guardian.
+    // Solo pausa cuando existe UI real montada (no bloquea tests headless).
+    if (NK.runMods && !state.multiplayerSession && NK.ui && typeof NK.ui.showModChoice === 'function') {
+      const choices = NK.runMods.rollChoices(state, 3);
+      if (choices.length) {
+        state.pendingModChoices = choices;
+        const opened = NK.ui.showModChoice(choices, def);
+        if (opened === true) { state.mode = 'mod-choice'; return; }
+      }
+    }
     checkThreshold();
   }
 
@@ -1456,10 +1474,27 @@
     return true;
   }
 
-  function descend() {
+  function chooseRunMod(modId, replaceIndex) {
+    if (!NK.runMods) return false;
+    if (modId && modId !== 'discard') {
+      const res = NK.runMods.applyChoice(state, modId, replaceIndex);
+      if (!res.ok) return false;
+    }
+    state.pendingModChoices = null;
+    if (state.mode === 'mod-choice') {
+      state.mode = 'playing';
+      checkThreshold();
+    }
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    return true;
+  }
+
+  function descend(options) {
     if (state.mode !== 'win') return;
+    const opts = options || {};
     const nextCycle = state.cycle + 1;
-    startRun({ cycle: Math.min(NK.MAX_CYCLE, nextCycle) });
+    const keepRunMods = opts.keepBuild && NK.runMods ? NK.runMods.serialize(state) : [];
+    startRun({ cycle: Math.min(NK.MAX_CYCLE, nextCycle), keepRunMods });
   }
 
   function spawnWave(dt) {
@@ -1688,6 +1723,7 @@
     rescueRun,
     endRunVictory,
     descend,
+    chooseRunMod,
     thresholdFor,
     checkThreshold,
     startBoss,
