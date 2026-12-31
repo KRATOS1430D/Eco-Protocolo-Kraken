@@ -201,6 +201,11 @@
     state.ecoPurgeRadius = 118;
     state.ecoPurgeScale = 1.0;
     state.ecoPurgeCleared = 0;
+    state.coopPartnerEcoReady = false;
+    state.coopPurgeSyncWindow = 0;
+    state.coopPartnerPurgeWindow = 0;
+    state.coopPurgeLinked = false;
+    if (NK.multiplayer && typeof NK.multiplayer.sendEcoReady === 'function') NK.multiplayer.sendEcoReady(false);
     state.dodgeTap = false;
     state.echoFireCounter = 0;
     state.decoy = null;
@@ -323,6 +328,16 @@
     }
     if (state.ecoPurgeTimer > 0) {
       state.ecoPurgeTimer = Math.max(0, state.ecoPurgeTimer - dt);
+      if (state.ecoPurgeTimer <= 0) {
+        state.coopPurgeLinked = false;
+        state.coopPurgeSyncWindow = 0;
+      }
+    }
+    if (state.coopPurgeSyncWindow > 0) state.coopPurgeSyncWindow = Math.max(0, state.coopPurgeSyncWindow - dt);
+    if (state.coopPartnerPurgeWindow > 0) state.coopPartnerPurgeWindow = Math.max(0, state.coopPartnerPurgeWindow - dt);
+    if (state.coopPurgeLinked && !hasLiveCoopPartner()) {
+      state.coopPurgeLinked = false;
+      state.coopPurgeSyncWindow = 0;
     }
     state.titanWave = Math.max(0, (state.titanWave || 0) - dt);
     if (state.dodgeTap) {
@@ -943,6 +958,59 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
 
   // UNICA FUENTE DEL NUCLEO DE IMPACTO. Es el radio que colisiona con las balas
   // y el que se dibuja como punto blanco: no puede haber dos verdades.
+  function liveCoopPartner() {
+    if (!(state.multiplayerActive || state.multiplayerSession)) return null;
+    if (!NK.players || typeof NK.players.list !== 'function') return null;
+    const local = localPilot() || state.player;
+    const list = NK.players.list();
+    for (let i = 0; i < list.length; i++) {
+      const other = list[i];
+      if (other && other !== local && other.alive !== false && (other.lives == null || other.lives > 0)) {
+        return other;
+      }
+    }
+    return null;
+  }
+
+  function hasLiveCoopPartner() {
+    return !!liveCoopPartner();
+  }
+
+  function notifyEcoReadyEdge() {
+    if (!(state.multiplayerActive || state.multiplayerSession)) return;
+    if (NK.multiplayer && typeof NK.multiplayer.sendEcoReady === 'function') {
+      NK.multiplayer.sendEcoReady((Number(state.ecoCharge) || 0) >= 100);
+    }
+  }
+
+  function promoteToSyncedPurge() {
+    state.coopPurgeLinked = true;
+    state.coopPurgeSyncWindow = 0;
+    state.coopPartnerPurgeWindow = 0;
+    state.ecoPurgeScale = 1.0;
+    state.ecoPurgeMax = 3.8;
+    state.ecoPurgeTimer = 3.8;
+    state.ecoPurgeRadius = 118;
+    const player = localPilot() || state.player;
+    if (player) {
+      state.shockwaves.push({ x: player.x, y: player.y, r: 22, max: 140, life: 0.36, maxLife: 0.36, color: '#78d8c2' });
+    }
+    if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
+    if (NK.ui && NK.ui.showToast) NK.ui.showToast('PURGA SINCRONIZADA', 'memory');
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+  }
+
+  function onPartnerEcoPurgeTrigger() {
+    state.coopPartnerEcoReady = false;
+    if (state.ecoPurgeTimer > 0 && state.coopPurgeSyncWindow > 0 && hasLiveCoopPartner()) {
+      promoteToSyncedPurge();
+      return 'purge-sync';
+    }
+    state.coopPartnerPurgeWindow = 1.2;
+    if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+    return 'window';
+  }
+
   function addEcoCharge(baseAmount) {
     if (state.ecoPurgeTimer > 0) return 0;
     const amt = Number(baseAmount) || 0;
@@ -951,6 +1019,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     const critMult = ((lp && lp.lives === 1) || (state.player && state.player.lives === 1)) ? 1.25 : 1;
     const before = Number(state.ecoCharge) || 0;
     state.ecoCharge = Math.min(100, before + amt * critMult);
+    notifyEcoReadyEdge();
     return state.ecoCharge - before;
   }
 
@@ -964,13 +1033,40 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     if (state.mode !== 'playing' || !player || player.alive === false) return null;
     const charge = Number(state.ecoCharge) || 0;
     if (charge >= 100) {
-      const scale = Number.isFinite(Number(purgeScale)) && Number(purgeScale) > 0 ? Number(purgeScale) : 1.0;
+      const coopPaired = hasLiveCoopPartner();
       state.ecoCharge = 0;
+      notifyEcoReadyEdge();
+      if (coopPaired) {
+        if (NK.multiplayer && typeof NK.multiplayer.sendEcoPurgeTrigger === 'function') {
+          NK.multiplayer.sendEcoPurgeTrigger();
+        }
+        if (state.coopPartnerPurgeWindow > 0) {
+          promoteToSyncedPurge();
+          return 'purge-sync';
+        }
+        // Media Purga inmediata (sin lag percibido) + ventana de sincronia de 1.2 s.
+        state.ecoPurgeScale = 0.5;
+        state.ecoPurgeMax = 3.8 * 0.5;
+        state.ecoPurgeTimer = state.ecoPurgeMax;
+        state.ecoPurgeRadius = 88;
+        state.ecoPurgeCleared = 0;
+        state.coopPurgeSyncWindow = 1.2;
+        state.coopPurgeLinked = false;
+        state.shockwaves.push({ x: player.x, y: player.y, r: 18, max: 88, life: 0.28, maxLife: 0.28, color: '#78d8c2' });
+        if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
+        if (NK.ui && NK.ui.showToast) NK.ui.showToast('MEDIA PURGA · ESPERANDO ENLACE', 'memory');
+        if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
+        return 'purge-half';
+      }
+      const scale = Number.isFinite(Number(purgeScale)) && Number(purgeScale) > 0 ? Number(purgeScale) : 1.0;
       state.ecoPurgeScale = scale;
       state.ecoPurgeMax = 3.8 * scale;
       state.ecoPurgeTimer = state.ecoPurgeMax;
+      state.ecoPurgeRadius = 118;
       state.ecoPurgeCleared = 0;
-      state.shockwaves.push({ x: player.x, y: player.y, r: 20, max: state.ecoPurgeRadius || 118, life: 0.32, maxLife: 0.32, color: '#78d8c2' });
+      state.coopPurgeSyncWindow = 0;
+      state.coopPurgeLinked = false;
+      state.shockwaves.push({ x: player.x, y: player.y, r: 20, max: state.ecoPurgeRadius, life: 0.32, maxLife: 0.32, color: '#78d8c2' });
       if (A && typeof A.sfxPurge === 'function') A.sfxPurge();
       if (NK.ui && NK.ui.showToast) NK.ui.showToast('PROTOCOLO DE PURGA ACTIVO', 'memory');
       if (NK.ui && NK.ui.updateHUD) NK.ui.updateHUD();
@@ -978,6 +1074,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     }
     if (charge >= 50) {
       state.ecoCharge = Math.max(0, charge - 50);
+      notifyEcoReadyEdge();
       const maxS = Math.max(0, Number(state.maxShield) || 0);
       if (maxS > 0 && (Number(player.shield) || 0) < maxS) {
         player.shield = Math.min(maxS, (Number(player.shield) || 0) + 1);
@@ -2978,12 +3075,33 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
       }
 
       // PROTOCOLO DE PURGA: manipulacion pura de balas (0 bono de dano al arma).
-      // Evapora balas dentro del halo unico de ECO y ralentiza las del borde.
-      if (state.mode === 'playing' && state.ecoPurgeTimer > 0 && state.player) {
+      // Evapora balas dentro del halo unico de ECO, en el haz enlazado Co-op
+      // (Purga Sincronizada) y ralentiza las del borde.
+      const purgePilot = localPilot() || state.player;
+      if (state.mode === 'playing' && state.ecoPurgeTimer > 0 && purgePilot) {
         const purgeR = state.ecoPurgeRadius || 118;
         const slowR = purgeR + 52;
-        const pd2 = U.dist2(b.x, b.y, state.player.x, state.player.y);
-        if (pd2 <= purgeR * purgeR) {
+        const pd2 = U.dist2(b.x, b.y, purgePilot.x, purgePilot.y);
+        let evaporated = pd2 <= purgeR * purgeR;
+        if (!evaporated && state.coopPurgeLinked) {
+          const partner = liveCoopPartner();
+          if (partner) {
+            const ax = purgePilot.x;
+            const ay = purgePilot.y;
+            const dx = partner.x - ax;
+            const dy = partner.y - ay;
+            const len2 = dx * dx + dy * dy;
+            let tSeg = len2 > 0.0001 ? ((b.x - ax) * dx + (b.y - ay) * dy) / len2 : 0;
+            if (tSeg < 0) tSeg = 0;
+            else if (tSeg > 1) tSeg = 1;
+            const cx = ax + dx * tSeg;
+            const cy = ay + dy * tSeg;
+            const beamR = 22 + (b.r || 4);
+            const segD2 = (b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy);
+            if (segD2 <= beamR * beamR) evaporated = true;
+          }
+        }
+        if (evaporated) {
           const bx = b.x;
           const by = b.y;
           removeEnemyBulletAt(i);
@@ -3862,6 +3980,7 @@ const bossAim = state.bossActive && state.boss ? Math.max(-150, Math.min(150, (s
     dronePosition,
     launchMissiles,
     triggerEcoPulse,
+    onPartnerEcoPurgeTrigger,
     addEcoCharge,
     bumpCombo,
     _hazardCorridor: hazardCorridor,

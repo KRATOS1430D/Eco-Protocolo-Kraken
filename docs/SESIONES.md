@@ -1709,3 +1709,7 @@
 ### 2026-12-30 — Tanda 2: Pulso ECO, Graze 3.75x, Combo Meter y Protocolo de Purga
 - Archivos: `index.html`, `css/game.css`, `js/core.js`, `js/bg-reactive.js`, `js/ship-fx.js`, `js/entities.js`, `js/interface.js`, `tools/qa-combat-damage.js` (rama `feature/pulso-eco-y-combo`).
 - Verificación: `node --check`, `qa-combat-damage` (20/20), `qa-ship-fx` (12/12), `qa-audio-presets` (6/6), `qa-sfxr` (11/11), `qa-bg-reactive` (OK). Pendiente: playtest manual móvil 390 px / PC y commit cuando lo indique el usuario.
+
+### 2026-12-30 — Tanda 3: Mecánica Cooperativa «Purga Sincronizada»
+- Archivos: `server/relay.js`, `server/index.js`, `js/multiplayer.js`, `js/entities.js`, `js/ship-fx.js`, `js/interface.js`, `tools/qa-coop-client.js` (rama `feature/coop-purga-sincronizada`).
+- Verificación: `node --check`, `qa-coop-client` (51/51), `qa-coop-resume` (9/9), `npm --prefix server test` (17/17 OK). Pendiente: commit en rama y prueba en sala real de 2 pilotos.

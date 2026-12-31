@@ -416,6 +416,43 @@
       c.beginPath();
       c.arc(p.x + r * 1.15, p.y - r * 0.65, 3.2, 0, Math.PI * 2);
       c.fill();
+      // Haz/onda menta conectando ambas naves durante Purga Sincronizada en Co-op.
+      if (st.coopPurgeLinked && NK.players && typeof NK.players.list === 'function') {
+        const list = NK.players.list();
+        let partner = null;
+        for (let i = 0; i < list.length; i++) {
+          const other = list[i];
+          if (other && other !== p && other.alive !== false && (other.lives == null || other.lives > 0)) {
+            partner = other;
+            break;
+          }
+        }
+        if (partner) {
+          const tNow = Number(st.time) || 0;
+          const beamPulse = 0.72 + 0.22 * Math.sin(tNow * 18);
+          c.globalAlpha = 0.32 * beamPulse;
+          c.strokeStyle = '#78d8c2';
+          c.lineWidth = 14;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(partner.x, partner.y);
+          c.stroke();
+          c.globalAlpha = 0.88 * beamPulse;
+          c.strokeStyle = '#78d8c2';
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(partner.x, partner.y);
+          c.stroke();
+          c.globalAlpha = 0.95;
+          c.strokeStyle = '#e8e2d2';
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(partner.x, partner.y);
+          c.stroke();
+        }
+      }
       c.restore();
     } else if (ecoCharge > 0) {
       const ox = p.x + r * 1.15;

@@ -211,6 +211,19 @@ class RelayRoom {
     return packet('telemetry', this.code, playerId, message.clientTick, out);
   }
 
+  /* Senales ligeras de Purga Sincronizada en co-op: eco_ready y eco_purge_trigger. */
+  forwardEcoSignal(playerId, message) {
+    const player = this.players.get(playerId);
+    if (!player) throw new Error('PLAYER_NOT_FOUND');
+    const type = message && message.type;
+    if (type !== 'eco_ready' && type !== 'eco_purge_trigger') throw new Error('BAD_ECO_SIGNAL');
+    const payload = (message && message.payload) || {};
+    const out = type === 'eco_ready'
+      ? { ready: !!payload.ready }
+      : { at: Number.isFinite(Number(payload.at)) ? Number(payload.at) : Date.now() };
+    return packet(type, this.code, playerId, message.clientTick, out);
+  }
+
   /* Bifurcacion de ruta pedida por un invitado: el anfitrion es quien simula
      la campana y aplica la eleccion. El primero que elige gana en su director. */
   forwardRouteChoice(playerId, message) {

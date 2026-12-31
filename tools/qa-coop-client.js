@@ -596,6 +596,121 @@ check('guest: oleadas con total siguen mostrando OLEADA 1/3',
   c.socket = null;
 }
 
+/* 22. Purga Sincronizada Co-op: 1P intacto (1.0), Co-op solo (0.5),
+   Co-op al unisono <= 1.2s (1.0 + haz + borrado segmento + 0 DPS extra),
+   fuera de ventana > 1.2s (0.5), eco_ready solo por cambio de estado y relay. */
+{
+  const repoRoot = path.resolve(__dirname, '..');
+  const RelayRoom = require(path.join(repoRoot, 'server/relay.js')).RelayRoom;
+  const room = new RelayRoom('SYNC01', { maxPlayers: 2 });
+  const hostJoin = room.addPlayer({ role: 'host', name: 'A', ship: 'vega' });
+  const guestJoin = room.addPlayer({ role: 'guest', name: 'B', ship: 'aurora' });
+  const hostId = (hostJoin && hostJoin.id) || (hostJoin && hostJoin.player && hostJoin.player.id);
+  const guestId = (guestJoin && guestJoin.id) || (guestJoin && guestJoin.player && guestJoin.player.id);
+  const rReady = room.forwardEcoSignal(hostId, { type: 'eco_ready', clientTick: 10, payload: { ready: true } });
+  const rTrig = room.forwardEcoSignal(guestId, { type: 'eco_purge_trigger', clientTick: 12, payload: { at: 1234 } });
+  check('relay: reenvia eco_ready y eco_purge_trigger sin romper protocolo',
+    rReady.type === 'eco_ready' && rReady.payload.ready === true
+      && rTrig.type === 'eco_purge_trigger' && rTrig.payload.at === 1234,
+    rReady.type + '/' + rTrig.type);
+
+  // Cliente: eco_ready solo por cambio de estado
+  const c = mp.client;
+  const sentEco = [];
+  c.socket = { readyState: 1, send: (raw) => sentEco.push(JSON.parse(raw)) };
+  c.playerId = 'p1';
+  c.lastEcoReadySent = false;
+  const e1 = mp.sendEcoReady(true);
+  const e2 = mp.sendEcoReady(true);
+  const e3 = mp.sendEcoReady(false);
+  check('coop: eco_ready solo se envia por cambio de estado',
+    e1 === true && e2 === false && e3 === true && sentEco.length === 2,
+    'sent=' + sentEco.length);
+  c.socket = null;
+
+  // Simulacion completa de entities.js para 1P vs Co-op
+  const eNoop = () => {};
+  const eCtx = {
+    console, Math, Number, Array, Object, Set, Map, String, Boolean, JSON,
+    Infinity, NaN, isFinite, parseInt, parseFloat, Date,
+    URLSearchParams: function () { this.get = () => null; },
+    location: { search: '' }, navigator: { userAgent: 'node' },
+    document: { createElement: () => ({ getContext: () => null, style: {} }), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+    localStorage: { getItem: () => null, setItem: eNoop, removeItem: eNoop },
+    performance: { now: () => 0 }, requestAnimationFrame: eNoop, setTimeout: eNoop, clearTimeout: eNoop,
+    NK: {},
+  };
+  eCtx.window = eCtx; eCtx.globalThis = eCtx;
+  vm.createContext(eCtx);
+  for (const f of ['js/rng.js', 'js/config.js', 'js/core.js']) {
+    vm.runInContext(fs.readFileSync(path.join(repoRoot, f), 'utf8'), eCtx, { filename: f });
+  }
+  eCtx.NK.ui = new Proxy({}, { get: () => eNoop });
+  eCtx.NK.audio = new Proxy({}, { get: () => eNoop });
+  eCtx.NK.input = { movement: () => ({ x: 0, y: 0 }), isFocus: () => false, isFiring: () => false };
+  vm.runInContext(fs.readFileSync(path.join(repoRoot, 'js/entities.js'), 'utf8'), eCtx, { filename: 'js/entities.js' });
+  const eNK = eCtx.NK;
+  const st = eNK.state;
+  st.W = 1280; st.H = 720; st.mode = 'playing'; st.diff = eNK.DIFFICULTIES.contencion;
+  st.ship = Object.assign({}, eNK.SHIPS.vega);
+  const baseDmg = st.ship.damage;
+  eNK.entities.startPlayer();
+
+  // Caso A: 1P intacto -> 1.0 (3.8 s, radio 118)
+  st.multiplayerActive = false;
+  st.multiplayerSession = false;
+  st.ecoCharge = 100;
+  const res1p = eNK.entities.triggerEcoPulse(1.0);
+  check('coop purga: 1P sigue funcionando al 100% (3.8 s, 118 px)',
+    res1p === 'purge' && Math.abs(st.ecoPurgeTimer - 3.8) < 0.01 && st.ecoPurgeRadius === 118 && !st.coopPurgeLinked,
+    'res=' + res1p + ' t=' + st.ecoPurgeTimer + ' r=' + st.ecoPurgeRadius);
+
+  // Configurar 2 pilotos vivos en Co-op
+  const p1 = eNK.players.local();
+  p1.x = 300; p1.y = 400; p1.alive = true; p1.lives = 2;
+  const p2 = { id: 'p2', x: 700, y: 400, vx: 0, vy: 0, r: 14, alive: true, lives: 2, shield: 1, invuln: 0 };
+  st.player = [p1, p2];
+  eNK.players.list = () => [p1, p2];
+  eNK.players.local = () => p1;
+  st.multiplayerActive = true;
+
+  // Caso B: Co-op solo (fuera de ventana > 1.2 s) -> Media Purga (0.5: 1.9 s, 88 px)
+  st.ecoPurgeTimer = 0; st.coopPurgeLinked = false; st.coopPartnerPurgeWindow = 0;
+  st.ecoCharge = 100;
+  const resHalf = eNK.entities.triggerEcoPulse(1.0);
+  check('coop purga: piloto solo arranca en Media Purga (0.5: 1.9 s, 88 px) con ventana 1.2 s',
+    resHalf === 'purge-half' && Math.abs(st.ecoPurgeTimer - 1.9) < 0.01 && st.ecoPurgeRadius === 88
+      && Math.abs(st.coopPurgeSyncWindow - 1.2) < 0.01 && !st.coopPurgeLinked,
+    'res=' + resHalf + ' t=' + st.ecoPurgeTimer + ' win=' + st.coopPurgeSyncWindow);
+  // Dejar pasar > 1.2 s: ya no asciende aunque el companero dispare despues
+  eNK.entities.updatePlayer(0.7);
+  eNK.entities.updatePlayer(0.6);
+  const late = eNK.entities.onPartnerEcoPurgeTrigger();
+  check('coop purga: fuera de ventana (> 1.2 s) se queda en Media Purga',
+    late === 'window' && !st.coopPurgeLinked && st.ecoPurgeScale === 0.5,
+    'late=' + late + ' linked=' + st.coopPurgeLinked);
+
+  // Caso C: Co-op al unisono <= 1.2 s -> Purga Sincronizada (1.0: 3.8 s, 118 px + haz + borrado segmento + 0 DPS extra)
+  st.ecoPurgeTimer = 0; st.coopPurgeLinked = false; st.coopPartnerPurgeWindow = 0; st.coopPurgeSyncWindow = 0;
+  st.ecoCharge = 100;
+  eNK.entities.triggerEcoPulse(1.0);
+  eNK.entities.updatePlayer(0.5); // 0.5 s <= 1.2 s
+  const syncRes = eNK.entities.onPartnerEcoPurgeTrigger();
+  // Bala en el punto medio del segmento (500, 400): fuera del halo de p1 (dist 200 > 118), pero en el haz!
+  st.enemyBullets = [{ x: 500, y: 400, vx: 0, vy: 80, r: 4 }];
+  eNK.entities.updateEnemyBullets(0);
+  check('coop purga: al unisono (<= 1.2 s) asciende a Purga Sincronizada (3.8 s, 118 px, haz borra segmento, 0 DPS extra)',
+    syncRes === 'purge-sync' && st.coopPurgeLinked === true && Math.abs(st.ecoPurgeTimer - 3.8) < 0.01
+      && st.ecoPurgeRadius === 118 && st.enemyBullets.length === 0 && st.ship.damage === baseDmg,
+    'sync=' + syncRes + ' bullets=' + st.enemyBullets.length + ' dmg=' + st.ship.damage);
+
+  // Limpieza sin fugas al morir el companero
+  p2.alive = false; p2.lives = 0;
+  eNK.entities.updatePlayer(0.05);
+  check('coop purga: al morir el companero limpia coopPurgeLinked y 1P vuelve a 1.0',
+    st.coopPurgeLinked === false, 'linked=' + st.coopPurgeLinked);
+}
+
 let passed = 0;
 for (const r of results) {
   console.log((r.ok ? 'OK   ' : 'FALLA') + ' ' + r.name + (r.detail ? ' [' + r.detail + ']' : ''));

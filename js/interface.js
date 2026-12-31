@@ -5487,12 +5487,19 @@
       const small = ecoPulseBtn.querySelector('small');
       if (span) {
         span.textContent = purging
-          ? ('PURGA ' + st.ecoPurgeTimer.toFixed(1) + 's')
+          ? ((st.coopPurgeLinked ? 'PURGA SYNC ' : 'PURGA ') + st.ecoPurgeTimer.toFixed(1) + 's')
           : stateKey === 'purge' ? 'PURGA 100%'
           : stateKey === 'shield' ? ('ESCUDO ' + charge + '%')
           : ('ECO ' + charge + '%');
       }
-      if (small) small.textContent = stateKey === 'purge' ? 'E · PURGA' : stateKey === 'shield' ? 'E · ESCUDO' : 'E';
+      if (small) {
+        const partnerReady = !!(st.multiplayerActive && st.coopPartnerEcoReady && !purging);
+        small.textContent = partnerReady
+          ? 'ENLACE LISTO'
+          : stateKey === 'purge' ? 'E · PURGA'
+          : stateKey === 'shield' ? 'E · ESCUDO'
+          : 'E';
+      }
     }
     const timer = byId('hud-timer');
     if (timer) {
